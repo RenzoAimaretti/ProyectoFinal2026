@@ -19,8 +19,8 @@ import { SelectField, TextField } from "@/components/ui/form";
 import { MachineTypeSelect } from "./MachineTypeSelect";
 import { DataTable, type DataTableColumn } from "@/components/ui/table";
 import { MachineIcon, PlusIcon } from "@/components/ui/icons";
-import { isAdminRole, navItems } from "@/components/ui/nav";
-import { canManageFleet, legacyFieldHistory, machineTypeOptions, summarizeUsage } from "./metrics";
+import { navItems } from "@/components/ui/nav";
+import { canManageFleet, machineTypeOptions, summarizeUsage } from "./metrics";
 import {
   ApiError,
   apiGet,
@@ -149,6 +149,7 @@ export default function MaquinariaPage() {
   const [alerts, setAlerts] = useState<MachineAlertDTO[]>([]);
   const [thresholds, setThresholds] = useState<MaintenanceThresholdDTO[]>([]);
   const [report, setReport] = useState<ConsolidatedMachineReportDTO | null>(null);
+  const [reportError, setReportError] = useState<string | null>(null);
   const [role, setRole] = useState<string | null | undefined>(undefined);
   const [selected, setSelected] = useState<FleetTab>("maquinas");
   const [search, setSearch] = useState("");
@@ -192,10 +193,11 @@ export default function MaquinariaPage() {
     setHistoryError(null);
     setAlertError(null);
     setThresholdError(null);
+    setReportError(null);
     try {
       // Read the persisted session (as on the dashboard) before issuing privileged requests.
       const currentRole = getStoredUser()?.role ?? null;
-      const admin = isAdminRole(currentRole);
+      const canViewReport = currentRole === "ADMIN" || currentRole === "SUPERVISOR";
       setRole(currentRole);
       const [machineResult, activityResult, usageResult, taskResult, alertResult, thresholdResult, reportResult] = await Promise.allSettled([
         apiGet<MachineDTO[]>("/machines"),
@@ -204,7 +206,7 @@ export default function MaquinariaPage() {
         listTasks(),
         listMachineAlerts(),
         currentRole === "ADMIN" || currentRole === "SUPERVISOR" ? listMaintenanceThresholds() : Promise.resolve([]),
-        admin ? getConsolidatedMachineReport() : Promise.resolve(null),
+        canViewReport ? getConsolidatedMachineReport() : Promise.resolve(null),
       ]);
       if (machineResult.status === "fulfilled") setMachines(machineResult.value);
       if (activityResult.status === "fulfilled") setActivities(activityResult.value);
@@ -215,7 +217,11 @@ export default function MaquinariaPage() {
       if (thresholdResult.status === "fulfilled") setThresholds(thresholdResult.value);
       else setThresholdError(describeError(thresholdResult.reason));
       if (reportResult.status === "fulfilled") setReport(reportResult.value);
-      const coreFailure = [machineResult, activityResult, usageResult, taskResult, reportResult].find(result => result.status === "rejected");
+      else {
+        setReport(null);
+        setReportError(describeError(reportResult.reason));
+      }
+      const coreFailure = [machineResult, activityResult, usageResult, taskResult].find(result => result.status === "rejected");
       if (coreFailure?.status === "rejected") setLoadError(describeError(coreFailure.reason));
       const historyFailure = [machineResult, activityResult, usageResult, taskResult].find(result => result.status === "rejected");
       if (historyFailure?.status === "rejected") setHistoryError(describeError(historyFailure.reason));
@@ -491,7 +497,7 @@ export default function MaquinariaPage() {
         </div>
       )}
 
-      {loadError && active !== "historial" && (
+      {loadError && active !== "historial" && active !== "consolidacion" && (
         <Alert tone="error" title="No se pudieron cargar los datos de maquinaria y uso" className="mb-5">
           <div className="flex flex-wrap items-center gap-3">
             <span>{loadError}</span>
@@ -659,8 +665,20 @@ export default function MaquinariaPage() {
           </Card>}
         </div>
       )}
-      {active === "consolidacion" && !loadError && (
-        <Card><EmptyState icon={<MachineIcon />} title="Consolidación · Próximamente" subtitle="Esta sección estará disponible en una próxima actualización." /></Card>
+      {active === "consolidacion" && (role === "ADMIN" || role === "SUPERVISOR") && (
+        <Card className="overflow-hidden p-5">
+          <h2 className="font-display text-lg font-semibold">Consolidado por firma</h2>
+          {reportError ? <Alert tone="error" title="No se pudo cargar el consolidado" className="mt-4">
+            <div className="flex flex-wrap items-center gap-3"><span>{reportError}</span><Button variant="secondary" onClick={() => void load()}>Reintentar</Button></div>
+          </Alert> : loading ? <p className="mt-3 text-sm text-ink-soft" role="status">Cargando consolidado…</p> : report && (
+            report.rows.length === 0 ? <p className="mt-3 text-sm text-ink-soft">No hay registros para el período.</p> :
+              <div className="mt-4 overflow-x-auto"><table className="w-full text-left text-sm">
+                <thead><tr className="border-b border-agro-border"><th className="p-2">Firma</th><th className="p-2">Comprado</th><th className="p-2">Consumido</th><th className="p-2">Saldo</th><th className="p-2">Horas</th><th className="p-2">Hectáreas</th><th className="p-2">Mantenimiento</th><th className="p-2">Reparación</th></tr></thead>
+                <tbody>{report.rows.map(row => <tr key={row.companyId} className="border-b border-agro-border"><th className="p-2">{row.companyName}</th>{metricCells(row)}</tr>)}</tbody>
+                <tfoot><tr className="font-semibold"><th className="p-2">Total</th>{metricCells(report.totals)}</tr></tfoot>
+              </table></div>
+          )}
+        </Card>
       )}
 
       <Drawer
@@ -711,28 +729,6 @@ export default function MaquinariaPage() {
           </div>
         )}
       </Drawer>
-
-      {!loading && !loadError && <div className="mt-5 grid gap-5 lg:grid-cols-2">
-        <Card className="p-5">
-          <h2 className="font-display text-lg font-semibold">Historial de uso anterior</h2>
-          <p className="mb-4 text-sm text-ink-soft">Actividades USO_CAMPO heredadas: solo historial, no se suman al uso acumulado por tarea.</p>
-          {legacyFieldHistory(activities).length === 0 ? <p className="text-sm text-ink-soft">Sin registros históricos de uso en campo.</p> :
-            <ul className="space-y-2">{legacyFieldHistory(activities).map(activity => <li key={activity.id} className="border-b border-agro-border pb-2 text-sm">
-              <strong>{machines.find(m => m.id === activity.machineId)?.name || activity.machineId}</strong> · {fmtDate(activity.date)} · {fmtNumber(activity.usageHours ?? 0)} h · {fmtNumber(activity.hectares ?? 0)} ha
-              {activity.observations && <p>{activity.observations}</p>}
-            </li>)}</ul>}
-        </Card>
-      </div>}
-
-      {!loading && !loadError && active !== "uso" && adminVisible && report && <Card className="mt-5 overflow-hidden p-5">
-        <h2 className="font-display text-lg font-semibold">Consolidado por firma</h2>
-        {report.rows.length === 0 ? <p className="mt-3 text-sm text-ink-soft">No hay firmas asociadas para mostrar.</p> :
-          <div className="mt-4 overflow-x-auto"><table className="w-full text-left text-sm">
-            <thead><tr className="border-b border-agro-border"><th className="p-2">Firma</th><th className="p-2">Comprado</th><th className="p-2">Consumido</th><th className="p-2">Saldo</th><th className="p-2">Horas</th><th className="p-2">Hectáreas</th><th className="p-2">Mantenimiento</th><th className="p-2">Reparación</th></tr></thead>
-            <tbody>{report.rows.map(row => <tr key={row.companyId} className="border-b border-agro-border"><th className="p-2">{row.companyName}</th>{metricCells(row)}</tr>)}</tbody>
-            <tfoot><tr className="font-semibold"><th className="p-2">Total</th>{metricCells(report.totals)}</tr></tfoot>
-          </table></div>}
-      </Card>}
 
       <Modal
         open={modalOpen}
