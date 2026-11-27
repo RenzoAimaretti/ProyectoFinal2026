@@ -212,6 +212,58 @@ export function CreatePaymentForm({ clients, invoices, onClose, onCreated, descr
   );
 }
 
+export function CreateEcheqForm({ onClose, onCreated, describeError }: FormCallbacks) {
+  const [code, setCode] = useState("");
+  const [issuer, setIssuer] = useState("");
+  const [amount, setAmount] = useState("");
+  const [direction, setDirection] = useState<"RECIBIDO" | "EMITIDO" | "">("");
+  const [dueDate, setDueDate] = useState("");
+  const [notes, setNotes] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (saving) return;
+    setError(null);
+    if (!code.trim() || !issuer.trim() || !direction || !dueDate || !Number.isFinite(Number(amount)) || Number(amount) <= 0) {
+      setError("Indicá el código, emisor, importe mayor a cero, tipo y vencimiento del eCheq.");
+      return;
+    }
+    setSaving(true);
+    try {
+      await apiPost("/echeqs", {
+        code: code.trim(), issuer: issuer.trim(), amount: Number(amount), direction, dueDate,
+        ...(notes.trim() ? { notes: notes.trim() } : {}),
+      });
+      setError(null);
+      onCreated();
+    } catch (failure) {
+      setError(describeError(failure));
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <Modal open onClose={saving ? () => undefined : onClose} title="Nuevo eCheq" subtitle="Registrá un cheque electrónico de esta firma.">
+      <form onSubmit={(event) => void submit(event)} noValidate className="space-y-4">
+        {error && <Alert tone="error" onDismiss={() => setError(null)}>{error}</Alert>}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <TextField label="Código" required value={code} onChange={(event) => setCode(event.target.value)} />
+          <TextField label="Emisor" required value={issuer} onChange={(event) => setIssuer(event.target.value)} />
+          <TextField label="Importe" type="number" min="0.01" step="any" required value={amount} onChange={(event) => setAmount(event.target.value)} />
+          <SelectField label="Tipo" required value={direction} onChange={(event) => setDirection(event.target.value as "RECIBIDO" | "EMITIDO")} placeholder="Seleccioná un tipo" options={[{ value: "RECIBIDO", label: "Recibido" }, { value: "EMITIDO", label: "Emitido" }]} />
+          <TextField label="Vencimiento" type="date" required value={dueDate} onChange={(event) => setDueDate(event.target.value)} />
+        </div>
+        <TextareaField label="Notas (opcional)" value={notes} onChange={(event) => setNotes(event.target.value)} />
+        <div className="flex justify-end gap-2 border-t border-agro-border pt-4">
+          <Button variant="secondary" disabled={saving} onClick={onClose}>Cancelar</Button>
+          <Button type="submit" disabled={saving}>{saving ? "Guardando…" : "Crear eCheq"}</Button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
 export function CreateChequeForm({ onClose, onCreated, describeError }: FormCallbacks) {
   const [number, setNumber] = useState("");
   const [issuer, setIssuer] = useState("");
