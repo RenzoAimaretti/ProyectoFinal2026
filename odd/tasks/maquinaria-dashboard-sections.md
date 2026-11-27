@@ -46,11 +46,11 @@ Decisión del cliente (L2, punto 3): la paginación de la tabla de máquinas y d
 
 | ID | Tarea | Specs | Ruta | Commit |
 |----|-------|-------|------|--------|
-| T1 | Esqueleto de pestañas con visibilidad por rol; tabla de máquinas con búsqueda, paginación y drawer de detalle; alta de máquina y de tipo | S1, S7 | inline | — |
-| T2 | Pestaña Uso: uso por tarea con filtros y el bloque de combustible, sin duplicar cifras | S2, S5 | inline | — |
-| T3 | Pestaña Historial: alertas de mantenimiento arriba, historial filtrado abajo, umbrales admin en panel propio | S3, S7 | inline | — |
-| T4 | Pestaña Consolidación por firma, solo ADMIN y SUPERVISOR | S4 | inline | — |
-| T5 | Limpieza: eliminar la tarjeta de uso de campo legado y el estado asociado | S6 | inline | — |
+| T1 | Esqueleto de pestañas con visibilidad por rol; tabla de máquinas con búsqueda, paginación y drawer de detalle; alta de máquina y de tipo | S1, S7 | inline | 9e97da8 |
+| T2 | Pestaña Uso: uso por tarea con filtros y el bloque de combustible, sin duplicar cifras | S2, S5 | inline | b7c73a4 |
+| T3 | Pestaña Historial: alertas de mantenimiento arriba, historial filtrado abajo, umbrales admin en panel propio | S3, S7 | inline | 2658fca |
+| T4 | Pestaña Consolidación por firma, solo ADMIN y SUPERVISOR | S4 | inline | f1aaa20 |
+| T5 | Limpieza: eliminar la tarjeta de uso de campo legado y el estado asociado | S6 | inline | f1aaa20 |
 
 ## Fuera de alcance
 
@@ -76,3 +76,5 @@ Finanzas (tiene su propia ficha y sus propias decisiones pendientes); paginació
 3. Paginación: **en el cliente**.
 
 **L3 — Aprobación.** El usuario aprobó la estructura y la depuración propuesta; el trabajo queda autorizado con las tres decisiones de L2 como restricciones.
+
+**L4 — Cierre.** T1 a T5 implementadas y commiteadas en `feat/dashboard-sections`. Verificación por slice: build de Next.js con `/dashboard/maquinaria` prerenderizada, eslint limpio en la carpeta y 97 tests de `node --test` en verde (antes y después del borrado del legado, porque la aserción compartía caso con otras de uso que siguen intactas). Nada renderiza ya fuera de la pestaña activa.
