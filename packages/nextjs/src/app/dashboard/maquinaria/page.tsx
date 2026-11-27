@@ -8,7 +8,6 @@ import {
   Card,
   Drawer,
   EmptyState,
-  IconTile,
   Modal,
   StatRow,
   TabButton,
@@ -93,7 +92,6 @@ function describeError(err: unknown): string {
 
 type MachineSummary = {
   machine: MachineDTO;
-  fuelLiters: number;
   usageHours: number;
   hectares: number;
   activityCount: number;
@@ -108,9 +106,6 @@ function latestDate(dates: string[]): string | null {
 
 function summarize(machine: MachineDTO, activities: MachineActivityDTO[], usages: MachineUsageDTO[]): MachineSummary {
   const own = activities.filter((a) => a.machineId === machine.id);
-  const fuelLiters = own
-    .filter((a) => a.type === "COMBUSTIBLE" && a.fuelMovement !== "CONSUMPTION" && typeof a.liters === "number")
-    .reduce((sum, a) => sum + (a.liters as number), 0);
   const { usageHours, hectares } = summarizeUsage(machine.id, usages);
   const lastActivityAt = latestDate(own.map((a) => a.date));
   const lastServiceAt = latestDate(
@@ -121,7 +116,6 @@ function summarize(machine: MachineDTO, activities: MachineActivityDTO[], usages
 
   return {
     machine,
-    fuelLiters,
     usageHours,
     hectares,
     activityCount: own.length,
@@ -144,6 +138,11 @@ export default function MaquinariaPage() {
   const [selected, setSelected] = useState<FleetTab>("maquinas");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
+  const [usagePage, setUsagePage] = useState(1);
+  const [taskFilter, setTaskFilter] = useState("");
+  const [machineFilter, setMachineFilter] = useState("");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
   const [selectedMachineId, setSelectedMachineId] = useState<string | null>(null);
   const adminVisible = role === "ADMIN" && canManageFleet(role);
   const tabs = role === "ADMIN" || role === "SUPERVISOR" ? FLEET_TABS : FLEET_TABS.slice(0, 3);
@@ -229,13 +228,40 @@ export default function MaquinariaPage() {
       ? <Badge tone="wheat">Alerta</Badge> : "—" },
   ];
 
-  const totalFuel = useMemo(
-    () =>
-      activities
-        .filter((a) => a.type === "COMBUSTIBLE" && a.fuelMovement !== "CONSUMPTION" && typeof a.liters === "number")
-        .reduce((sum, a) => sum + (a.liters as number), 0),
-    [activities],
+  const filteredUsages = usages.filter(usage =>
+    (!taskFilter || usage.taskId === taskFilter) &&
+    (!machineFilter || usage.machineId === machineFilter) &&
+    (!dateFrom || (usage.workDate !== null && usage.workDate.slice(0, 10) >= dateFrom)) &&
+    (!dateTo || (usage.workDate !== null && usage.workDate.slice(0, 10) <= dateTo)),
   );
+  const usagePageCount = Math.max(1, Math.ceil(filteredUsages.length / PAGE_SIZE));
+  const currentUsagePage = Math.min(usagePage, usagePageCount);
+  const visibleUsages = filteredUsages.slice((currentUsagePage - 1) * PAGE_SIZE, currentUsagePage * PAGE_SIZE);
+  const hasUsageFilters = !!(taskFilter || machineFilter || dateFrom || dateTo);
+  const resetUsageFilters = () => {
+    setTaskFilter("");
+    setMachineFilter("");
+    setDateFrom("");
+    setDateTo("");
+    setUsagePage(1);
+  };
+
+  // Legacy fuel movements without a direction are income, as in the old total.
+  const fuelActivities = activities.filter(activity => activity.type === "COMBUSTIBLE" && typeof activity.liters === "number");
+  const fuelMachineIds = [...new Set([...machines.map(machine => machine.id), ...fuelActivities.map(activity => activity.machineId)])];
+  const fuelRows = fuelMachineIds.map(machineId => {
+    const own = fuelActivities.filter(activity => activity.machineId === machineId);
+    return {
+      machineId,
+      name: machines.find(machine => machine.id === machineId)?.name || machineId,
+      income: own.filter(activity => activity.fuelMovement !== "CONSUMPTION").reduce((sum, activity) => sum + activity.liters!, 0),
+      consumption: own.filter(activity => activity.fuelMovement === "CONSUMPTION").reduce((sum, activity) => sum + activity.liters!, 0),
+    };
+  });
+  const fuelTotals = fuelRows.reduce((total, row) => ({
+    income: total.income + row.income,
+    consumption: total.consumption + row.consumption,
+  }), { income: 0, consumption: 0 });
 
   const openModal = () => {
     setForm({ name: "", brand: "", type: "", entryDate: today() });
@@ -329,6 +355,25 @@ export default function MaquinariaPage() {
     const task = tasks.find(t => t.id === taskId);
     return task ? `${task.laborTypeName || "Tarea"} · ${task.lotName || task.lotId} (${taskId.slice(0, 8)})` : `Tarea ${taskId}`;
   };
+  const usageColumns: DataTableColumn<MachineUsageDTO>[] = [
+    { key: "task", header: "Tarea", render: usage => <>
+      <span className="font-semibold text-ink">{taskLabel(usage.taskId)}</span>
+      <span className="block text-xs text-ink-soft">Observaciones: {usage.observations || "Sin observaciones"}</span>
+    </> },
+    { key: "machine", header: "Máquina", render: usage => machines.find(machine => machine.id === usage.machineId)?.name || usage.machineId },
+    { key: "operator", header: "Operario", render: usage => {
+      const operators = tasks.find(task => task.id === usage.taskId)?.operators;
+      return operators?.length ? operators.map(operator => operator.name || "Sin nombre").join(", ") : "No asignado";
+    } },
+    { key: "hours", header: "Horas", align: "right", render: usage => `${fmtNumber(usage.usageHours ?? 0)} h` },
+    { key: "hectares", header: "Hectáreas", align: "right", render: usage => `${fmtNumber(usage.hectares ?? 0)} ha` },
+    { key: "date", header: "Fecha", render: usage => usage.workDate ? fmtDate(usage.workDate) : "Sin fecha registrada" },
+  ];
+  const fuelColumns: DataTableColumn<(typeof fuelRows)[number]>[] = [
+    { key: "machine", header: "Máquina", render: row => row.name },
+    { key: "income", header: "Ingresos", align: "right", render: row => fmtLiters(row.income) },
+    { key: "consumption", header: "Consumo", align: "right", render: row => fmtLiters(row.consumption) },
+  ];
 
   return (
     <DashboardLayout
@@ -374,7 +419,7 @@ export default function MaquinariaPage() {
       )}
 
       {loadError && (
-        <Alert tone="error" title="No se pudo cargar la flota" className="mb-5">
+        <Alert tone="error" title="No se pudieron cargar los datos de maquinaria y uso" className="mb-5">
           <div className="flex flex-wrap items-center gap-3">
             <span>{loadError}</span>
             <Button variant="secondary" onClick={() => void load()}>Reintentar</Button>
@@ -421,7 +466,60 @@ export default function MaquinariaPage() {
           )}
         </Card>
       )}
-      {active !== "maquinas" && !loadError && (
+      {active === "uso" && !loadError && (
+        <div className="space-y-5">
+          <Card className="overflow-hidden p-5">
+            <h2 className="font-display text-lg font-semibold">Uso por tarea</h2>
+            <p className="mb-4 text-sm text-ink-soft">Cada registro aporta a las horas y hectáreas acumuladas de su máquina. Los operarios corresponden a la tarea.</p>
+            {!loading && usages.length > 0 && <div className="mb-4 flex flex-wrap items-end gap-3">
+              <SelectField label="Tarea" value={taskFilter} options={[
+                { value: "", label: "Todas las tareas" },
+                ...[...new Set(usages.map(usage => usage.taskId))].map(id => ({ value: id, label: taskLabel(id) })),
+              ]} onChange={event => { setTaskFilter(event.target.value); setUsagePage(1); }} />
+              <SelectField label="Máquina" value={machineFilter} options={[
+                { value: "", label: "Todas las máquinas" },
+                ...[...new Set(usages.map(usage => usage.machineId))].map(id => ({ value: id, label: machines.find(machine => machine.id === id)?.name || id })),
+              ]} onChange={event => { setMachineFilter(event.target.value); setUsagePage(1); }} />
+              <TextField label="Desde" type="date" value={dateFrom} max={dateTo || undefined} onChange={event => { setDateFrom(event.target.value); setUsagePage(1); }} />
+              <TextField label="Hasta" type="date" value={dateTo} min={dateFrom || undefined} onChange={event => { setDateTo(event.target.value); setUsagePage(1); }} />
+              {hasUsageFilters && <Button variant="secondary" onClick={resetUsageFilters}>Limpiar filtros</Button>}
+            </div>}
+            <DataTable
+              columns={usageColumns}
+              data={visibleUsages}
+              rowKey={usage => usage.id}
+              loading={loading}
+              emptyState={<EmptyState icon={<MachineIcon />}
+                title={usages.length === 0 ? "No hay uso registrado" : "Sin resultados para los filtros"}
+                subtitle={usages.length === 0
+                  ? "Todavía no hay usos vinculados a tareas."
+                  : "Probá con otra tarea, máquina o rango de fechas, o limpiá los filtros."} />}
+            />
+            {!loading && filteredUsages.length > PAGE_SIZE && (
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm text-ink-soft">
+                <span>Mostrando {(currentUsagePage - 1) * PAGE_SIZE + 1}–{Math.min(currentUsagePage * PAGE_SIZE, filteredUsages.length)} de {filteredUsages.length}</span>
+                <div className="flex items-center gap-3">
+                  <Button variant="secondary" disabled={currentUsagePage === 1} onClick={() => setUsagePage(currentUsagePage - 1)}>Anterior</Button>
+                  <span>Página {currentUsagePage} de {usagePageCount}</span>
+                  <Button variant="secondary" disabled={currentUsagePage === usagePageCount} onClick={() => setUsagePage(currentUsagePage + 1)}>Siguiente</Button>
+                </div>
+              </div>
+            )}
+          </Card>
+          <Card className="overflow-hidden p-5">
+            <h2 className="font-display text-lg font-semibold">Combustible</h2>
+            <p className="mb-4 text-sm text-ink-soft">Ingresos y consumo registrados por máquina. El detalle por comprobante y costo se consulta en Insumos.</p>
+            {!loading && fuelActivities.length === 0
+              ? <EmptyState icon={<MachineIcon />} title="No hay combustible registrado" subtitle="Todavía no hay movimientos de combustible para esta firma." />
+              : <DataTable columns={fuelColumns} data={fuelRows} rowKey={row => row.machineId} loading={loading} />}
+            {!loading && fuelActivities.length > 0 && <div className="mt-4 flex flex-wrap justify-end gap-5 border-t border-agro-border pt-4 text-sm font-semibold text-ink">
+              <span>Total ingresos: {fmtLiters(fuelTotals.income)}</span>
+              <span>Total consumo: {fmtLiters(fuelTotals.consumption)}</span>
+            </div>}
+          </Card>
+        </div>
+      )}
+      {active !== "maquinas" && active !== "uso" && !loadError && (
         <Card><EmptyState icon={<MachineIcon />} title={`${tabs.find(tab => tab.id === active)?.label} · Próximamente`} subtitle="Esta sección estará disponible en una próxima actualización." /></Card>
       )}
 
@@ -442,7 +540,6 @@ export default function MaquinariaPage() {
             </div>
             <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-agro-border bg-agro-border">
               {[
-                { k: "Combustible", v: selectedSummary.fuelLiters > 0 ? fmtLiters(selectedSummary.fuelLiters) : "Sin registros" },
                 { k: "Horas de uso", v: selectedSummary.usageHours > 0 ? `${fmtNumber(selectedSummary.usageHours)} h` : "Sin registros" },
                 { k: "Hectáreas de uso", v: selectedSummary.hectares > 0 ? `${fmtNumber(selectedSummary.hectares)} ha` : "Sin registros" },
                 { k: "Último service", v: fmtDate(selectedSummary.lastServiceAt) },
@@ -476,16 +573,6 @@ export default function MaquinariaPage() {
       </Drawer>
 
       {!loading && !loadError && <div className="mt-5 grid gap-5 lg:grid-cols-2">
-        <Card className="p-5">
-          <h2 className="font-display text-lg font-semibold">Uso por tarea</h2>
-          <p className="mb-4 text-sm text-ink-soft">Cada registro aporta a las horas y hectáreas acumuladas de su máquina.</p>
-          {usages.length === 0 ? <p className="text-sm text-ink-soft">Todavía no hay usos vinculados a tareas.</p> :
-            <ul className="space-y-3">{usages.map(usage => <li key={usage.id} className="rounded-lg border border-agro-border p-3 text-sm">
-              <p className="font-semibold">{machines.find(m => m.id === usage.machineId)?.name || usage.machineId} · {taskLabel(usage.taskId)}</p>
-              <p className="text-ink-soft">Fecha de trabajo: {usage.workDate ? fmtDate(usage.workDate) : "Sin fecha registrada"} · {fmtNumber(usage.usageHours ?? 0)} h · {fmtNumber(usage.hectares ?? 0)} ha</p>
-              <p className="text-ink-soft">Observaciones: {usage.observations || "Sin observaciones"}</p>
-            </li>)}</ul>}
-        </Card>
         <Card className="p-5">
           <h2 className="font-display text-lg font-semibold">Historial de uso anterior</h2>
           <p className="mb-4 text-sm text-ink-soft">Actividades USO_CAMPO heredadas: solo historial, no se suman al uso acumulado por tarea.</p>
@@ -527,7 +614,7 @@ export default function MaquinariaPage() {
           </li>)}</ul>}
       </Card>}
 
-      {!loading && !loadError && adminVisible && report && <Card className="mt-5 overflow-hidden p-5">
+      {!loading && !loadError && active !== "uso" && adminVisible && report && <Card className="mt-5 overflow-hidden p-5">
         <h2 className="font-display text-lg font-semibold">Consolidado por firma</h2>
         {report.rows.length === 0 ? <p className="mt-3 text-sm text-ink-soft">No hay firmas asociadas para mostrar.</p> :
           <div className="mt-4 overflow-x-auto"><table className="w-full text-left text-sm">
@@ -536,28 +623,6 @@ export default function MaquinariaPage() {
             <tfoot><tr className="font-semibold"><th className="p-2">Total</th>{metricCells(report.totals)}</tr></tfoot>
           </table></div>}
       </Card>}
-
-      {/* Pie: resumen real de combustible */}
-      <Card className="mt-5 overflow-hidden">
-        <div className="flex flex-wrap items-center gap-6 p-5">
-          <div className="flex items-center gap-3">
-            <IconTile tone="wheat">
-              <MachineIcon />
-            </IconTile>
-            <div>
-              <p className="op-num text-base font-bold text-ink">
-                {totalFuel > 0 ? fmtLiters(totalFuel) : "Sin registros"}
-              </p>
-              <p className="op-caption">Combustible total cargado</p>
-            </div>
-          </div>
-          <div className="h-10 w-px bg-agro-border" />
-          <p className="max-w-md text-sm text-ink-soft">
-            Suma de las actividades de tipo combustible registradas por la firma. El detalle
-            por comprobante y costo se consulta en el módulo de Insumos.
-          </p>
-        </div>
-      </Card>
 
       <Modal
         open={modalOpen}
