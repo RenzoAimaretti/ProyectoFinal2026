@@ -46,6 +46,10 @@ export type ChequeMinAggregateOutputType = {
   status: $Enums.ChequeStatus | null
   receivedAt: Date | null
   notes: string | null
+  frontPhotoKey: string | null
+  frontPhotoMime: string | null
+  backPhotoKey: string | null
+  backPhotoMime: string | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -62,6 +66,10 @@ export type ChequeMaxAggregateOutputType = {
   status: $Enums.ChequeStatus | null
   receivedAt: Date | null
   notes: string | null
+  frontPhotoKey: string | null
+  frontPhotoMime: string | null
+  backPhotoKey: string | null
+  backPhotoMime: string | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -78,6 +86,10 @@ export type ChequeCountAggregateOutputType = {
   status: number
   receivedAt: number
   notes: number
+  frontPhotoKey: number
+  frontPhotoMime: number
+  backPhotoKey: number
+  backPhotoMime: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -104,6 +116,10 @@ export type ChequeMinAggregateInputType = {
   status?: true
   receivedAt?: true
   notes?: true
+  frontPhotoKey?: true
+  frontPhotoMime?: true
+  backPhotoKey?: true
+  backPhotoMime?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -120,6 +136,10 @@ export type ChequeMaxAggregateInputType = {
   status?: true
   receivedAt?: true
   notes?: true
+  frontPhotoKey?: true
+  frontPhotoMime?: true
+  backPhotoKey?: true
+  backPhotoMime?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -136,6 +156,10 @@ export type ChequeCountAggregateInputType = {
   status?: true
   receivedAt?: true
   notes?: true
+  frontPhotoKey?: true
+  frontPhotoMime?: true
+  backPhotoKey?: true
+  backPhotoMime?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -239,6 +263,10 @@ export type ChequeGroupByOutputType = {
   status: $Enums.ChequeStatus
   receivedAt: Date
   notes: string | null
+  frontPhotoKey: string | null
+  frontPhotoMime: string | null
+  backPhotoKey: string | null
+  backPhotoMime: string | null
   createdAt: Date
   updatedAt: Date
   _count: ChequeCountAggregateOutputType | null
@@ -278,6 +306,10 @@ export type ChequeWhereInput = {
   status?: Prisma.EnumChequeStatusFilter<"Cheque"> | $Enums.ChequeStatus
   receivedAt?: Prisma.DateTimeFilter<"Cheque"> | Date | string
   notes?: Prisma.StringNullableFilter<"Cheque"> | string | null
+  frontPhotoKey?: Prisma.StringNullableFilter<"Cheque"> | string | null
+  frontPhotoMime?: Prisma.StringNullableFilter<"Cheque"> | string | null
+  backPhotoKey?: Prisma.StringNullableFilter<"Cheque"> | string | null
+  backPhotoMime?: Prisma.StringNullableFilter<"Cheque"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Cheque"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Cheque"> | Date | string
   company?: Prisma.XOR<Prisma.CompanyScalarRelationFilter, Prisma.CompanyWhereInput>
@@ -296,6 +328,10 @@ export type ChequeOrderByWithRelationInput = {
   status?: Prisma.SortOrder
   receivedAt?: Prisma.SortOrder
   notes?: Prisma.SortOrderInput | Prisma.SortOrder
+  frontPhotoKey?: Prisma.SortOrderInput | Prisma.SortOrder
+  frontPhotoMime?: Prisma.SortOrderInput | Prisma.SortOrder
+  backPhotoKey?: Prisma.SortOrderInput | Prisma.SortOrder
+  backPhotoMime?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   company?: Prisma.CompanyOrderByWithRelationInput
@@ -318,6 +354,10 @@ export type ChequeWhereUniqueInput = Prisma.AtLeast<{
   status?: Prisma.EnumChequeStatusFilter<"Cheque"> | $Enums.ChequeStatus
   receivedAt?: Prisma.DateTimeFilter<"Cheque"> | Date | string
   notes?: Prisma.StringNullableFilter<"Cheque"> | string | null
+  frontPhotoKey?: Prisma.StringNullableFilter<"Cheque"> | string | null
+  frontPhotoMime?: Prisma.StringNullableFilter<"Cheque"> | string | null
+  backPhotoKey?: Prisma.StringNullableFilter<"Cheque"> | string | null
+  backPhotoMime?: Prisma.StringNullableFilter<"Cheque"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Cheque"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Cheque"> | Date | string
   company?: Prisma.XOR<Prisma.CompanyScalarRelationFilter, Prisma.CompanyWhereInput>
@@ -336,6 +376,10 @@ export type ChequeOrderByWithAggregationInput = {
   status?: Prisma.SortOrder
   receivedAt?: Prisma.SortOrder
   notes?: Prisma.SortOrderInput | Prisma.SortOrder
+  frontPhotoKey?: Prisma.SortOrderInput | Prisma.SortOrder
+  frontPhotoMime?: Prisma.SortOrderInput | Prisma.SortOrder
+  backPhotoKey?: Prisma.SortOrderInput | Prisma.SortOrder
+  backPhotoMime?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.ChequeCountOrderByAggregateInput
@@ -360,6 +404,10 @@ export type ChequeScalarWhereWithAggregatesInput = {
   status?: Prisma.EnumChequeStatusWithAggregatesFilter<"Cheque"> | $Enums.ChequeStatus
   receivedAt?: Prisma.DateTimeWithAggregatesFilter<"Cheque"> | Date | string
   notes?: Prisma.StringNullableWithAggregatesFilter<"Cheque"> | string | null
+  frontPhotoKey?: Prisma.StringNullableWithAggregatesFilter<"Cheque"> | string | null
+  frontPhotoMime?: Prisma.StringNullableWithAggregatesFilter<"Cheque"> | string | null
+  backPhotoKey?: Prisma.StringNullableWithAggregatesFilter<"Cheque"> | string | null
+  backPhotoMime?: Prisma.StringNullableWithAggregatesFilter<"Cheque"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Cheque"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Cheque"> | Date | string
 }
@@ -374,6 +422,10 @@ export type ChequeCreateInput = {
   status?: $Enums.ChequeStatus
   receivedAt?: Date | string
   notes?: string | null
+  frontPhotoKey?: string | null
+  frontPhotoMime?: string | null
+  backPhotoKey?: string | null
+  backPhotoMime?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   company: Prisma.CompanyCreateNestedOneWithoutChequesInput
@@ -392,6 +444,10 @@ export type ChequeUncheckedCreateInput = {
   status?: $Enums.ChequeStatus
   receivedAt?: Date | string
   notes?: string | null
+  frontPhotoKey?: string | null
+  frontPhotoMime?: string | null
+  backPhotoKey?: string | null
+  backPhotoMime?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -406,6 +462,10 @@ export type ChequeUpdateInput = {
   status?: Prisma.EnumChequeStatusFieldUpdateOperationsInput | $Enums.ChequeStatus
   receivedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  frontPhotoKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  frontPhotoMime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  backPhotoKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  backPhotoMime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   company?: Prisma.CompanyUpdateOneRequiredWithoutChequesNestedInput
@@ -424,6 +484,10 @@ export type ChequeUncheckedUpdateInput = {
   status?: Prisma.EnumChequeStatusFieldUpdateOperationsInput | $Enums.ChequeStatus
   receivedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  frontPhotoKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  frontPhotoMime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  backPhotoKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  backPhotoMime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -440,6 +504,10 @@ export type ChequeCreateManyInput = {
   status?: $Enums.ChequeStatus
   receivedAt?: Date | string
   notes?: string | null
+  frontPhotoKey?: string | null
+  frontPhotoMime?: string | null
+  backPhotoKey?: string | null
+  backPhotoMime?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -454,6 +522,10 @@ export type ChequeUpdateManyMutationInput = {
   status?: Prisma.EnumChequeStatusFieldUpdateOperationsInput | $Enums.ChequeStatus
   receivedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  frontPhotoKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  frontPhotoMime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  backPhotoKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  backPhotoMime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -470,6 +542,10 @@ export type ChequeUncheckedUpdateManyInput = {
   status?: Prisma.EnumChequeStatusFieldUpdateOperationsInput | $Enums.ChequeStatus
   receivedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  frontPhotoKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  frontPhotoMime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  backPhotoKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  backPhotoMime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -502,6 +578,10 @@ export type ChequeCountOrderByAggregateInput = {
   status?: Prisma.SortOrder
   receivedAt?: Prisma.SortOrder
   notes?: Prisma.SortOrder
+  frontPhotoKey?: Prisma.SortOrder
+  frontPhotoMime?: Prisma.SortOrder
+  backPhotoKey?: Prisma.SortOrder
+  backPhotoMime?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -522,6 +602,10 @@ export type ChequeMaxOrderByAggregateInput = {
   status?: Prisma.SortOrder
   receivedAt?: Prisma.SortOrder
   notes?: Prisma.SortOrder
+  frontPhotoKey?: Prisma.SortOrder
+  frontPhotoMime?: Prisma.SortOrder
+  backPhotoKey?: Prisma.SortOrder
+  backPhotoMime?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -538,6 +622,10 @@ export type ChequeMinOrderByAggregateInput = {
   status?: Prisma.SortOrder
   receivedAt?: Prisma.SortOrder
   notes?: Prisma.SortOrder
+  frontPhotoKey?: Prisma.SortOrder
+  frontPhotoMime?: Prisma.SortOrder
+  backPhotoKey?: Prisma.SortOrder
+  backPhotoMime?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -644,6 +732,10 @@ export type ChequeCreateWithoutCompanyInput = {
   status?: $Enums.ChequeStatus
   receivedAt?: Date | string
   notes?: string | null
+  frontPhotoKey?: string | null
+  frontPhotoMime?: string | null
+  backPhotoKey?: string | null
+  backPhotoMime?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   payment?: Prisma.PaymentCreateNestedOneWithoutChequesInput
@@ -660,6 +752,10 @@ export type ChequeUncheckedCreateWithoutCompanyInput = {
   status?: $Enums.ChequeStatus
   receivedAt?: Date | string
   notes?: string | null
+  frontPhotoKey?: string | null
+  frontPhotoMime?: string | null
+  backPhotoKey?: string | null
+  backPhotoMime?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -705,6 +801,10 @@ export type ChequeScalarWhereInput = {
   status?: Prisma.EnumChequeStatusFilter<"Cheque"> | $Enums.ChequeStatus
   receivedAt?: Prisma.DateTimeFilter<"Cheque"> | Date | string
   notes?: Prisma.StringNullableFilter<"Cheque"> | string | null
+  frontPhotoKey?: Prisma.StringNullableFilter<"Cheque"> | string | null
+  frontPhotoMime?: Prisma.StringNullableFilter<"Cheque"> | string | null
+  backPhotoKey?: Prisma.StringNullableFilter<"Cheque"> | string | null
+  backPhotoMime?: Prisma.StringNullableFilter<"Cheque"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Cheque"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Cheque"> | Date | string
 }
@@ -719,6 +819,10 @@ export type ChequeCreateWithoutPaymentInput = {
   status?: $Enums.ChequeStatus
   receivedAt?: Date | string
   notes?: string | null
+  frontPhotoKey?: string | null
+  frontPhotoMime?: string | null
+  backPhotoKey?: string | null
+  backPhotoMime?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   company: Prisma.CompanyCreateNestedOneWithoutChequesInput
@@ -735,6 +839,10 @@ export type ChequeUncheckedCreateWithoutPaymentInput = {
   status?: $Enums.ChequeStatus
   receivedAt?: Date | string
   notes?: string | null
+  frontPhotoKey?: string | null
+  frontPhotoMime?: string | null
+  backPhotoKey?: string | null
+  backPhotoMime?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -776,6 +884,10 @@ export type ChequeCreateManyCompanyInput = {
   status?: $Enums.ChequeStatus
   receivedAt?: Date | string
   notes?: string | null
+  frontPhotoKey?: string | null
+  frontPhotoMime?: string | null
+  backPhotoKey?: string | null
+  backPhotoMime?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -790,6 +902,10 @@ export type ChequeUpdateWithoutCompanyInput = {
   status?: Prisma.EnumChequeStatusFieldUpdateOperationsInput | $Enums.ChequeStatus
   receivedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  frontPhotoKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  frontPhotoMime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  backPhotoKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  backPhotoMime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   payment?: Prisma.PaymentUpdateOneWithoutChequesNestedInput
@@ -806,6 +922,10 @@ export type ChequeUncheckedUpdateWithoutCompanyInput = {
   status?: Prisma.EnumChequeStatusFieldUpdateOperationsInput | $Enums.ChequeStatus
   receivedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  frontPhotoKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  frontPhotoMime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  backPhotoKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  backPhotoMime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -821,6 +941,10 @@ export type ChequeUncheckedUpdateManyWithoutCompanyInput = {
   status?: Prisma.EnumChequeStatusFieldUpdateOperationsInput | $Enums.ChequeStatus
   receivedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  frontPhotoKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  frontPhotoMime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  backPhotoKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  backPhotoMime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -836,6 +960,10 @@ export type ChequeCreateManyPaymentInput = {
   status?: $Enums.ChequeStatus
   receivedAt?: Date | string
   notes?: string | null
+  frontPhotoKey?: string | null
+  frontPhotoMime?: string | null
+  backPhotoKey?: string | null
+  backPhotoMime?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -850,6 +978,10 @@ export type ChequeUpdateWithoutPaymentInput = {
   status?: Prisma.EnumChequeStatusFieldUpdateOperationsInput | $Enums.ChequeStatus
   receivedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  frontPhotoKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  frontPhotoMime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  backPhotoKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  backPhotoMime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   company?: Prisma.CompanyUpdateOneRequiredWithoutChequesNestedInput
@@ -866,6 +998,10 @@ export type ChequeUncheckedUpdateWithoutPaymentInput = {
   status?: Prisma.EnumChequeStatusFieldUpdateOperationsInput | $Enums.ChequeStatus
   receivedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  frontPhotoKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  frontPhotoMime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  backPhotoKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  backPhotoMime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -881,6 +1017,10 @@ export type ChequeUncheckedUpdateManyWithoutPaymentInput = {
   status?: Prisma.EnumChequeStatusFieldUpdateOperationsInput | $Enums.ChequeStatus
   receivedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  frontPhotoKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  frontPhotoMime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  backPhotoKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  backPhotoMime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -899,6 +1039,10 @@ export type ChequeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   status?: boolean
   receivedAt?: boolean
   notes?: boolean
+  frontPhotoKey?: boolean
+  frontPhotoMime?: boolean
+  backPhotoKey?: boolean
+  backPhotoMime?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   company?: boolean | Prisma.CompanyDefaultArgs<ExtArgs>
@@ -917,6 +1061,10 @@ export type ChequeSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extens
   status?: boolean
   receivedAt?: boolean
   notes?: boolean
+  frontPhotoKey?: boolean
+  frontPhotoMime?: boolean
+  backPhotoKey?: boolean
+  backPhotoMime?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   company?: boolean | Prisma.CompanyDefaultArgs<ExtArgs>
@@ -935,6 +1083,10 @@ export type ChequeSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extens
   status?: boolean
   receivedAt?: boolean
   notes?: boolean
+  frontPhotoKey?: boolean
+  frontPhotoMime?: boolean
+  backPhotoKey?: boolean
+  backPhotoMime?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   company?: boolean | Prisma.CompanyDefaultArgs<ExtArgs>
@@ -953,11 +1105,15 @@ export type ChequeSelectScalar = {
   status?: boolean
   receivedAt?: boolean
   notes?: boolean
+  frontPhotoKey?: boolean
+  frontPhotoMime?: boolean
+  backPhotoKey?: boolean
+  backPhotoMime?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type ChequeOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "companyId" | "paymentId" | "number" | "issuer" | "bank" | "amount" | "dueDate" | "status" | "receivedAt" | "notes" | "createdAt" | "updatedAt", ExtArgs["result"]["cheque"]>
+export type ChequeOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "companyId" | "paymentId" | "number" | "issuer" | "bank" | "amount" | "dueDate" | "status" | "receivedAt" | "notes" | "frontPhotoKey" | "frontPhotoMime" | "backPhotoKey" | "backPhotoMime" | "createdAt" | "updatedAt", ExtArgs["result"]["cheque"]>
 export type ChequeInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   company?: boolean | Prisma.CompanyDefaultArgs<ExtArgs>
   payment?: boolean | Prisma.Cheque$paymentArgs<ExtArgs>
@@ -989,6 +1145,10 @@ export type $ChequePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
     status: $Enums.ChequeStatus
     receivedAt: Date
     notes: string | null
+    frontPhotoKey: string | null
+    frontPhotoMime: string | null
+    backPhotoKey: string | null
+    backPhotoMime: string | null
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["cheque"]>
@@ -1427,6 +1587,10 @@ export interface ChequeFieldRefs {
   readonly status: Prisma.FieldRef<"Cheque", 'ChequeStatus'>
   readonly receivedAt: Prisma.FieldRef<"Cheque", 'DateTime'>
   readonly notes: Prisma.FieldRef<"Cheque", 'String'>
+  readonly frontPhotoKey: Prisma.FieldRef<"Cheque", 'String'>
+  readonly frontPhotoMime: Prisma.FieldRef<"Cheque", 'String'>
+  readonly backPhotoKey: Prisma.FieldRef<"Cheque", 'String'>
+  readonly backPhotoMime: Prisma.FieldRef<"Cheque", 'String'>
   readonly createdAt: Prisma.FieldRef<"Cheque", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Cheque", 'DateTime'>
 }

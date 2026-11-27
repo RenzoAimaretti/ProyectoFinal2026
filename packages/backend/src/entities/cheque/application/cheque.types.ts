@@ -22,9 +22,25 @@ export type CreateChequeData = {
   notes: string | null;
 };
 
+export type StatusChange = {
+  id: string;
+  companyId: string;
+  instrument: string;
+  instrumentId: string;
+  fromStatus: string;
+  toStatus: string;
+  reason: string | null;
+  changedBy: string;
+  changedAt: Date;
+};
+
 export type ChequeRecord = CreateChequeData & {
   id: string;
   receivedAt: Date;
+  frontPhotoKey?: string | null;
+  frontPhotoMime?: string | null;
+  backPhotoKey?: string | null;
+  backPhotoMime?: string | null;
   createdAt: Date;
   updatedAt: Date;
 };

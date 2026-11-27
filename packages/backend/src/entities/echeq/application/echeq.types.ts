@@ -23,8 +23,22 @@ export type CreateEcheqData = {
   notes: string | null;
 };
 
+export type StatusChange = {
+  id: string;
+  companyId: string;
+  instrument: string;
+  instrumentId: string;
+  fromStatus: string;
+  toStatus: string;
+  reason: string | null;
+  changedBy: string;
+  changedAt: Date;
+};
+
 export type EcheqRecord = CreateEcheqData & {
   id: string;
+  receiptPhotoKey?: string | null;
+  receiptPhotoMime?: string | null;
   createdAt: Date;
   updatedAt: Date;
 };

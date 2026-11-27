@@ -1,3 +1,4 @@
+import { Response } from 'express';
 import {
   BadRequestException,
   ConflictException,
@@ -10,6 +11,11 @@ import { ListEcheqsUseCase } from '../../application/use-cases/list-echeqs.use-c
 import { ListPendingEcheqsUseCase } from '../../application/use-cases/list-pending-echeqs.use-case';
 import { ConciliateEcheqUseCase } from '../../application/use-cases/conciliate-echeq.use-case';
 import { RejectEcheqUseCase } from '../../application/use-cases/reject-echeq.use-case';
+import { ListEcheqHistoryUseCase } from '../../application/use-cases/list-echeq-history.use-case';
+import {
+  AttachEcheqPhotoUseCase,
+  ReadEcheqPhotoUseCase,
+} from '../../application/use-cases/echeq-photo.use-cases';
 import {
   DuplicateEntityError,
   EntityNotFoundError,
@@ -18,7 +24,7 @@ import {
   InvalidStateTransitionError,
 } from '../../domain/errors';
 
-const req = { user: { firmaId: 'firm', tenantId: 'tenant' } };
+const req = { user: { id: 'actor', firmaId: 'firm', tenantId: 'tenant' } };
 const body = {
   code: '1',
   issuer: 'issuer',
@@ -43,10 +49,50 @@ function controller(
     (overrides.pending ?? {}) as ListPendingEcheqsUseCase,
     (overrides.conciliate ?? {}) as ConciliateEcheqUseCase,
     (overrides.reject ?? {}) as RejectEcheqUseCase,
+    {} as ListEcheqHistoryUseCase,
+    {} as AttachEcheqPhotoUseCase,
+    {} as ReadEcheqPhotoUseCase,
   );
 }
 
 describe('EcheqController', () => {
+  it('scopes history and private comprobante routes to the JWT firma', async () => {
+    const history = { execute: jest.fn(() => Promise.resolve([])) };
+    const attach = { execute: jest.fn(() => Promise.resolve()) };
+    const read = {
+      execute: jest.fn(() =>
+        Promise.resolve({
+          mimeType: 'application/pdf',
+          bytes: Buffer.from('pdf'),
+        }),
+      ),
+    };
+    const api = new EcheqController(
+      {} as CreateEcheqUseCase,
+      {} as FindEcheqUseCase,
+      {} as ListEcheqsUseCase,
+      {} as ListPendingEcheqsUseCase,
+      {} as ConciliateEcheqUseCase,
+      {} as RejectEcheqUseCase,
+      history as unknown as ListEcheqHistoryUseCase,
+      attach as unknown as AttachEcheqPhotoUseCase,
+      read as unknown as ReadEcheqPhotoUseCase,
+    );
+    await api.history('id', req);
+    await api.uploadPhoto('id', req, { dataUrl: 'data-url' });
+    const headers: Record<string, string> = {};
+    await api.downloadPhoto('id', req, {
+      setHeader: (name: string, value: string) => {
+        headers[name] = value;
+      },
+    } as unknown as Response);
+    expect(history.execute).toHaveBeenCalledWith('id', 'firm');
+    expect(attach.execute).toHaveBeenCalledWith('id', 'firm', 'data-url');
+    expect(read.execute).toHaveBeenCalledWith('id', 'firm');
+    expect(headers['Cache-Control']).toBe('private, no-store');
+    expect(headers['X-Content-Type-Options']).toBe('nosniff');
+  });
+
   it('uses the JWT firma for every route', async () => {
     const create = { execute: jest.fn().mockResolvedValue({}) };
     const find = { execute: jest.fn().mockResolvedValue({}) };
@@ -73,8 +119,14 @@ describe('EcheqController', () => {
       'id',
       'ACREDITADO',
       '2026-11-19',
+      'actor',
     );
-    expect(reject.execute).toHaveBeenCalledWith('firm', 'id', 'reason');
+    expect(reject.execute).toHaveBeenCalledWith(
+      'firm',
+      'id',
+      'reason',
+      'actor',
+    );
   });
 
   it('maps missing to 404, duplicate and invalid transition to 409, input to 400', async () => {

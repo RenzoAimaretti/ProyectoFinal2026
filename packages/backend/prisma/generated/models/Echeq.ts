@@ -46,6 +46,8 @@ export type EcheqMinAggregateOutputType = {
   status: $Enums.EcheqStatus | null
   settlementDate: Date | null
   notes: string | null
+  receiptPhotoKey: string | null
+  receiptPhotoMime: string | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -62,6 +64,8 @@ export type EcheqMaxAggregateOutputType = {
   status: $Enums.EcheqStatus | null
   settlementDate: Date | null
   notes: string | null
+  receiptPhotoKey: string | null
+  receiptPhotoMime: string | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -78,6 +82,8 @@ export type EcheqCountAggregateOutputType = {
   status: number
   settlementDate: number
   notes: number
+  receiptPhotoKey: number
+  receiptPhotoMime: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -104,6 +110,8 @@ export type EcheqMinAggregateInputType = {
   status?: true
   settlementDate?: true
   notes?: true
+  receiptPhotoKey?: true
+  receiptPhotoMime?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -120,6 +128,8 @@ export type EcheqMaxAggregateInputType = {
   status?: true
   settlementDate?: true
   notes?: true
+  receiptPhotoKey?: true
+  receiptPhotoMime?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -136,6 +146,8 @@ export type EcheqCountAggregateInputType = {
   status?: true
   settlementDate?: true
   notes?: true
+  receiptPhotoKey?: true
+  receiptPhotoMime?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -239,6 +251,8 @@ export type EcheqGroupByOutputType = {
   status: $Enums.EcheqStatus
   settlementDate: Date | null
   notes: string | null
+  receiptPhotoKey: string | null
+  receiptPhotoMime: string | null
   createdAt: Date
   updatedAt: Date
   _count: EcheqCountAggregateOutputType | null
@@ -278,6 +292,8 @@ export type EcheqWhereInput = {
   status?: Prisma.EnumEcheqStatusFilter<"Echeq"> | $Enums.EcheqStatus
   settlementDate?: Prisma.DateTimeNullableFilter<"Echeq"> | Date | string | null
   notes?: Prisma.StringNullableFilter<"Echeq"> | string | null
+  receiptPhotoKey?: Prisma.StringNullableFilter<"Echeq"> | string | null
+  receiptPhotoMime?: Prisma.StringNullableFilter<"Echeq"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Echeq"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Echeq"> | Date | string
   company?: Prisma.XOR<Prisma.CompanyScalarRelationFilter, Prisma.CompanyWhereInput>
@@ -296,6 +312,8 @@ export type EcheqOrderByWithRelationInput = {
   status?: Prisma.SortOrder
   settlementDate?: Prisma.SortOrderInput | Prisma.SortOrder
   notes?: Prisma.SortOrderInput | Prisma.SortOrder
+  receiptPhotoKey?: Prisma.SortOrderInput | Prisma.SortOrder
+  receiptPhotoMime?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   company?: Prisma.CompanyOrderByWithRelationInput
@@ -318,6 +336,8 @@ export type EcheqWhereUniqueInput = Prisma.AtLeast<{
   status?: Prisma.EnumEcheqStatusFilter<"Echeq"> | $Enums.EcheqStatus
   settlementDate?: Prisma.DateTimeNullableFilter<"Echeq"> | Date | string | null
   notes?: Prisma.StringNullableFilter<"Echeq"> | string | null
+  receiptPhotoKey?: Prisma.StringNullableFilter<"Echeq"> | string | null
+  receiptPhotoMime?: Prisma.StringNullableFilter<"Echeq"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Echeq"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Echeq"> | Date | string
   company?: Prisma.XOR<Prisma.CompanyScalarRelationFilter, Prisma.CompanyWhereInput>
@@ -336,6 +356,8 @@ export type EcheqOrderByWithAggregationInput = {
   status?: Prisma.SortOrder
   settlementDate?: Prisma.SortOrderInput | Prisma.SortOrder
   notes?: Prisma.SortOrderInput | Prisma.SortOrder
+  receiptPhotoKey?: Prisma.SortOrderInput | Prisma.SortOrder
+  receiptPhotoMime?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.EcheqCountOrderByAggregateInput
@@ -360,6 +382,8 @@ export type EcheqScalarWhereWithAggregatesInput = {
   status?: Prisma.EnumEcheqStatusWithAggregatesFilter<"Echeq"> | $Enums.EcheqStatus
   settlementDate?: Prisma.DateTimeNullableWithAggregatesFilter<"Echeq"> | Date | string | null
   notes?: Prisma.StringNullableWithAggregatesFilter<"Echeq"> | string | null
+  receiptPhotoKey?: Prisma.StringNullableWithAggregatesFilter<"Echeq"> | string | null
+  receiptPhotoMime?: Prisma.StringNullableWithAggregatesFilter<"Echeq"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Echeq"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Echeq"> | Date | string
 }
@@ -374,6 +398,8 @@ export type EcheqCreateInput = {
   status?: $Enums.EcheqStatus
   settlementDate?: Date | string | null
   notes?: string | null
+  receiptPhotoKey?: string | null
+  receiptPhotoMime?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   company: Prisma.CompanyCreateNestedOneWithoutEcheqsInput
@@ -392,6 +418,8 @@ export type EcheqUncheckedCreateInput = {
   status?: $Enums.EcheqStatus
   settlementDate?: Date | string | null
   notes?: string | null
+  receiptPhotoKey?: string | null
+  receiptPhotoMime?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -406,6 +434,8 @@ export type EcheqUpdateInput = {
   status?: Prisma.EnumEcheqStatusFieldUpdateOperationsInput | $Enums.EcheqStatus
   settlementDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  receiptPhotoKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  receiptPhotoMime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   company?: Prisma.CompanyUpdateOneRequiredWithoutEcheqsNestedInput
@@ -424,6 +454,8 @@ export type EcheqUncheckedUpdateInput = {
   status?: Prisma.EnumEcheqStatusFieldUpdateOperationsInput | $Enums.EcheqStatus
   settlementDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  receiptPhotoKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  receiptPhotoMime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -440,6 +472,8 @@ export type EcheqCreateManyInput = {
   status?: $Enums.EcheqStatus
   settlementDate?: Date | string | null
   notes?: string | null
+  receiptPhotoKey?: string | null
+  receiptPhotoMime?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -454,6 +488,8 @@ export type EcheqUpdateManyMutationInput = {
   status?: Prisma.EnumEcheqStatusFieldUpdateOperationsInput | $Enums.EcheqStatus
   settlementDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  receiptPhotoKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  receiptPhotoMime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -470,6 +506,8 @@ export type EcheqUncheckedUpdateManyInput = {
   status?: Prisma.EnumEcheqStatusFieldUpdateOperationsInput | $Enums.EcheqStatus
   settlementDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  receiptPhotoKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  receiptPhotoMime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -501,6 +539,8 @@ export type EcheqCountOrderByAggregateInput = {
   status?: Prisma.SortOrder
   settlementDate?: Prisma.SortOrder
   notes?: Prisma.SortOrder
+  receiptPhotoKey?: Prisma.SortOrder
+  receiptPhotoMime?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -521,6 +561,8 @@ export type EcheqMaxOrderByAggregateInput = {
   status?: Prisma.SortOrder
   settlementDate?: Prisma.SortOrder
   notes?: Prisma.SortOrder
+  receiptPhotoKey?: Prisma.SortOrder
+  receiptPhotoMime?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -537,6 +579,8 @@ export type EcheqMinOrderByAggregateInput = {
   status?: Prisma.SortOrder
   settlementDate?: Prisma.SortOrder
   notes?: Prisma.SortOrder
+  receiptPhotoKey?: Prisma.SortOrder
+  receiptPhotoMime?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -647,6 +691,8 @@ export type EcheqCreateWithoutCompanyInput = {
   status?: $Enums.EcheqStatus
   settlementDate?: Date | string | null
   notes?: string | null
+  receiptPhotoKey?: string | null
+  receiptPhotoMime?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   payment?: Prisma.PaymentCreateNestedOneWithoutEcheqsInput
@@ -663,6 +709,8 @@ export type EcheqUncheckedCreateWithoutCompanyInput = {
   status?: $Enums.EcheqStatus
   settlementDate?: Date | string | null
   notes?: string | null
+  receiptPhotoKey?: string | null
+  receiptPhotoMime?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -708,6 +756,8 @@ export type EcheqScalarWhereInput = {
   status?: Prisma.EnumEcheqStatusFilter<"Echeq"> | $Enums.EcheqStatus
   settlementDate?: Prisma.DateTimeNullableFilter<"Echeq"> | Date | string | null
   notes?: Prisma.StringNullableFilter<"Echeq"> | string | null
+  receiptPhotoKey?: Prisma.StringNullableFilter<"Echeq"> | string | null
+  receiptPhotoMime?: Prisma.StringNullableFilter<"Echeq"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Echeq"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Echeq"> | Date | string
 }
@@ -722,6 +772,8 @@ export type EcheqCreateWithoutPaymentInput = {
   status?: $Enums.EcheqStatus
   settlementDate?: Date | string | null
   notes?: string | null
+  receiptPhotoKey?: string | null
+  receiptPhotoMime?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   company: Prisma.CompanyCreateNestedOneWithoutEcheqsInput
@@ -738,6 +790,8 @@ export type EcheqUncheckedCreateWithoutPaymentInput = {
   status?: $Enums.EcheqStatus
   settlementDate?: Date | string | null
   notes?: string | null
+  receiptPhotoKey?: string | null
+  receiptPhotoMime?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -779,6 +833,8 @@ export type EcheqCreateManyCompanyInput = {
   status?: $Enums.EcheqStatus
   settlementDate?: Date | string | null
   notes?: string | null
+  receiptPhotoKey?: string | null
+  receiptPhotoMime?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -793,6 +849,8 @@ export type EcheqUpdateWithoutCompanyInput = {
   status?: Prisma.EnumEcheqStatusFieldUpdateOperationsInput | $Enums.EcheqStatus
   settlementDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  receiptPhotoKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  receiptPhotoMime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   payment?: Prisma.PaymentUpdateOneWithoutEcheqsNestedInput
@@ -809,6 +867,8 @@ export type EcheqUncheckedUpdateWithoutCompanyInput = {
   status?: Prisma.EnumEcheqStatusFieldUpdateOperationsInput | $Enums.EcheqStatus
   settlementDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  receiptPhotoKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  receiptPhotoMime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -824,6 +884,8 @@ export type EcheqUncheckedUpdateManyWithoutCompanyInput = {
   status?: Prisma.EnumEcheqStatusFieldUpdateOperationsInput | $Enums.EcheqStatus
   settlementDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  receiptPhotoKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  receiptPhotoMime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -839,6 +901,8 @@ export type EcheqCreateManyPaymentInput = {
   status?: $Enums.EcheqStatus
   settlementDate?: Date | string | null
   notes?: string | null
+  receiptPhotoKey?: string | null
+  receiptPhotoMime?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -853,6 +917,8 @@ export type EcheqUpdateWithoutPaymentInput = {
   status?: Prisma.EnumEcheqStatusFieldUpdateOperationsInput | $Enums.EcheqStatus
   settlementDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  receiptPhotoKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  receiptPhotoMime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   company?: Prisma.CompanyUpdateOneRequiredWithoutEcheqsNestedInput
@@ -869,6 +935,8 @@ export type EcheqUncheckedUpdateWithoutPaymentInput = {
   status?: Prisma.EnumEcheqStatusFieldUpdateOperationsInput | $Enums.EcheqStatus
   settlementDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  receiptPhotoKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  receiptPhotoMime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -884,6 +952,8 @@ export type EcheqUncheckedUpdateManyWithoutPaymentInput = {
   status?: Prisma.EnumEcheqStatusFieldUpdateOperationsInput | $Enums.EcheqStatus
   settlementDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  receiptPhotoKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  receiptPhotoMime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -902,6 +972,8 @@ export type EcheqSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   status?: boolean
   settlementDate?: boolean
   notes?: boolean
+  receiptPhotoKey?: boolean
+  receiptPhotoMime?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   company?: boolean | Prisma.CompanyDefaultArgs<ExtArgs>
@@ -920,6 +992,8 @@ export type EcheqSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensi
   status?: boolean
   settlementDate?: boolean
   notes?: boolean
+  receiptPhotoKey?: boolean
+  receiptPhotoMime?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   company?: boolean | Prisma.CompanyDefaultArgs<ExtArgs>
@@ -938,6 +1012,8 @@ export type EcheqSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensi
   status?: boolean
   settlementDate?: boolean
   notes?: boolean
+  receiptPhotoKey?: boolean
+  receiptPhotoMime?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   company?: boolean | Prisma.CompanyDefaultArgs<ExtArgs>
@@ -956,11 +1032,13 @@ export type EcheqSelectScalar = {
   status?: boolean
   settlementDate?: boolean
   notes?: boolean
+  receiptPhotoKey?: boolean
+  receiptPhotoMime?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type EcheqOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "companyId" | "paymentId" | "code" | "issuer" | "amount" | "direction" | "dueDate" | "status" | "settlementDate" | "notes" | "createdAt" | "updatedAt", ExtArgs["result"]["echeq"]>
+export type EcheqOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "companyId" | "paymentId" | "code" | "issuer" | "amount" | "direction" | "dueDate" | "status" | "settlementDate" | "notes" | "receiptPhotoKey" | "receiptPhotoMime" | "createdAt" | "updatedAt", ExtArgs["result"]["echeq"]>
 export type EcheqInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   company?: boolean | Prisma.CompanyDefaultArgs<ExtArgs>
   payment?: boolean | Prisma.Echeq$paymentArgs<ExtArgs>
@@ -992,6 +1070,8 @@ export type $EcheqPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
     status: $Enums.EcheqStatus
     settlementDate: Date | null
     notes: string | null
+    receiptPhotoKey: string | null
+    receiptPhotoMime: string | null
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["echeq"]>
@@ -1430,6 +1510,8 @@ export interface EcheqFieldRefs {
   readonly status: Prisma.FieldRef<"Echeq", 'EcheqStatus'>
   readonly settlementDate: Prisma.FieldRef<"Echeq", 'DateTime'>
   readonly notes: Prisma.FieldRef<"Echeq", 'String'>
+  readonly receiptPhotoKey: Prisma.FieldRef<"Echeq", 'String'>
+  readonly receiptPhotoMime: Prisma.FieldRef<"Echeq", 'String'>
   readonly createdAt: Prisma.FieldRef<"Echeq", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Echeq", 'DateTime'>
 }

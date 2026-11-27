@@ -85,6 +85,9 @@ function fixture() {
       if (notes !== undefined) row.notes = notes;
       return Promise.resolve(row);
     },
+    history: () => Promise.resolve([]),
+    attachPhotoIfAbsent: () => Promise.resolve(false),
+    findPhotoForCompany: () => Promise.resolve(null),
   };
   const clock: EcheqClockPort = { now: () => now };
   return {
@@ -188,14 +191,14 @@ describe('Echeq use cases', () => {
       const { create, conciliate, getWrites } = fixture();
       const row = await create.execute('firm', { ...input, direction });
       await expect(
-        conciliate.execute('firm', row.id, target, '2026-11-19'),
+        conciliate.execute('firm', row.id, target, '2026-11-19', 'actor'),
       ).resolves.toMatchObject({
         status: target,
         settlementDate: new Date('2026-11-19'),
       });
       const before = getWrites();
       await expect(
-        conciliate.execute('firm', row.id, target, '2026-11-20'),
+        conciliate.execute('firm', row.id, target, '2026-11-20', 'actor'),
       ).rejects.toThrow(InvalidStateTransitionError);
       expect(getWrites()).toBe(before);
     },
@@ -208,7 +211,7 @@ describe('Echeq use cases', () => {
     const { create, conciliate, getWrites } = fixture();
     const row = await create.execute('firm', { ...input, direction });
     await expect(
-      conciliate.execute('firm', row.id, wrong, '2026-11-19'),
+      conciliate.execute('firm', row.id, wrong, '2026-11-19', 'actor'),
     ).rejects.toThrow(InvalidStateTransitionError);
     expect(getWrites()).toBe(0);
   });
@@ -217,10 +220,10 @@ describe('Echeq use cases', () => {
     const { create, conciliate } = fixture();
     const row = await create.execute('firm', input);
     await expect(
-      conciliate.execute('firm', row.id, 'ACREDITADO', 'invalid'),
+      conciliate.execute('firm', row.id, 'ACREDITADO', 'invalid', 'actor'),
     ).rejects.toThrow(InvalidInputError);
     await expect(
-      conciliate.execute('firm', row.id, 'RECHAZADO', '2026-11-19'),
+      conciliate.execute('firm', row.id, 'RECHAZADO', '2026-11-19', 'actor'),
     ).rejects.toThrow(InvalidStateTransitionError);
   });
 
@@ -228,7 +231,7 @@ describe('Echeq use cases', () => {
     const { create, reject, conciliate, getWrites } = fixture();
     const row = await create.execute('firm', input);
     await expect(
-      reject.execute('firm', row.id, 'bad signature'),
+      reject.execute('firm', row.id, 'bad signature', 'actor'),
     ).resolves.toMatchObject({
       status: 'RECHAZADO',
       settlementDate: null,
@@ -236,11 +239,11 @@ describe('Echeq use cases', () => {
     });
     const before = getWrites();
     await expect(
-      conciliate.execute('firm', row.id, 'ACREDITADO', '2026-11-20'),
+      conciliate.execute('firm', row.id, 'ACREDITADO', '2026-11-20', 'actor'),
     ).rejects.toThrow(InvalidStateTransitionError);
-    await expect(reject.execute('firm', row.id)).rejects.toThrow(
-      InvalidStateTransitionError,
-    );
+    await expect(
+      reject.execute('firm', row.id, undefined, 'actor'),
+    ).rejects.toThrow(InvalidStateTransitionError);
     expect(getWrites()).toBe(before);
   });
 
@@ -251,11 +254,11 @@ describe('Echeq use cases', () => {
       EntityNotFoundError,
     );
     await expect(
-      conciliate.execute('other', row.id, 'ACREDITADO', '2026-11-19'),
+      conciliate.execute('other', row.id, 'ACREDITADO', '2026-11-19', 'actor'),
     ).rejects.toThrow(EntityNotFoundError);
-    await expect(reject.execute('other', row.id)).rejects.toThrow(
-      EntityNotFoundError,
-    );
+    await expect(
+      reject.execute('other', row.id, undefined, 'actor'),
+    ).rejects.toThrow(EntityNotFoundError);
     expect(await list.execute('other')).toEqual([]);
     expect(await list.execute('other', 'PENDIENTE')).toEqual([]);
     expect(await pending.execute('other')).toEqual([]);
@@ -283,7 +286,13 @@ describe('Echeq use cases', () => {
       code: 'foreign',
       dueDate: '2026-11-16',
     });
-    await conciliate.execute('firm', later.id, 'ACREDITADO', '2026-11-20');
+    await conciliate.execute(
+      'firm',
+      later.id,
+      'ACREDITADO',
+      '2026-11-20',
+      'actor',
+    );
     expect(
       (await pending.execute('firm')).map(({ id, overdue: late }) => [
         id,

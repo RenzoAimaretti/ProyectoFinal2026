@@ -168,6 +168,11 @@ export type Cheque = Prisma.ChequeModel
  */
 export type Echeq = Prisma.EcheqModel
 /**
+ * Model InstrumentStatusChange
+ * 
+ */
+export type InstrumentStatusChange = Prisma.InstrumentStatusChangeModel
+/**
  * Model Photo
  * 
  */

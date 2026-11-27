@@ -81,6 +81,7 @@ export const ModelName = {
   Payment: 'Payment',
   Cheque: 'Cheque',
   Echeq: 'Echeq',
+  InstrumentStatusChange: 'InstrumentStatusChange',
   Photo: 'Photo',
   Livestock: 'Livestock',
   LivestockEvent: 'LivestockEvent',
@@ -557,6 +558,10 @@ export const ChequeScalarFieldEnum = {
   status: 'status',
   receivedAt: 'receivedAt',
   notes: 'notes',
+  frontPhotoKey: 'frontPhotoKey',
+  frontPhotoMime: 'frontPhotoMime',
+  backPhotoKey: 'backPhotoKey',
+  backPhotoMime: 'backPhotoMime',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -576,11 +581,28 @@ export const EcheqScalarFieldEnum = {
   status: 'status',
   settlementDate: 'settlementDate',
   notes: 'notes',
+  receiptPhotoKey: 'receiptPhotoKey',
+  receiptPhotoMime: 'receiptPhotoMime',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
 
 export type EcheqScalarFieldEnum = (typeof EcheqScalarFieldEnum)[keyof typeof EcheqScalarFieldEnum]
+
+
+export const InstrumentStatusChangeScalarFieldEnum = {
+  id: 'id',
+  companyId: 'companyId',
+  instrument: 'instrument',
+  instrumentId: 'instrumentId',
+  fromStatus: 'fromStatus',
+  toStatus: 'toStatus',
+  reason: 'reason',
+  changedBy: 'changedBy',
+  changedAt: 'changedAt'
+} as const
+
+export type InstrumentStatusChangeScalarFieldEnum = (typeof InstrumentStatusChangeScalarFieldEnum)[keyof typeof InstrumentStatusChangeScalarFieldEnum]
 
 
 export const PhotoScalarFieldEnum = {

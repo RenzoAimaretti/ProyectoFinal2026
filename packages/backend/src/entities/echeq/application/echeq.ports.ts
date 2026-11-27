@@ -1,5 +1,5 @@
 import { EcheqStatus } from '../domain/echeq.rules';
-import { CreateEcheqData, EcheqRecord } from './echeq.types';
+import { CreateEcheqData, EcheqRecord, StatusChange } from './echeq.types';
 
 export const ECHEQ_REPOSITORY = Symbol('ECHEQ_REPOSITORY');
 export const ECHEQ_CLOCK = Symbol('ECHEQ_CLOCK');
@@ -29,6 +29,26 @@ export interface EcheqRepositoryPort {
     from: EcheqStatus,
     to: EcheqStatus,
     settlementDate: Date | null,
-    notes?: string | null,
+    notes: string | null | undefined,
+    actorId: string,
+    reason?: string | null,
   ): Promise<EcheqRecord | null>;
+  history(id: string, companyId: string): Promise<StatusChange[]>;
+  attachPhotoIfAbsent(
+    id: string,
+    companyId: string,
+    key: string,
+    mimeType: string,
+  ): Promise<boolean>;
+  findPhotoForCompany(
+    id: string,
+    companyId: string,
+  ): Promise<{ key: string; mimeType: string } | null>;
+}
+
+export const ECHEQ_PHOTO_STORAGE = Symbol('ECHEQ_PHOTO_STORAGE');
+export interface EcheqPhotoStoragePort {
+  write(bytes: Buffer): Promise<string>;
+  read(key: string): Promise<Buffer>;
+  remove(key: string): Promise<void>;
 }

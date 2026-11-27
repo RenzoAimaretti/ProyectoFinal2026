@@ -85,6 +85,9 @@ function fixture() {
       row.status = to;
       return Promise.resolve(row);
     },
+    history: () => Promise.resolve([]),
+    attachPhotoIfAbsent: () => Promise.resolve(false),
+    findPhotoForCompany: () => Promise.resolve(null),
   };
   return {
     rows,
@@ -195,9 +198,16 @@ describe('Cheque use cases', () => {
   ])('allows %s -> %s', async (_from, target, steps) => {
     const { create, change } = fixture();
     const cheque = await create.execute('firm', input);
-    for (const status of steps) await change.execute('firm', cheque.id, status);
+    for (const status of steps)
+      await change.execute('firm', cheque.id, status, 'actor');
     await expect(
-      change.execute('firm', cheque.id, target),
+      change.execute(
+        'firm',
+        cheque.id,
+        target,
+        'actor',
+        target === 'RECHAZADO' ? 'rejected' : undefined,
+      ),
     ).resolves.toMatchObject({ status: target });
   });
 
@@ -207,11 +217,17 @@ describe('Cheque use cases', () => {
       const { create, change, getWrites } = fixture();
       const row = await create.execute('firm', input);
       if (terminal === 'COBRADO')
-        await change.execute('firm', row.id, 'DEPOSITADO');
-      await change.execute('firm', row.id, terminal);
+        await change.execute('firm', row.id, 'DEPOSITADO', 'actor');
+      await change.execute(
+        'firm',
+        row.id,
+        terminal,
+        'actor',
+        terminal === 'RECHAZADO' ? 'rejected' : undefined,
+      );
       const before = getWrites();
       await expect(
-        change.execute('firm', row.id, 'DEPOSITADO'),
+        change.execute('firm', row.id, 'DEPOSITADO', 'actor'),
       ).rejects.toThrow(InvalidStateTransitionError);
       expect(getWrites()).toBe(before);
     },
@@ -220,11 +236,11 @@ describe('Cheque use cases', () => {
   it('refuses skipping deposit and invalid targets before writing', async () => {
     const { create, change, getWrites } = fixture();
     const row = await create.execute('firm', input);
-    await expect(change.execute('firm', row.id, 'COBRADO')).rejects.toThrow(
-      InvalidStateTransitionError,
-    );
     await expect(
-      change.execute('firm', row.id, 'UNKNOWN' as ChequeStatus),
+      change.execute('firm', row.id, 'COBRADO', 'actor'),
+    ).rejects.toThrow(InvalidStateTransitionError);
+    await expect(
+      change.execute('firm', row.id, 'UNKNOWN' as ChequeStatus, 'actor'),
     ).rejects.toThrow(InvalidInputError);
     expect(getWrites()).toBe(0);
   });
@@ -235,9 +251,9 @@ describe('Cheque use cases', () => {
     await expect(find.execute(row.id, 'other')).rejects.toThrow(
       EntityNotFoundError,
     );
-    await expect(change.execute('other', row.id, 'DEPOSITADO')).rejects.toThrow(
-      EntityNotFoundError,
-    );
+    await expect(
+      change.execute('other', row.id, 'DEPOSITADO', 'actor'),
+    ).rejects.toThrow(EntityNotFoundError);
     expect(await list.execute('other')).toEqual([]);
     expect((await find.execute(row.id, 'firm')).status).toBe('EN_CARTERA');
   });
@@ -247,7 +263,7 @@ describe('Cheque use cases', () => {
     const row = await create.execute('firm', input);
     await create.execute('firm', { ...input, number: '002' });
     await create.execute('other', input);
-    await change.execute('firm', row.id, 'DEPOSITADO');
+    await change.execute('firm', row.id, 'DEPOSITADO', 'actor');
     expect(
       (await list.execute('firm', 'DEPOSITADO')).map((item) => item.id),
     ).toEqual([row.id]);

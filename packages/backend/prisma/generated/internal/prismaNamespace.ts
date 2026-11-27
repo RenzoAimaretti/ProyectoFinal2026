@@ -414,6 +414,7 @@ export const ModelName = {
   Payment: 'Payment',
   Cheque: 'Cheque',
   Echeq: 'Echeq',
+  InstrumentStatusChange: 'InstrumentStatusChange',
   Photo: 'Photo',
   Livestock: 'Livestock',
   LivestockEvent: 'LivestockEvent',
@@ -439,7 +440,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "tenant" | "company" | "userCompany" | "user" | "refreshToken" | "module" | "client" | "inputCategory" | "input" | "laborType" | "laborTypeCategory" | "farm" | "lot" | "task" | "recipe" | "recipeItem" | "dailyReport" | "dailyReportItem" | "reception" | "receptionItem" | "stock" | "machine" | "maintenanceThreshold" | "machineUsage" | "machineActivity" | "invoice" | "invoiceItem" | "payment" | "cheque" | "echeq" | "photo" | "livestock" | "livestockEvent" | "weightRecord" | "livestockMovement" | "tariff" | "dailyReportValuation" | "expenseCategory" | "expense" | "expenseSuggestion"
+    modelProps: "tenant" | "company" | "userCompany" | "user" | "refreshToken" | "module" | "client" | "inputCategory" | "input" | "laborType" | "laborTypeCategory" | "farm" | "lot" | "task" | "recipe" | "recipeItem" | "dailyReport" | "dailyReportItem" | "reception" | "receptionItem" | "stock" | "machine" | "maintenanceThreshold" | "machineUsage" | "machineActivity" | "invoice" | "invoiceItem" | "payment" | "cheque" | "echeq" | "instrumentStatusChange" | "photo" | "livestock" | "livestockEvent" | "weightRecord" | "livestockMovement" | "tariff" | "dailyReportValuation" | "expenseCategory" | "expense" | "expenseSuggestion"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -2663,6 +2664,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    InstrumentStatusChange: {
+      payload: Prisma.$InstrumentStatusChangePayload<ExtArgs>
+      fields: Prisma.InstrumentStatusChangeFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.InstrumentStatusChangeFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InstrumentStatusChangePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.InstrumentStatusChangeFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InstrumentStatusChangePayload>
+        }
+        findFirst: {
+          args: Prisma.InstrumentStatusChangeFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InstrumentStatusChangePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.InstrumentStatusChangeFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InstrumentStatusChangePayload>
+        }
+        findMany: {
+          args: Prisma.InstrumentStatusChangeFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InstrumentStatusChangePayload>[]
+        }
+        create: {
+          args: Prisma.InstrumentStatusChangeCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InstrumentStatusChangePayload>
+        }
+        createMany: {
+          args: Prisma.InstrumentStatusChangeCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.InstrumentStatusChangeCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InstrumentStatusChangePayload>[]
+        }
+        delete: {
+          args: Prisma.InstrumentStatusChangeDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InstrumentStatusChangePayload>
+        }
+        update: {
+          args: Prisma.InstrumentStatusChangeUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InstrumentStatusChangePayload>
+        }
+        deleteMany: {
+          args: Prisma.InstrumentStatusChangeDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.InstrumentStatusChangeUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.InstrumentStatusChangeUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InstrumentStatusChangePayload>[]
+        }
+        upsert: {
+          args: Prisma.InstrumentStatusChangeUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InstrumentStatusChangePayload>
+        }
+        aggregate: {
+          args: Prisma.InstrumentStatusChangeAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateInstrumentStatusChange>
+        }
+        groupBy: {
+          args: Prisma.InstrumentStatusChangeGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.InstrumentStatusChangeGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.InstrumentStatusChangeCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.InstrumentStatusChangeCountAggregateOutputType> | number
+        }
+      }
+    }
     Photo: {
       payload: Prisma.$PhotoPayload<ExtArgs>
       fields: Prisma.PhotoFieldRefs
@@ -3890,6 +3965,10 @@ export const ChequeScalarFieldEnum = {
   status: 'status',
   receivedAt: 'receivedAt',
   notes: 'notes',
+  frontPhotoKey: 'frontPhotoKey',
+  frontPhotoMime: 'frontPhotoMime',
+  backPhotoKey: 'backPhotoKey',
+  backPhotoMime: 'backPhotoMime',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -3909,11 +3988,28 @@ export const EcheqScalarFieldEnum = {
   status: 'status',
   settlementDate: 'settlementDate',
   notes: 'notes',
+  receiptPhotoKey: 'receiptPhotoKey',
+  receiptPhotoMime: 'receiptPhotoMime',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
 
 export type EcheqScalarFieldEnum = (typeof EcheqScalarFieldEnum)[keyof typeof EcheqScalarFieldEnum]
+
+
+export const InstrumentStatusChangeScalarFieldEnum = {
+  id: 'id',
+  companyId: 'companyId',
+  instrument: 'instrument',
+  instrumentId: 'instrumentId',
+  fromStatus: 'fromStatus',
+  toStatus: 'toStatus',
+  reason: 'reason',
+  changedBy: 'changedBy',
+  changedAt: 'changedAt'
+} as const
+
+export type InstrumentStatusChangeScalarFieldEnum = (typeof InstrumentStatusChangeScalarFieldEnum)[keyof typeof InstrumentStatusChangeScalarFieldEnum]
 
 
 export const PhotoScalarFieldEnum = {
@@ -4776,6 +4872,7 @@ export type GlobalOmitConfig = {
   payment?: Prisma.PaymentOmit
   cheque?: Prisma.ChequeOmit
   echeq?: Prisma.EcheqOmit
+  instrumentStatusChange?: Prisma.InstrumentStatusChangeOmit
   photo?: Prisma.PhotoOmit
   livestock?: Prisma.LivestockOmit
   livestockEvent?: Prisma.LivestockEventOmit
