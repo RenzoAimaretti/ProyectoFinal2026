@@ -6,16 +6,18 @@ import {
   Badge,
   Button,
   Card,
+  Drawer,
   EmptyState,
   IconTile,
   Modal,
   StatRow,
+  TabButton,
   type Tone,
 } from "@/components/ui/primitives";
 import { Alert, useToast } from "@/components/ui/feedback";
 import { SelectField, TextField } from "@/components/ui/form";
 import { MachineTypeSelect } from "./MachineTypeSelect";
-import { TableSkeleton } from "@/components/ui/skeleton";
+import { DataTable, type DataTableColumn } from "@/components/ui/table";
 import { MachineIcon, PlusIcon } from "@/components/ui/icons";
 import { isAdminRole, navItems } from "@/components/ui/nav";
 import { canManageFleet, legacyFieldHistory, machineTypeOptions, summarizeUsage } from "./metrics";
@@ -43,6 +45,16 @@ import {
   type MachineDTO,
   type MachineStatus,
 } from "@/api/client";
+
+type FleetTab = "maquinas" | "uso" | "historial" | "consolidacion";
+
+const FLEET_TABS: { id: FleetTab; label: string }[] = [
+  { id: "maquinas", label: "Máquinas" },
+  { id: "uso", label: "Uso" },
+  { id: "historial", label: "Historial" },
+  { id: "consolidacion", label: "Consolidación" },
+];
+const PAGE_SIZE = 10;
 
 const STATUS_TONE: Record<MachineStatus, Tone> = {
   ACTIVA: "green",
@@ -128,8 +140,14 @@ export default function MaquinariaPage() {
   const [alerts, setAlerts] = useState<MachineAlertDTO[]>([]);
   const [thresholds, setThresholds] = useState<MaintenanceThresholdDTO[]>([]);
   const [report, setReport] = useState<ConsolidatedMachineReportDTO | null>(null);
-  const [isAdmin, setIsAdmin] = useState(false);
-  const adminVisible = isAdmin && canManageFleet(getStoredUser()?.role);
+  const [role, setRole] = useState<string | null | undefined>(undefined);
+  const [selected, setSelected] = useState<FleetTab>("maquinas");
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [selectedMachineId, setSelectedMachineId] = useState<string | null>(null);
+  const adminVisible = role === "ADMIN" && canManageFleet(role);
+  const tabs = role === "ADMIN" || role === "SUPERVISOR" ? FLEET_TABS : FLEET_TABS.slice(0, 3);
+  const active = tabs.some(tab => tab.id === selected) ? selected : "maquinas";
   const typeOptions = useMemo(
     () => machineTypeOptions([...machines.map((m) => m.type), ...thresholds.map((t) => t.machineType)]),
     [machines, thresholds],
@@ -152,8 +170,9 @@ export default function MaquinariaPage() {
     setLoadError(null);
     try {
       // Read the persisted session (as on the dashboard) before issuing privileged requests.
-      const admin = isAdminRole(getStoredUser()?.role);
-      setIsAdmin(admin);
+      const currentRole = getStoredUser()?.role ?? null;
+      const admin = isAdminRole(currentRole);
+      setRole(currentRole);
       const [machineData, activityData, usageData, taskData, alertData, thresholdData, reportData] = await Promise.all([
         apiGet<MachineDTO[]>("/machines"),
         listMachineActivities(),
@@ -189,6 +208,27 @@ export default function MaquinariaPage() {
     [machines, activities, usages],
   );
 
+  const filtered = useMemo(() => {
+    const query = search.trim().toLocaleLowerCase("es");
+    return query ? summaries.filter(({ machine }) =>
+      `${machine.name} ${machine.type ?? ""}`.toLocaleLowerCase("es").includes(query)) : summaries;
+  }, [summaries, search]);
+  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount);
+  const visibleRows = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  const selectedSummary = summaries.find(({ machine }) => machine.id === selectedMachineId);
+  const selectedAlert = alerts.find(alert => alert.id === selectedMachineId && alert.due);
+  const columns: DataTableColumn<MachineSummary>[] = [
+    { key: "name", header: "Nombre", render: ({ machine }) => <span className="font-semibold text-ink">{machine.name}</span> },
+    { key: "type", header: "Tipo", render: ({ machine }) => machine.type || "Sin tipo" },
+    { key: "status", header: "Estado", render: ({ machine }) => <Badge tone={STATUS_TONE[machine.status]}>{MACHINE_STATUS_LABELS[machine.status]}</Badge> },
+    { key: "hours", header: "Horas acumuladas", align: "right", render: ({ usageHours }) => `${fmtNumber(usageHours)} h` },
+    { key: "hectares", header: "Hectáreas", align: "right", render: ({ hectares }) => `${fmtNumber(hectares)} ha` },
+    { key: "lastUse", header: "Último uso", render: ({ machine }) => fmtDate(latestDate(usages.filter(usage => usage.machineId === machine.id && usage.workDate).map(usage => usage.workDate!))) },
+    { key: "alert", header: "Mantenimiento", render: ({ machine }) => alerts.some(alert => alert.id === machine.id && alert.due)
+      ? <Badge tone="wheat">Alerta</Badge> : "—" },
+  ];
+
   const totalFuel = useMemo(
     () =>
       activities
@@ -197,14 +237,13 @@ export default function MaquinariaPage() {
     [activities],
   );
 
-  const openModal = useCallback(() => {
+  const openModal = () => {
     setForm({ name: "", brand: "", type: "", entryDate: today() });
     setFormError(null);
     setModalOpen(true);
-  }, []);
+  };
 
-  const submitMachine = useCallback(
-    async (e: React.FormEvent<HTMLFormElement>) => {
+  const submitMachine = async (e: React.FormEvent<HTMLFormElement>) => {
       e.preventDefault();
       if (submitting) return;
 
@@ -240,9 +279,7 @@ export default function MaquinariaPage() {
       } finally {
         setSubmitting(false);
       }
-    },
-    [form, load, submitting, success, toastError],
-  );
+  };
 
   const saveThreshold = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -326,96 +363,117 @@ export default function MaquinariaPage() {
         </div>
       </section>
 
-      {loadError && (
-        <Alert tone="error" title="No se pudo cargar la flota" className="mb-5">
-          {loadError}
-        </Alert>
-      )}
-
-      {loading ? (
-        <Card className="overflow-hidden">
-          <TableSkeleton rows={4} columns={3} />
-        </Card>
-      ) : summaries.length === 0 ? (
-        <Card>
-          <EmptyState
-            icon={<MachineIcon />}
-            title="Todavía no hay máquinas"
-            subtitle="Registrá la primera máquina para empezar a seguir combustible y mantenimiento."
-          />
-        </Card>
-      ) : (
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-          {summaries.map(({ machine, fuelLiters, usageHours, hectares, activityCount, lastActivityAt, lastServiceAt }) => (
-            <Card key={machine.id} className="stagger-item overflow-hidden">
-              <div className="flex items-start justify-between gap-3 p-5">
-                <div className="flex items-center gap-3">
-                  <IconTile tone={STATUS_TONE[machine.status]}>
-                    <MachineIcon />
-                  </IconTile>
-                  <div>
-                    <h3 className="font-semibold text-ink">{machine.name}</h3>
-                    <p className="text-sm text-ink-soft">{machine.brand ?? "Sin marca"} · {machine.type || "Sin tipo"}</p>
-                    {typeEditing === machine.id ? (
-                      <div className="flex flex-wrap items-end gap-2 pt-2">
-                        <MachineTypeSelect
-                          key={machine.id}
-                          ariaLabel={`Tipo de ${machine.name}`}
-                          value={typeValue}
-                          onChange={setTypeValue}
-                          options={typeOptions}
-                          allowEmpty
-                        />
-                        <Button onClick={() => void saveType(machine.id)}>Guardar tipo</Button>
-                        <Button variant="secondary" onClick={() => setTypeEditing(null)}>Cancelar</Button>
-                      </div>
-                    ) : (["ADMIN", "SUPERVISOR"].includes(getStoredUser()?.role || "") && <Button variant="secondary" onClick={() => { setTypeEditing(machine.id); setTypeValue(machine.type || ""); }}>Editar tipo</Button>)}
-                  </div>
-                </div>
-                <Badge tone={STATUS_TONE[machine.status]}>
-                  {MACHINE_STATUS_LABELS[machine.status]}
-                </Badge>
-              </div>
-
-              <div className="border-t border-agro-border px-5 py-4">
-                <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-ink-faint">
-                  Actividad registrada
-                </p>
-                {activityCount === 0 ? (
-                  <p className="text-sm text-ink-soft">
-                    Sin actividades cargadas para esta máquina.
-                  </p>
-                ) : (
-                  <StatRow
-                    label={`${activityCount} ${activityCount === 1 ? "actividad" : "actividades"}`}
-                    value={`Última: ${fmtDate(lastActivityAt)}`}
-                  />
-                )}
-              </div>
-
-              <div className="grid grid-cols-2 gap-px border-t border-agro-border bg-agro-border lg:grid-cols-4">
-                {[
-                  {
-                    k: "Combustible",
-                    v: fuelLiters > 0 ? fmtLiters(fuelLiters) : "Sin registros",
-                  },
-                  {
-                    k: "Horas de uso",
-                    v: usageHours > 0 ? `${fmtNumber(usageHours)} h` : "Sin registros",
-                  },
-                  { k: "Hectáreas de uso", v: hectares > 0 ? `${fmtNumber(hectares)} ha` : "Sin registros" },
-                  { k: "Último service", v: fmtDate(lastServiceAt) },
-                ].map((d) => (
-                  <div key={d.k} className="bg-card px-4 py-3">
-                    <p className="op-label">{d.k}</p>
-                    <p className="op-num text-sm font-semibold text-ink">{d.v}</p>
-                  </div>
-                ))}
-              </div>
-            </Card>
+      {tabs.length > 0 && (
+        <div className="mb-4 flex flex-wrap gap-1" role="tablist" aria-label="Secciones de Maquinaria">
+          {tabs.map(tab => (
+            <TabButton key={tab.id} active={tab.id === active} onClick={() => setSelected(tab.id)}>
+              {tab.label}
+            </TabButton>
           ))}
         </div>
       )}
+
+      {loadError && (
+        <Alert tone="error" title="No se pudo cargar la flota" className="mb-5">
+          <div className="flex flex-wrap items-center gap-3">
+            <span>{loadError}</span>
+            <Button variant="secondary" onClick={() => void load()}>Reintentar</Button>
+          </div>
+        </Alert>
+      )}
+
+      {active === "maquinas" && !loadError && (
+        <Card className="overflow-hidden p-5">
+          {!loading && summaries.length > 0 && (
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <TextField
+                label="Buscar por nombre o tipo"
+                value={search}
+                onChange={event => { setSearch(event.target.value); setPage(1); }}
+                placeholder="Buscar máquinas…"
+              />
+              <span className="text-sm text-ink-soft">{filtered.length} {filtered.length === 1 ? "máquina" : "máquinas"}</span>
+            </div>
+          )}
+          <DataTable
+            columns={columns}
+            data={visibleRows}
+            rowKey={row => row.machine.id}
+            onRowClick={row => setSelectedMachineId(row.machine.id)}
+            loading={loading}
+            emptyState={<EmptyState
+              icon={<MachineIcon />}
+              title={summaries.length === 0 ? "Todavía no hay máquinas" : "Sin resultados para la búsqueda"}
+              subtitle={summaries.length === 0
+                ? "Registrá la primera máquina para empezar a seguir combustible y mantenimiento."
+                : "Probá con otro nombre o tipo de máquina."}
+            />}
+          />
+          {!loading && filtered.length > PAGE_SIZE && (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm text-ink-soft">
+              <span>Mostrando {(currentPage - 1) * PAGE_SIZE + 1}–{Math.min(currentPage * PAGE_SIZE, filtered.length)} de {filtered.length}</span>
+              <div className="flex items-center gap-3">
+                <Button variant="secondary" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}>Anterior</Button>
+                <span>Página {currentPage} de {pageCount}</span>
+                <Button variant="secondary" disabled={currentPage === pageCount} onClick={() => setPage(currentPage + 1)}>Siguiente</Button>
+              </div>
+            </div>
+          )}
+        </Card>
+      )}
+      {active !== "maquinas" && !loadError && (
+        <Card><EmptyState icon={<MachineIcon />} title={`${tabs.find(tab => tab.id === active)?.label} · Próximamente`} subtitle="Esta sección estará disponible en una próxima actualización." /></Card>
+      )}
+
+      <Drawer
+        open={!!selectedSummary}
+        onClose={() => { setSelectedMachineId(null); setTypeEditing(null); }}
+        title={selectedSummary?.machine.name ?? "Detalle de máquina"}
+        subtitle={selectedSummary ? `${selectedSummary.machine.brand ?? "Sin marca"} · ${selectedSummary.machine.type || "Sin tipo"}` : undefined}
+      >
+        {selectedSummary && (
+          <div className="space-y-5 p-5">
+            <Badge tone={STATUS_TONE[selectedSummary.machine.status]}>{MACHINE_STATUS_LABELS[selectedSummary.machine.status]}</Badge>
+            <div>
+              <p className="op-label mb-2">Actividad registrada</p>
+              {selectedSummary.activityCount === 0
+                ? <p className="text-sm text-ink-soft">Sin actividades cargadas para esta máquina.</p>
+                : <StatRow label={`${selectedSummary.activityCount} ${selectedSummary.activityCount === 1 ? "actividad" : "actividades"}`} value={`Última: ${fmtDate(selectedSummary.lastActivityAt)}`} />}
+            </div>
+            <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-agro-border bg-agro-border">
+              {[
+                { k: "Combustible", v: selectedSummary.fuelLiters > 0 ? fmtLiters(selectedSummary.fuelLiters) : "Sin registros" },
+                { k: "Horas de uso", v: selectedSummary.usageHours > 0 ? `${fmtNumber(selectedSummary.usageHours)} h` : "Sin registros" },
+                { k: "Hectáreas de uso", v: selectedSummary.hectares > 0 ? `${fmtNumber(selectedSummary.hectares)} ha` : "Sin registros" },
+                { k: "Último service", v: fmtDate(selectedSummary.lastServiceAt) },
+              ].map(detail => (
+                <div key={detail.k} className="bg-card p-4">
+                  <p className="op-label">{detail.k}</p>
+                  <p className="op-num text-sm font-semibold text-ink">{detail.v}</p>
+                </div>
+              ))}
+            </div>
+            {selectedAlert && (
+              <Alert tone="warning" title="Alerta de mantenimiento">
+                {selectedAlert.reasons.map(reason => reason === "HOURS" ? "Horas" : "Hectáreas").join(" y ")} ·
+                {` ${fmtNumber(selectedAlert.usageHours)} h / ${selectedAlert.hoursLimit === null ? "sin límite" : `${fmtNumber(selectedAlert.hoursLimit)} h`} · ${fmtNumber(selectedAlert.hectares)} ha / ${selectedAlert.hectaresLimit === null ? "sin límite" : `${fmtNumber(selectedAlert.hectaresLimit)} ha`}`}
+              </Alert>
+            )}
+            {(["ADMIN", "SUPERVISOR"].includes(role ?? "")) && (
+              <div className="border-t border-agro-border pt-4">
+                <p className="op-label mb-2">Tipo de máquina</p>
+                {typeEditing === selectedSummary.machine.id ? (
+                  <div className="flex flex-wrap items-end gap-2">
+                    <MachineTypeSelect key={selectedSummary.machine.id} ariaLabel={`Tipo de ${selectedSummary.machine.name}`} value={typeValue} onChange={setTypeValue} options={typeOptions} allowEmpty />
+                    <Button onClick={() => void saveType(selectedSummary.machine.id)}>Guardar tipo</Button>
+                    <Button variant="secondary" onClick={() => setTypeEditing(null)}>Cancelar</Button>
+                  </div>
+                ) : <Button variant="secondary" onClick={() => { setTypeEditing(selectedSummary.machine.id); setTypeValue(selectedSummary.machine.type || ""); }}>Editar tipo</Button>}
+              </div>
+            )}
+          </div>
+        )}
+      </Drawer>
 
       {!loading && !loadError && <div className="mt-5 grid gap-5 lg:grid-cols-2">
         <Card className="p-5">
