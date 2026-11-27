@@ -16,6 +16,7 @@ const paymentMethods: Record<Payment["method"], string> = {
 
 export function CobrosSection() {
   const [formOpen, setFormOpen] = useState(false);
+  const [editing, setEditing] = useState<Payment | null>(null);
   const [kind, setKind] = useState<PaymentKind | "">("");
   // Fetch the full collections: the strip must not change when the table is filtered.
   const load = useCallback(async () => {
@@ -33,6 +34,7 @@ export function CobrosSection() {
     { key: "amount", header: "Importe", align: "right", render: (row) => amountFormatter.format(row.amount) },
     { key: "date", header: "Fecha", render: (row) => formatDate(row.date) },
     { key: "usdRate", header: "Cotización USD", render: (row) => row.usdRate === null ? "sin cotización" : amountFormatter.format(row.usdRate) },
+    { key: "actions", header: "Acciones", render: (row) => <Button variant="secondary" onClick={() => setEditing(row)}>Editar</Button> },
   ];
   const facturado = state.data?.invoices.reduce((sum, invoice) => sum + invoice.totalAmount, 0);
   // "Cobrado" must count only the payments imputed to an invoice. An informal
@@ -63,6 +65,6 @@ export function CobrosSection() {
     </div>
     <div className="px-5 pt-4"><label htmlFor="payment-kind-filter" className="mr-2 text-sm text-ink-soft">Tipo de cobro</label><select id="payment-kind-filter" value={kind} onChange={(event) => setKind(event.target.value as PaymentKind | "")} className="rounded-lg border border-agro-border bg-card px-3 py-2 text-sm text-ink"><option value="">Todos</option><option value="FACTURADO">Facturados</option><option value="INFORMAL">Informales</option></select></div>
     <SectionContent state={state} onRetry={refresh} columns={columns} rows={state.data?.payments.filter((payment) => !kind || payment.kind === kind) ?? []} emptyTitle="Sin cobros" emptySubtitle="No hay cobros registrados para esta firma y tipo." />
-    {formOpen && <CreatePaymentForm clients={state.data?.clients ?? []} invoices={state.data?.invoices ?? []} describeError={describeError} onClose={() => setFormOpen(false)} onCreated={() => { setFormOpen(false); refresh(); }} />}
+    {(formOpen || editing) && <CreatePaymentForm key={editing?.id ?? "new"} clients={state.data?.clients ?? []} invoices={state.data?.invoices ?? []} payments={state.data?.payments ?? []} edit={editing ?? undefined} describeError={describeError} onClose={() => { setFormOpen(false); setEditing(null); }} onCreated={() => { setFormOpen(false); setEditing(null); refresh(); }} />}
   </Card></section>;
 }

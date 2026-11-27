@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { apiGet, apiPost, type ClientDTO } from "@/api/client";
+import { apiGet, apiPost, updatePayment, type ClientDTO } from "@/api/client";
 import { Alert } from "@/components/ui/feedback";
 import { SelectField, TextareaField, TextField } from "@/components/ui/form";
 import { Button, Modal } from "@/components/ui/primitives";
@@ -166,19 +166,30 @@ function usePaymentOptions(describeError: FormCallbacks["describeError"], method
 
 type PaymentKind = "FACTURADO" | "INFORMAL";
 type PaymentMethod = "EFECTIVO" | "TRANSFERENCIA" | "CHEQUE" | "ECHEQ";
-type PaymentInvoice = { id: string; number: string; clientId: string; status: "EMITIDA" | "COBRADA" | "ANULADA" };
+type PaymentInvoice = { id: string; number: string; clientId: string; totalAmount: number; status: "EMITIDA" | "COBRADA" | "ANULADA" };
+type EditablePayment = { id: string; clientId: string; kind: PaymentKind; method: PaymentMethod; amount: number; date: string; invoiceId: string | null; notes: string | null };
+type ImputedPayment = { id: string; invoiceId: string | null; amount: number };
 
 export type PaymentPrefill = { clientId?: string; amount: number; date: string; method: "CHEQUE" };
-export function CreatePaymentForm({ clients, invoices, onClose, onCreated, describeError, prefill }: Omit<FormCallbacks, "onCreated"> & { onCreated: (payment: { id: string }) => void; clients: ClientDTO[]; invoices: PaymentInvoice[]; prefill?: PaymentPrefill }) {
-  const [clientId, setClientId] = useState(prefill?.clientId ?? "");
-  const [kind, setKind] = useState<PaymentKind | "">(prefill ? "INFORMAL" : "");
-  const [method, setMethod] = useState<PaymentMethod | "">(prefill?.method ?? "");
-  const [amount, setAmount] = useState(prefill ? String(prefill.amount) : "");
-  const [date, setDate] = useState(() => prefill?.date.slice(0, 10) ?? new Date().toISOString().slice(0, 10));
-  const [invoiceId, setInvoiceId] = useState("");
-  const [notes, setNotes] = useState("");
+export function CreatePaymentForm({ clients, invoices, payments = [], edit, onClose, onCreated, describeError, prefill }: Omit<FormCallbacks, "onCreated"> & { onCreated: (payment: { id: string }) => void; clients: ClientDTO[]; invoices: PaymentInvoice[]; payments?: ImputedPayment[]; edit?: EditablePayment; prefill?: PaymentPrefill }) {
+  const [clientId, setClientId] = useState(edit?.clientId ?? prefill?.clientId ?? "");
+  const [kind, setKind] = useState<PaymentKind | "">(edit?.kind ?? (prefill ? "INFORMAL" : ""));
+  const [method, setMethod] = useState<PaymentMethod | "">(edit?.method ?? prefill?.method ?? "");
+  const [amount, setAmount] = useState(edit ? String(edit.amount) : prefill ? String(prefill.amount) : "");
+  const [date, setDate] = useState(() => edit?.date.slice(0, 10) ?? prefill?.date.slice(0, 10) ?? new Date().toISOString().slice(0, 10));
+  const [invoiceId, setInvoiceId] = useState(edit?.invoiceId ?? "");
+  const [notes, setNotes] = useState(edit?.notes ?? "");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const selectInvoice = (id: string) => {
+    setInvoiceId(id);
+    const invoice = invoices.find((item) => item.id === id && item.clientId === clientId && item.status !== "ANULADA");
+    if (invoice) {
+      const paid = payments.filter((payment) => payment.invoiceId === id && payment.id !== edit?.id)
+        .reduce((sum, payment) => sum + payment.amount, 0);
+      setAmount(String(Math.max(0, Math.round((invoice.totalAmount - paid) * 100) / 100)));
+    }
+  };
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (saving) return;
@@ -197,11 +208,14 @@ export function CreatePaymentForm({ clients, invoices, onClose, onCreated, descr
     }
     setSaving(true);
     try {
-      const payment = await apiPost<{ id: string }>("/payments", {
-        clientId, kind, method, amount: Number(amount), date,
-        ...(kind === "FACTURADO" ? { invoiceId: invoiceId.trim() } : {}),
-        ...(notes.trim() ? { notes: notes.trim() } : {}),
-      });
+      const payment = edit
+        ? await updatePayment<{ id: string }>(edit.id, { method, amount: Number(amount), date, notes: notes.trim() || null,
+          ...(kind === "FACTURADO" ? { invoiceId: invoiceId.trim() } : {}) })
+        : await apiPost<{ id: string }>("/payments", {
+          clientId, kind, method, amount: Number(amount), date,
+          ...(kind === "FACTURADO" ? { invoiceId: invoiceId.trim() } : {}),
+          ...(notes.trim() ? { notes: notes.trim() } : {}),
+        });
       onCreated(payment);
     } catch (failure) {
       setError(describeError(failure));
@@ -210,14 +224,14 @@ export function CreatePaymentForm({ clients, invoices, onClose, onCreated, descr
     }
   };
   return (
-    <Modal open onClose={saving ? () => undefined : onClose} title="Nuevo cobro" subtitle="Registrá un ingreso de esta firma.">
+    <Modal open onClose={saving ? () => undefined : onClose} title={edit ? "Editar cobro" : "Nuevo cobro"} subtitle={edit ? "Corregí el ingreso registrado; cliente y tipo no cambian." : "Registrá un ingreso de esta firma."}>
       <form onSubmit={(event) => void submit(event)} noValidate className="space-y-4">
         {error && <Alert tone="error" onDismiss={() => setError(null)}>{error}</Alert>}
         {prefill && <p className="text-sm text-ink-soft">Confirmá el cliente y el tipo de cobro antes de registrarlo. Si corresponde a una factura, elegí Facturado y seleccioná la factura. Al confirmar, el cobro se vinculará al cheque.</p>}
-        <SelectField label="Cliente" required value={clientId} onChange={(event) => { setClientId(event.target.value); setInvoiceId(""); }}
+        <SelectField label="Cliente" required disabled={!!edit} value={clientId} onChange={(event) => { setClientId(event.target.value); setInvoiceId(""); }}
           placeholder="Seleccioná un cliente" options={clients.map((client) => ({ value: client.id, label: client.name }))} />
         <div className="grid gap-4 sm:grid-cols-2">
-          <SelectField label="Tipo" required value={kind} onChange={(event) => { setKind(event.target.value as PaymentKind); setInvoiceId(""); }}
+          <SelectField label="Tipo" required disabled={!!edit} value={kind} onChange={(event) => { setKind(event.target.value as PaymentKind); setInvoiceId(""); }}
             placeholder="Seleccioná un tipo" options={[{ value: "FACTURADO", label: "Facturado" }, { value: "INFORMAL", label: "Informal" }]} />
           <SelectField label="Medio" required value={method} onChange={(event) => setMethod(event.target.value as PaymentMethod)}
             placeholder="Seleccioná un medio" options={[{ value: "EFECTIVO", label: "Efectivo" }, { value: "TRANSFERENCIA", label: "Transferencia" }, { value: "CHEQUE", label: "Cheque" }, { value: "ECHEQ", label: "eCheq" }]} />
@@ -225,13 +239,13 @@ export function CreatePaymentForm({ clients, invoices, onClose, onCreated, descr
           <TextField label="Fecha" type="date" required value={date} onChange={(event) => setDate(event.target.value)} />
         </div>
         {kind === "FACTURADO" && <>
-          <TextField label="Factura" required list="payment-invoices" hint="Ingresá el ID de una factura de este cliente. La factura es obligatoria para cobros facturados." value={invoiceId} onChange={(event) => setInvoiceId(event.target.value)} />
-          <datalist id="payment-invoices">{invoices.filter((invoice) => invoice.clientId === clientId && invoice.status !== "ANULADA").map((invoice) => <option key={invoice.id} value={invoice.id} label={invoice.number} />)}</datalist>
+          <SelectField label="Factura" required value={invoiceId} onChange={(event) => selectInvoice(event.target.value)}
+            placeholder="Seleccioná una factura" options={invoices.filter((invoice) => invoice.clientId === clientId && invoice.status !== "ANULADA").map((invoice) => ({ value: invoice.id, label: invoice.number }))} />
         </>}
         <TextareaField label="Notas (opcional)" value={notes} onChange={(event) => setNotes(event.target.value)} />
         <div className="flex justify-end gap-2 border-t border-agro-border pt-4">
           <Button variant="secondary" disabled={saving} onClick={onClose}>Cancelar</Button>
-          <Button type="submit" disabled={saving}>{saving ? "Guardando…" : "Registrar cobro"}</Button>
+          <Button type="submit" disabled={saving}>{saving ? "Guardando…" : edit ? "Guardar cambios" : "Registrar cobro"}</Button>
         </div>
       </form>
     </Modal>

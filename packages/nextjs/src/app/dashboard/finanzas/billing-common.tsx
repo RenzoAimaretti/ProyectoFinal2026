@@ -8,7 +8,7 @@ import { DataTable, type DataTableColumn } from "@/components/ui/table";
 export type InvoiceStatus = "EMITIDA" | "COBRADA" | "ANULADA";
 export type Invoice = { id: string; number: string; clientId: string; issueDate: string; totalAmount: number; status: InvoiceStatus };
 export type PaymentKind = "FACTURADO" | "INFORMAL";
-export type Payment = { id: string; clientId: string; kind: PaymentKind; method: "EFECTIVO" | "TRANSFERENCIA" | "CHEQUE" | "ECHEQ"; amount: number; date: string; usdRate: number | null };
+export type Payment = { id: string; clientId: string; kind: PaymentKind; method: "EFECTIVO" | "TRANSFERENCIA" | "CHEQUE" | "ECHEQ"; amount: number; date: string; usdRate: number | null; invoiceId: string | null; notes: string | null };
 export type ChequeStatus = "EN_CARTERA" | "DEPOSITADO" | "COBRADO" | "RECHAZADO" | "ENDOSADO";
 export type Cheque = { id: string; number: string; issuer: string; dueDate: string; amount: number; status: ChequeStatus; paymentId?: string | null; bank?: string | null; notes?: string | null; receivedAt?: string; frontPhotoKey?: string | null; backPhotoKey?: string | null };
 export type EcheqStatus = "PENDIENTE" | "ACREDITADO" | "DEBITADO" | "RECHAZADO";

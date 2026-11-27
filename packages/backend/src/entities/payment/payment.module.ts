@@ -15,6 +15,7 @@ import {
 import { CreatePaymentUseCase } from './application/use-cases/create-payment.use-case';
 import { FindPaymentUseCase } from './application/use-cases/find-payment.use-case';
 import { ListPaymentsUseCase } from './application/use-cases/list-payments.use-case';
+import { UpdatePaymentUseCase } from './application/use-cases/update-payment.use-case';
 
 @Module({
   imports: [PrismaModule, ExchangeRateModule],
@@ -37,6 +38,19 @@ import { ListPaymentsUseCase } from './application/use-cases/list-payments.use-c
         PAYMENT_INVOICE_READER,
         PAYMENT_TENANT_READER,
         GetUsdOfficialUseCase,
+      ],
+    },
+    {
+      provide: UpdatePaymentUseCase,
+      useFactory: (
+        repository: PaymentRepositoryPort,
+        invoices: PaymentInvoiceReaderPort,
+        tenants: PaymentTenantReaderPort,
+      ) => new UpdatePaymentUseCase(repository, invoices, tenants),
+      inject: [
+        PAYMENT_REPOSITORY,
+        PAYMENT_INVOICE_READER,
+        PAYMENT_TENANT_READER,
       ],
     },
     {
