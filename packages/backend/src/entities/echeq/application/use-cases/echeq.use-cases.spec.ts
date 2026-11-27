@@ -18,6 +18,7 @@ import { FindEcheqUseCase } from './find-echeq.use-case';
 import { ListEcheqsUseCase } from './list-echeqs.use-case';
 import { ListPendingEcheqsUseCase } from './list-pending-echeqs.use-case';
 import { RejectEcheqUseCase } from './reject-echeq.use-case';
+import { SetEcheqPaymentUseCase } from './set-echeq-payment.use-case';
 
 const now = new Date('2026-11-18T12:00:00Z');
 const input: CreateEcheqInput = {
@@ -85,6 +86,14 @@ function fixture() {
       if (notes !== undefined) row.notes = notes;
       return Promise.resolve(row);
     },
+    setPayment(id, companyId, paymentId) {
+      const row = rows.find(
+        (item) => item.id === id && item.companyId === companyId,
+      );
+      if (!row) return Promise.resolve(null);
+      row.paymentId = paymentId;
+      return Promise.resolve(row);
+    },
     history: () => Promise.resolve([]),
     attachPhotoIfAbsent: () => Promise.resolve(false),
     findPhotoForCompany: () => Promise.resolve(null),
@@ -100,6 +109,7 @@ function fixture() {
     pending: new ListPendingEcheqsUseCase(repository, clock),
     conciliate: new ConciliateEcheqUseCase(repository),
     reject: new RejectEcheqUseCase(repository),
+    setPayment: new SetEcheqPaymentUseCase(repository, payments),
     getWrites: () => writes,
   };
 }
@@ -169,6 +179,78 @@ describe('Echeq use cases', () => {
       create.execute('firm', { ...input, paymentId: 'payment-1' }),
     ).rejects.toThrow(InvalidRelationError);
     expect(rows).toHaveLength(0);
+  });
+
+  it('does not create an emitted eCheq with a collection', async () => {
+    const { create, paymentRows, rows } = fixture();
+    paymentRows.push({ id: 'paid', companyId: 'firm', method: 'ECHEQ' });
+    await expect(
+      create.execute('firm', {
+        ...input,
+        direction: 'EMITIDO',
+        paymentId: 'paid',
+      }),
+    ).rejects.toThrow(InvalidRelationError);
+    expect(rows).toHaveLength(0);
+  });
+
+  it('sets and clears a settled received eCheq payment without changing status', async () => {
+    const { create, conciliate, setPayment, paymentRows, getWrites } =
+      fixture();
+    paymentRows.push({ id: 'paid', companyId: 'firm', method: 'ECHEQ' });
+    const row = await create.execute('firm', input);
+    await conciliate.execute(
+      'firm',
+      row.id,
+      'ACREDITADO',
+      '2026-11-19',
+      'actor',
+    );
+    const writes = getWrites();
+    await expect(
+      setPayment.execute('firm', row.id, 'paid'),
+    ).resolves.toMatchObject({ paymentId: 'paid', status: 'ACREDITADO' });
+    await expect(
+      setPayment.execute('firm', row.id, null),
+    ).resolves.toMatchObject({ paymentId: null, status: 'ACREDITADO' });
+    expect(getWrites()).toBe(writes);
+  });
+
+  it('rejects foreign, missing, wrong-method, emitted and malformed links', async () => {
+    const { create, setPayment, paymentRows, rows } = fixture();
+    const row = await create.execute('firm', input);
+    const emitted = await create.execute('firm', {
+      ...input,
+      code: 'emitted',
+      direction: 'EMITIDO',
+    });
+    paymentRows.push(
+      { id: 'foreign', companyId: 'other', method: 'ECHEQ' },
+      { id: 'wrong', companyId: 'firm', method: 'CHEQUE' },
+      { id: 'paid', companyId: 'firm', method: 'ECHEQ' },
+    );
+    await expect(setPayment.execute('firm', row.id, 'foreign')).rejects.toThrow(
+      EntityNotFoundError,
+    );
+    await expect(setPayment.execute('firm', row.id, 'missing')).rejects.toThrow(
+      EntityNotFoundError,
+    );
+    await expect(setPayment.execute('firm', row.id, 'wrong')).rejects.toThrow(
+      InvalidRelationError,
+    );
+    await expect(
+      setPayment.execute('firm', emitted.id, 'paid'),
+    ).rejects.toThrow(InvalidRelationError);
+    await expect(
+      setPayment.execute('firm', emitted.id, 'foreign'),
+    ).rejects.toThrow(EntityNotFoundError);
+    await expect(setPayment.execute('firm', row.id, undefined)).rejects.toThrow(
+      InvalidInputError,
+    );
+    await expect(setPayment.execute('other', row.id, null)).rejects.toThrow(
+      EntityNotFoundError,
+    );
+    expect(rows.every((item) => item.paymentId === null)).toBe(true);
   });
 
   it('conflicts on repeated code only within the same firma', async () => {

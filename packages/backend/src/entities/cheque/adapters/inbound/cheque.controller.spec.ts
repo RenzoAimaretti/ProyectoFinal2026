@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { ChequeController } from './cheque.controller';
 import { CreateChequeUseCase } from '../../application/use-cases/create-cheque.use-case';
+import { SetChequePaymentUseCase } from '../../application/use-cases/set-cheque-payment.use-case';
 import { FindChequeUseCase } from '../../application/use-cases/find-cheque.use-case';
 import { ListChequesUseCase } from '../../application/use-cases/list-cheques.use-case';
 import { ChangeChequeStatusUseCase } from '../../application/use-cases/change-cheque-status.use-case';
@@ -46,6 +47,7 @@ describe('ChequeController', () => {
       history as unknown as ListChequeHistoryUseCase,
       attach as unknown as AttachChequePhotoUseCase,
       read as unknown as ReadChequePhotoUseCase,
+      {} as SetChequePaymentUseCase,
     );
     await controller.history('id', req);
     await controller.uploadPhoto('id', 'front', req, { dataUrl: 'data-url' });
@@ -77,6 +79,7 @@ describe('ChequeController', () => {
       {} as ListChequeHistoryUseCase,
       {} as AttachChequePhotoUseCase,
       {} as ReadChequePhotoUseCase,
+      {} as SetChequePaymentUseCase,
     );
     await controller.create(req, {
       ...body,
@@ -108,6 +111,7 @@ describe('ChequeController', () => {
       {} as ListChequeHistoryUseCase,
       {} as AttachChequePhotoUseCase,
       {} as ReadChequePhotoUseCase,
+      {} as SetChequePaymentUseCase,
     );
     await expect(controller.findOne('cheque', req)).rejects.toThrow(
       NotFoundException,
@@ -137,6 +141,7 @@ describe('ChequeController', () => {
       {} as ListChequeHistoryUseCase,
       {} as AttachChequePhotoUseCase,
       {} as ReadChequePhotoUseCase,
+      {} as SetChequePaymentUseCase,
     );
     create.execute.mockRejectedValueOnce(
       new EntityNotFoundError('Payment not found'),
@@ -150,6 +155,38 @@ describe('ChequeController', () => {
     await expect(controller.create(req, body)).rejects.toThrow(
       BadRequestException,
     );
+  });
+
+  it('scopes payment link updates to JWT firma and translates payment errors', async () => {
+    const link = {
+      execute: jest.fn().mockResolvedValue({ paymentId: 'paid' }),
+    };
+    const controller = new ChequeController(
+      {} as CreateChequeUseCase,
+      {} as FindChequeUseCase,
+      {} as ListChequesUseCase,
+      {} as ChangeChequeStatusUseCase,
+      {} as ListChequeHistoryUseCase,
+      {} as AttachChequePhotoUseCase,
+      {} as ReadChequePhotoUseCase,
+      link as unknown as SetChequePaymentUseCase,
+    );
+    await expect(
+      controller.setPayment('id', req, { paymentId: 'paid' }),
+    ).resolves.toEqual({ paymentId: 'paid' });
+    expect(link.execute).toHaveBeenCalledWith('firm', 'id', 'paid');
+    link.execute.mockRejectedValueOnce(
+      new EntityNotFoundError('Payment not found'),
+    );
+    await expect(
+      controller.setPayment('id', req, { paymentId: 'foreign' }),
+    ).rejects.toThrow(NotFoundException);
+    link.execute.mockRejectedValueOnce(
+      new InvalidRelationError('Wrong method'),
+    );
+    await expect(
+      controller.setPayment('id', req, { paymentId: 'wrong' }),
+    ).rejects.toThrow(BadRequestException);
   });
 
   it('translates duplicate to conflict and illegal transitions to bad request', async () => {
@@ -171,6 +208,7 @@ describe('ChequeController', () => {
       {} as ListChequeHistoryUseCase,
       {} as AttachChequePhotoUseCase,
       {} as ReadChequePhotoUseCase,
+      {} as SetChequePaymentUseCase,
     );
     await expect(controller.create(req, body)).rejects.toThrow(
       ConflictException,

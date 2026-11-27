@@ -169,7 +169,7 @@ type PaymentMethod = "EFECTIVO" | "TRANSFERENCIA" | "CHEQUE" | "ECHEQ";
 type PaymentInvoice = { id: string; number: string; clientId: string; status: "EMITIDA" | "COBRADA" | "ANULADA" };
 
 export type PaymentPrefill = { clientId?: string; amount: number; date: string; method: "CHEQUE" };
-export function CreatePaymentForm({ clients, invoices, onClose, onCreated, describeError, prefill }: FormCallbacks & { clients: ClientDTO[]; invoices: PaymentInvoice[]; prefill?: PaymentPrefill }) {
+export function CreatePaymentForm({ clients, invoices, onClose, onCreated, describeError, prefill }: Omit<FormCallbacks, "onCreated"> & { onCreated: (payment: { id: string }) => void; clients: ClientDTO[]; invoices: PaymentInvoice[]; prefill?: PaymentPrefill }) {
   const [clientId, setClientId] = useState(prefill?.clientId ?? "");
   const [kind, setKind] = useState<PaymentKind | "">(prefill ? "INFORMAL" : "");
   const [method, setMethod] = useState<PaymentMethod | "">(prefill?.method ?? "");
@@ -197,12 +197,12 @@ export function CreatePaymentForm({ clients, invoices, onClose, onCreated, descr
     }
     setSaving(true);
     try {
-      await apiPost("/payments", {
+      const payment = await apiPost<{ id: string }>("/payments", {
         clientId, kind, method, amount: Number(amount), date,
         ...(kind === "FACTURADO" ? { invoiceId: invoiceId.trim() } : {}),
         ...(notes.trim() ? { notes: notes.trim() } : {}),
       });
-      onCreated();
+      onCreated(payment);
     } catch (failure) {
       setError(describeError(failure));
     } finally {
@@ -213,7 +213,7 @@ export function CreatePaymentForm({ clients, invoices, onClose, onCreated, descr
     <Modal open onClose={saving ? () => undefined : onClose} title="Nuevo cobro" subtitle="Registrá un ingreso de esta firma.">
       <form onSubmit={(event) => void submit(event)} noValidate className="space-y-4">
         {error && <Alert tone="error" onDismiss={() => setError(null)}>{error}</Alert>}
-        {prefill && <p className="text-sm text-ink-soft">Confirmá el cliente y el tipo de cobro antes de registrarlo. Si corresponde a una factura, elegí Facturado y seleccioná la factura. El cheque no se vincula automáticamente con el nuevo cobro.</p>}
+        {prefill && <p className="text-sm text-ink-soft">Confirmá el cliente y el tipo de cobro antes de registrarlo. Si corresponde a una factura, elegí Facturado y seleccioná la factura. Al confirmar, el cobro se vinculará al cheque.</p>}
         <SelectField label="Cliente" required value={clientId} onChange={(event) => { setClientId(event.target.value); setInvoiceId(""); }}
           placeholder="Seleccioná un cliente" options={clients.map((client) => ({ value: client.id, label: client.name }))} />
         <div className="grid gap-4 sm:grid-cols-2">

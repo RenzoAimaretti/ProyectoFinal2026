@@ -1,6 +1,38 @@
 import { PrismaService } from '../../../../prisma/prisma.service';
 import { PrismaChequeRepository } from './prisma-cheque.repository';
 
+describe('PrismaChequeRepository payment link', () => {
+  it('updates only the caller firma without creating a status history row', async () => {
+    const updateMany = jest
+      .fn()
+      .mockResolvedValueOnce({ count: 1 })
+      .mockResolvedValueOnce({ count: 0 });
+    const findFirst = jest.fn().mockResolvedValue({
+      id: 'id',
+      companyId: 'firm',
+      paymentId: 'paid',
+      frontPhotoKey: 'private-uuid',
+    });
+    const repository = new PrismaChequeRepository({
+      cheque: { updateMany, findFirst },
+    } as unknown as PrismaService);
+    await expect(
+      repository.setPayment('id', 'firm', 'paid'),
+    ).resolves.toMatchObject({ paymentId: 'paid' });
+    expect(updateMany).toHaveBeenCalledWith({
+      where: { id: 'id', companyId: 'firm' },
+      data: { paymentId: 'paid' },
+    });
+    expect(findFirst).toHaveBeenCalledWith({
+      where: { id: 'id', companyId: 'firm' },
+    });
+    await expect(
+      repository.setPayment('id', 'other', null),
+    ).resolves.toBeNull();
+    expect(findFirst).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('PrismaChequeRepository status audit', () => {
   it('writes a scoped audit row in the same transaction after a successful conditional update', async () => {
     const updateMany = jest.fn(() => Promise.resolve({ count: 1 }));

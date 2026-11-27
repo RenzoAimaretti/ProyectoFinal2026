@@ -8,6 +8,7 @@ import { ChangeChequeStatusUseCase } from './change-cheque-status.use-case';
 import { CreateChequeUseCase } from './create-cheque.use-case';
 import { FindChequeUseCase } from './find-cheque.use-case';
 import { ListChequesUseCase } from './list-cheques.use-case';
+import { SetChequePaymentUseCase } from './set-cheque-payment.use-case';
 import { ChequeStatus } from '../../domain/cheque-status';
 import {
   DuplicateEntityError,
@@ -85,6 +86,14 @@ function fixture() {
       row.status = to;
       return Promise.resolve(row);
     },
+    setPayment(id, companyId, paymentId) {
+      const row = rows.find(
+        (item) => item.id === id && item.companyId === companyId,
+      );
+      if (!row) return Promise.resolve(null);
+      row.paymentId = paymentId;
+      return Promise.resolve(row);
+    },
     history: () => Promise.resolve([]),
     attachPhotoIfAbsent: () => Promise.resolve(false),
     findPhotoForCompany: () => Promise.resolve(null),
@@ -97,6 +106,7 @@ function fixture() {
     find: new FindChequeUseCase(repository),
     list: new ListChequesUseCase(repository),
     change: new ChangeChequeStatusUseCase(repository),
+    setPayment: new SetChequePaymentUseCase(repository, payments),
     getWrites: () => writes,
   };
 }
@@ -176,6 +186,52 @@ describe('Cheque use cases', () => {
     await expect(create.execute('firm', input)).resolves.toMatchObject({
       paymentId: null,
     });
+  });
+
+  it('sets and clears a collected cheque payment without changing status or history', async () => {
+    const { create, change, setPayment, paymentRows, rows, getWrites } =
+      fixture();
+    paymentRows.push({ id: 'paid', companyId: 'firm', method: 'CHEQUE' });
+    const row = await create.execute('firm', input);
+    await change.execute('firm', row.id, 'DEPOSITADO', 'actor');
+    await change.execute('firm', row.id, 'COBRADO', 'actor');
+    const writes = getWrites();
+    await expect(
+      setPayment.execute('firm', row.id, 'paid'),
+    ).resolves.toMatchObject({ paymentId: 'paid', status: 'COBRADO' });
+    await expect(
+      setPayment.execute('firm', row.id, null),
+    ).resolves.toMatchObject({ paymentId: null, status: 'COBRADO' });
+    expect(rows[0].paymentId).toBeNull();
+    expect(getWrites()).toBe(writes);
+  });
+
+  it('rejects foreign, missing, wrong-method and malformed payments without writing', async () => {
+    const { create, setPayment, paymentRows, rows } = fixture();
+    const row = await create.execute('firm', input);
+    paymentRows.push(
+      { id: 'foreign', companyId: 'other', method: 'CHEQUE' },
+      { id: 'wrong', companyId: 'firm', method: 'ECHEQ' },
+    );
+    await expect(setPayment.execute('firm', row.id, 'foreign')).rejects.toThrow(
+      EntityNotFoundError,
+    );
+    await expect(setPayment.execute('firm', row.id, 'missing')).rejects.toThrow(
+      EntityNotFoundError,
+    );
+    await expect(setPayment.execute('firm', row.id, 'wrong')).rejects.toThrow(
+      InvalidRelationError,
+    );
+    await expect(setPayment.execute('firm', row.id, undefined)).rejects.toThrow(
+      InvalidInputError,
+    );
+    await expect(setPayment.execute('firm', row.id, ' ')).rejects.toThrow(
+      InvalidInputError,
+    );
+    await expect(setPayment.execute('other', row.id, null)).rejects.toThrow(
+      EntityNotFoundError,
+    );
+    expect(rows[0].paymentId).toBeNull();
   });
 
   it('reports duplicate number and issuer only in the same firma', async () => {

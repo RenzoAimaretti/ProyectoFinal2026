@@ -92,6 +92,19 @@ export class PrismaChequeRepository implements ChequeRepositoryPort {
     });
   }
 
+  async setPayment(
+    id: string,
+    companyId: string,
+    paymentId: string | null,
+  ): Promise<ChequeRecord | null> {
+    const result = await this.prisma.cheque.updateMany({
+      where: { id, companyId },
+      data: { paymentId },
+    });
+    if (!result.count) return null;
+    return this.findByIdForCompany(id, companyId);
+  }
+
   history(id: string, companyId: string): Promise<StatusChange[]> {
     return this.prisma.instrumentStatusChange.findMany({
       where: { companyId, instrument: 'CHEQUE', instrumentId: id },

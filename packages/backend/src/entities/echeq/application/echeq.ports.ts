@@ -33,6 +33,11 @@ export interface EcheqRepositoryPort {
     actorId: string,
     reason?: string | null,
   ): Promise<EcheqRecord | null>;
+  setPayment(
+    id: string,
+    companyId: string,
+    paymentId: string | null,
+  ): Promise<EcheqRecord | null>;
   history(id: string, companyId: string): Promise<StatusChange[]>;
   attachPhotoIfAbsent(
     id: string,

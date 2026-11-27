@@ -20,6 +20,7 @@ import { Roles } from '../../../../auth/decorators/roles.decorator';
 import { RolesGuard } from '../../../../auth/guards/roles.guard';
 import { ChangeChequeStatusUseCase } from '../../application/use-cases/change-cheque-status.use-case';
 import { CreateChequeUseCase } from '../../application/use-cases/create-cheque.use-case';
+import { SetChequePaymentUseCase } from '../../application/use-cases/set-cheque-payment.use-case';
 import { FindChequeUseCase } from '../../application/use-cases/find-cheque.use-case';
 import { ListChequesUseCase } from '../../application/use-cases/list-cheques.use-case';
 import { ListChequeHistoryUseCase } from '../../application/use-cases/list-cheque-history.use-case';
@@ -53,6 +54,7 @@ export class ChequeController {
     private readonly listHistory: ListChequeHistoryUseCase,
     private readonly attachPhoto: AttachChequePhotoUseCase,
     private readonly readPhoto: ReadChequePhotoUseCase,
+    private readonly setChequePayment: SetChequePaymentUseCase,
   ) {}
 
   @Roles('ADMIN', 'SUPERVISOR')
@@ -151,6 +153,24 @@ export class ChequeController {
         body?.status,
         req.user.id,
         body?.reason,
+      );
+    } catch (error) {
+      this.translate(error);
+    }
+  }
+
+  @Roles('ADMIN', 'SUPERVISOR')
+  @Patch(':id/payment')
+  async setPayment(
+    @Param('id') id: string,
+    @Req() req: RequestWithUser,
+    @Body() body: { paymentId: string | null },
+  ) {
+    try {
+      return await this.setChequePayment.execute(
+        req.user.firmaId,
+        id,
+        body?.paymentId,
       );
     } catch (error) {
       this.translate(error);

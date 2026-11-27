@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { apiGet, listClients, type ClientDTO } from "@/api/client";
+import { apiGet, listClients, setInstrumentPayment, type ClientDTO } from "@/api/client";
 import { CreateChequeForm, CreatePaymentForm } from "@/components/finanzas/create-forms";
 import { TextareaField } from "@/components/ui/form";
 import { Alert } from "@/components/ui/feedback";
@@ -51,6 +51,16 @@ export function ChequesSection() {
       setCollectionOffer(null);
     } catch (error) { setActionError(describeError(error)); }
   };
+  const linkCollection = async (cheque: Cheque, paymentId: string) => {
+    try {
+      const updated = await setInstrumentPayment<Cheque>("cheques", cheque.id, paymentId);
+      setSelected((current) => current?.id === cheque.id ? updated : current);
+    } catch (error) {
+      setActionError(`El cobro se registró (ID ${paymentId}), pero no se pudo vincular al cheque: ${describeError(error)}`);
+    } finally {
+      refresh();
+    }
+  };
   const columns: DataTableColumn<Cheque>[] = [
     { key: "number", header: "Número", render: (row) => row.number },
     { key: "issuer", header: "Emisor", render: (row) => row.issuer },
@@ -63,10 +73,10 @@ export function ChequesSection() {
     <CardHeader title="Cheques" subtitle="Seguimiento de cheques físicos" action={<div className="flex flex-wrap gap-2"><Button onClick={() => setFormOpen(true)}>Nuevo cheque</Button><Button variant="secondary" onClick={refresh}>Actualizar</Button></div>} />
     {actionError && <div className="px-5 pt-4"><Alert tone="error" onDismiss={() => setActionError(null)}>{actionError}</Alert></div>}
     <SectionContent state={state} onRetry={refresh} columns={columns} rows={state.data ?? []} onRowClick={setSelected} emptyTitle="Sin cheques" emptySubtitle="No hay cheques físicos registrados para esta firma." />
-    {selected && <InstrumentDetail kind="cheque" instrument={selected} onClose={() => setSelected(null)} />}
+    {selected && <InstrumentDetail key={`${selected.id}:${selected.paymentId ?? ""}`} kind="cheque" instrument={selected} onClose={() => setSelected(null)} />}
     {rejecting && <Modal open title={`Rechazar cheque ${rejecting.number}`} onClose={() => setRejecting(null)}><div className="space-y-4 p-5">{actionError && <Alert tone="error">{actionError}</Alert>}<p className="text-sm">Indicá el motivo del rechazo (obligatorio).</p><TextareaField label="Motivo" value={reason} onChange={(event) => setReason(event.target.value)} /><div className="flex justify-end gap-2"><Button variant="secondary" onClick={() => setRejecting(null)}>Cancelar</Button><Button variant="danger" disabled={acting !== null} onClick={() => void changeCheque(rejecting, "RECHAZADO", reason)}>Confirmar rechazo</Button></div></div></Modal>}
     {collectionOffer && <Modal open title="Registrar cobro del cheque" onClose={() => setCollectionOffer(null)}><div className="space-y-4 p-5">{actionError && <Alert tone="error">{actionError}</Alert>}<p>Cheque {collectionOffer.number} cobrado por {amountFormatter.format(collectionOffer.amount)}. ¿Querés registrar el cobro ahora? No se creará nada sin tu confirmación.</p><div className="flex justify-end gap-2"><Button variant="secondary" onClick={() => setCollectionOffer(null)}>Ahora no</Button><Button onClick={() => void offerCollection()}>Preparar cobro</Button></div></div></Modal>}
-    {collectionData && <CreatePaymentForm clients={collectionData.clients} invoices={collectionData.invoices} prefill={{ clientId: collectionData.clientId, amount: collectionData.cheque.amount, date: collectionData.cheque.dueDate, method: "CHEQUE" }} describeError={describeError} onClose={() => setCollectionData(null)} onCreated={() => setCollectionData(null)} />}
+    {collectionData && <CreatePaymentForm clients={collectionData.clients} invoices={collectionData.invoices} prefill={{ clientId: collectionData.clientId, amount: collectionData.cheque.amount, date: collectionData.cheque.dueDate, method: "CHEQUE" }} describeError={describeError} onClose={() => setCollectionData(null)} onCreated={(payment) => { const cheque = collectionData.cheque; setCollectionData(null); void linkCollection(cheque, payment.id); }} />}
     {formOpen && <CreateChequeForm describeError={describeError} onClose={() => setFormOpen(false)} onCreated={() => { setFormOpen(false); refresh(); }} />}
   </Card></section>;
 }

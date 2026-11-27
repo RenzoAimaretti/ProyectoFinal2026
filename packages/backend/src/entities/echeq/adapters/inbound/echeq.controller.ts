@@ -20,6 +20,7 @@ import { Roles } from '../../../../auth/decorators/roles.decorator';
 import { RolesGuard } from '../../../../auth/guards/roles.guard';
 import { ConciliateEcheqUseCase } from '../../application/use-cases/conciliate-echeq.use-case';
 import { CreateEcheqUseCase } from '../../application/use-cases/create-echeq.use-case';
+import { SetEcheqPaymentUseCase } from '../../application/use-cases/set-echeq-payment.use-case';
 import { FindEcheqUseCase } from '../../application/use-cases/find-echeq.use-case';
 import { ListEcheqsUseCase } from '../../application/use-cases/list-echeqs.use-case';
 import { ListPendingEcheqsUseCase } from '../../application/use-cases/list-pending-echeqs.use-case';
@@ -57,6 +58,7 @@ export class EcheqController {
     private readonly listHistory: ListEcheqHistoryUseCase,
     private readonly attachPhoto: AttachEcheqPhotoUseCase,
     private readonly readPhoto: ReadEcheqPhotoUseCase,
+    private readonly setEcheqPayment: SetEcheqPaymentUseCase,
   ) {}
 
   @Roles('ADMIN', 'SUPERVISOR')
@@ -182,6 +184,24 @@ export class EcheqController {
         id,
         body?.notes,
         req.user.id,
+      );
+    } catch (error) {
+      this.translate(error);
+    }
+  }
+
+  @Roles('ADMIN', 'SUPERVISOR')
+  @Patch(':id/payment')
+  async setPayment(
+    @Param('id') id: string,
+    @Req() req: RequestWithUser,
+    @Body() body: { paymentId: string | null },
+  ) {
+    try {
+      return await this.setEcheqPayment.execute(
+        req.user.firmaId,
+        id,
+        body?.paymentId,
       );
     } catch (error) {
       this.translate(error);

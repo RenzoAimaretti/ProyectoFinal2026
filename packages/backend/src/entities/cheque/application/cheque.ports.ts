@@ -26,6 +26,11 @@ export interface ChequeRepositoryPort {
     actorId: string,
     reason?: string,
   ): Promise<ChequeRecord | null>;
+  setPayment(
+    id: string,
+    companyId: string,
+    paymentId: string | null,
+  ): Promise<ChequeRecord | null>;
   history(id: string, companyId: string): Promise<StatusChange[]>;
   attachPhotoIfAbsent(
     id: string,

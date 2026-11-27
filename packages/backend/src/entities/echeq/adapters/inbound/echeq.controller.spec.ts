@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { EcheqController } from './echeq.controller';
 import { CreateEcheqUseCase } from '../../application/use-cases/create-echeq.use-case';
+import { SetEcheqPaymentUseCase } from '../../application/use-cases/set-echeq-payment.use-case';
 import { FindEcheqUseCase } from '../../application/use-cases/find-echeq.use-case';
 import { ListEcheqsUseCase } from '../../application/use-cases/list-echeqs.use-case';
 import { ListPendingEcheqsUseCase } from '../../application/use-cases/list-pending-echeqs.use-case';
@@ -40,6 +41,7 @@ function controller(
     pending?: object;
     conciliate?: object;
     reject?: object;
+    setPayment?: object;
   } = {},
 ) {
   return new EcheqController(
@@ -52,6 +54,7 @@ function controller(
     {} as ListEcheqHistoryUseCase,
     {} as AttachEcheqPhotoUseCase,
     {} as ReadEcheqPhotoUseCase,
+    (overrides.setPayment ?? {}) as SetEcheqPaymentUseCase,
   );
 }
 
@@ -77,6 +80,7 @@ describe('EcheqController', () => {
       history as unknown as ListEcheqHistoryUseCase,
       attach as unknown as AttachEcheqPhotoUseCase,
       read as unknown as ReadEcheqPhotoUseCase,
+      {} as SetEcheqPaymentUseCase,
     );
     await api.history('id', req);
     await api.uploadPhoto('id', req, { dataUrl: 'data-url' });
@@ -127,6 +131,29 @@ describe('EcheqController', () => {
       'reason',
       'actor',
     );
+  });
+
+  it('scopes payment link updates to JWT firma and maps foreign payments to not found', async () => {
+    const setPayment = {
+      execute: jest.fn().mockResolvedValue({ paymentId: 'paid' }),
+    };
+    const api = controller({ setPayment });
+    await expect(
+      api.setPayment('id', req, { paymentId: 'paid' }),
+    ).resolves.toEqual({ paymentId: 'paid' });
+    expect(setPayment.execute).toHaveBeenCalledWith('firm', 'id', 'paid');
+    setPayment.execute.mockRejectedValueOnce(
+      new EntityNotFoundError('Payment not found'),
+    );
+    await expect(
+      api.setPayment('id', req, { paymentId: 'foreign' }),
+    ).rejects.toThrow(NotFoundException);
+    setPayment.execute.mockRejectedValueOnce(
+      new InvalidRelationError('Wrong method'),
+    );
+    await expect(
+      api.setPayment('id', req, { paymentId: 'wrong' }),
+    ).rejects.toThrow(BadRequestException);
   });
 
   it('maps missing to 404, duplicate and invalid transition to 409, input to 400', async () => {

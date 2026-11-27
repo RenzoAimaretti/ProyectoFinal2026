@@ -17,6 +17,7 @@ import {
 } from './application/echeq.ports';
 import { ConciliateEcheqUseCase } from './application/use-cases/conciliate-echeq.use-case';
 import { CreateEcheqUseCase } from './application/use-cases/create-echeq.use-case';
+import { SetEcheqPaymentUseCase } from './application/use-cases/set-echeq-payment.use-case';
 import { FindEcheqUseCase } from './application/use-cases/find-echeq.use-case';
 import { ListEcheqsUseCase } from './application/use-cases/list-echeqs.use-case';
 import { ListPendingEcheqsUseCase } from './application/use-cases/list-pending-echeqs.use-case';
@@ -45,6 +46,14 @@ import {
         repository: EcheqRepositoryPort,
         payments: EcheqPaymentReaderPort,
       ) => new CreateEcheqUseCase(repository, payments),
+      inject: [ECHEQ_REPOSITORY, ECHEQ_PAYMENT_READER],
+    },
+    {
+      provide: SetEcheqPaymentUseCase,
+      useFactory: (
+        repository: EcheqRepositoryPort,
+        payments: EcheqPaymentReaderPort,
+      ) => new SetEcheqPaymentUseCase(repository, payments),
       inject: [ECHEQ_REPOSITORY, ECHEQ_PAYMENT_READER],
     },
     {

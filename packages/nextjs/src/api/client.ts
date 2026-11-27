@@ -191,6 +191,10 @@ export async function apiPatch<T>(path: string, body?: unknown): Promise<T> {
   return request<T>("PATCH", path, body ?? {});
 }
 
+export function setInstrumentPayment<T>(kind: "cheques" | "echeqs", id: string, paymentId: string | null): Promise<T> {
+  return apiPatch<T>(`/${kind}/${encodeURIComponent(id)}/payment`, { paymentId });
+}
+
 export async function apiDelete<T>(path: string): Promise<T> {
   return request<T>("DELETE", path);
 }

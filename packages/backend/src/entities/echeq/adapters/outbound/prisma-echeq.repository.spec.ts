@@ -1,6 +1,38 @@
 import { PrismaService } from '../../../../prisma/prisma.service';
 import { PrismaEcheqRepository } from './prisma-echeq.repository';
 
+describe('PrismaEcheqRepository payment link', () => {
+  it('updates only the caller firma without creating a status history row', async () => {
+    const updateMany = jest
+      .fn()
+      .mockResolvedValueOnce({ count: 1 })
+      .mockResolvedValueOnce({ count: 0 });
+    const findFirst = jest.fn().mockResolvedValue({
+      id: 'id',
+      companyId: 'firm',
+      paymentId: 'paid',
+      receiptPhotoKey: 'private-uuid',
+    });
+    const repository = new PrismaEcheqRepository({
+      echeq: { updateMany, findFirst },
+    } as unknown as PrismaService);
+    await expect(
+      repository.setPayment('id', 'firm', 'paid'),
+    ).resolves.toMatchObject({ paymentId: 'paid' });
+    expect(updateMany).toHaveBeenCalledWith({
+      where: { id: 'id', companyId: 'firm' },
+      data: { paymentId: 'paid' },
+    });
+    expect(findFirst).toHaveBeenCalledWith({
+      where: { id: 'id', companyId: 'firm' },
+    });
+    await expect(
+      repository.setPayment('id', 'other', null),
+    ).resolves.toBeNull();
+    expect(findFirst).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('PrismaEcheqRepository status audit', () => {
   it('atomically writes status and history, with the actor and rejection reason', async () => {
     const updateMany = jest.fn(() => Promise.resolve({ count: 1 }));
