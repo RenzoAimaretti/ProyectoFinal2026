@@ -1,12 +1,14 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { apiGet } from "@/api/client";
-import { CreateChequeForm } from "@/components/finanzas/create-forms";
+import { apiGet, listClients, type ClientDTO } from "@/api/client";
+import { CreateChequeForm, CreatePaymentForm } from "@/components/finanzas/create-forms";
+import { TextareaField } from "@/components/ui/form";
 import { Alert } from "@/components/ui/feedback";
-import { Button, Card, CardHeader, StatusBadge, type StatusMap } from "@/components/ui/primitives";
+import { Button, Card, CardHeader, Modal, StatusBadge, type StatusMap } from "@/components/ui/primitives";
 import { type DataTableColumn } from "@/components/ui/table";
-import { amountFormatter, describeError, formatDate, patchFinance, SectionContent, useBillingLoad, type Cheque, type ChequeStatus } from "./billing-common";
+import { amountFormatter, describeError, formatDate, patchFinance, SectionContent, useBillingLoad, type Cheque, type ChequeStatus, type Invoice } from "./billing-common";
+import { InstrumentDetail } from "./instrument-detail";
 
 const statuses: StatusMap<ChequeStatus> = {
   EN_CARTERA: { label: "En cartera", tone: "wheat" }, DEPOSITADO: { label: "Depositado", tone: "slate" },
@@ -22,14 +24,32 @@ export function ChequesSection() {
   const [formOpen, setFormOpen] = useState(false);
   const [acting, setActing] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [selected, setSelected] = useState<Cheque | null>(null);
+  const [rejecting, setRejecting] = useState<Cheque | null>(null);
+  const [reason, setReason] = useState("");
+  const [collectionOffer, setCollectionOffer] = useState<Cheque | null>(null);
+  const [collectionData, setCollectionData] = useState<{ clients: ClientDTO[]; invoices: Invoice[]; cheque: Cheque; clientId?: string } | null>(null);
   const load = useCallback(() => apiGet<Cheque[]>("/cheques"), []);
   const { state, refresh } = useBillingLoad(load);
-  const changeCheque = async (cheque: Cheque, status: ChequeStatus) => {
+  const changeCheque = async (cheque: Cheque, status: ChequeStatus, rejectionReason?: string) => {
     if (acting) return;
     setActing(cheque.id); setActionError(null);
-    try { await patchFinance<Cheque>(`/cheques/${encodeURIComponent(cheque.id)}/status`, { status }); refresh(); }
+    try {
+      const updated = await patchFinance<Cheque>(`/cheques/${encodeURIComponent(cheque.id)}/status`, { status, ...(status === "RECHAZADO" ? { reason: rejectionReason ?? "" } : {}) });
+      setRejecting(null); setReason(""); refresh();
+      if (status === "COBRADO" && !updated.paymentId) setCollectionOffer(updated);
+    }
     catch (error) { setActionError(describeError(error)); }
     finally { setActing(null); }
+  };
+  const offerCollection = async () => {
+    if (!collectionOffer) return;
+    try {
+      const [clients, invoices] = await Promise.all([listClients(), apiGet<Invoice[]>("/invoices")]);
+      const matches = clients.filter((client) => client.name.trim().toLowerCase() === collectionOffer.issuer.trim().toLowerCase());
+      setCollectionData({ clients, invoices, cheque: collectionOffer, clientId: matches.length === 1 ? matches[0].id : undefined });
+      setCollectionOffer(null);
+    } catch (error) { setActionError(describeError(error)); }
   };
   const columns: DataTableColumn<Cheque>[] = [
     { key: "number", header: "Número", render: (row) => row.number },
@@ -37,12 +57,16 @@ export function ChequesSection() {
     { key: "dueDate", header: "Vencimiento", render: (row) => formatDate(row.dueDate) },
     { key: "amount", header: "Importe", align: "right", render: (row) => amountFormatter.format(row.amount) },
     { key: "status", header: "Estado", render: (row) => <StatusBadge status={row.status} map={statuses} /> },
-    { key: "actions", header: "Acciones", render: (row) => <div className="flex flex-wrap gap-2">{actions[row.status].map((action) => <Button key={action.status} variant={action.status === "RECHAZADO" ? "danger" : "secondary"} disabled={acting !== null} onClick={() => void changeCheque(row, action.status)}>{action.label}</Button>)}</div> },
+    { key: "actions", header: "Acciones", render: (row) => <div className="flex flex-wrap gap-2" onClick={(event) => event.stopPropagation()}>{actions[row.status].map((action) => <Button key={action.status} variant={action.status === "RECHAZADO" ? "danger" : "secondary"} disabled={acting !== null} onClick={() => action.status === "RECHAZADO" ? (setActionError(null), setRejecting(row), setReason("")) : void changeCheque(row, action.status)}>{action.label}</Button>)}</div> },
   ];
   return <section aria-label="Cheques"><Card>
     <CardHeader title="Cheques" subtitle="Seguimiento de cheques físicos" action={<div className="flex flex-wrap gap-2"><Button onClick={() => setFormOpen(true)}>Nuevo cheque</Button><Button variant="secondary" onClick={refresh}>Actualizar</Button></div>} />
     {actionError && <div className="px-5 pt-4"><Alert tone="error" onDismiss={() => setActionError(null)}>{actionError}</Alert></div>}
-    <SectionContent state={state} onRetry={refresh} columns={columns} rows={state.data ?? []} emptyTitle="Sin cheques" emptySubtitle="No hay cheques físicos registrados para esta firma." />
+    <SectionContent state={state} onRetry={refresh} columns={columns} rows={state.data ?? []} onRowClick={setSelected} emptyTitle="Sin cheques" emptySubtitle="No hay cheques físicos registrados para esta firma." />
+    {selected && <InstrumentDetail kind="cheque" instrument={selected} onClose={() => setSelected(null)} />}
+    {rejecting && <Modal open title={`Rechazar cheque ${rejecting.number}`} onClose={() => setRejecting(null)}><div className="space-y-4 p-5">{actionError && <Alert tone="error">{actionError}</Alert>}<p className="text-sm">Indicá el motivo del rechazo (obligatorio).</p><TextareaField label="Motivo" value={reason} onChange={(event) => setReason(event.target.value)} /><div className="flex justify-end gap-2"><Button variant="secondary" onClick={() => setRejecting(null)}>Cancelar</Button><Button variant="danger" disabled={acting !== null} onClick={() => void changeCheque(rejecting, "RECHAZADO", reason)}>Confirmar rechazo</Button></div></div></Modal>}
+    {collectionOffer && <Modal open title="Registrar cobro del cheque" onClose={() => setCollectionOffer(null)}><div className="space-y-4 p-5">{actionError && <Alert tone="error">{actionError}</Alert>}<p>Cheque {collectionOffer.number} cobrado por {amountFormatter.format(collectionOffer.amount)}. ¿Querés registrar el cobro ahora? No se creará nada sin tu confirmación.</p><div className="flex justify-end gap-2"><Button variant="secondary" onClick={() => setCollectionOffer(null)}>Ahora no</Button><Button onClick={() => void offerCollection()}>Preparar cobro</Button></div></div></Modal>}
+    {collectionData && <CreatePaymentForm clients={collectionData.clients} invoices={collectionData.invoices} prefill={{ clientId: collectionData.clientId, amount: collectionData.cheque.amount, date: collectionData.cheque.dueDate, method: "CHEQUE" }} describeError={describeError} onClose={() => setCollectionData(null)} onCreated={() => setCollectionData(null)} />}
     {formOpen && <CreateChequeForm describeError={describeError} onClose={() => setFormOpen(false)} onCreated={() => { setFormOpen(false); refresh(); }} />}
   </Card></section>;
 }

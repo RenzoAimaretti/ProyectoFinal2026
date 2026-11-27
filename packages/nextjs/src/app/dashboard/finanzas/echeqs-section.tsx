@@ -7,6 +7,7 @@ import { Alert } from "@/components/ui/feedback";
 import { Button, Card, CardHeader, StatusBadge, type StatusMap } from "@/components/ui/primitives";
 import { type DataTableColumn } from "@/components/ui/table";
 import { amountFormatter, describeError, formatDate, patchFinance, SectionContent, useBillingLoad, type Echeq, type EcheqStatus } from "./billing-common";
+import { InstrumentDetail } from "./instrument-detail";
 
 const statuses: StatusMap<EcheqStatus> = {
   PENDIENTE: { label: "Pendiente", tone: "wheat" }, ACREDITADO: { label: "Acreditado", tone: "green" },
@@ -15,6 +16,7 @@ const statuses: StatusMap<EcheqStatus> = {
 
 export function EcheqsSection() {
   const [formOpen, setFormOpen] = useState(false);
+  const [selected, setSelected] = useState<Echeq | null>(null);
   const [acting, setActing] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const loadPending = useCallback(() => apiGet<Echeq[]>("/echeqs/pending"), []);
@@ -46,7 +48,7 @@ export function EcheqsSection() {
   ];
   const pendingColumns: DataTableColumn<Echeq>[] = [
     ...commonColumns.map((column) => column.key === "dueDate" ? { ...column, render: (row: Echeq) => <span>{formatDate(row.dueDate)} {row.overdue && <span className="font-semibold text-danger">· Vencido</span>}</span> } : column),
-    { key: "actions", header: "Acciones", render: (row) => <div className="flex flex-wrap gap-2"><Button disabled={acting !== null} onClick={() => void resolve(row, false)}>{row.direction === "RECIBIDO" ? "Acreditar" : "Debitar"}</Button><Button variant="danger" disabled={acting !== null} onClick={() => void resolve(row, true)}>Rechazar</Button></div> },
+    { key: "actions", header: "Acciones", render: (row) => <div className="flex flex-wrap gap-2" onClick={(event) => event.stopPropagation()}><Button disabled={acting !== null} onClick={() => void resolve(row, false)}>{row.direction === "RECIBIDO" ? "Acreditar" : "Debitar"}</Button><Button variant="danger" disabled={acting !== null} onClick={() => void resolve(row, true)}>Rechazar</Button></div> },
   ];
   const settledColumns: DataTableColumn<Echeq>[] = [
     ...commonColumns,
@@ -55,11 +57,12 @@ export function EcheqsSection() {
   return <section aria-label="eCheqs" className="space-y-5">
     <Card><CardHeader title="eCheqs pendientes" subtitle="Ordenados por vencimiento para su conciliación" action={<div className="flex flex-wrap gap-2"><Button onClick={() => setFormOpen(true)}>Nuevo eCheq</Button><Button variant="secondary" onClick={refresh}>Actualizar</Button></div>} />
       {actionError && <div className="px-5 pt-4"><Alert tone="error" onDismiss={() => setActionError(null)}>{actionError}</Alert></div>}
-      <SectionContent state={pending.state} onRetry={pending.refresh} columns={pendingColumns} rows={[...(pending.state.data ?? [])].sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.id.localeCompare(b.id))} emptyTitle="Sin eCheqs pendientes" emptySubtitle="No hay eCheqs pendientes de conciliación." />
+      <SectionContent state={pending.state} onRetry={pending.refresh} columns={pendingColumns} rows={[...(pending.state.data ?? [])].sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.id.localeCompare(b.id))} onRowClick={setSelected} emptyTitle="Sin eCheqs pendientes" emptySubtitle="No hay eCheqs pendientes de conciliación." />
     </Card>
     <Card><CardHeader title="eCheqs conciliados" subtitle="Instrumentos acreditados, debitados y rechazados" action={<Button variant="secondary" onClick={settled.refresh}>Actualizar</Button>} />
-      <SectionContent state={settled.state} onRetry={settled.refresh} columns={settledColumns} rows={settled.state.data ?? []} emptyTitle="Sin eCheqs conciliados" emptySubtitle="Todavía no hay eCheqs conciliados." />
+      <SectionContent state={settled.state} onRetry={settled.refresh} columns={settledColumns} rows={settled.state.data ?? []} onRowClick={setSelected} emptyTitle="Sin eCheqs conciliados" emptySubtitle="Todavía no hay eCheqs conciliados." />
     </Card>
+    {selected && <InstrumentDetail kind="echeq" instrument={selected} onClose={() => setSelected(null)} />}
     {formOpen && <CreateEcheqForm describeError={describeError} onClose={() => setFormOpen(false)} onCreated={() => { setFormOpen(false); refresh(); }} />}
   </section>;
 }

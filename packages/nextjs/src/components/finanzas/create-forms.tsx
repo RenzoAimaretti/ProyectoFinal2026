@@ -140,16 +140,41 @@ export function CreateInvoiceForm({ clients, onClose, onCreated, describeError }
   );
 }
 
+type PaymentOption = { id: string; clientId: string; kind: "FACTURADO" | "INFORMAL"; method: string; amount: number; date: string };
+
+function PaymentSelector({ value, onChange, payments, loading, error }: { value: string; onChange: (value: string) => void; payments: PaymentOption[]; loading: boolean; error: string | null }) {
+  return <>
+    {error && <Alert tone="error" title="No se pudieron cargar los cobros">{error}</Alert>}
+    <SelectField label="Cobro vinculado (opcional)" value={value} onChange={(event) => onChange(event.target.value)} disabled={loading || !!error}
+      options={[{ value: "", label: loading ? "Cargando cobros…" : "Sin cobro vinculado" }, ...payments.map((payment) => ({ value: payment.id, label: `${payment.kind === "FACTURADO" ? "Facturado" : "Informal"} · ${payment.amount} ARS · ${payment.date.slice(0, 10)} · ${payment.id}` }))]} />
+  </>;
+}
+
+function usePaymentOptions(describeError: FormCallbacks["describeError"], method: "CHEQUE" | "ECHEQ") {
+  const [payments, setPayments] = useState<PaymentOption[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    apiGet<PaymentOption[]>("/payments").then((items) => { if (alive) setPayments(items.filter((item) => item.method === method && (item.kind === "FACTURADO" || item.kind === "INFORMAL"))); })
+      .catch((failure: unknown) => { if (alive) setError(describeError(failure)); })
+      .finally(() => { if (alive) setLoading(false); });
+    return () => { alive = false; };
+  }, [describeError, method]);
+  return { payments, loading, error };
+}
+
 type PaymentKind = "FACTURADO" | "INFORMAL";
 type PaymentMethod = "EFECTIVO" | "TRANSFERENCIA" | "CHEQUE" | "ECHEQ";
 type PaymentInvoice = { id: string; number: string; clientId: string; status: "EMITIDA" | "COBRADA" | "ANULADA" };
 
-export function CreatePaymentForm({ clients, invoices, onClose, onCreated, describeError }: FormCallbacks & { clients: ClientDTO[]; invoices: PaymentInvoice[] }) {
-  const [clientId, setClientId] = useState("");
-  const [kind, setKind] = useState<PaymentKind | "">("");
-  const [method, setMethod] = useState<PaymentMethod | "">("");
-  const [amount, setAmount] = useState("");
-  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+export type PaymentPrefill = { clientId?: string; amount: number; date: string; method: "CHEQUE" };
+export function CreatePaymentForm({ clients, invoices, onClose, onCreated, describeError, prefill }: FormCallbacks & { clients: ClientDTO[]; invoices: PaymentInvoice[]; prefill?: PaymentPrefill }) {
+  const [clientId, setClientId] = useState(prefill?.clientId ?? "");
+  const [kind, setKind] = useState<PaymentKind | "">(prefill ? "INFORMAL" : "");
+  const [method, setMethod] = useState<PaymentMethod | "">(prefill?.method ?? "");
+  const [amount, setAmount] = useState(prefill ? String(prefill.amount) : "");
+  const [date, setDate] = useState(() => prefill?.date.slice(0, 10) ?? new Date().toISOString().slice(0, 10));
   const [invoiceId, setInvoiceId] = useState("");
   const [notes, setNotes] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -188,6 +213,7 @@ export function CreatePaymentForm({ clients, invoices, onClose, onCreated, descr
     <Modal open onClose={saving ? () => undefined : onClose} title="Nuevo cobro" subtitle="Registrá un ingreso de esta firma.">
       <form onSubmit={(event) => void submit(event)} noValidate className="space-y-4">
         {error && <Alert tone="error" onDismiss={() => setError(null)}>{error}</Alert>}
+        {prefill && <p className="text-sm text-ink-soft">Confirmá el cliente y el tipo de cobro antes de registrarlo. Si corresponde a una factura, elegí Facturado y seleccioná la factura. El cheque no se vincula automáticamente con el nuevo cobro.</p>}
         <SelectField label="Cliente" required value={clientId} onChange={(event) => { setClientId(event.target.value); setInvoiceId(""); }}
           placeholder="Seleccioná un cliente" options={clients.map((client) => ({ value: client.id, label: client.name }))} />
         <div className="grid gap-4 sm:grid-cols-2">
@@ -213,6 +239,8 @@ export function CreatePaymentForm({ clients, invoices, onClose, onCreated, descr
 }
 
 export function CreateEcheqForm({ onClose, onCreated, describeError }: FormCallbacks) {
+  const paymentOptions = usePaymentOptions(describeError, "ECHEQ");
+  const [paymentId, setPaymentId] = useState("");
   const [code, setCode] = useState("");
   const [issuer, setIssuer] = useState("");
   const [amount, setAmount] = useState("");
@@ -234,6 +262,7 @@ export function CreateEcheqForm({ onClose, onCreated, describeError }: FormCallb
       await apiPost("/echeqs", {
         code: code.trim(), issuer: issuer.trim(), amount: Number(amount), direction, dueDate,
         ...(notes.trim() ? { notes: notes.trim() } : {}),
+        ...(direction === "RECIBIDO" && paymentId ? { paymentId } : {}),
       });
       setError(null);
       onCreated();
@@ -251,9 +280,11 @@ export function CreateEcheqForm({ onClose, onCreated, describeError }: FormCallb
           <TextField label="Código" required value={code} onChange={(event) => setCode(event.target.value)} />
           <TextField label="Emisor" required value={issuer} onChange={(event) => setIssuer(event.target.value)} />
           <TextField label="Importe" type="number" min="0.01" step="any" required value={amount} onChange={(event) => setAmount(event.target.value)} />
-          <SelectField label="Tipo" required value={direction} onChange={(event) => setDirection(event.target.value as "RECIBIDO" | "EMITIDO")} placeholder="Seleccioná un tipo" options={[{ value: "RECIBIDO", label: "Recibido" }, { value: "EMITIDO", label: "Emitido" }]} />
+          <SelectField label="Tipo" required value={direction} onChange={(event) => { setDirection(event.target.value as "RECIBIDO" | "EMITIDO"); setPaymentId(""); }} placeholder="Seleccioná un tipo" options={[{ value: "RECIBIDO", label: "Recibido" }, { value: "EMITIDO", label: "Emitido" }]} />
           <TextField label="Vencimiento" type="date" required value={dueDate} onChange={(event) => setDueDate(event.target.value)} />
         </div>
+        {direction === "RECIBIDO" && <PaymentSelector value={paymentId} onChange={setPaymentId} {...paymentOptions} />}
+        {direction === "EMITIDO" && <p className="text-sm text-ink-soft">Un eCheq emitido es dinero que sale y no puede vincularse a un cobro.</p>}
         <TextareaField label="Notas (opcional)" value={notes} onChange={(event) => setNotes(event.target.value)} />
         <div className="flex justify-end gap-2 border-t border-agro-border pt-4">
           <Button variant="secondary" disabled={saving} onClick={onClose}>Cancelar</Button>
@@ -265,6 +296,8 @@ export function CreateEcheqForm({ onClose, onCreated, describeError }: FormCallb
 }
 
 export function CreateChequeForm({ onClose, onCreated, describeError }: FormCallbacks) {
+  const paymentOptions = usePaymentOptions(describeError, "CHEQUE");
+  const [paymentId, setPaymentId] = useState("");
   const [number, setNumber] = useState("");
   const [issuer, setIssuer] = useState("");
   const [bank, setBank] = useState("");
@@ -282,6 +315,7 @@ export function CreateChequeForm({ onClose, onCreated, describeError }: FormCall
       await apiPost("/cheques", {
         number: number.trim(), issuer: issuer.trim(), dueDate, amount: Number(amount),
         ...(bank.trim() ? { bank: bank.trim() } : {}), ...(notes.trim() ? { notes: notes.trim() } : {}),
+        ...(paymentId ? { paymentId } : {}),
       });
       onCreated();
     } catch (failure) {
@@ -301,6 +335,7 @@ export function CreateChequeForm({ onClose, onCreated, describeError }: FormCall
           <TextField label="Importe" type="number" min="0.01" step="any" required value={amount} onChange={(event) => setAmount(event.target.value)} />
           <TextField label="Vencimiento" type="date" required value={dueDate} onChange={(event) => setDueDate(event.target.value)} />
         </div>
+        <PaymentSelector value={paymentId} onChange={setPaymentId} {...paymentOptions} />
         <TextareaField label="Notas (opcional)" value={notes} onChange={(event) => setNotes(event.target.value)} />
         <div className="flex justify-end gap-2 border-t border-agro-border pt-4">
           <Button variant="secondary" disabled={saving} onClick={onClose}>Cancelar</Button>

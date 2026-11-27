@@ -10,9 +10,9 @@ export type Invoice = { id: string; number: string; clientId: string; issueDate:
 export type PaymentKind = "FACTURADO" | "INFORMAL";
 export type Payment = { id: string; clientId: string; kind: PaymentKind; method: "EFECTIVO" | "TRANSFERENCIA" | "CHEQUE" | "ECHEQ"; amount: number; date: string; usdRate: number | null };
 export type ChequeStatus = "EN_CARTERA" | "DEPOSITADO" | "COBRADO" | "RECHAZADO" | "ENDOSADO";
-export type Cheque = { id: string; number: string; issuer: string; dueDate: string; amount: number; status: ChequeStatus };
+export type Cheque = { id: string; number: string; issuer: string; dueDate: string; amount: number; status: ChequeStatus; paymentId?: string | null; bank?: string | null; notes?: string | null; receivedAt?: string; frontPhotoKey?: string | null; backPhotoKey?: string | null };
 export type EcheqStatus = "PENDIENTE" | "ACREDITADO" | "DEBITADO" | "RECHAZADO";
-export type Echeq = { id: string; code: string; issuer: string; direction: "EMITIDO" | "RECIBIDO"; dueDate: string; amount: number; status: EcheqStatus; settlementDate: string | null; overdue?: boolean };
+export type Echeq = { id: string; code: string; issuer: string; direction: "EMITIDO" | "RECIBIDO"; dueDate: string; amount: number; status: EcheqStatus; settlementDate: string | null; overdue?: boolean; paymentId?: string | null; notes?: string | null; receiptPhotoKey?: string | null };
 
 type LoadState<T> = { data: T | null; loading: boolean; error: string | null };
 
@@ -70,10 +70,10 @@ export function useBillingLoad<T>(load: () => Promise<T>) {
   return { state, refresh };
 }
 
-export function SectionContent<T extends { id: string }>({ state, onRetry, columns, rows, emptyTitle, emptySubtitle }: {
-  state: LoadState<unknown>; onRetry: () => void; columns: DataTableColumn<T>[]; rows: T[];
+export function SectionContent<T extends { id: string }>({ state, onRetry, columns, rows, onRowClick, emptyTitle, emptySubtitle }: {
+  state: LoadState<unknown>; onRetry: () => void; columns: DataTableColumn<T>[]; rows: T[]; onRowClick?: (row: T) => void;
   emptyTitle: string; emptySubtitle: string;
 }) {
   if (state.error) return <div className="p-5"><Alert tone="error" title="No se pudieron cargar los datos">{state.error}</Alert><Button variant="secondary" className="mt-3" onClick={onRetry}>Reintentar</Button></div>;
-  return <DataTable columns={columns} data={rows} rowKey={(row) => row.id} loading={state.loading} emptyState={<EmptyState icon={<FinanceIcon />} title={emptyTitle} subtitle={emptySubtitle} />} className="m-5" />;
+  return <DataTable columns={columns} data={rows} rowKey={(row) => row.id} onRowClick={onRowClick} loading={state.loading} emptyState={<EmptyState icon={<FinanceIcon />} title={emptyTitle} subtitle={emptySubtitle} />} className="m-5" />;
 }
