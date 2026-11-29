@@ -21,15 +21,15 @@ import {
   validateCustomRange,
   type RangeSelection,
 } from "./campaign";
+import { buildProfitabilityWorkbook } from "./excel-export";
 import { LotDetailDrawer } from "./lot-detail-drawer";
 import {
-  USD_RATE_LABELS,
   describePendingBanner,
+  describeValuationNote,
   formatArs,
   formatDecimal,
   formatMarginArs,
   formatProfitability,
-  formatValuedAt,
 } from "./format";
 import {
   MODES,
@@ -126,6 +126,8 @@ export function CalculadoraTab() {
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [sort, setSort] = useState<SortState | null>(null);
   const [detailLot, setDetailLot] = useState<{ lotId: string; lotName: string } | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
 
   const filter: ProfitabilityFilter = useMemo(() => rangeFilter(selection), [selection]);
   const filterKey = JSON.stringify(filter);
@@ -162,6 +164,31 @@ export function CalculadoraTab() {
 
   const isCustom = selection.kind === "range";
   const pendingText = data ? describePendingBanner(data.pending) : null;
+  const canExport = data !== null && data.lots.length > 0 && !exporting;
+
+  /** Downloads exactly the table on screen: same range, mode and sort order. */
+  async function exportToExcel() {
+    if (!data) return;
+    setExporting(true);
+    setExportError(null);
+    try {
+      const notes = [
+        describeRange(data.range),
+        `Valorización: ${MODE_LABELS[data.mode]}. ${describeValuationNote(data.mode, data.valuation)}`,
+        ...(pendingText ? [pendingText] : []),
+      ];
+      const workbook = buildProfitabilityWorkbook(data, rows, notes);
+      // Loaded on demand so the library stays out of the page bundle.
+      const { default: writeXlsxFile } = await import("write-excel-file/browser");
+      await writeXlsxFile(workbook.data, { sheet: workbook.sheet, columns: workbook.columns }).toFile(
+        workbook.fileName,
+      );
+    } catch {
+      setExportError("No se pudo generar el Excel. Probá de nuevo.");
+    } finally {
+      setExporting(false);
+    }
+  }
 
   function chooseCampaign(value: string) {
     setCustomError(null);
@@ -224,20 +251,18 @@ export function CalculadoraTab() {
                 </TabButton>
               ))}
             </div>
+
+            <Button variant="secondary" onClick={exportToExcel} disabled={!canExport}>
+              {exporting ? "Generando…" : "Exportar a Excel"}
+            </Button>
           </div>
 
           {customError && <Alert tone="error">{customError}</Alert>}
+          {exportError && <Alert tone="error">{exportError}</Alert>}
 
           {data && (
             <p className="text-sm text-ink-soft">
-              {describeRange(data.range)}.{" "}
-              {data.mode === "A_VALOR_HOY"
-                ? `Kilos y dólares a precios de hoy${
-                    data.valuation.usdRateType
-                      ? ` (dólar ${USD_RATE_LABELS[data.valuation.usdRateType]})`
-                      : ""
-                  }${data.valuation.priceDate ? `, cotizaciones del ${formatValuedAt(data.valuation.priceDate)}` : ""}. Los importes pactados en pesos no se ajustan.`
-                : "Importes valorizados al aprobar cada parte o al cargar cada gasto."}
+              {describeRange(data.range)}. {describeValuationNote(data.mode, data.valuation)}
             </p>
           )}
 

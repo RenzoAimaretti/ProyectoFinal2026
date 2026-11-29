@@ -6,9 +6,11 @@ import type {
   ExpenseSuggestionStatus,
   Grain,
   MoneyUnit,
+  ProfitabilityValuationDTO,
   TariffBasis,
   TariffComponentDTO,
   UsdRateType,
+  ValuationMode,
 } from "@/api/client";
 
 /**
@@ -145,6 +147,17 @@ export function describePendingBanner(pending: { reports: number; hectares: stri
   return pending.reports === 1
     ? `1 parte aprobado sin valorizar${area}. Se valoriza cuando exista una tarifa para su labor.`
     : `${pending.reports} partes aprobados sin valorizar${area}. Se valorizan cuando exista una tarifa para su labor.`;
+}
+
+/**
+ * How the calculator figures were valued, as shown under its filters and in
+ * the Excel export: at approval/load time, or re-priced at today's market.
+ */
+export function describeValuationNote(mode: ValuationMode, valuation: ProfitabilityValuationDTO): string {
+  if (mode !== "A_VALOR_HOY") return "Importes valorizados al aprobar cada parte o al cargar cada gasto.";
+  const rate = valuation.usdRateType ? ` (dólar ${USD_RATE_LABELS[valuation.usdRateType]})` : "";
+  const prices = valuation.priceDate ? `, cotizaciones del ${formatValuedAt(valuation.priceDate)}` : "";
+  return `Kilos y dólares a precios de hoy${rate}${prices}. Los importes pactados en pesos no se ajustan.`;
 }
 
 /** One side of a tariff, e.g. `12 kg de soja / ha` or `$ 8.000,00 / h`. */
