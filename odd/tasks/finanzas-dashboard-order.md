@@ -90,6 +90,22 @@ Por eso el instrumento guarda dos referencias distintas: la **factura** que pret
 
 La carga de fotos existe en el drawer, pero llegar a ella depende de que el usuario adivine que la fila es clickeable. Cada fila de cheques y eCheqs expone una acción explícita **Ver detalle** además del click en la fila. Antes de tocar el flujo de archivos, hay que reproducir si la carga falla o si el problema es solo el acceso al drawer, y reportar cuál de las dos cosas es.
 
+### S14 — Factura de destino y cobro vinculado son excluyentes en la UI
+
+> si se alterna entre factura de destino/cobro vinculado se deseleccione la otra opcion para que se limpie el importe y se actualice con el nuevo
+
+Elegir una factura de destino limpia el cobro vinculado y recalcula el importe con el saldo de esa factura. Elegir un cobro limpia la factura de destino y recalcula el importe con el del cobro. Nunca quedan los dos seleccionados a la vez.
+
+### S15 — El cobro que nace de un cheque no puede cambiar de cliente
+
+> cuando el cheque se marca como cobrado, que permite cambiar la firma correspondiente, lo cual no deberia ser posible
+
+Al marcar un cheque `COBRADO` se ofrece registrar el cobro. Ese formulario hoy es el de cobro completo, con selector de cliente y de factura editables: se puede reasignar el cobro a otro cliente y con eso cambiar de qué firma responde la plata.
+
+El cobro originado en un cheque debe nacer **fijado** al cliente del cheque (resuelto por su factura de destino) y a su importe, sin selectores que permitan desviarlo. La única decisión del usuario es confirmar o no.
+
+Además, el backend rechaza vincular un cobro cuyo cliente no coincida con el de la factura de destino del instrumento: la restricción no puede vivir solo en la interfaz.
+
 ## Tasks
 
 | ID | Tarea | Specs | Frente |
@@ -103,8 +119,10 @@ La carga de fotos existe en el drawer, pero llegar a ella depende de que el usua
 | T7 | Drawer de detalle del instrumento con foto, historial y cobro | S9, S8 | B · 016d8b9 |
 | T8 | Vínculo a cobro en el alta y oferta de cobro precargado al pasar a COBRADO | S8 | B · 874e727 |
 | T9 | Editar cobro con recálculo de liquidación, reversión a EMITIDA y auditoría; precarga del saldo pendiente | S10, S11 | B | — |
-| T10 | Alta de cheque/eCheq contra una factura (`invoiceId`), con autocompletado del saldo; sin crear cobro | S12 | C | — |
-| T11 | Acción explícita Ver detalle por fila y diagnóstico de la carga de fotos | S13 | C | — |
+| T10 | Alta de cheque/eCheq contra una factura (`invoiceId`), con autocompletado del saldo; sin crear cobro | S12 | C | df0e47d |
+| T11 | Acción explícita Ver detalle por fila y diagnóstico de la carga de fotos | S13 | C | · df0e47d |
+| T12 | Exclusión mutua factura/cobro con recálculo del importe | S14 | D | — |
+| T13 | Cobro originado en un cheque con cliente fijo, y rechazo del vínculo incoherente en el backend | S15 | D | — |
 
 ## Fuera de alcance
 
@@ -151,3 +169,10 @@ Decisiones tomadas por el cliente sobre las dos consecuencias contables:
 Diagnóstico del padre antes de tocar código: el alta de eCheq ofrece un selector de **cobro**, no de factura, y el importe es un campo libre; el autocompletado que existe es el del formulario de cobro (L8). Y la carga de fotos existe en el drawer, al que se llega solo clickeando la fila, sin acción visible que lo anuncie.
 
 **L10 — Corrección del padre sobre S12.** El spec original de T10 creaba el cobro al cargar el instrumento. Es un error contable: un cheque entregado no es plata cobrada, y la factura quedaría `COBRADA` antes de que el dinero exista. Corregido: el instrumento referencia la factura como intención y el cobro se sigue creando al cobrarse. Además el worker detectó que las respuestas de detalle **omiten las claves de fotos**, por lo que al reabrir el drawer una foto existente no aparece: eso explica el reporte del cliente sobre las imágenes.
+
+**L11 — Defectos reportados por el cliente (verbatim).**
+
+> Necesitamos que si se alterna entre factura de destino/cobro vinculado se deseleccione la otra opcion para que se limpie el importe y se actualice con el nuevo
+> El problema de la vinculacion que marque antes es respecto a cuando el cheque se marca como cobrado, que permite cambiar la firma correspondiente, lo cual no deberia ser posible
+
+El padre aclaró el segundo: al marcar un cheque como cobrado se abre el formulario de cobro completo, con selector de cliente y de factura editables, lo que permite reasignar el cobro a otro cliente y con eso cambiar de firma.
