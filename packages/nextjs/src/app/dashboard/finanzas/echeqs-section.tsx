@@ -8,6 +8,7 @@ import { Button, Card, CardHeader, Modal, StatusBadge, type StatusMap } from "@/
 import { type DataTableColumn } from "@/components/ui/table";
 import { amountFormatter, describeError, formatDate, patchFinance, SectionContent, useBillingLoad, type Echeq, type EcheqStatus, type Invoice } from "./billing-common";
 import { InstrumentDetail } from "./instrument-detail";
+import { FinanzasPager, useFinanzasPagination } from "./pagination";
 
 const statuses: StatusMap<EcheqStatus> = {
   PENDIENTE: { label: "Pendiente", tone: "wheat" }, ACREDITADO: { label: "Acreditado", tone: "green" },
@@ -28,6 +29,8 @@ export function EcheqsSection() {
   }, []);
   const pending = useBillingLoad(loadPending);
   const settled = useBillingLoad(loadSettled);
+  const pendingPagination = useFinanzasPagination([...(pending.state.data ?? [])].sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.id.localeCompare(b.id)));
+  const settledPagination = useFinanzasPagination(settled.state.data ?? []);
   const refresh = () => { pending.refresh(); settled.refresh(); };
   const resolve = async (echeq: Echeq, reject: boolean) => {
     if (acting) return;
@@ -82,10 +85,12 @@ export function EcheqsSection() {
   return <section aria-label="eCheqs" className="space-y-5">
     <Card><CardHeader title="eCheqs pendientes" subtitle="Ordenados por vencimiento para su conciliación" action={<div className="flex flex-wrap gap-2"><Button onClick={() => setFormOpen(true)}>Nuevo eCheq</Button><Button variant="secondary" onClick={refresh}>Actualizar</Button></div>} />
       {actionError && <div className="px-5 pt-4"><Alert tone="error" onDismiss={() => setActionError(null)}>{actionError}</Alert></div>}
-      <SectionContent state={pending.state} onRetry={pending.refresh} columns={pendingColumns} rows={[...(pending.state.data ?? [])].sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.id.localeCompare(b.id))} onRowClick={setSelected} emptyTitle="Sin eCheqs pendientes" emptySubtitle="No hay eCheqs pendientes de conciliación." />
+      <SectionContent state={pending.state} onRetry={pending.refresh} columns={pendingColumns} rows={pendingPagination.rows} onRowClick={setSelected} emptyTitle="Sin eCheqs pendientes" emptySubtitle="No hay eCheqs pendientes de conciliación." />
+      <FinanzasPager {...pendingPagination} loading={pending.state.loading} />
     </Card>
     <Card><CardHeader title="eCheqs conciliados" subtitle="Instrumentos acreditados, debitados y rechazados" action={<Button variant="secondary" onClick={settled.refresh}>Actualizar</Button>} />
-      <SectionContent state={settled.state} onRetry={settled.refresh} columns={settledColumns} rows={settled.state.data ?? []} onRowClick={setSelected} emptyTitle="Sin eCheqs conciliados" emptySubtitle="Todavía no hay eCheqs conciliados." />
+      <SectionContent state={settled.state} onRetry={settled.refresh} columns={settledColumns} rows={settledPagination.rows} onRowClick={setSelected} emptyTitle="Sin eCheqs conciliados" emptySubtitle="Todavía no hay eCheqs conciliados." />
+      <FinanzasPager {...settledPagination} loading={settled.state.loading} />
     </Card>
     {selected && <InstrumentDetail key={`${selected.id}:${selected.paymentId ?? ""}`} kind="echeq" instrument={selected} onClose={() => setSelected(null)} />}
     {collectionOffer && <Modal open title="Registrar cobro del eCheq" onClose={() => setCollectionOffer(null)}><div className="space-y-4 p-5">{actionError && <Alert tone="error">{actionError}</Alert>}<p>{collectionOffer.invoiceId ? `eCheq ${collectionOffer.code} acreditado por ${amountFormatter.format(collectionOffer.amount)}. ¿Querés registrar el cobro ahora? No se creará nada sin tu confirmación.` : `El eCheq ${collectionOffer.code} no tiene factura de destino: no se puede determinar su cliente ni ofrecer un cobro seguro desde este eCheq. No se registró ningún cobro.`}</p><div className="flex justify-end gap-2"><Button variant="secondary" onClick={() => setCollectionOffer(null)}>{collectionOffer.invoiceId ? "Ahora no" : "Entendido"}</Button>{collectionOffer.invoiceId && <Button onClick={() => void offerCollection()}>Preparar cobro</Button>}</div></div></Modal>}

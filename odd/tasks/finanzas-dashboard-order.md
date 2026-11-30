@@ -124,6 +124,16 @@ Los formularios de alta de cheque y de eCheq permiten adjuntar las fotos en el m
 
 Al acreditar un eCheq `RECIBIDO` se ofrece registrar el cobro con la misma confirmación fija que el cheque: cliente resuelto por la factura de destino, importe del eCheq y método `ECHEQ`, todo de solo lectura. La asimetría entre cheques y eCheqs fue un defecto de implementación, no una decisión.
 
+### S19 — Paginación en todos los listados de facturación y cobros
+
+> Agregale paginaciona a todos los listados de facturacion y cobros
+
+Las cuatro secciones —Facturas, Cobros, Cheques y eCheqs, incluida la tabla de conciliados— paginan **en el cliente**, con el mismo tamaño de página que Maquinaria y un paginador que indica el rango visible y el total. La paginación se implementa como una pieza reutilizable dentro de Finanzas: no se modifica `components/ui/table.tsx`, que comparten otras pantallas.
+
+Al filtrar o buscar, la paginación vuelve a la primera página: quedarse en la página 4 de un resultado que ahora tiene una sola página muestra una tabla vacía sin explicación.
+
+Un listado vacío por filtro se distingue de uno vacío por falta de datos, como ya ocurre en el resto del módulo.
+
 ## Tasks
 
 | ID | Tarea | Specs | Frente |
@@ -141,9 +151,10 @@ Al acreditar un eCheq `RECIBIDO` se ofrece registrar el cobro con la misma confi
 | T11 | Acción explícita Ver detalle por fila y diagnóstico de la carga de fotos | S13 | C | · df0e47d |
 | T12 | Exclusión mutua factura/cobro con recálculo del importe | S14 | D | — |
 | T13 | Cobro originado en un cheque con cliente fijo, y rechazo del vínculo incoherente en el backend | S15 | D | 6986ca7 |
-| T14 | Selectores de factura y cobro limitados a lo que sigue vivo | S16 | E | — |
-| T15 | Fotos en el alta, con cámara o archivo | S17 | E | — |
-| T16 | Oferta de cobro al acreditar un eCheq, igual que el cheque | S18 | E | — |
+| T14 | Selectores de factura y cobro limitados a lo que sigue vivo | S16 | E | 7987474 |
+| T15 | Fotos en el alta, con cámara o archivo | S17 | E | 7987474 |
+| T16 | Oferta de cobro al acreditar un eCheq, igual que el cheque | S18 | E | 7987474 |
+| T17 | Paginación reutilizable en los cuatro listados de facturación y cobros | S19 | F | — |
 
 ## Fuera de alcance
 
@@ -204,3 +215,7 @@ El padre aclaró el segundo: al marcar un cheque como cobrado se abre el formula
 > en los echeqs, no se esta completando el formulario de cobros igual que pasaba con los cheques normales a la hora de registrar el cobro
 
 El tercero es una asimetría del padre: la confirmación fija de S15 se implementó solo para cheques.
+
+**L13 — Pedido del cliente (verbatim).**
+
+> Agregale paginaciona a todos los listados de facturacion y cobros

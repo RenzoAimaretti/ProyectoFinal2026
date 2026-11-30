@@ -9,6 +9,7 @@ import { Button, Card, CardHeader, Modal, StatusBadge, type StatusMap } from "@/
 import { type DataTableColumn } from "@/components/ui/table";
 import { amountFormatter, describeError, formatDate, patchFinance, SectionContent, useBillingLoad, type Cheque, type ChequeStatus, type Invoice } from "./billing-common";
 import { InstrumentDetail } from "./instrument-detail";
+import { FinanzasPager, useFinanzasPagination } from "./pagination";
 
 const statuses: StatusMap<ChequeStatus> = {
   EN_CARTERA: { label: "En cartera", tone: "wheat" }, DEPOSITADO: { label: "Depositado", tone: "slate" },
@@ -31,6 +32,7 @@ export function ChequesSection() {
   const [collectionData, setCollectionData] = useState<{ clients: ClientDTO[]; invoices: Invoice[]; cheque: Cheque; clientId: string; invoiceId: string } | null>(null);
   const load = useCallback(() => apiGet<Cheque[]>("/cheques"), []);
   const { state, refresh } = useBillingLoad(load);
+  const pagination = useFinanzasPagination(state.data ?? []);
   const changeCheque = async (cheque: Cheque, status: ChequeStatus, rejectionReason?: string) => {
     if (acting) return;
     setActing(cheque.id); setActionError(null);
@@ -76,7 +78,8 @@ export function ChequesSection() {
   return <section aria-label="Cheques"><Card>
     <CardHeader title="Cheques" subtitle="Seguimiento de cheques físicos" action={<div className="flex flex-wrap gap-2"><Button onClick={() => setFormOpen(true)}>Nuevo cheque</Button><Button variant="secondary" onClick={refresh}>Actualizar</Button></div>} />
     {actionError && <div className="px-5 pt-4"><Alert tone="error" onDismiss={() => setActionError(null)}>{actionError}</Alert></div>}
-    <SectionContent state={state} onRetry={refresh} columns={columns} rows={state.data ?? []} onRowClick={setSelected} emptyTitle="Sin cheques" emptySubtitle="No hay cheques físicos registrados para esta firma." />
+    <SectionContent state={state} onRetry={refresh} columns={columns} rows={pagination.rows} onRowClick={setSelected} emptyTitle="Sin cheques" emptySubtitle="No hay cheques físicos registrados para esta firma." />
+    <FinanzasPager {...pagination} loading={state.loading} />
     {selected && <InstrumentDetail key={`${selected.id}:${selected.paymentId ?? ""}`} kind="cheque" instrument={selected} onClose={() => setSelected(null)} />}
     {rejecting && <Modal open title={`Rechazar cheque ${rejecting.number}`} onClose={() => setRejecting(null)}><div className="space-y-4 p-5">{actionError && <Alert tone="error">{actionError}</Alert>}<p className="text-sm">Indicá el motivo del rechazo (obligatorio).</p><TextareaField label="Motivo" value={reason} onChange={(event) => setReason(event.target.value)} /><div className="flex justify-end gap-2"><Button variant="secondary" onClick={() => setRejecting(null)}>Cancelar</Button><Button variant="danger" disabled={acting !== null} onClick={() => void changeCheque(rejecting, "RECHAZADO", reason)}>Confirmar rechazo</Button></div></div></Modal>}
     {collectionOffer && <Modal open title="Registrar cobro del cheque" onClose={() => setCollectionOffer(null)}><div className="space-y-4 p-5">{actionError && <Alert tone="error">{actionError}</Alert>}<p>{collectionOffer.invoiceId ? `Cheque ${collectionOffer.number} cobrado por ${amountFormatter.format(collectionOffer.amount)}. ¿Querés registrar el cobro ahora? No se creará nada sin tu confirmación.` : `El cheque ${collectionOffer.number} no tiene factura de destino: no se puede determinar su cliente ni ofrecer un cobro seguro desde este cheque. No se registró ningún cobro.`}</p><div className="flex justify-end gap-2"><Button variant="secondary" onClick={() => setCollectionOffer(null)}>{collectionOffer.invoiceId ? "Ahora no" : "Entendido"}</Button>{collectionOffer.invoiceId && <Button onClick={() => void offerCollection()}>Preparar cobro</Button>}</div></div></Modal>}

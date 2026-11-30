@@ -6,6 +6,7 @@ import { CreateInvoiceForm } from "@/components/finanzas/create-forms";
 import { Button, Card, CardHeader, StatusBadge, type StatusMap } from "@/components/ui/primitives";
 import { type DataTableColumn } from "@/components/ui/table";
 import { amountFormatter, describeError, formatDate, SectionContent, useBillingLoad, type Invoice, type InvoiceStatus } from "./billing-common";
+import { FinanzasPager, useFinanzasPagination } from "./pagination";
 
 const invoiceStatuses: StatusMap<InvoiceStatus> = {
   EMITIDA: { label: "Emitida", tone: "wheat" }, COBRADA: { label: "Cobrada", tone: "green" }, ANULADA: { label: "Anulada", tone: "earth" },
@@ -18,6 +19,7 @@ export function FacturasSection() {
     return { invoices, clients };
   }, []);
   const { state, refresh } = useBillingLoad(load);
+  const pagination = useFinanzasPagination(state.data?.invoices ?? []);
   const clientNames = new Map(state.data?.clients.map((client: ClientDTO) => [client.id, client.name]) ?? []);
   const columns: DataTableColumn<Invoice>[] = [
     { key: "number", header: "Número", render: (row) => row.number },
@@ -28,7 +30,8 @@ export function FacturasSection() {
   ];
   return <section aria-label="Facturas"><Card>
     <CardHeader title="Facturas" subtitle="Facturas emitidas por esta firma" action={<div className="flex flex-wrap gap-2"><Button onClick={() => setFormOpen(true)} disabled={!state.data?.clients.length}>Nueva factura</Button><Button variant="secondary" onClick={refresh}>Actualizar</Button></div>} />
-    <SectionContent state={state} onRetry={refresh} columns={columns} rows={state.data?.invoices ?? []} emptyTitle="Sin facturas" emptySubtitle="Todavía no hay facturas registradas para esta firma." />
+    <SectionContent state={state} onRetry={refresh} columns={columns} rows={pagination.rows} emptyTitle="Sin facturas" emptySubtitle="Todavía no hay facturas registradas para esta firma." />
+    <FinanzasPager {...pagination} loading={state.loading} />
     {formOpen && <CreateInvoiceForm clients={state.data?.clients ?? []} describeError={describeError} onClose={() => setFormOpen(false)} onCreated={() => { setFormOpen(false); refresh(); }} />}
   </Card></section>;
 }
