@@ -9,8 +9,8 @@ import { Alert } from "@/components/ui/feedback";
 import { Button, Drawer } from "@/components/ui/primitives";
 import { amountFormatter, describeError, formatDate, type Cheque, type Echeq, type Payment } from "./billing-common";
 
-type Instrument = (Cheque & { paymentId?: string | null; bank?: string | null; notes?: string | null; receivedAt?: string; frontPhotoKey?: string | null; backPhotoKey?: string | null }) |
-  (Echeq & { paymentId?: string | null; notes?: string | null; receiptPhotoKey?: string | null });
+type Instrument = Cheque | Echeq;
+type DestinationInvoice = { id: string; number: string };
 type Slot = "front" | "back" | "receipt";
 
 function PhotoSlot({ instrument, slot, attached, onAttached }: { instrument: Instrument; slot: Slot; attached: boolean; onAttached: () => void }) {
@@ -74,6 +74,7 @@ export function InstrumentDetail({ instrument, kind, onClose }: { instrument: In
   const [detail, setDetail] = useState<Instrument | null>(null);
   const [history, setHistory] = useState<InstrumentStatusChange[]>([]);
   const [payment, setPayment] = useState<Payment | null>(null);
+  const [invoice, setInvoice] = useState<DestinationInvoice | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attached, setAttached] = useState<Partial<Record<Slot, boolean>>>({});
   const id = instrument.id;
@@ -86,17 +87,21 @@ export function InstrumentDetail({ instrument, kind, onClose }: { instrument: In
     ]).then(async ([record, changes]) => {
       if (!alive) return;
       setDetail(record); setHistory([...changes].sort((a, b) => a.changedAt.localeCompare(b.changedAt)));
-      if (record.paymentId) {
-        const payments = await apiGet<Payment[]>("/payments");
-        if (alive) setPayment(payments.find((item) => item.id === record.paymentId) ?? null);
+      if (record.paymentId || record.invoiceId) {
+        const [payments, invoices] = await Promise.all([
+          record.paymentId ? apiGet<Payment[]>("/payments") : Promise.resolve([]),
+          record.invoiceId ? apiGet<DestinationInvoice[]>("/invoices") : Promise.resolve([]),
+        ]);
+        if (alive) { setPayment(payments.find((item) => item.id === record.paymentId) ?? null);
+          setInvoice(invoices.find((item) => item.id === record.invoiceId) ?? null); }
       }
     }).catch((failure: unknown) => { if (alive) setError(describeError(failure)); });
     return () => { alive = false; };
   }, [id, kind]);
   const current = detail ?? instrument;
   const isCheque = kind === "cheque";
-  const cheque = isCheque ? current as Cheque & { bank?: string | null; receivedAt?: string; frontPhotoKey?: string | null; backPhotoKey?: string | null } : null;
-  const echeq = !isCheque ? current as Echeq & { receiptPhotoKey?: string | null } : null;
+  const cheque = isCheque ? current as Cheque : null;
+  const echeq = !isCheque ? current as Echeq : null;
   return <Drawer open onClose={onClose} title={isCheque ? `Cheque ${cheque?.number}` : `eCheq ${echeq?.code}`} subtitle="Detalle y auditoría del instrumento">
     <div className="space-y-6 p-5 text-sm text-ink">
       {error && <Alert tone="error">{error}</Alert>}
@@ -111,6 +116,7 @@ export function InstrumentDetail({ instrument, kind, onClose }: { instrument: In
         {cheque ? (["front", "back"] as const).map((slot) => <PhotoSlot key={slot} instrument={current} slot={slot} attached={Boolean(attached[slot] || (slot === "front" ? cheque.frontPhotoKey : cheque.backPhotoKey))} onAttached={() => setAttached((prev) => ({ ...prev, [slot]: true }))} />) :
           <PhotoSlot instrument={current} slot="receipt" attached={Boolean(attached.receipt || echeq?.receiptPhotoKey)} onAttached={() => setAttached((prev) => ({ ...prev, receipt: true }))} />}
       </div></section>
+      <section><h4 className="mb-2 font-semibold">Factura de destino</h4><p>{current.invoiceId ? invoice ? `${invoice.number} (ID ${invoice.id})` : `Factura ID ${current.invoiceId}` : "Sin factura de destino."}</p></section>
       <section><h4 className="mb-2 font-semibold">Cobro vinculado</h4>{current.paymentId ? payment ?
         <p>{payment.kind} · {payment.method} · {amountFormatter.format(payment.amount)} · {formatDate(payment.date)} · Cliente {payment.clientId} (ID {payment.id})</p> :
         <p>Cobro ID {current.paymentId} (no se pudo cargar el detalle).</p> : <p>Sin cobro vinculado.</p>}</section>

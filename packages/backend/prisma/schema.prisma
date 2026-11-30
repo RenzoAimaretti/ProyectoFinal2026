@@ -609,6 +609,8 @@ model Invoice {
   client   Client        @relation(fields: [clientId], references: [id])
   items    InvoiceItem[]
   payments Payment[]
+  cheques  Cheque[]
+  echeqs   Echeq[]
 
   @@unique([companyId, number])
   @@index([companyId, issueDate])
@@ -669,6 +671,7 @@ model Cheque {
   id         String       @id @default(uuid())
   companyId  String
   paymentId  String?
+  invoiceId  String?
   number     String
   issuer     String
   bank       String?
@@ -687,8 +690,10 @@ model Cheque {
 
   company Company  @relation(fields: [companyId], references: [id])
   payment Payment? @relation(fields: [paymentId], references: [id])
+  invoice Invoice? @relation(fields: [invoiceId], references: [id])
 
   @@unique([companyId, number, issuer])
+  @@index([invoiceId])
   @@index([companyId, dueDate])
   @@index([status, dueDate])
 }
@@ -700,6 +705,7 @@ model Echeq {
   id             String         @id @default(uuid())
   companyId      String
   paymentId      String?
+  invoiceId      String?
   code           String
   issuer         String
   amount         Float
@@ -716,8 +722,10 @@ model Echeq {
 
   company Company  @relation(fields: [companyId], references: [id])
   payment Payment? @relation(fields: [paymentId], references: [id])
+  invoice Invoice? @relation(fields: [invoiceId], references: [id])
 
   @@unique([companyId, code])
+  @@index([invoiceId])
   @@index([companyId, dueDate])
   @@index([status, settlementDate])
 }

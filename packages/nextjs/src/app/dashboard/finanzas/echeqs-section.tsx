@@ -48,11 +48,12 @@ export function EcheqsSection() {
   ];
   const pendingColumns: DataTableColumn<Echeq>[] = [
     ...commonColumns.map((column) => column.key === "dueDate" ? { ...column, render: (row: Echeq) => <span>{formatDate(row.dueDate)} {row.overdue && <span className="font-semibold text-danger">· Vencido</span>}</span> } : column),
-    { key: "actions", header: "Acciones", render: (row) => <div className="flex flex-wrap gap-2" onClick={(event) => event.stopPropagation()}><Button disabled={acting !== null} onClick={() => void resolve(row, false)}>{row.direction === "RECIBIDO" ? "Acreditar" : "Debitar"}</Button><Button variant="danger" disabled={acting !== null} onClick={() => void resolve(row, true)}>Rechazar</Button></div> },
+    { key: "actions", header: "Acciones", render: (row) => <div className="flex flex-wrap gap-2" onClick={(event) => event.stopPropagation()}><Button variant="secondary" onClick={() => setSelected(row)}>Ver detalle</Button><Button disabled={acting !== null} onClick={() => void resolve(row, false)}> {row.direction === "RECIBIDO" ? "Acreditar" : "Debitar"}</Button><Button variant="danger" disabled={acting !== null} onClick={() => void resolve(row, true)}>Rechazar</Button></div> },
   ];
   const settledColumns: DataTableColumn<Echeq>[] = [
     ...commonColumns,
     { key: "settlementDate", header: "Fecha de conciliación", render: (row) => row.settlementDate ? formatDate(row.settlementDate) : "—" },
+    { key: "actions", header: "Acciones", render: (row) => <div onClick={(event) => event.stopPropagation()}><Button variant="secondary" onClick={() => setSelected(row)}>Ver detalle</Button></div> },
   ];
   return <section aria-label="eCheqs" className="space-y-5">
     <Card><CardHeader title="eCheqs pendientes" subtitle="Ordenados por vencimiento para su conciliación" action={<div className="flex flex-wrap gap-2"><Button onClick={() => setFormOpen(true)}>Nuevo eCheq</Button><Button variant="secondary" onClick={refresh}>Actualizar</Button></div>} />

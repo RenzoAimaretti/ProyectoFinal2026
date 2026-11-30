@@ -24,6 +24,24 @@ export class PrismaChequeRepository implements ChequeRepositoryPort {
     return result;
   }
 
+  findInvoiceForCompany(id: string, companyId: string) {
+    return this.prisma.invoice.findFirst({
+      where: { id, companyId },
+      select: { clientId: true, status: true },
+    });
+  }
+
+  async findPaymentClientForCompany(
+    id: string,
+    companyId: string,
+  ): Promise<string | null> {
+    const payment = await this.prisma.payment.findFirst({
+      where: { id, companyId },
+      select: { clientId: true },
+    });
+    return payment?.clientId ?? null;
+  }
+
   async create(data: CreateChequeData): Promise<ChequeRecord> {
     try {
       return this.withoutPrivateKeys(await this.prisma.cheque.create({ data }));
@@ -47,7 +65,8 @@ export class PrismaChequeRepository implements ChequeRepositoryPort {
     const row = await this.prisma.cheque.findFirst({
       where: { id, companyId },
     });
-    return row ? this.withoutPrivateKeys(row) : null;
+    // Only the firma-scoped detail includes photo keys so the drawer can reopen attached photos.
+    return row;
   }
 
   async findAllByCompany(

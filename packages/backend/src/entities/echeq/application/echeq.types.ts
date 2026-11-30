@@ -8,11 +8,13 @@ export type CreateEcheqInput = {
   dueDate: string;
   notes?: string | null;
   paymentId?: string | null;
+  invoiceId?: string | null;
 };
 
 export type CreateEcheqData = {
   companyId: string;
   paymentId: string | null;
+  invoiceId: string | null;
   code: string;
   issuer: string;
   amount: number;

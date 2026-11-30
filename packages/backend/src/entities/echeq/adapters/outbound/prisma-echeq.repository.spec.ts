@@ -1,6 +1,28 @@
 import { PrismaService } from '../../../../prisma/prisma.service';
 import { PrismaEcheqRepository } from './prisma-echeq.repository';
 
+describe('PrismaEcheqRepository detail photo state', () => {
+  it('reports photo key on firma-scoped detail', async () => {
+    const findFirst = jest.fn().mockResolvedValue({
+      id: 'id',
+      companyId: 'firm',
+      invoiceId: 'invoice',
+      receiptPhotoKey: 'private-uuid',
+    });
+    const repository = new PrismaEcheqRepository({
+      echeq: { findFirst },
+    } as unknown as PrismaService);
+    const detail = await repository.findByIdForCompany('id', 'firm');
+    expect(detail).toMatchObject({
+      invoiceId: 'invoice',
+      receiptPhotoKey: 'private-uuid',
+    });
+    expect(findFirst).toHaveBeenCalledWith({
+      where: { id: 'id', companyId: 'firm' },
+    });
+  });
+});
+
 describe('PrismaEcheqRepository payment link', () => {
   it('updates only the caller firma without creating a status history row', async () => {
     const updateMany = jest

@@ -22,6 +22,24 @@ export class PrismaEcheqRepository implements EcheqRepositoryPort {
     return result;
   }
 
+  findInvoiceForCompany(id: string, companyId: string) {
+    return this.prisma.invoice.findFirst({
+      where: { id, companyId },
+      select: { clientId: true, status: true },
+    });
+  }
+
+  async findPaymentClientForCompany(
+    id: string,
+    companyId: string,
+  ): Promise<string | null> {
+    const payment = await this.prisma.payment.findFirst({
+      where: { id, companyId },
+      select: { clientId: true },
+    });
+    return payment?.clientId ?? null;
+  }
+
   async create(data: CreateEcheqData): Promise<EcheqRecord> {
     try {
       return this.withoutPrivateKeys(await this.prisma.echeq.create({ data }));
@@ -42,7 +60,8 @@ export class PrismaEcheqRepository implements EcheqRepositoryPort {
     companyId: string,
   ): Promise<EcheqRecord | null> {
     const row = await this.prisma.echeq.findFirst({ where: { id, companyId } });
-    return row ? this.withoutPrivateKeys(row) : null;
+    // Only the firma-scoped detail includes the photo key for reopening the drawer.
+    return row;
   }
 
   async findAllByCompany(

@@ -56,6 +56,40 @@ Un eCheq `EMITIDO` no se vincula a un cobro, porque `Payment` modela solo dinero
 
 Cheques y eCheqs tienen un drawer de detalle donde viven la foto, el historial de estados y el cobro vinculado. Sin ese lugar no hay dónde mostrar S5, S6 ni S8.
 
+### S10 — Un cobro registrado se puede corregir
+
+> Los cobros una vez registrados no pueden corregirse
+
+`PATCH /payments/:id` permite corregir importe, fecha, medio, notas y la factura imputada. El tipo (facturado/informal) y el cliente no se editan: cambiarlos no es corregir un cobro, es un nuevo hecho económico.
+
+La liquidación se recalcula en una transacción que bloquea **todas** las facturas afectadas —la anterior y la nueva— en orden determinístico para que dos ediciones concurrentes no se traben.
+
+Decisión del cliente (L8): si al corregir el cobro la factura deja de estar cubierta, **vuelve a `EMITIDA`**. Y ese cambio de estado de factura se registra en `InstrumentStatusChange` con `instrument = 'INVOICE'`, actor y motivo, porque una factura que se destilda sola y sin rastro es peor que una mal cobrada.
+
+### S11 — El monto se autocompleta con el saldo de la factura
+
+> ademas el monto deberia autocompletarse con el de la factura (con la posibilidad de ser corregido)
+
+Al elegir una factura, el importe se precarga con su **saldo pendiente** (total menos los cobros ya imputados) y sigue siendo editable. Al editar un cobro, el saldo excluye ese mismo cobro, para no ofrecer un importe que se incluya a sí mismo.
+
+Decisión del cliente (L8): saldo pendiente, no total de la factura.
+
+### S12 — Un cheque o eCheq se carga contra una factura
+
+> echeqs no se esta vinculando a las facturas que tenemos ni se autocompleta el monto
+
+El alta de cheque y de eCheq acepta una **factura** opcional (`invoiceId`), que expresa **a qué factura va destinado** el instrumento. Al elegirla, el importe se autocompleta con su saldo pendiente y queda editable.
+
+**Corrección de diseño (L10):** cargar un cheque o un eCheq **no crea un cobro ni marca la factura como cobrada**. Entregar un cheque no es que la plata haya entrado: el cobro se registra cuando el instrumento efectivamente se cobra o acredita, que es el flujo que ya existe al pasar a `COBRADO`/`ACREDITADO`. Crear el cobro al cargarlo adelantaría un hecho económico que todavía no ocurrió.
+
+Por eso el instrumento guarda dos referencias distintas: la **factura** que pretende cubrir (`invoiceId`, intención) y el **cobro** con el que efectivamente entró la plata (`paymentId`, hecho). `invoiceId` y `paymentId` son independientes.
+
+### S13 — El detalle del instrumento es descubrible
+
+> echeqs y cheqs no estan permitiendo la carga de imagenes
+
+La carga de fotos existe en el drawer, pero llegar a ella depende de que el usuario adivine que la fila es clickeable. Cada fila de cheques y eCheqs expone una acción explícita **Ver detalle** además del click en la fila. Antes de tocar el flujo de archivos, hay que reproducir si la carga falla o si el problema es solo el acceso al drawer, y reportar cuál de las dos cosas es.
+
 ## Tasks
 
 | ID | Tarea | Specs | Frente |
@@ -68,6 +102,9 @@ Cheques y eCheqs tienen un drawer de detalle donde viven la foto, el historial d
 | T6 | Fotos privadas: storage, validación por firma, endpoint autenticado, 2 por cheque y 1 por eCheq | S5 | B · 2bf0f0c |
 | T7 | Drawer de detalle del instrumento con foto, historial y cobro | S9, S8 | B · 016d8b9 |
 | T8 | Vínculo a cobro en el alta y oferta de cobro precargado al pasar a COBRADO | S8 | B · 874e727 |
+| T9 | Editar cobro con recálculo de liquidación, reversión a EMITIDA y auditoría; precarga del saldo pendiente | S10, S11 | B | — |
+| T10 | Alta de cheque/eCheq contra una factura (`invoiceId`), con autocompletado del saldo; sin crear cobro | S12 | C | — |
+| T11 | Acción explícita Ver detalle por fila y diagnóstico de la carga de fotos | S13 | C | — |
 
 ## Fuera de alcance
 
@@ -97,3 +134,20 @@ Pagos salientes a proveedores; la tabla `Photo` y su estático público; Maquina
 **L6 — Verificación por HTTP, no solo unitaria.** Contra el backend levantado: vincular cobro 200, subir foto 201, bajar foto con token 200, **bajar foto sin token 401**, rechazar sin motivo 400, rechazar con motivo 200, e historial devolviendo `EN_CARTERA → RECHAZADO` con motivo y actor. Esto cierra el hueco de "ningún endpoint financiero se ejercitó por HTTP" que quedó anotado en el cierre del módulo anterior.
 
 **L7 — Fuera de alcance, pendiente de decisión.** Un eCheq `EMITIDO` es dinero que sale y hoy no tiene contraparte contable: `Payment` solo modela entradas y no existe el concepto de proveedor. Para cerrarlo hace falta decidir si se agrega pago saliente con entidad de proveedor, o si el `EMITIDO` queda como registro propio.
+
+**L8 — Requisitos nuevos del cliente (verbatim).**
+
+> Los cobros una vez registrados no pueden corregirse, y ademas el monto deberia autocompletarse con el de la factura (con la posibilidad de ser corregido)
+
+Decisiones tomadas por el cliente sobre las dos consecuencias contables:
+1. Si la corrección deja la factura sin cubrir: **que vuelva a EMITIDA**.
+2. El autocompletado usa el **saldo pendiente** de la factura, no su total.
+
+**L9 — Defectos reportados por el cliente (verbatim).**
+
+> echeqs no se esta vinculando a las facturas que tenemos ni se autocompleta el monto
+> echeqs y cheqs no estan permitiendo la carga de imagenes
+
+Diagnóstico del padre antes de tocar código: el alta de eCheq ofrece un selector de **cobro**, no de factura, y el importe es un campo libre; el autocompletado que existe es el del formulario de cobro (L8). Y la carga de fotos existe en el drawer, al que se llega solo clickeando la fila, sin acción visible que lo anuncie.
+
+**L10 — Corrección del padre sobre S12.** El spec original de T10 creaba el cobro al cargar el instrumento. Es un error contable: un cheque entregado no es plata cobrada, y la factura quedaría `COBRADA` antes de que el dinero exista. Corregido: el instrumento referencia la factura como intención y el cobro se sigue creando al cobrarse. Además el worker detectó que las respuestas de detalle **omiten las claves de fotos**, por lo que al reabrir el drawer una foto existente no aparece: eso explica el reporte del cliente sobre las imágenes.

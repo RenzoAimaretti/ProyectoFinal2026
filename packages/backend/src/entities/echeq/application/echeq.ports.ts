@@ -15,6 +15,14 @@ export interface EcheqClockPort {
 
 export interface EcheqRepositoryPort {
   create(data: CreateEcheqData): Promise<EcheqRecord>;
+  findInvoiceForCompany(
+    id: string,
+    companyId: string,
+  ): Promise<{ clientId: string; status: string } | null>;
+  findPaymentClientForCompany(
+    id: string,
+    companyId: string,
+  ): Promise<string | null>;
   findByIdForCompany(
     id: string,
     companyId: string,

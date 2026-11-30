@@ -10,9 +10,9 @@ export type Invoice = { id: string; number: string; clientId: string; issueDate:
 export type PaymentKind = "FACTURADO" | "INFORMAL";
 export type Payment = { id: string; clientId: string; kind: PaymentKind; method: "EFECTIVO" | "TRANSFERENCIA" | "CHEQUE" | "ECHEQ"; amount: number; date: string; usdRate: number | null; invoiceId: string | null; notes: string | null };
 export type ChequeStatus = "EN_CARTERA" | "DEPOSITADO" | "COBRADO" | "RECHAZADO" | "ENDOSADO";
-export type Cheque = { id: string; number: string; issuer: string; dueDate: string; amount: number; status: ChequeStatus; paymentId?: string | null; bank?: string | null; notes?: string | null; receivedAt?: string; frontPhotoKey?: string | null; backPhotoKey?: string | null };
+export type Cheque = { id: string; number: string; issuer: string; dueDate: string; amount: number; status: ChequeStatus; paymentId?: string | null; invoiceId?: string | null; bank?: string | null; notes?: string | null; receivedAt?: string; frontPhotoKey?: string | null; backPhotoKey?: string | null };
 export type EcheqStatus = "PENDIENTE" | "ACREDITADO" | "DEBITADO" | "RECHAZADO";
-export type Echeq = { id: string; code: string; issuer: string; direction: "EMITIDO" | "RECIBIDO"; dueDate: string; amount: number; status: EcheqStatus; settlementDate: string | null; overdue?: boolean; paymentId?: string | null; notes?: string | null; receiptPhotoKey?: string | null };
+export type Echeq = { id: string; code: string; issuer: string; direction: "EMITIDO" | "RECIBIDO"; dueDate: string; amount: number; status: EcheqStatus; settlementDate: string | null; overdue?: boolean; paymentId?: string | null; invoiceId?: string | null; notes?: string | null; receiptPhotoKey?: string | null };
 
 type LoadState<T> = { data: T | null; loading: boolean; error: string | null };
 

@@ -67,7 +67,7 @@ export function ChequesSection() {
     { key: "dueDate", header: "Vencimiento", render: (row) => formatDate(row.dueDate) },
     { key: "amount", header: "Importe", align: "right", render: (row) => amountFormatter.format(row.amount) },
     { key: "status", header: "Estado", render: (row) => <StatusBadge status={row.status} map={statuses} /> },
-    { key: "actions", header: "Acciones", render: (row) => <div className="flex flex-wrap gap-2" onClick={(event) => event.stopPropagation()}>{actions[row.status].map((action) => <Button key={action.status} variant={action.status === "RECHAZADO" ? "danger" : "secondary"} disabled={acting !== null} onClick={() => action.status === "RECHAZADO" ? (setActionError(null), setRejecting(row), setReason("")) : void changeCheque(row, action.status)}>{action.label}</Button>)}</div> },
+    { key: "actions", header: "Acciones", render: (row) => <div className="flex flex-wrap gap-2" onClick={(event) => event.stopPropagation()}><Button variant="secondary" onClick={() => setSelected(row)}>Ver detalle</Button>{actions[row.status].map((action) => <Button key={action.status} variant={action.status === "RECHAZADO" ? "danger" : "secondary"} disabled={acting !== null} onClick={() => action.status === "RECHAZADO" ? (setActionError(null), setRejecting(row), setReason("")) : void changeCheque(row, action.status)}>{action.label}</Button>)}</div> },
   ];
   return <section aria-label="Cheques"><Card>
     <CardHeader title="Cheques" subtitle="Seguimiento de cheques físicos" action={<div className="flex flex-wrap gap-2"><Button onClick={() => setFormOpen(true)}>Nuevo cheque</Button><Button variant="secondary" onClick={refresh}>Actualizar</Button></div>} />

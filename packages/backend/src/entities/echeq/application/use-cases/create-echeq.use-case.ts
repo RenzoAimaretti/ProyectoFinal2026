@@ -1,5 +1,9 @@
 import { isEcheqDirection } from '../../domain/echeq.rules';
-import { InvalidInputError, InvalidRelationError } from '../../domain/errors';
+import {
+  EntityNotFoundError,
+  InvalidInputError,
+  InvalidRelationError,
+} from '../../domain/errors';
 import { EcheqPaymentReaderPort, EcheqRepositoryPort } from '../echeq.ports';
 import { CreateEcheqInput, EcheqRecord } from '../echeq.types';
 import {
@@ -33,8 +37,32 @@ export class CreateEcheqUseCase {
           'An issued eCheq cannot link to a collection',
         );
     }
+    const invoiceId =
+      input.invoiceId == null
+        ? null
+        : requiredString(input.invoiceId, 'invoiceId');
+    if (invoiceId) {
+      const invoice = await this.repository.findInvoiceForCompany(
+        invoiceId,
+        company,
+      );
+      if (!invoice) throw new EntityNotFoundError('Invoice not found');
+      if (invoice.status === 'ANULADA')
+        throw new InvalidRelationError('Annulled invoice cannot be linked');
+      if (input.paymentId != null) {
+        const clientId = await this.repository.findPaymentClientForCompany(
+          input.paymentId,
+          company,
+        );
+        if (clientId !== invoice.clientId)
+          throw new InvalidRelationError(
+            'Invoice and collection must have the same client',
+          );
+      }
+    }
     return this.repository.create({
       companyId: company,
+      invoiceId,
       paymentId: input.paymentId ?? null,
       code,
       issuer,

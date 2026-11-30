@@ -31,7 +31,18 @@ const input: CreateEcheqInput = {
 
 function fixture() {
   const rows: EcheqRecord[] = [];
-  const paymentRows: { id: string; companyId: string; method: string }[] = [];
+  const paymentRows: {
+    id: string;
+    companyId: string;
+    method: string;
+    clientId?: string;
+  }[] = [];
+  const invoiceRows: {
+    id: string;
+    companyId: string;
+    clientId: string;
+    status: string;
+  }[] = [];
   const payments: EcheqPaymentReaderPort = {
     findMethodForCompany(id, companyId) {
       return Promise.resolve(
@@ -42,6 +53,17 @@ function fixture() {
   };
   let writes = 0;
   const repository: EcheqRepositoryPort = {
+    findInvoiceForCompany: (id, companyId) =>
+      Promise.resolve(
+        invoiceRows.find(
+          (row) => row.id === id && row.companyId === companyId,
+        ) ?? null,
+      ),
+    findPaymentClientForCompany: (id, companyId) =>
+      Promise.resolve(
+        paymentRows.find((row) => row.id === id && row.companyId === companyId)
+          ?.clientId ?? null,
+      ),
     create(data: CreateEcheqData) {
       if (
         rows.some(
@@ -102,6 +124,7 @@ function fixture() {
   return {
     rows,
     paymentRows,
+    invoiceRows,
     repository,
     create: new CreateEcheqUseCase(repository, payments),
     find: new FindEcheqUseCase(repository),
@@ -115,6 +138,54 @@ function fixture() {
 }
 
 describe('Echeq use cases', () => {
+  it('records invoice intent without collection, and checks firma, status and collection client', async () => {
+    const { create, rows, invoiceRows, paymentRows } = fixture();
+    invoiceRows.push({
+      id: 'invoice',
+      companyId: 'firm',
+      clientId: 'client',
+      status: 'EMITIDA',
+    });
+    paymentRows.push({
+      id: 'collection',
+      companyId: 'firm',
+      clientId: 'other-client',
+      method: 'ECHEQ',
+    });
+    await expect(
+      create.execute('firm', { ...input, invoiceId: 'invoice' }),
+    ).resolves.toMatchObject({ invoiceId: 'invoice', paymentId: null });
+    await expect(
+      create.execute('firm', { ...input, invoiceId: 'missing' }),
+    ).rejects.toThrow(EntityNotFoundError);
+    invoiceRows[0].companyId = 'other';
+    await expect(
+      create.execute('firm', { ...input, invoiceId: 'invoice' }),
+    ).rejects.toThrow(EntityNotFoundError);
+    invoiceRows[0].companyId = 'firm';
+    invoiceRows[0].status = 'ANULADA';
+    await expect(
+      create.execute('firm', { ...input, invoiceId: 'invoice' }),
+    ).rejects.toThrow(InvalidRelationError);
+    invoiceRows[0].status = 'EMITIDA';
+    await expect(
+      create.execute('firm', {
+        ...input,
+        invoiceId: 'invoice',
+        paymentId: 'collection',
+      }),
+    ).rejects.toThrow(InvalidRelationError);
+    paymentRows[0].clientId = 'client';
+    await expect(
+      create.execute('firm', {
+        ...input,
+        code: '002',
+        invoiceId: 'invoice',
+        paymentId: 'collection',
+      }),
+    ).resolves.toMatchObject({ invoiceId: 'invoice', paymentId: 'collection' });
+    expect(rows).toHaveLength(2);
+  });
   it('creates pending in caller firma without settlement or payment', async () => {
     const { create } = fixture();
     const row = await create.execute('firm', {

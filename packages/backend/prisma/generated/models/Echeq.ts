@@ -38,6 +38,7 @@ export type EcheqMinAggregateOutputType = {
   id: string | null
   companyId: string | null
   paymentId: string | null
+  invoiceId: string | null
   code: string | null
   issuer: string | null
   amount: number | null
@@ -56,6 +57,7 @@ export type EcheqMaxAggregateOutputType = {
   id: string | null
   companyId: string | null
   paymentId: string | null
+  invoiceId: string | null
   code: string | null
   issuer: string | null
   amount: number | null
@@ -74,6 +76,7 @@ export type EcheqCountAggregateOutputType = {
   id: number
   companyId: number
   paymentId: number
+  invoiceId: number
   code: number
   issuer: number
   amount: number
@@ -102,6 +105,7 @@ export type EcheqMinAggregateInputType = {
   id?: true
   companyId?: true
   paymentId?: true
+  invoiceId?: true
   code?: true
   issuer?: true
   amount?: true
@@ -120,6 +124,7 @@ export type EcheqMaxAggregateInputType = {
   id?: true
   companyId?: true
   paymentId?: true
+  invoiceId?: true
   code?: true
   issuer?: true
   amount?: true
@@ -138,6 +143,7 @@ export type EcheqCountAggregateInputType = {
   id?: true
   companyId?: true
   paymentId?: true
+  invoiceId?: true
   code?: true
   issuer?: true
   amount?: true
@@ -243,6 +249,7 @@ export type EcheqGroupByOutputType = {
   id: string
   companyId: string
   paymentId: string | null
+  invoiceId: string | null
   code: string
   issuer: string
   amount: number
@@ -284,6 +291,7 @@ export type EcheqWhereInput = {
   id?: Prisma.StringFilter<"Echeq"> | string
   companyId?: Prisma.StringFilter<"Echeq"> | string
   paymentId?: Prisma.StringNullableFilter<"Echeq"> | string | null
+  invoiceId?: Prisma.StringNullableFilter<"Echeq"> | string | null
   code?: Prisma.StringFilter<"Echeq"> | string
   issuer?: Prisma.StringFilter<"Echeq"> | string
   amount?: Prisma.FloatFilter<"Echeq"> | number
@@ -298,12 +306,14 @@ export type EcheqWhereInput = {
   updatedAt?: Prisma.DateTimeFilter<"Echeq"> | Date | string
   company?: Prisma.XOR<Prisma.CompanyScalarRelationFilter, Prisma.CompanyWhereInput>
   payment?: Prisma.XOR<Prisma.PaymentNullableScalarRelationFilter, Prisma.PaymentWhereInput> | null
+  invoice?: Prisma.XOR<Prisma.InvoiceNullableScalarRelationFilter, Prisma.InvoiceWhereInput> | null
 }
 
 export type EcheqOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   companyId?: Prisma.SortOrder
   paymentId?: Prisma.SortOrderInput | Prisma.SortOrder
+  invoiceId?: Prisma.SortOrderInput | Prisma.SortOrder
   code?: Prisma.SortOrder
   issuer?: Prisma.SortOrder
   amount?: Prisma.SortOrder
@@ -318,6 +328,7 @@ export type EcheqOrderByWithRelationInput = {
   updatedAt?: Prisma.SortOrder
   company?: Prisma.CompanyOrderByWithRelationInput
   payment?: Prisma.PaymentOrderByWithRelationInput
+  invoice?: Prisma.InvoiceOrderByWithRelationInput
 }
 
 export type EcheqWhereUniqueInput = Prisma.AtLeast<{
@@ -328,6 +339,7 @@ export type EcheqWhereUniqueInput = Prisma.AtLeast<{
   NOT?: Prisma.EcheqWhereInput | Prisma.EcheqWhereInput[]
   companyId?: Prisma.StringFilter<"Echeq"> | string
   paymentId?: Prisma.StringNullableFilter<"Echeq"> | string | null
+  invoiceId?: Prisma.StringNullableFilter<"Echeq"> | string | null
   code?: Prisma.StringFilter<"Echeq"> | string
   issuer?: Prisma.StringFilter<"Echeq"> | string
   amount?: Prisma.FloatFilter<"Echeq"> | number
@@ -342,12 +354,14 @@ export type EcheqWhereUniqueInput = Prisma.AtLeast<{
   updatedAt?: Prisma.DateTimeFilter<"Echeq"> | Date | string
   company?: Prisma.XOR<Prisma.CompanyScalarRelationFilter, Prisma.CompanyWhereInput>
   payment?: Prisma.XOR<Prisma.PaymentNullableScalarRelationFilter, Prisma.PaymentWhereInput> | null
+  invoice?: Prisma.XOR<Prisma.InvoiceNullableScalarRelationFilter, Prisma.InvoiceWhereInput> | null
 }, "id" | "companyId_code">
 
 export type EcheqOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   companyId?: Prisma.SortOrder
   paymentId?: Prisma.SortOrderInput | Prisma.SortOrder
+  invoiceId?: Prisma.SortOrderInput | Prisma.SortOrder
   code?: Prisma.SortOrder
   issuer?: Prisma.SortOrder
   amount?: Prisma.SortOrder
@@ -374,6 +388,7 @@ export type EcheqScalarWhereWithAggregatesInput = {
   id?: Prisma.StringWithAggregatesFilter<"Echeq"> | string
   companyId?: Prisma.StringWithAggregatesFilter<"Echeq"> | string
   paymentId?: Prisma.StringNullableWithAggregatesFilter<"Echeq"> | string | null
+  invoiceId?: Prisma.StringNullableWithAggregatesFilter<"Echeq"> | string | null
   code?: Prisma.StringWithAggregatesFilter<"Echeq"> | string
   issuer?: Prisma.StringWithAggregatesFilter<"Echeq"> | string
   amount?: Prisma.FloatWithAggregatesFilter<"Echeq"> | number
@@ -404,12 +419,14 @@ export type EcheqCreateInput = {
   updatedAt?: Date | string
   company: Prisma.CompanyCreateNestedOneWithoutEcheqsInput
   payment?: Prisma.PaymentCreateNestedOneWithoutEcheqsInput
+  invoice?: Prisma.InvoiceCreateNestedOneWithoutEcheqsInput
 }
 
 export type EcheqUncheckedCreateInput = {
   id?: string
   companyId: string
   paymentId?: string | null
+  invoiceId?: string | null
   code: string
   issuer: string
   amount: number
@@ -440,12 +457,14 @@ export type EcheqUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   company?: Prisma.CompanyUpdateOneRequiredWithoutEcheqsNestedInput
   payment?: Prisma.PaymentUpdateOneWithoutEcheqsNestedInput
+  invoice?: Prisma.InvoiceUpdateOneWithoutEcheqsNestedInput
 }
 
 export type EcheqUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   companyId?: Prisma.StringFieldUpdateOperationsInput | string
   paymentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  invoiceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   code?: Prisma.StringFieldUpdateOperationsInput | string
   issuer?: Prisma.StringFieldUpdateOperationsInput | string
   amount?: Prisma.FloatFieldUpdateOperationsInput | number
@@ -464,6 +483,7 @@ export type EcheqCreateManyInput = {
   id?: string
   companyId: string
   paymentId?: string | null
+  invoiceId?: string | null
   code: string
   issuer: string
   amount: number
@@ -498,6 +518,7 @@ export type EcheqUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   companyId?: Prisma.StringFieldUpdateOperationsInput | string
   paymentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  invoiceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   code?: Prisma.StringFieldUpdateOperationsInput | string
   issuer?: Prisma.StringFieldUpdateOperationsInput | string
   amount?: Prisma.FloatFieldUpdateOperationsInput | number
@@ -531,6 +552,7 @@ export type EcheqCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   companyId?: Prisma.SortOrder
   paymentId?: Prisma.SortOrder
+  invoiceId?: Prisma.SortOrder
   code?: Prisma.SortOrder
   issuer?: Prisma.SortOrder
   amount?: Prisma.SortOrder
@@ -553,6 +575,7 @@ export type EcheqMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   companyId?: Prisma.SortOrder
   paymentId?: Prisma.SortOrder
+  invoiceId?: Prisma.SortOrder
   code?: Prisma.SortOrder
   issuer?: Prisma.SortOrder
   amount?: Prisma.SortOrder
@@ -571,6 +594,7 @@ export type EcheqMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   companyId?: Prisma.SortOrder
   paymentId?: Prisma.SortOrder
+  invoiceId?: Prisma.SortOrder
   code?: Prisma.SortOrder
   issuer?: Prisma.SortOrder
   amount?: Prisma.SortOrder
@@ -628,6 +652,48 @@ export type EcheqUncheckedUpdateManyWithoutCompanyNestedInput = {
   connect?: Prisma.EcheqWhereUniqueInput | Prisma.EcheqWhereUniqueInput[]
   update?: Prisma.EcheqUpdateWithWhereUniqueWithoutCompanyInput | Prisma.EcheqUpdateWithWhereUniqueWithoutCompanyInput[]
   updateMany?: Prisma.EcheqUpdateManyWithWhereWithoutCompanyInput | Prisma.EcheqUpdateManyWithWhereWithoutCompanyInput[]
+  deleteMany?: Prisma.EcheqScalarWhereInput | Prisma.EcheqScalarWhereInput[]
+}
+
+export type EcheqCreateNestedManyWithoutInvoiceInput = {
+  create?: Prisma.XOR<Prisma.EcheqCreateWithoutInvoiceInput, Prisma.EcheqUncheckedCreateWithoutInvoiceInput> | Prisma.EcheqCreateWithoutInvoiceInput[] | Prisma.EcheqUncheckedCreateWithoutInvoiceInput[]
+  connectOrCreate?: Prisma.EcheqCreateOrConnectWithoutInvoiceInput | Prisma.EcheqCreateOrConnectWithoutInvoiceInput[]
+  createMany?: Prisma.EcheqCreateManyInvoiceInputEnvelope
+  connect?: Prisma.EcheqWhereUniqueInput | Prisma.EcheqWhereUniqueInput[]
+}
+
+export type EcheqUncheckedCreateNestedManyWithoutInvoiceInput = {
+  create?: Prisma.XOR<Prisma.EcheqCreateWithoutInvoiceInput, Prisma.EcheqUncheckedCreateWithoutInvoiceInput> | Prisma.EcheqCreateWithoutInvoiceInput[] | Prisma.EcheqUncheckedCreateWithoutInvoiceInput[]
+  connectOrCreate?: Prisma.EcheqCreateOrConnectWithoutInvoiceInput | Prisma.EcheqCreateOrConnectWithoutInvoiceInput[]
+  createMany?: Prisma.EcheqCreateManyInvoiceInputEnvelope
+  connect?: Prisma.EcheqWhereUniqueInput | Prisma.EcheqWhereUniqueInput[]
+}
+
+export type EcheqUpdateManyWithoutInvoiceNestedInput = {
+  create?: Prisma.XOR<Prisma.EcheqCreateWithoutInvoiceInput, Prisma.EcheqUncheckedCreateWithoutInvoiceInput> | Prisma.EcheqCreateWithoutInvoiceInput[] | Prisma.EcheqUncheckedCreateWithoutInvoiceInput[]
+  connectOrCreate?: Prisma.EcheqCreateOrConnectWithoutInvoiceInput | Prisma.EcheqCreateOrConnectWithoutInvoiceInput[]
+  upsert?: Prisma.EcheqUpsertWithWhereUniqueWithoutInvoiceInput | Prisma.EcheqUpsertWithWhereUniqueWithoutInvoiceInput[]
+  createMany?: Prisma.EcheqCreateManyInvoiceInputEnvelope
+  set?: Prisma.EcheqWhereUniqueInput | Prisma.EcheqWhereUniqueInput[]
+  disconnect?: Prisma.EcheqWhereUniqueInput | Prisma.EcheqWhereUniqueInput[]
+  delete?: Prisma.EcheqWhereUniqueInput | Prisma.EcheqWhereUniqueInput[]
+  connect?: Prisma.EcheqWhereUniqueInput | Prisma.EcheqWhereUniqueInput[]
+  update?: Prisma.EcheqUpdateWithWhereUniqueWithoutInvoiceInput | Prisma.EcheqUpdateWithWhereUniqueWithoutInvoiceInput[]
+  updateMany?: Prisma.EcheqUpdateManyWithWhereWithoutInvoiceInput | Prisma.EcheqUpdateManyWithWhereWithoutInvoiceInput[]
+  deleteMany?: Prisma.EcheqScalarWhereInput | Prisma.EcheqScalarWhereInput[]
+}
+
+export type EcheqUncheckedUpdateManyWithoutInvoiceNestedInput = {
+  create?: Prisma.XOR<Prisma.EcheqCreateWithoutInvoiceInput, Prisma.EcheqUncheckedCreateWithoutInvoiceInput> | Prisma.EcheqCreateWithoutInvoiceInput[] | Prisma.EcheqUncheckedCreateWithoutInvoiceInput[]
+  connectOrCreate?: Prisma.EcheqCreateOrConnectWithoutInvoiceInput | Prisma.EcheqCreateOrConnectWithoutInvoiceInput[]
+  upsert?: Prisma.EcheqUpsertWithWhereUniqueWithoutInvoiceInput | Prisma.EcheqUpsertWithWhereUniqueWithoutInvoiceInput[]
+  createMany?: Prisma.EcheqCreateManyInvoiceInputEnvelope
+  set?: Prisma.EcheqWhereUniqueInput | Prisma.EcheqWhereUniqueInput[]
+  disconnect?: Prisma.EcheqWhereUniqueInput | Prisma.EcheqWhereUniqueInput[]
+  delete?: Prisma.EcheqWhereUniqueInput | Prisma.EcheqWhereUniqueInput[]
+  connect?: Prisma.EcheqWhereUniqueInput | Prisma.EcheqWhereUniqueInput[]
+  update?: Prisma.EcheqUpdateWithWhereUniqueWithoutInvoiceInput | Prisma.EcheqUpdateWithWhereUniqueWithoutInvoiceInput[]
+  updateMany?: Prisma.EcheqUpdateManyWithWhereWithoutInvoiceInput | Prisma.EcheqUpdateManyWithWhereWithoutInvoiceInput[]
   deleteMany?: Prisma.EcheqScalarWhereInput | Prisma.EcheqScalarWhereInput[]
 }
 
@@ -696,11 +762,13 @@ export type EcheqCreateWithoutCompanyInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   payment?: Prisma.PaymentCreateNestedOneWithoutEcheqsInput
+  invoice?: Prisma.InvoiceCreateNestedOneWithoutEcheqsInput
 }
 
 export type EcheqUncheckedCreateWithoutCompanyInput = {
   id?: string
   paymentId?: string | null
+  invoiceId?: string | null
   code: string
   issuer: string
   amount: number
@@ -748,6 +816,7 @@ export type EcheqScalarWhereInput = {
   id?: Prisma.StringFilter<"Echeq"> | string
   companyId?: Prisma.StringFilter<"Echeq"> | string
   paymentId?: Prisma.StringNullableFilter<"Echeq"> | string | null
+  invoiceId?: Prisma.StringNullableFilter<"Echeq"> | string | null
   code?: Prisma.StringFilter<"Echeq"> | string
   issuer?: Prisma.StringFilter<"Echeq"> | string
   amount?: Prisma.FloatFilter<"Echeq"> | number
@@ -760,6 +829,68 @@ export type EcheqScalarWhereInput = {
   receiptPhotoMime?: Prisma.StringNullableFilter<"Echeq"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Echeq"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Echeq"> | Date | string
+}
+
+export type EcheqCreateWithoutInvoiceInput = {
+  id?: string
+  code: string
+  issuer: string
+  amount: number
+  direction: $Enums.EcheqDirection
+  dueDate: Date | string
+  status?: $Enums.EcheqStatus
+  settlementDate?: Date | string | null
+  notes?: string | null
+  receiptPhotoKey?: string | null
+  receiptPhotoMime?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  company: Prisma.CompanyCreateNestedOneWithoutEcheqsInput
+  payment?: Prisma.PaymentCreateNestedOneWithoutEcheqsInput
+}
+
+export type EcheqUncheckedCreateWithoutInvoiceInput = {
+  id?: string
+  companyId: string
+  paymentId?: string | null
+  code: string
+  issuer: string
+  amount: number
+  direction: $Enums.EcheqDirection
+  dueDate: Date | string
+  status?: $Enums.EcheqStatus
+  settlementDate?: Date | string | null
+  notes?: string | null
+  receiptPhotoKey?: string | null
+  receiptPhotoMime?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type EcheqCreateOrConnectWithoutInvoiceInput = {
+  where: Prisma.EcheqWhereUniqueInput
+  create: Prisma.XOR<Prisma.EcheqCreateWithoutInvoiceInput, Prisma.EcheqUncheckedCreateWithoutInvoiceInput>
+}
+
+export type EcheqCreateManyInvoiceInputEnvelope = {
+  data: Prisma.EcheqCreateManyInvoiceInput | Prisma.EcheqCreateManyInvoiceInput[]
+  skipDuplicates?: boolean
+}
+
+export type EcheqUpsertWithWhereUniqueWithoutInvoiceInput = {
+  where: Prisma.EcheqWhereUniqueInput
+  update: Prisma.XOR<Prisma.EcheqUpdateWithoutInvoiceInput, Prisma.EcheqUncheckedUpdateWithoutInvoiceInput>
+  create: Prisma.XOR<Prisma.EcheqCreateWithoutInvoiceInput, Prisma.EcheqUncheckedCreateWithoutInvoiceInput>
+}
+
+export type EcheqUpdateWithWhereUniqueWithoutInvoiceInput = {
+  where: Prisma.EcheqWhereUniqueInput
+  data: Prisma.XOR<Prisma.EcheqUpdateWithoutInvoiceInput, Prisma.EcheqUncheckedUpdateWithoutInvoiceInput>
+}
+
+export type EcheqUpdateManyWithWhereWithoutInvoiceInput = {
+  where: Prisma.EcheqScalarWhereInput
+  data: Prisma.XOR<Prisma.EcheqUpdateManyMutationInput, Prisma.EcheqUncheckedUpdateManyWithoutInvoiceInput>
 }
 
 export type EcheqCreateWithoutPaymentInput = {
@@ -777,11 +908,13 @@ export type EcheqCreateWithoutPaymentInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   company: Prisma.CompanyCreateNestedOneWithoutEcheqsInput
+  invoice?: Prisma.InvoiceCreateNestedOneWithoutEcheqsInput
 }
 
 export type EcheqUncheckedCreateWithoutPaymentInput = {
   id?: string
   companyId: string
+  invoiceId?: string | null
   code: string
   issuer: string
   amount: number
@@ -825,6 +958,7 @@ export type EcheqUpdateManyWithWhereWithoutPaymentInput = {
 export type EcheqCreateManyCompanyInput = {
   id?: string
   paymentId?: string | null
+  invoiceId?: string | null
   code: string
   issuer: string
   amount: number
@@ -854,11 +988,13 @@ export type EcheqUpdateWithoutCompanyInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   payment?: Prisma.PaymentUpdateOneWithoutEcheqsNestedInput
+  invoice?: Prisma.InvoiceUpdateOneWithoutEcheqsNestedInput
 }
 
 export type EcheqUncheckedUpdateWithoutCompanyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   paymentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  invoiceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   code?: Prisma.StringFieldUpdateOperationsInput | string
   issuer?: Prisma.StringFieldUpdateOperationsInput | string
   amount?: Prisma.FloatFieldUpdateOperationsInput | number
@@ -875,6 +1011,79 @@ export type EcheqUncheckedUpdateWithoutCompanyInput = {
 
 export type EcheqUncheckedUpdateManyWithoutCompanyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  paymentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  invoiceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  code?: Prisma.StringFieldUpdateOperationsInput | string
+  issuer?: Prisma.StringFieldUpdateOperationsInput | string
+  amount?: Prisma.FloatFieldUpdateOperationsInput | number
+  direction?: Prisma.EnumEcheqDirectionFieldUpdateOperationsInput | $Enums.EcheqDirection
+  dueDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  status?: Prisma.EnumEcheqStatusFieldUpdateOperationsInput | $Enums.EcheqStatus
+  settlementDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  receiptPhotoKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  receiptPhotoMime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type EcheqCreateManyInvoiceInput = {
+  id?: string
+  companyId: string
+  paymentId?: string | null
+  code: string
+  issuer: string
+  amount: number
+  direction: $Enums.EcheqDirection
+  dueDate: Date | string
+  status?: $Enums.EcheqStatus
+  settlementDate?: Date | string | null
+  notes?: string | null
+  receiptPhotoKey?: string | null
+  receiptPhotoMime?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type EcheqUpdateWithoutInvoiceInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  code?: Prisma.StringFieldUpdateOperationsInput | string
+  issuer?: Prisma.StringFieldUpdateOperationsInput | string
+  amount?: Prisma.FloatFieldUpdateOperationsInput | number
+  direction?: Prisma.EnumEcheqDirectionFieldUpdateOperationsInput | $Enums.EcheqDirection
+  dueDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  status?: Prisma.EnumEcheqStatusFieldUpdateOperationsInput | $Enums.EcheqStatus
+  settlementDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  receiptPhotoKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  receiptPhotoMime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  company?: Prisma.CompanyUpdateOneRequiredWithoutEcheqsNestedInput
+  payment?: Prisma.PaymentUpdateOneWithoutEcheqsNestedInput
+}
+
+export type EcheqUncheckedUpdateWithoutInvoiceInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  companyId?: Prisma.StringFieldUpdateOperationsInput | string
+  paymentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  code?: Prisma.StringFieldUpdateOperationsInput | string
+  issuer?: Prisma.StringFieldUpdateOperationsInput | string
+  amount?: Prisma.FloatFieldUpdateOperationsInput | number
+  direction?: Prisma.EnumEcheqDirectionFieldUpdateOperationsInput | $Enums.EcheqDirection
+  dueDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  status?: Prisma.EnumEcheqStatusFieldUpdateOperationsInput | $Enums.EcheqStatus
+  settlementDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  receiptPhotoKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  receiptPhotoMime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type EcheqUncheckedUpdateManyWithoutInvoiceInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  companyId?: Prisma.StringFieldUpdateOperationsInput | string
   paymentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   code?: Prisma.StringFieldUpdateOperationsInput | string
   issuer?: Prisma.StringFieldUpdateOperationsInput | string
@@ -893,6 +1102,7 @@ export type EcheqUncheckedUpdateManyWithoutCompanyInput = {
 export type EcheqCreateManyPaymentInput = {
   id?: string
   companyId: string
+  invoiceId?: string | null
   code: string
   issuer: string
   amount: number
@@ -922,11 +1132,13 @@ export type EcheqUpdateWithoutPaymentInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   company?: Prisma.CompanyUpdateOneRequiredWithoutEcheqsNestedInput
+  invoice?: Prisma.InvoiceUpdateOneWithoutEcheqsNestedInput
 }
 
 export type EcheqUncheckedUpdateWithoutPaymentInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   companyId?: Prisma.StringFieldUpdateOperationsInput | string
+  invoiceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   code?: Prisma.StringFieldUpdateOperationsInput | string
   issuer?: Prisma.StringFieldUpdateOperationsInput | string
   amount?: Prisma.FloatFieldUpdateOperationsInput | number
@@ -944,6 +1156,7 @@ export type EcheqUncheckedUpdateWithoutPaymentInput = {
 export type EcheqUncheckedUpdateManyWithoutPaymentInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   companyId?: Prisma.StringFieldUpdateOperationsInput | string
+  invoiceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   code?: Prisma.StringFieldUpdateOperationsInput | string
   issuer?: Prisma.StringFieldUpdateOperationsInput | string
   amount?: Prisma.FloatFieldUpdateOperationsInput | number
@@ -964,6 +1177,7 @@ export type EcheqSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   id?: boolean
   companyId?: boolean
   paymentId?: boolean
+  invoiceId?: boolean
   code?: boolean
   issuer?: boolean
   amount?: boolean
@@ -978,12 +1192,14 @@ export type EcheqSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   updatedAt?: boolean
   company?: boolean | Prisma.CompanyDefaultArgs<ExtArgs>
   payment?: boolean | Prisma.Echeq$paymentArgs<ExtArgs>
+  invoice?: boolean | Prisma.Echeq$invoiceArgs<ExtArgs>
 }, ExtArgs["result"]["echeq"]>
 
 export type EcheqSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   companyId?: boolean
   paymentId?: boolean
+  invoiceId?: boolean
   code?: boolean
   issuer?: boolean
   amount?: boolean
@@ -998,12 +1214,14 @@ export type EcheqSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensi
   updatedAt?: boolean
   company?: boolean | Prisma.CompanyDefaultArgs<ExtArgs>
   payment?: boolean | Prisma.Echeq$paymentArgs<ExtArgs>
+  invoice?: boolean | Prisma.Echeq$invoiceArgs<ExtArgs>
 }, ExtArgs["result"]["echeq"]>
 
 export type EcheqSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   companyId?: boolean
   paymentId?: boolean
+  invoiceId?: boolean
   code?: boolean
   issuer?: boolean
   amount?: boolean
@@ -1018,12 +1236,14 @@ export type EcheqSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensi
   updatedAt?: boolean
   company?: boolean | Prisma.CompanyDefaultArgs<ExtArgs>
   payment?: boolean | Prisma.Echeq$paymentArgs<ExtArgs>
+  invoice?: boolean | Prisma.Echeq$invoiceArgs<ExtArgs>
 }, ExtArgs["result"]["echeq"]>
 
 export type EcheqSelectScalar = {
   id?: boolean
   companyId?: boolean
   paymentId?: boolean
+  invoiceId?: boolean
   code?: boolean
   issuer?: boolean
   amount?: boolean
@@ -1038,18 +1258,21 @@ export type EcheqSelectScalar = {
   updatedAt?: boolean
 }
 
-export type EcheqOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "companyId" | "paymentId" | "code" | "issuer" | "amount" | "direction" | "dueDate" | "status" | "settlementDate" | "notes" | "receiptPhotoKey" | "receiptPhotoMime" | "createdAt" | "updatedAt", ExtArgs["result"]["echeq"]>
+export type EcheqOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "companyId" | "paymentId" | "invoiceId" | "code" | "issuer" | "amount" | "direction" | "dueDate" | "status" | "settlementDate" | "notes" | "receiptPhotoKey" | "receiptPhotoMime" | "createdAt" | "updatedAt", ExtArgs["result"]["echeq"]>
 export type EcheqInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   company?: boolean | Prisma.CompanyDefaultArgs<ExtArgs>
   payment?: boolean | Prisma.Echeq$paymentArgs<ExtArgs>
+  invoice?: boolean | Prisma.Echeq$invoiceArgs<ExtArgs>
 }
 export type EcheqIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   company?: boolean | Prisma.CompanyDefaultArgs<ExtArgs>
   payment?: boolean | Prisma.Echeq$paymentArgs<ExtArgs>
+  invoice?: boolean | Prisma.Echeq$invoiceArgs<ExtArgs>
 }
 export type EcheqIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   company?: boolean | Prisma.CompanyDefaultArgs<ExtArgs>
   payment?: boolean | Prisma.Echeq$paymentArgs<ExtArgs>
+  invoice?: boolean | Prisma.Echeq$invoiceArgs<ExtArgs>
 }
 
 export type $EcheqPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1057,11 +1280,13 @@ export type $EcheqPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   objects: {
     company: Prisma.$CompanyPayload<ExtArgs>
     payment: Prisma.$PaymentPayload<ExtArgs> | null
+    invoice: Prisma.$InvoicePayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     companyId: string
     paymentId: string | null
+    invoiceId: string | null
     code: string
     issuer: string
     amount: number
@@ -1470,6 +1695,7 @@ export interface Prisma__EcheqClient<T, Null = never, ExtArgs extends runtime.Ty
   readonly [Symbol.toStringTag]: "PrismaPromise"
   company<T extends Prisma.CompanyDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.CompanyDefaultArgs<ExtArgs>>): Prisma.Prisma__CompanyClient<runtime.Types.Result.GetResult<Prisma.$CompanyPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   payment<T extends Prisma.Echeq$paymentArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Echeq$paymentArgs<ExtArgs>>): Prisma.Prisma__PaymentClient<runtime.Types.Result.GetResult<Prisma.$PaymentPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  invoice<T extends Prisma.Echeq$invoiceArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Echeq$invoiceArgs<ExtArgs>>): Prisma.Prisma__InvoiceClient<runtime.Types.Result.GetResult<Prisma.$InvoicePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1502,6 +1728,7 @@ export interface EcheqFieldRefs {
   readonly id: Prisma.FieldRef<"Echeq", 'String'>
   readonly companyId: Prisma.FieldRef<"Echeq", 'String'>
   readonly paymentId: Prisma.FieldRef<"Echeq", 'String'>
+  readonly invoiceId: Prisma.FieldRef<"Echeq", 'String'>
   readonly code: Prisma.FieldRef<"Echeq", 'String'>
   readonly issuer: Prisma.FieldRef<"Echeq", 'String'>
   readonly amount: Prisma.FieldRef<"Echeq", 'Float'>
@@ -1931,6 +2158,25 @@ export type Echeq$paymentArgs<ExtArgs extends runtime.Types.Extensions.InternalA
    */
   include?: Prisma.PaymentInclude<ExtArgs> | null
   where?: Prisma.PaymentWhereInput
+}
+
+/**
+ * Echeq.invoice
+ */
+export type Echeq$invoiceArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Invoice
+   */
+  select?: Prisma.InvoiceSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Invoice
+   */
+  omit?: Prisma.InvoiceOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.InvoiceInclude<ExtArgs> | null
+  where?: Prisma.InvoiceWhereInput
 }
 
 /**

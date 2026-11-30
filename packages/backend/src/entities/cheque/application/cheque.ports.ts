@@ -10,6 +10,14 @@ export interface ChequePaymentReaderPort {
 
 export interface ChequeRepositoryPort {
   create(data: CreateChequeData): Promise<ChequeRecord>;
+  findInvoiceForCompany(
+    id: string,
+    companyId: string,
+  ): Promise<{ clientId: string; status: string } | null>;
+  findPaymentClientForCompany(
+    id: string,
+    companyId: string,
+  ): Promise<string | null>;
   findByIdForCompany(
     id: string,
     companyId: string,

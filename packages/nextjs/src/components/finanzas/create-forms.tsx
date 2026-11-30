@@ -164,6 +164,32 @@ function usePaymentOptions(describeError: FormCallbacks["describeError"], method
   return { payments, loading, error };
 }
 
+function useInstrumentInvoices(describeError: FormCallbacks["describeError"]) {
+  const [invoices, setInvoices] = useState<PaymentInvoice[]>([]);
+  const [payments, setPayments] = useState<ImputedPayment[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    Promise.all([apiGet<PaymentInvoice[]>("/invoices"), apiGet<ImputedPayment[]>("/payments")])
+      .then(([invoiceRows, paymentRows]) => { if (alive) { setInvoices(invoiceRows); setPayments(paymentRows); } })
+      .catch((failure: unknown) => { if (alive) setError(describeError(failure)); })
+      .finally(() => { if (alive) setLoading(false); });
+    return () => { alive = false; };
+  }, [describeError]);
+  return { invoices, payments, loading, error };
+}
+
+function InstrumentInvoiceSelector({ value, onChange, options, paymentClientId }: { value: string; onChange: (id: string) => void; options: ReturnType<typeof useInstrumentInvoices>; paymentClientId?: string }) {
+  return <>
+    {options.error && <Alert tone="error" title="No se pudieron cargar las facturas">{options.error}</Alert>}
+    <SelectField label="Factura de destino (opcional)" value={value} onChange={(event) => onChange(event.target.value)} disabled={options.loading || !!options.error}
+      options={[{ value: "", label: options.loading ? "Cargando facturas…" : "Sin factura de destino" },
+        ...options.invoices.filter((invoice) => invoice.status !== "ANULADA" && (!paymentClientId || invoice.clientId === paymentClientId))
+          .map((invoice) => ({ value: invoice.id, label: `${invoice.number} · ${invoice.clientId}` }))]} />
+  </>;
+}
+
 type PaymentKind = "FACTURADO" | "INFORMAL";
 type PaymentMethod = "EFECTIVO" | "TRANSFERENCIA" | "CHEQUE" | "ECHEQ";
 type PaymentInvoice = { id: string; number: string; clientId: string; totalAmount: number; status: "EMITIDA" | "COBRADA" | "ANULADA" };
@@ -254,6 +280,8 @@ export function CreatePaymentForm({ clients, invoices, payments = [], edit, onCl
 
 export function CreateEcheqForm({ onClose, onCreated, describeError }: FormCallbacks) {
   const paymentOptions = usePaymentOptions(describeError, "ECHEQ");
+  const invoiceOptions = useInstrumentInvoices(describeError);
+  const [invoiceId, setInvoiceId] = useState("");
   const [paymentId, setPaymentId] = useState("");
   const [code, setCode] = useState("");
   const [issuer, setIssuer] = useState("");
@@ -277,6 +305,7 @@ export function CreateEcheqForm({ onClose, onCreated, describeError }: FormCallb
         code: code.trim(), issuer: issuer.trim(), amount: Number(amount), direction, dueDate,
         ...(notes.trim() ? { notes: notes.trim() } : {}),
         ...(direction === "RECIBIDO" && paymentId ? { paymentId } : {}),
+        ...(invoiceId ? { invoiceId } : {}),
       });
       setError(null);
       onCreated();
@@ -297,7 +326,11 @@ export function CreateEcheqForm({ onClose, onCreated, describeError }: FormCallb
           <SelectField label="Tipo" required value={direction} onChange={(event) => { setDirection(event.target.value as "RECIBIDO" | "EMITIDO"); setPaymentId(""); }} placeholder="Seleccioná un tipo" options={[{ value: "RECIBIDO", label: "Recibido" }, { value: "EMITIDO", label: "Emitido" }]} />
           <TextField label="Vencimiento" type="date" required value={dueDate} onChange={(event) => setDueDate(event.target.value)} />
         </div>
-        {direction === "RECIBIDO" && <PaymentSelector value={paymentId} onChange={setPaymentId} {...paymentOptions} />}
+        <InstrumentInvoiceSelector value={invoiceId} options={invoiceOptions} paymentClientId={paymentOptions.payments.find((payment) => payment.id === paymentId)?.clientId}
+          onChange={(id) => { setInvoiceId(id); const invoice = invoiceOptions.invoices.find((item) => item.id === id);
+            if (invoice) { const paid = invoiceOptions.payments.filter((payment) => payment.invoiceId === id).reduce((sum, payment) => sum + payment.amount, 0);
+              setAmount(String(Math.max(0, Math.round((invoice.totalAmount - paid) * 100) / 100))); } }} />
+        {direction === "RECIBIDO" && <PaymentSelector value={paymentId} onChange={(id) => { setPaymentId(id); if (id && invoiceId && paymentOptions.payments.find((payment) => payment.id === id)?.clientId !== invoiceOptions.invoices.find((invoice) => invoice.id === invoiceId)?.clientId) setInvoiceId(""); }} {...paymentOptions} />}
         {direction === "EMITIDO" && <p className="text-sm text-ink-soft">Un eCheq emitido es dinero que sale y no puede vincularse a un cobro.</p>}
         <TextareaField label="Notas (opcional)" value={notes} onChange={(event) => setNotes(event.target.value)} />
         <div className="flex justify-end gap-2 border-t border-agro-border pt-4">
@@ -311,6 +344,8 @@ export function CreateEcheqForm({ onClose, onCreated, describeError }: FormCallb
 
 export function CreateChequeForm({ onClose, onCreated, describeError }: FormCallbacks) {
   const paymentOptions = usePaymentOptions(describeError, "CHEQUE");
+  const invoiceOptions = useInstrumentInvoices(describeError);
+  const [invoiceId, setInvoiceId] = useState("");
   const [paymentId, setPaymentId] = useState("");
   const [number, setNumber] = useState("");
   const [issuer, setIssuer] = useState("");
@@ -329,7 +364,7 @@ export function CreateChequeForm({ onClose, onCreated, describeError }: FormCall
       await apiPost("/cheques", {
         number: number.trim(), issuer: issuer.trim(), dueDate, amount: Number(amount),
         ...(bank.trim() ? { bank: bank.trim() } : {}), ...(notes.trim() ? { notes: notes.trim() } : {}),
-        ...(paymentId ? { paymentId } : {}),
+        ...(paymentId ? { paymentId } : {}), ...(invoiceId ? { invoiceId } : {}),
       });
       onCreated();
     } catch (failure) {
@@ -349,7 +384,11 @@ export function CreateChequeForm({ onClose, onCreated, describeError }: FormCall
           <TextField label="Importe" type="number" min="0.01" step="any" required value={amount} onChange={(event) => setAmount(event.target.value)} />
           <TextField label="Vencimiento" type="date" required value={dueDate} onChange={(event) => setDueDate(event.target.value)} />
         </div>
-        <PaymentSelector value={paymentId} onChange={setPaymentId} {...paymentOptions} />
+        <InstrumentInvoiceSelector value={invoiceId} options={invoiceOptions} paymentClientId={paymentOptions.payments.find((payment) => payment.id === paymentId)?.clientId}
+          onChange={(id) => { setInvoiceId(id); const invoice = invoiceOptions.invoices.find((item) => item.id === id);
+            if (invoice) { const paid = invoiceOptions.payments.filter((payment) => payment.invoiceId === id).reduce((sum, payment) => sum + payment.amount, 0);
+              setAmount(String(Math.max(0, Math.round((invoice.totalAmount - paid) * 100) / 100))); } }} />
+        <PaymentSelector value={paymentId} onChange={(id) => { setPaymentId(id); if (id && invoiceId && paymentOptions.payments.find((payment) => payment.id === id)?.clientId !== invoiceOptions.invoices.find((invoice) => invoice.id === invoiceId)?.clientId) setInvoiceId(""); }} {...paymentOptions} />
         <TextareaField label="Notas (opcional)" value={notes} onChange={(event) => setNotes(event.target.value)} />
         <div className="flex justify-end gap-2 border-t border-agro-border pt-4">
           <Button variant="secondary" disabled={saving} onClick={onClose}>Cancelar</Button>

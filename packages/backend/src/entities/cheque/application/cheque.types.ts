@@ -8,11 +8,13 @@ export type CreateChequeInput = {
   bank?: string | null;
   notes?: string | null;
   paymentId?: string | null;
+  invoiceId?: string | null;
 };
 
 export type CreateChequeData = {
   companyId: string;
   paymentId: string | null;
+  invoiceId: string | null;
   number: string;
   issuer: string;
   bank: string | null;
