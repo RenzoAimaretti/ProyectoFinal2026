@@ -1,4 +1,8 @@
-import { EntityNotFoundError, InvalidInputError } from '../../domain/errors';
+import {
+  EntityNotFoundError,
+  InvalidInputError,
+  InvalidRelationError,
+} from '../../domain/errors';
 import { ChequePaymentReaderPort, ChequeRepositoryPort } from '../cheque.ports';
 import { ChequeRecord } from '../cheque.types';
 import { requiredString, validateChequePayment } from '../cheque.validation';
@@ -22,8 +26,24 @@ export class SetChequePaymentUseCase {
       throw new InvalidInputError('paymentId is required (or null)');
     const nextPaymentId =
       paymentId === null ? null : requiredString(paymentId, 'paymentId');
-    if (nextPaymentId)
+    if (nextPaymentId) {
       await validateChequePayment(this.payments, nextPaymentId, company);
+      if (cheque.invoiceId) {
+        const invoice = await this.repository.findInvoiceForCompany(
+          cheque.invoiceId,
+          company,
+        );
+        if (!invoice) throw new EntityNotFoundError('Invoice not found');
+        const clientId = await this.repository.findPaymentClientForCompany(
+          nextPaymentId,
+          company,
+        );
+        if (clientId !== invoice.clientId)
+          throw new InvalidRelationError(
+            'Invoice and collection must have the same client',
+          );
+      }
+    }
     // A link is not a status transition; clearing is allowed even for collected cheques.
     const updated = await this.repository.setPayment(
       chequeId,

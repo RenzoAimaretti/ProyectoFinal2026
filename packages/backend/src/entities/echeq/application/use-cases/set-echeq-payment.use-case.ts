@@ -32,6 +32,21 @@ export class SetEcheqPaymentUseCase {
       throw new InvalidRelationError(
         'An issued eCheq cannot link to a collection',
       );
+    if (nextPaymentId && echeq.invoiceId) {
+      const invoice = await this.repository.findInvoiceForCompany(
+        echeq.invoiceId,
+        company,
+      );
+      if (!invoice) throw new EntityNotFoundError('Invoice not found');
+      const clientId = await this.repository.findPaymentClientForCompany(
+        nextPaymentId,
+        company,
+      );
+      if (clientId !== invoice.clientId)
+        throw new InvalidRelationError(
+          'Invoice and collection must have the same client',
+        );
+    }
     // A link is not a status transition; clearing is allowed even for settled eCheqs.
     const updated = await this.repository.setPayment(
       echeqId,

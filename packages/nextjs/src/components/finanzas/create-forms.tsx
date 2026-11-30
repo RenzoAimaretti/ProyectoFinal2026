@@ -180,12 +180,12 @@ function useInstrumentInvoices(describeError: FormCallbacks["describeError"]) {
   return { invoices, payments, loading, error };
 }
 
-function InstrumentInvoiceSelector({ value, onChange, options, paymentClientId }: { value: string; onChange: (id: string) => void; options: ReturnType<typeof useInstrumentInvoices>; paymentClientId?: string }) {
+function InstrumentInvoiceSelector({ value, onChange, options }: { value: string; onChange: (id: string) => void; options: ReturnType<typeof useInstrumentInvoices> }) {
   return <>
     {options.error && <Alert tone="error" title="No se pudieron cargar las facturas">{options.error}</Alert>}
     <SelectField label="Factura de destino (opcional)" value={value} onChange={(event) => onChange(event.target.value)} disabled={options.loading || !!options.error}
       options={[{ value: "", label: options.loading ? "Cargando facturas…" : "Sin factura de destino" },
-        ...options.invoices.filter((invoice) => invoice.status !== "ANULADA" && (!paymentClientId || invoice.clientId === paymentClientId))
+        ...options.invoices.filter((invoice) => invoice.status !== "ANULADA")
           .map((invoice) => ({ value: invoice.id, label: `${invoice.number} · ${invoice.clientId}` }))]} />
   </>;
 }
@@ -196,14 +196,14 @@ type PaymentInvoice = { id: string; number: string; clientId: string; totalAmoun
 type EditablePayment = { id: string; clientId: string; kind: PaymentKind; method: PaymentMethod; amount: number; date: string; invoiceId: string | null; notes: string | null };
 type ImputedPayment = { id: string; invoiceId: string | null; amount: number };
 
-export type PaymentPrefill = { clientId?: string; amount: number; date: string; method: "CHEQUE" };
-export function CreatePaymentForm({ clients, invoices, payments = [], edit, onClose, onCreated, describeError, prefill }: Omit<FormCallbacks, "onCreated"> & { onCreated: (payment: { id: string }) => void; clients: ClientDTO[]; invoices: PaymentInvoice[]; payments?: ImputedPayment[]; edit?: EditablePayment; prefill?: PaymentPrefill }) {
-  const [clientId, setClientId] = useState(edit?.clientId ?? prefill?.clientId ?? "");
-  const [kind, setKind] = useState<PaymentKind | "">(edit?.kind ?? (prefill ? "INFORMAL" : ""));
-  const [method, setMethod] = useState<PaymentMethod | "">(edit?.method ?? prefill?.method ?? "");
-  const [amount, setAmount] = useState(edit ? String(edit.amount) : prefill ? String(prefill.amount) : "");
-  const [date, setDate] = useState(() => edit?.date.slice(0, 10) ?? prefill?.date.slice(0, 10) ?? new Date().toISOString().slice(0, 10));
-  const [invoiceId, setInvoiceId] = useState(edit?.invoiceId ?? "");
+export type FixedChequeCollection = { clientId: string; invoiceId: string; amount: number; date: string };
+export function CreatePaymentForm({ clients, invoices, payments = [], edit, onClose, onCreated, describeError, fixed }: Omit<FormCallbacks, "onCreated"> & { onCreated: (payment: { id: string }) => void; clients: ClientDTO[]; invoices: PaymentInvoice[]; payments?: ImputedPayment[]; edit?: EditablePayment; fixed?: FixedChequeCollection }) {
+  const [clientId, setClientId] = useState(edit?.clientId ?? fixed?.clientId ?? "");
+  const [kind, setKind] = useState<PaymentKind | "">(edit?.kind ?? (fixed ? "FACTURADO" : ""));
+  const [method, setMethod] = useState<PaymentMethod | "">(edit?.method ?? (fixed ? "CHEQUE" : ""));
+  const [amount, setAmount] = useState(edit ? String(edit.amount) : fixed ? String(fixed.amount) : "");
+  const [date, setDate] = useState(() => edit?.date.slice(0, 10) ?? fixed?.date.slice(0, 10) ?? new Date().toISOString().slice(0, 10));
+  const [invoiceId, setInvoiceId] = useState(edit?.invoiceId ?? fixed?.invoiceId ?? "");
   const [notes, setNotes] = useState(edit?.notes ?? "");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -222,6 +222,11 @@ export function CreatePaymentForm({ clients, invoices, payments = [], edit, onCl
     setError(null);
     if (!clientId || !clients.some((client) => client.id === clientId)) {
       setError("Seleccioná un cliente.");
+      return;
+    }
+    if (fixed && (!invoices.some((invoice) => invoice.id === fixed.invoiceId && invoice.clientId === fixed.clientId && invoice.status !== "ANULADA") ||
+      clientId !== fixed.clientId || invoiceId !== fixed.invoiceId || amount !== String(fixed.amount))) {
+      setError("No se puede registrar el cobro: los datos del cheque y su factura no coinciden.");
       return;
     }
     if (!kind || !method || !date || !Number.isFinite(Number(amount)) || Number(amount) <= 0) {
@@ -250,28 +255,32 @@ export function CreatePaymentForm({ clients, invoices, payments = [], edit, onCl
     }
   };
   return (
-    <Modal open onClose={saving ? () => undefined : onClose} title={edit ? "Editar cobro" : "Nuevo cobro"} subtitle={edit ? "Corregí el ingreso registrado; cliente y tipo no cambian." : "Registrá un ingreso de esta firma."}>
+    <Modal open onClose={saving ? () => undefined : onClose} title={edit ? "Editar cobro" : fixed ? "Confirmar cobro del cheque" : "Nuevo cobro"} subtitle={edit ? "Corregí el ingreso registrado; cliente y tipo no cambian." : fixed ? "El cliente, la factura y el importe están fijados por el cheque." : "Registrá un ingreso de esta firma."}>
       <form onSubmit={(event) => void submit(event)} noValidate className="space-y-4">
         {error && <Alert tone="error" onDismiss={() => setError(null)}>{error}</Alert>}
-        {prefill && <p className="text-sm text-ink-soft">Confirmá el cliente y el tipo de cobro antes de registrarlo. Si corresponde a una factura, elegí Facturado y seleccioná la factura. Al confirmar, el cobro se vinculará al cheque.</p>}
-        <SelectField label="Cliente" required disabled={!!edit} value={clientId} onChange={(event) => { setClientId(event.target.value); setInvoiceId(""); }}
-          placeholder="Seleccioná un cliente" options={clients.map((client) => ({ value: client.id, label: client.name }))} />
-        <div className="grid gap-4 sm:grid-cols-2">
+        {fixed ? <div className="space-y-2 text-sm text-ink">
+          <p>Cliente: {clients.find((client) => client.id === fixed.clientId)?.name}</p>
+          <p>Factura: {invoices.find((invoice) => invoice.id === fixed.invoiceId)?.number}</p>
+          <p>Importe: {fixed.amount} ARS</p>
+          <p>Medio: Cheque · Fecha: {date}</p>
+        </div> : <SelectField label="Cliente" required disabled={!!edit} value={clientId} onChange={(event) => { setClientId(event.target.value); setInvoiceId(""); }}
+          placeholder="Seleccioná un cliente" options={clients.map((client) => ({ value: client.id, label: client.name }))} />}
+        {!fixed && <div className="grid gap-4 sm:grid-cols-2">
           <SelectField label="Tipo" required disabled={!!edit} value={kind} onChange={(event) => { setKind(event.target.value as PaymentKind); setInvoiceId(""); }}
             placeholder="Seleccioná un tipo" options={[{ value: "FACTURADO", label: "Facturado" }, { value: "INFORMAL", label: "Informal" }]} />
           <SelectField label="Medio" required value={method} onChange={(event) => setMethod(event.target.value as PaymentMethod)}
             placeholder="Seleccioná un medio" options={[{ value: "EFECTIVO", label: "Efectivo" }, { value: "TRANSFERENCIA", label: "Transferencia" }, { value: "CHEQUE", label: "Cheque" }, { value: "ECHEQ", label: "eCheq" }]} />
           <TextField label="Importe (ARS)" type="number" min="0.01" step="any" required value={amount} onChange={(event) => setAmount(event.target.value)} />
           <TextField label="Fecha" type="date" required value={date} onChange={(event) => setDate(event.target.value)} />
-        </div>
-        {kind === "FACTURADO" && <>
+        </div>}
+        {!fixed && kind === "FACTURADO" && <>
           <SelectField label="Factura" required value={invoiceId} onChange={(event) => selectInvoice(event.target.value)}
             placeholder="Seleccioná una factura" options={invoices.filter((invoice) => invoice.clientId === clientId && invoice.status !== "ANULADA").map((invoice) => ({ value: invoice.id, label: invoice.number }))} />
         </>}
-        <TextareaField label="Notas (opcional)" value={notes} onChange={(event) => setNotes(event.target.value)} />
+        {!fixed && <TextareaField label="Notas (opcional)" value={notes} onChange={(event) => setNotes(event.target.value)} />}
         <div className="flex justify-end gap-2 border-t border-agro-border pt-4">
           <Button variant="secondary" disabled={saving} onClick={onClose}>Cancelar</Button>
-          <Button type="submit" disabled={saving}>{saving ? "Guardando…" : edit ? "Guardar cambios" : "Registrar cobro"}</Button>
+          <Button type="submit" disabled={saving}>{saving ? "Guardando…" : edit ? "Guardar cambios" : fixed ? "Confirmar cobro" : "Registrar cobro"}</Button>
         </div>
       </form>
     </Modal>
@@ -326,11 +335,11 @@ export function CreateEcheqForm({ onClose, onCreated, describeError }: FormCallb
           <SelectField label="Tipo" required value={direction} onChange={(event) => { setDirection(event.target.value as "RECIBIDO" | "EMITIDO"); setPaymentId(""); }} placeholder="Seleccioná un tipo" options={[{ value: "RECIBIDO", label: "Recibido" }, { value: "EMITIDO", label: "Emitido" }]} />
           <TextField label="Vencimiento" type="date" required value={dueDate} onChange={(event) => setDueDate(event.target.value)} />
         </div>
-        <InstrumentInvoiceSelector value={invoiceId} options={invoiceOptions} paymentClientId={paymentOptions.payments.find((payment) => payment.id === paymentId)?.clientId}
-          onChange={(id) => { setInvoiceId(id); const invoice = invoiceOptions.invoices.find((item) => item.id === id);
+        <InstrumentInvoiceSelector value={invoiceId} options={invoiceOptions}
+          onChange={(id) => { setInvoiceId(id); if (id) setPaymentId(""); else setAmount(""); const invoice = invoiceOptions.invoices.find((item) => item.id === id);
             if (invoice) { const paid = invoiceOptions.payments.filter((payment) => payment.invoiceId === id).reduce((sum, payment) => sum + payment.amount, 0);
               setAmount(String(Math.max(0, Math.round((invoice.totalAmount - paid) * 100) / 100))); } }} />
-        {direction === "RECIBIDO" && <PaymentSelector value={paymentId} onChange={(id) => { setPaymentId(id); if (id && invoiceId && paymentOptions.payments.find((payment) => payment.id === id)?.clientId !== invoiceOptions.invoices.find((invoice) => invoice.id === invoiceId)?.clientId) setInvoiceId(""); }} {...paymentOptions} />}
+        {direction === "RECIBIDO" && <PaymentSelector value={paymentId} onChange={(id) => { setPaymentId(id); if (id) setInvoiceId(""); setAmount(id ? String(paymentOptions.payments.find((payment) => payment.id === id)?.amount ?? "") : ""); }} {...paymentOptions} />}
         {direction === "EMITIDO" && <p className="text-sm text-ink-soft">Un eCheq emitido es dinero que sale y no puede vincularse a un cobro.</p>}
         <TextareaField label="Notas (opcional)" value={notes} onChange={(event) => setNotes(event.target.value)} />
         <div className="flex justify-end gap-2 border-t border-agro-border pt-4">
@@ -384,11 +393,11 @@ export function CreateChequeForm({ onClose, onCreated, describeError }: FormCall
           <TextField label="Importe" type="number" min="0.01" step="any" required value={amount} onChange={(event) => setAmount(event.target.value)} />
           <TextField label="Vencimiento" type="date" required value={dueDate} onChange={(event) => setDueDate(event.target.value)} />
         </div>
-        <InstrumentInvoiceSelector value={invoiceId} options={invoiceOptions} paymentClientId={paymentOptions.payments.find((payment) => payment.id === paymentId)?.clientId}
-          onChange={(id) => { setInvoiceId(id); const invoice = invoiceOptions.invoices.find((item) => item.id === id);
+        <InstrumentInvoiceSelector value={invoiceId} options={invoiceOptions}
+          onChange={(id) => { setInvoiceId(id); if (id) setPaymentId(""); else setAmount(""); const invoice = invoiceOptions.invoices.find((item) => item.id === id);
             if (invoice) { const paid = invoiceOptions.payments.filter((payment) => payment.invoiceId === id).reduce((sum, payment) => sum + payment.amount, 0);
               setAmount(String(Math.max(0, Math.round((invoice.totalAmount - paid) * 100) / 100))); } }} />
-        <PaymentSelector value={paymentId} onChange={(id) => { setPaymentId(id); if (id && invoiceId && paymentOptions.payments.find((payment) => payment.id === id)?.clientId !== invoiceOptions.invoices.find((invoice) => invoice.id === invoiceId)?.clientId) setInvoiceId(""); }} {...paymentOptions} />
+        <PaymentSelector value={paymentId} onChange={(id) => { setPaymentId(id); if (id) setInvoiceId(""); setAmount(id ? String(paymentOptions.payments.find((payment) => payment.id === id)?.amount ?? "") : ""); }} {...paymentOptions} />
         <TextareaField label="Notas (opcional)" value={notes} onChange={(event) => setNotes(event.target.value)} />
         <div className="flex justify-end gap-2 border-t border-agro-border pt-4">
           <Button variant="secondary" disabled={saving} onClick={onClose}>Cancelar</Button>

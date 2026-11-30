@@ -277,6 +277,46 @@ describe('Cheque use cases', () => {
     expect(getWrites()).toBe(writes);
   });
 
+  it('refuses a different-client collection for a cheque destination invoice, but links the matching client', async () => {
+    const { create, setPayment, paymentRows, invoiceRows, rows } = fixture();
+    invoiceRows.push({
+      id: 'invoice',
+      companyId: 'firm',
+      clientId: 'client',
+      status: 'EMITIDA',
+    });
+    paymentRows.push(
+      {
+        id: 'wrong-client',
+        companyId: 'firm',
+        clientId: 'other',
+        method: 'CHEQUE',
+      },
+      {
+        id: 'matching',
+        companyId: 'firm',
+        clientId: 'client',
+        method: 'CHEQUE',
+      },
+    );
+    const row = await create.execute('firm', {
+      ...input,
+      invoiceId: 'invoice',
+    });
+    await expect(
+      setPayment.execute('firm', row.id, 'wrong-client'),
+    ).rejects.toThrow(InvalidRelationError);
+    expect(rows[0].paymentId).toBeNull();
+    await expect(
+      setPayment.execute('firm', row.id, 'matching'),
+    ).resolves.toMatchObject({ paymentId: 'matching' });
+    invoiceRows[0].companyId = 'other';
+    await expect(
+      setPayment.execute('firm', row.id, 'wrong-client'),
+    ).rejects.toThrow(EntityNotFoundError);
+    expect(rows[0].paymentId).toBe('matching');
+  });
+
   it('rejects foreign, missing, wrong-method and malformed payments without writing', async () => {
     const { create, setPayment, paymentRows, rows } = fixture();
     const row = await create.execute('firm', input);

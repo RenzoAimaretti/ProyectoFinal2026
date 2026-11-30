@@ -28,7 +28,7 @@ export function ChequesSection() {
   const [rejecting, setRejecting] = useState<Cheque | null>(null);
   const [reason, setReason] = useState("");
   const [collectionOffer, setCollectionOffer] = useState<Cheque | null>(null);
-  const [collectionData, setCollectionData] = useState<{ clients: ClientDTO[]; invoices: Invoice[]; cheque: Cheque; clientId?: string } | null>(null);
+  const [collectionData, setCollectionData] = useState<{ clients: ClientDTO[]; invoices: Invoice[]; cheque: Cheque; clientId: string; invoiceId: string } | null>(null);
   const load = useCallback(() => apiGet<Cheque[]>("/cheques"), []);
   const { state, refresh } = useBillingLoad(load);
   const changeCheque = async (cheque: Cheque, status: ChequeStatus, rejectionReason?: string) => {
@@ -43,11 +43,15 @@ export function ChequesSection() {
     finally { setActing(null); }
   };
   const offerCollection = async () => {
-    if (!collectionOffer) return;
+    if (!collectionOffer?.invoiceId) return;
     try {
       const [clients, invoices] = await Promise.all([listClients(), apiGet<Invoice[]>("/invoices")]);
-      const matches = clients.filter((client) => client.name.trim().toLowerCase() === collectionOffer.issuer.trim().toLowerCase());
-      setCollectionData({ clients, invoices, cheque: collectionOffer, clientId: matches.length === 1 ? matches[0].id : undefined });
+      const invoice = invoices.find((item) => item.id === collectionOffer.invoiceId && item.status !== "ANULADA");
+      if (!invoice || !clients.some((client) => client.id === invoice.clientId)) {
+        setActionError("No se puede registrar el cobro: la factura de destino o su cliente ya no está disponible en esta firma.");
+        return;
+      }
+      setCollectionData({ clients, invoices, cheque: collectionOffer, clientId: invoice.clientId, invoiceId: invoice.id });
       setCollectionOffer(null);
     } catch (error) { setActionError(describeError(error)); }
   };
@@ -75,8 +79,8 @@ export function ChequesSection() {
     <SectionContent state={state} onRetry={refresh} columns={columns} rows={state.data ?? []} onRowClick={setSelected} emptyTitle="Sin cheques" emptySubtitle="No hay cheques físicos registrados para esta firma." />
     {selected && <InstrumentDetail key={`${selected.id}:${selected.paymentId ?? ""}`} kind="cheque" instrument={selected} onClose={() => setSelected(null)} />}
     {rejecting && <Modal open title={`Rechazar cheque ${rejecting.number}`} onClose={() => setRejecting(null)}><div className="space-y-4 p-5">{actionError && <Alert tone="error">{actionError}</Alert>}<p className="text-sm">Indicá el motivo del rechazo (obligatorio).</p><TextareaField label="Motivo" value={reason} onChange={(event) => setReason(event.target.value)} /><div className="flex justify-end gap-2"><Button variant="secondary" onClick={() => setRejecting(null)}>Cancelar</Button><Button variant="danger" disabled={acting !== null} onClick={() => void changeCheque(rejecting, "RECHAZADO", reason)}>Confirmar rechazo</Button></div></div></Modal>}
-    {collectionOffer && <Modal open title="Registrar cobro del cheque" onClose={() => setCollectionOffer(null)}><div className="space-y-4 p-5">{actionError && <Alert tone="error">{actionError}</Alert>}<p>Cheque {collectionOffer.number} cobrado por {amountFormatter.format(collectionOffer.amount)}. ¿Querés registrar el cobro ahora? No se creará nada sin tu confirmación.</p><div className="flex justify-end gap-2"><Button variant="secondary" onClick={() => setCollectionOffer(null)}>Ahora no</Button><Button onClick={() => void offerCollection()}>Preparar cobro</Button></div></div></Modal>}
-    {collectionData && <CreatePaymentForm clients={collectionData.clients} invoices={collectionData.invoices} prefill={{ clientId: collectionData.clientId, amount: collectionData.cheque.amount, date: collectionData.cheque.dueDate, method: "CHEQUE" }} describeError={describeError} onClose={() => setCollectionData(null)} onCreated={(payment) => { const cheque = collectionData.cheque; setCollectionData(null); void linkCollection(cheque, payment.id); }} />}
+    {collectionOffer && <Modal open title="Registrar cobro del cheque" onClose={() => setCollectionOffer(null)}><div className="space-y-4 p-5">{actionError && <Alert tone="error">{actionError}</Alert>}<p>{collectionOffer.invoiceId ? `Cheque ${collectionOffer.number} cobrado por ${amountFormatter.format(collectionOffer.amount)}. ¿Querés registrar el cobro ahora? No se creará nada sin tu confirmación.` : `El cheque ${collectionOffer.number} no tiene factura de destino: no se puede determinar su cliente ni ofrecer un cobro seguro desde este cheque. No se registró ningún cobro.`}</p><div className="flex justify-end gap-2"><Button variant="secondary" onClick={() => setCollectionOffer(null)}>{collectionOffer.invoiceId ? "Ahora no" : "Entendido"}</Button>{collectionOffer.invoiceId && <Button onClick={() => void offerCollection()}>Preparar cobro</Button>}</div></div></Modal>}
+    {collectionData && <CreatePaymentForm clients={collectionData.clients} invoices={collectionData.invoices} fixed={{ clientId: collectionData.clientId, invoiceId: collectionData.invoiceId, amount: collectionData.cheque.amount, date: new Date().toISOString().slice(0, 10) }} describeError={describeError} onClose={() => setCollectionData(null)} onCreated={(payment) => { const cheque = collectionData.cheque; setCollectionData(null); void linkCollection(cheque, payment.id); }} />}
     {formOpen && <CreateChequeForm describeError={describeError} onClose={() => setFormOpen(false)} onCreated={() => { setFormOpen(false); refresh(); }} />}
   </Card></section>;
 }
