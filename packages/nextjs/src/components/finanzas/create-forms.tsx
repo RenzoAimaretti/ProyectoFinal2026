@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { apiGet, apiPost, updatePayment, type ClientDTO } from "@/api/client";
+import { apiGet, apiPost, updatePayment, uploadChequePhoto, uploadEcheqPhoto, type ClientDTO } from "@/api/client";
 import { Alert } from "@/components/ui/feedback";
 import { SelectField, TextareaField, TextField } from "@/components/ui/form";
 import { Button, Modal } from "@/components/ui/primitives";
@@ -156,7 +156,12 @@ function usePaymentOptions(describeError: FormCallbacks["describeError"], method
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
-    apiGet<PaymentOption[]>("/payments").then((items) => { if (alive) setPayments(items.filter((item) => item.method === method && (item.kind === "FACTURADO" || item.kind === "INFORMAL"))); })
+    // Both instrument types can consume a collection; fetch both firma-scoped lists.
+    Promise.all([apiGet<PaymentOption[]>("/payments"), apiGet<{ paymentId: string | null }[]>("/cheques"), apiGet<{ paymentId: string | null }[]>("/echeqs")])
+      .then(([items, cheques, echeqs]) => {
+        const taken = new Set([...cheques, ...echeqs].map((item) => item.paymentId).filter((id): id is string => !!id));
+        if (alive) setPayments(items.filter((item) => item.method === method && !taken.has(item.id)));
+      })
       .catch((failure: unknown) => { if (alive) setError(describeError(failure)); })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
@@ -185,7 +190,7 @@ function InstrumentInvoiceSelector({ value, onChange, options }: { value: string
     {options.error && <Alert tone="error" title="No se pudieron cargar las facturas">{options.error}</Alert>}
     <SelectField label="Factura de destino (opcional)" value={value} onChange={(event) => onChange(event.target.value)} disabled={options.loading || !!options.error}
       options={[{ value: "", label: options.loading ? "Cargando facturas…" : "Sin factura de destino" },
-        ...options.invoices.filter((invoice) => invoice.status !== "ANULADA")
+        ...options.invoices.filter((invoice) => invoice.status === "EMITIDA" && remainingBalance(invoice, options.payments) > 0)
           .map((invoice) => ({ value: invoice.id, label: `${invoice.number} · ${invoice.clientId}` }))]} />
   </>;
 }
@@ -196,11 +201,32 @@ type PaymentInvoice = { id: string; number: string; clientId: string; totalAmoun
 type EditablePayment = { id: string; clientId: string; kind: PaymentKind; method: PaymentMethod; amount: number; date: string; invoiceId: string | null; notes: string | null };
 type ImputedPayment = { id: string; invoiceId: string | null; amount: number };
 
-export type FixedChequeCollection = { clientId: string; invoiceId: string; amount: number; date: string };
+function remainingBalance(invoice: PaymentInvoice, payments: ImputedPayment[]) {
+  const paid = payments.filter((payment) => payment.invoiceId === invoice.id).reduce((sum, payment) => sum + payment.amount, 0);
+  return Math.max(0, Math.round((invoice.totalAmount - paid) * 100) / 100);
+}
+
+async function photoDataUrl(file: File): Promise<string> {
+  if (file.size > 6 * 1024 * 1024 || !["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+    throw new Error("Seleccioná una imagen PNG, JPEG o WebP de hasta 6 MB.");
+  }
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+}
+
+function photoError(error: unknown, describeError: FormCallbacks["describeError"]) {
+  return error instanceof Error && error.message.startsWith("Seleccioná") ? error.message : describeError(error);
+}
+
+export type FixedChequeCollection = { clientId: string; invoiceId: string; amount: number; date: string; method: "CHEQUE" | "ECHEQ" };
 export function CreatePaymentForm({ clients, invoices, payments = [], edit, onClose, onCreated, describeError, fixed }: Omit<FormCallbacks, "onCreated"> & { onCreated: (payment: { id: string }) => void; clients: ClientDTO[]; invoices: PaymentInvoice[]; payments?: ImputedPayment[]; edit?: EditablePayment; fixed?: FixedChequeCollection }) {
   const [clientId, setClientId] = useState(edit?.clientId ?? fixed?.clientId ?? "");
   const [kind, setKind] = useState<PaymentKind | "">(edit?.kind ?? (fixed ? "FACTURADO" : ""));
-  const [method, setMethod] = useState<PaymentMethod | "">(edit?.method ?? (fixed ? "CHEQUE" : ""));
+  const [method, setMethod] = useState<PaymentMethod | "">(edit?.method ?? (fixed ? fixed.method : ""));
   const [amount, setAmount] = useState(edit ? String(edit.amount) : fixed ? String(fixed.amount) : "");
   const [date, setDate] = useState(() => edit?.date.slice(0, 10) ?? fixed?.date.slice(0, 10) ?? new Date().toISOString().slice(0, 10));
   const [invoiceId, setInvoiceId] = useState(edit?.invoiceId ?? fixed?.invoiceId ?? "");
@@ -226,7 +252,7 @@ export function CreatePaymentForm({ clients, invoices, payments = [], edit, onCl
     }
     if (fixed && (!invoices.some((invoice) => invoice.id === fixed.invoiceId && invoice.clientId === fixed.clientId && invoice.status !== "ANULADA") ||
       clientId !== fixed.clientId || invoiceId !== fixed.invoiceId || amount !== String(fixed.amount))) {
-      setError("No se puede registrar el cobro: los datos del cheque y su factura no coinciden.");
+      setError("No se puede registrar el cobro: los datos del instrumento y su factura no coinciden.");
       return;
     }
     if (!kind || !method || !date || !Number.isFinite(Number(amount)) || Number(amount) <= 0) {
@@ -255,14 +281,14 @@ export function CreatePaymentForm({ clients, invoices, payments = [], edit, onCl
     }
   };
   return (
-    <Modal open onClose={saving ? () => undefined : onClose} title={edit ? "Editar cobro" : fixed ? "Confirmar cobro del cheque" : "Nuevo cobro"} subtitle={edit ? "Corregí el ingreso registrado; cliente y tipo no cambian." : fixed ? "El cliente, la factura y el importe están fijados por el cheque." : "Registrá un ingreso de esta firma."}>
+    <Modal open onClose={saving ? () => undefined : onClose} title={edit ? "Editar cobro" : fixed ? `Confirmar cobro del ${fixed.method === "ECHEQ" ? "eCheq" : "cheque"}` : "Nuevo cobro"} subtitle={edit ? "Corregí el ingreso registrado; cliente y tipo no cambian." : fixed ? "El cliente, la factura y el importe están fijados por el instrumento." : "Registrá un ingreso de esta firma."}>
       <form onSubmit={(event) => void submit(event)} noValidate className="space-y-4">
         {error && <Alert tone="error" onDismiss={() => setError(null)}>{error}</Alert>}
         {fixed ? <div className="space-y-2 text-sm text-ink">
           <p>Cliente: {clients.find((client) => client.id === fixed.clientId)?.name}</p>
           <p>Factura: {invoices.find((invoice) => invoice.id === fixed.invoiceId)?.number}</p>
           <p>Importe: {fixed.amount} ARS</p>
-          <p>Medio: Cheque · Fecha: {date}</p>
+          <p>Medio: {fixed.method === "ECHEQ" ? "eCheq" : "Cheque"} · Fecha: {date}</p>
         </div> : <SelectField label="Cliente" required disabled={!!edit} value={clientId} onChange={(event) => { setClientId(event.target.value); setInvoiceId(""); }}
           placeholder="Seleccioná un cliente" options={clients.map((client) => ({ value: client.id, label: client.name }))} />}
         {!fixed && <div className="grid gap-4 sm:grid-cols-2">
@@ -298,11 +324,13 @@ export function CreateEcheqForm({ onClose, onCreated, describeError }: FormCallb
   const [direction, setDirection] = useState<"RECIBIDO" | "EMITIDO" | "">("");
   const [dueDate, setDueDate] = useState("");
   const [notes, setNotes] = useState("");
+  const [receipt, setReceipt] = useState<File | null>(null);
+  const [createdId, setCreatedId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (saving) return;
+    if (saving || createdId) return;
     setError(null);
     if (!code.trim() || !issuer.trim() || !direction || !dueDate || !Number.isFinite(Number(amount)) || Number(amount) <= 0) {
       setError("Indicá el código, emisor, importe mayor a cero, tipo y vencimiento del eCheq.");
@@ -310,13 +338,17 @@ export function CreateEcheqForm({ onClose, onCreated, describeError }: FormCallb
     }
     setSaving(true);
     try {
-      await apiPost("/echeqs", {
+      const created = await apiPost<{ id: string }>("/echeqs", {
         code: code.trim(), issuer: issuer.trim(), amount: Number(amount), direction, dueDate,
         ...(notes.trim() ? { notes: notes.trim() } : {}),
         ...(direction === "RECIBIDO" && paymentId ? { paymentId } : {}),
         ...(invoiceId ? { invoiceId } : {}),
       });
-      setError(null);
+      setCreatedId(created.id);
+      if (receipt) {
+        try { await uploadEcheqPhoto(created.id, await photoDataUrl(receipt)); }
+        catch (failure) { setError(`eCheq ${created.id} creado, pero falló el comprobante: ${photoError(failure, describeError)}. Podés cargarlo desde Ver detalle.`); return; }
+      }
       onCreated();
     } catch (failure) {
       setError(describeError(failure));
@@ -342,9 +374,10 @@ export function CreateEcheqForm({ onClose, onCreated, describeError }: FormCallb
         {direction === "RECIBIDO" && <PaymentSelector value={paymentId} onChange={(id) => { setPaymentId(id); if (id) setInvoiceId(""); setAmount(id ? String(paymentOptions.payments.find((payment) => payment.id === id)?.amount ?? "") : ""); }} {...paymentOptions} />}
         {direction === "EMITIDO" && <p className="text-sm text-ink-soft">Un eCheq emitido es dinero que sale y no puede vincularse a un cobro.</p>}
         <TextareaField label="Notas (opcional)" value={notes} onChange={(event) => setNotes(event.target.value)} />
+        <label className="block text-sm text-ink">Comprobante (opcional)<input type="file" accept="image/png,image/jpeg,image/webp" capture="environment" disabled={saving || !!createdId} onChange={(event) => setReceipt(event.target.files?.[0] ?? null)} className="mt-2 block w-full text-sm" /></label>
         <div className="flex justify-end gap-2 border-t border-agro-border pt-4">
-          <Button variant="secondary" disabled={saving} onClick={onClose}>Cancelar</Button>
-          <Button type="submit" disabled={saving}>{saving ? "Guardando…" : "Crear eCheq"}</Button>
+          <Button variant="secondary" disabled={saving} onClick={onClose}>{createdId ? "Cerrar" : "Cancelar"}</Button>
+          {!createdId && <Button type="submit" disabled={saving}>{saving ? "Guardando…" : "Crear eCheq"}</Button>}
         </div>
       </form>
     </Modal>
@@ -362,19 +395,33 @@ export function CreateChequeForm({ onClose, onCreated, describeError }: FormCall
   const [amount, setAmount] = useState("");
   const [dueDate, setDueDate] = useState("");
   const [notes, setNotes] = useState("");
+  const [front, setFront] = useState<File | null>(null);
+  const [back, setBack] = useState<File | null>(null);
+  const [createdId, setCreatedId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (saving) return;
+    if (saving || createdId) return;
     setError(null);
     setSaving(true);
     try {
-      await apiPost("/cheques", {
+      const created = await apiPost<{ id: string }>("/cheques", {
         number: number.trim(), issuer: issuer.trim(), dueDate, amount: Number(amount),
         ...(bank.trim() ? { bank: bank.trim() } : {}), ...(notes.trim() ? { notes: notes.trim() } : {}),
         ...(paymentId ? { paymentId } : {}), ...(invoiceId ? { invoiceId } : {}),
       });
+      setCreatedId(created.id);
+      const failures: string[] = [];
+      for (const [slot, file, label] of [["front", front, "frente"], ["back", back, "dorso"]] as const) {
+        if (!file) continue;
+        try { await uploadChequePhoto(created.id, slot, await photoDataUrl(file)); }
+        catch (failure) { failures.push(`${label}: ${photoError(failure, describeError)}`); }
+      }
+      if (failures.length) {
+        setError(`Cheque ${created.id} creado, pero falló la foto ${failures.join("; ")}. Podés cargarla desde Ver detalle.`);
+        return;
+      }
       onCreated();
     } catch (failure) {
       setError(describeError(failure));
@@ -399,9 +446,13 @@ export function CreateChequeForm({ onClose, onCreated, describeError }: FormCall
               setAmount(String(Math.max(0, Math.round((invoice.totalAmount - paid) * 100) / 100))); } }} />
         <PaymentSelector value={paymentId} onChange={(id) => { setPaymentId(id); if (id) setInvoiceId(""); setAmount(id ? String(paymentOptions.payments.find((payment) => payment.id === id)?.amount ?? "") : ""); }} {...paymentOptions} />
         <TextareaField label="Notas (opcional)" value={notes} onChange={(event) => setNotes(event.target.value)} />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="block text-sm text-ink">Frente (opcional)<input type="file" accept="image/png,image/jpeg,image/webp" capture="environment" disabled={saving || !!createdId} onChange={(event) => setFront(event.target.files?.[0] ?? null)} className="mt-2 block w-full text-sm" /></label>
+          <label className="block text-sm text-ink">Dorso (opcional)<input type="file" accept="image/png,image/jpeg,image/webp" capture="environment" disabled={saving || !!createdId} onChange={(event) => setBack(event.target.files?.[0] ?? null)} className="mt-2 block w-full text-sm" /></label>
+        </div>
         <div className="flex justify-end gap-2 border-t border-agro-border pt-4">
-          <Button variant="secondary" disabled={saving} onClick={onClose}>Cancelar</Button>
-          <Button type="submit" disabled={saving}>{saving ? "Guardando…" : "Crear cheque"}</Button>
+          <Button variant="secondary" disabled={saving} onClick={onClose}>{createdId ? "Cerrar" : "Cancelar"}</Button>
+          {!createdId && <Button type="submit" disabled={saving}>{saving ? "Guardando…" : "Crear cheque"}</Button>}
         </div>
       </form>
     </Modal>

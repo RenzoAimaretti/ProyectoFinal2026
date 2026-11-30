@@ -1,12 +1,12 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { apiGet } from "@/api/client";
-import { CreateEcheqForm } from "@/components/finanzas/create-forms";
+import { apiGet, listClients, setInstrumentPayment, type ClientDTO } from "@/api/client";
+import { CreateEcheqForm, CreatePaymentForm } from "@/components/finanzas/create-forms";
 import { Alert } from "@/components/ui/feedback";
-import { Button, Card, CardHeader, StatusBadge, type StatusMap } from "@/components/ui/primitives";
+import { Button, Card, CardHeader, Modal, StatusBadge, type StatusMap } from "@/components/ui/primitives";
 import { type DataTableColumn } from "@/components/ui/table";
-import { amountFormatter, describeError, formatDate, patchFinance, SectionContent, useBillingLoad, type Echeq, type EcheqStatus } from "./billing-common";
+import { amountFormatter, describeError, formatDate, patchFinance, SectionContent, useBillingLoad, type Echeq, type EcheqStatus, type Invoice } from "./billing-common";
 import { InstrumentDetail } from "./instrument-detail";
 
 const statuses: StatusMap<EcheqStatus> = {
@@ -19,6 +19,8 @@ export function EcheqsSection() {
   const [selected, setSelected] = useState<Echeq | null>(null);
   const [acting, setActing] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [collectionOffer, setCollectionOffer] = useState<Echeq | null>(null);
+  const [collectionData, setCollectionData] = useState<{ clients: ClientDTO[]; invoices: Invoice[]; echeq: Echeq; clientId: string; invoiceId: string } | null>(null);
   const loadPending = useCallback(() => apiGet<Echeq[]>("/echeqs/pending"), []);
   const loadSettled = useCallback(async () => {
     const groups = await Promise.all(["ACREDITADO", "DEBITADO", "RECHAZADO"].map((status) => apiGet<Echeq[]>(`/echeqs?status=${status}`)));
@@ -33,10 +35,32 @@ export function EcheqsSection() {
     try {
       const path = `/echeqs/${encodeURIComponent(echeq.id)}/${reject ? "reject" : "conciliate"}`;
       const body = reject ? {} : { status: echeq.direction === "RECIBIDO" ? "ACREDITADO" : "DEBITADO", settlementDate: new Date().toISOString() };
-      await patchFinance<Echeq>(path, body);
+      const updated = await patchFinance<Echeq>(path, body);
       refresh();
+      if (!reject && updated.direction === "RECIBIDO" && updated.status === "ACREDITADO" && !updated.paymentId) setCollectionOffer(updated);
     } catch (error) { setActionError(describeError(error)); }
     finally { setActing(null); }
+  };
+  const offerCollection = async () => {
+    if (!collectionOffer?.invoiceId) return;
+    try {
+      const [clients, invoices] = await Promise.all([listClients(), apiGet<Invoice[]>("/invoices")]);
+      const invoice = invoices.find((item) => item.id === collectionOffer.invoiceId && item.status !== "ANULADA");
+      if (!invoice || !clients.some((client) => client.id === invoice.clientId)) {
+        setActionError("No se puede registrar el cobro: la factura de destino o su cliente ya no está disponible en esta firma.");
+        return;
+      }
+      setCollectionData({ clients, invoices, echeq: collectionOffer, clientId: invoice.clientId, invoiceId: invoice.id });
+      setCollectionOffer(null);
+    } catch (error) { setActionError(describeError(error)); }
+  };
+  const linkCollection = async (echeq: Echeq, paymentId: string) => {
+    try {
+      const updated = await setInstrumentPayment<Echeq>("echeqs", echeq.id, paymentId);
+      setSelected((current) => current?.id === echeq.id ? updated : current);
+    } catch (error) {
+      setActionError(`El cobro se registró (ID ${paymentId}), pero no se pudo vincular al eCheq: ${describeError(error)}`);
+    } finally { refresh(); }
   };
   const commonColumns: DataTableColumn<Echeq>[] = [
     { key: "code", header: "Código", render: (row) => row.code },
@@ -63,7 +87,9 @@ export function EcheqsSection() {
     <Card><CardHeader title="eCheqs conciliados" subtitle="Instrumentos acreditados, debitados y rechazados" action={<Button variant="secondary" onClick={settled.refresh}>Actualizar</Button>} />
       <SectionContent state={settled.state} onRetry={settled.refresh} columns={settledColumns} rows={settled.state.data ?? []} onRowClick={setSelected} emptyTitle="Sin eCheqs conciliados" emptySubtitle="Todavía no hay eCheqs conciliados." />
     </Card>
-    {selected && <InstrumentDetail kind="echeq" instrument={selected} onClose={() => setSelected(null)} />}
-    {formOpen && <CreateEcheqForm describeError={describeError} onClose={() => setFormOpen(false)} onCreated={() => { setFormOpen(false); refresh(); }} />}
+    {selected && <InstrumentDetail key={`${selected.id}:${selected.paymentId ?? ""}`} kind="echeq" instrument={selected} onClose={() => setSelected(null)} />}
+    {collectionOffer && <Modal open title="Registrar cobro del eCheq" onClose={() => setCollectionOffer(null)}><div className="space-y-4 p-5">{actionError && <Alert tone="error">{actionError}</Alert>}<p>{collectionOffer.invoiceId ? `eCheq ${collectionOffer.code} acreditado por ${amountFormatter.format(collectionOffer.amount)}. ¿Querés registrar el cobro ahora? No se creará nada sin tu confirmación.` : `El eCheq ${collectionOffer.code} no tiene factura de destino: no se puede determinar su cliente ni ofrecer un cobro seguro desde este eCheq. No se registró ningún cobro.`}</p><div className="flex justify-end gap-2"><Button variant="secondary" onClick={() => setCollectionOffer(null)}>{collectionOffer.invoiceId ? "Ahora no" : "Entendido"}</Button>{collectionOffer.invoiceId && <Button onClick={() => void offerCollection()}>Preparar cobro</Button>}</div></div></Modal>}
+    {collectionData && <CreatePaymentForm clients={collectionData.clients} invoices={collectionData.invoices} fixed={{ clientId: collectionData.clientId, invoiceId: collectionData.invoiceId, amount: collectionData.echeq.amount, date: new Date().toISOString().slice(0, 10), method: "ECHEQ" }} describeError={describeError} onClose={() => setCollectionData(null)} onCreated={(payment) => { const echeq = collectionData.echeq; setCollectionData(null); void linkCollection(echeq, payment.id); }} />}
+    {formOpen && <CreateEcheqForm describeError={describeError} onClose={() => { setFormOpen(false); refresh(); }} onCreated={() => { setFormOpen(false); refresh(); }} />}
   </section>;
 }

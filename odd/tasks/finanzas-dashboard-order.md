@@ -106,6 +106,24 @@ El cobro originado en un cheque debe nacer **fijado** al cliente del cheque (res
 
 Además, el backend rechaza vincular un cobro cuyo cliente no coincida con el de la factura de destino del instrumento: la restricción no puede vivir solo en la interfaz.
 
+### S16 — Los selectores solo ofrecen lo que sigue vivo
+
+> El desplegable de facturas de destino o cobros vinculados, muestra opciones que ya fueron cobradas/cerradas
+
+El selector de **factura de destino** ofrece solo facturas no anuladas y con saldo pendiente: una factura ya `COBRADA` o `ANULADA` no es un destino válido. El selector de **cobro vinculado** ofrece solo cobros que todavía no están vinculados a otro instrumento, porque un cobro no puede pagar dos cosas.
+
+### S17 — Las fotos se cargan al dar de alta
+
+> el form no tiene ningun campo para subir los archivos de las fotos con la camara o importandolos
+
+Los formularios de alta de cheque y de eCheq permiten adjuntar las fotos en el momento de la carga, no solo después desde el drawer: dos casilleros para cheque (frente y dorso) y uno para eCheq (comprobante). El campo acepta **cámara** en dispositivos móviles (`capture`) además de importar un archivo existente. Si el instrumento se crea pero una foto falla, el instrumento queda y el error de la foto se muestra: no se pierde el alta.
+
+### S18 — El eCheq también ofrece el cobro al acreditarse
+
+> en los echeqs, no se esta completando el formulario de cobros igual que pasaba con los cheques normales a la hora de registrar el cobro
+
+Al acreditar un eCheq `RECIBIDO` se ofrece registrar el cobro con la misma confirmación fija que el cheque: cliente resuelto por la factura de destino, importe del eCheq y método `ECHEQ`, todo de solo lectura. La asimetría entre cheques y eCheqs fue un defecto de implementación, no una decisión.
+
 ## Tasks
 
 | ID | Tarea | Specs | Frente |
@@ -122,7 +140,10 @@ Además, el backend rechaza vincular un cobro cuyo cliente no coincida con el de
 | T10 | Alta de cheque/eCheq contra una factura (`invoiceId`), con autocompletado del saldo; sin crear cobro | S12 | C | df0e47d |
 | T11 | Acción explícita Ver detalle por fila y diagnóstico de la carga de fotos | S13 | C | · df0e47d |
 | T12 | Exclusión mutua factura/cobro con recálculo del importe | S14 | D | — |
-| T13 | Cobro originado en un cheque con cliente fijo, y rechazo del vínculo incoherente en el backend | S15 | D | — |
+| T13 | Cobro originado en un cheque con cliente fijo, y rechazo del vínculo incoherente en el backend | S15 | D | 6986ca7 |
+| T14 | Selectores de factura y cobro limitados a lo que sigue vivo | S16 | E | — |
+| T15 | Fotos en el alta, con cámara o archivo | S17 | E | — |
+| T16 | Oferta de cobro al acreditar un eCheq, igual que el cheque | S18 | E | — |
 
 ## Fuera de alcance
 
@@ -176,3 +197,10 @@ Diagnóstico del padre antes de tocar código: el alta de eCheq ofrece un select
 > El problema de la vinculacion que marque antes es respecto a cuando el cheque se marca como cobrado, que permite cambiar la firma correspondiente, lo cual no deberia ser posible
 
 El padre aclaró el segundo: al marcar un cheque como cobrado se abre el formulario de cobro completo, con selector de cliente y de factura editables, lo que permite reasignar el cobro a otro cliente y con eso cambiar de firma.
+
+**L12 — Defectos reportados por el cliente (verbatim).**
+
+> El desplegable de facturas de destino o cobros vinculados, muestra opciones que ya fueron cobradas/cerradas, ademas el form no tiene ningun campo para subir los archivos de las fotos con la camara o importandolos.
+> en los echeqs, no se esta completando el formulario de cobros igual que pasaba con los cheques normales a la hora de registrar el cobro
+
+El tercero es una asimetría del padre: la confirmación fija de S15 se implementó solo para cheques.
