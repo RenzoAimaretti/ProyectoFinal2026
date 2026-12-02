@@ -156,3 +156,20 @@ own document, `docs/audit/indices-btree.md`, instead of a section of the Prisma 
 new composite replaced the existing single-column index instead of being added next to it — the
 composite covers the prefix, so keeping both would have been pure duplication. `Expense` needed a
 genuinely new index because `(companyId, lotId, date)` does not serve `(companyId, date)`.
+
+**L11** — T3 outcome. `Lot.polygon` untouched; a `box` column derived by a `BEFORE INSERT OR UPDATE OF
+"polygon"` trigger, a GiST index, and `GET /lots?bbox=` on the existing route. Declared as
+`Unsupported("box")?` so the drift check stays empty. Measured on 6004 seeded lots: 299 buffers /
+0.999 ms without the index against 3 buffers / 0.131 ms with it. 152 lot tests green, integration
+script green. Explicit limitation, recorded in `docs/audit/geoespacial.md`: the Next.js map still
+requests every lot, so the win is available, not realized — adopting it is front work.
+
+**L12** — Line-ending trap, worth the ink. The repo blobs are LF; the system gitconfig sets
+`core.autocrlf=true`, so a checkout delivers CRLF and any file rewritten by tooling round-trips to
+CRLF. Two consequences found the hard way: `git show <ref>:<path>` applies the smudge filter and
+makes LF blobs *look* CRLF, so measure endings with `git cat-file blob` instead; and `git diff`
+displayed 345 changed lines for a file whose real content diff was 24. Staging with
+`-c core.autocrlf=false` preserved CRLF and made it worse; `-c core.autocrlf=input` fixed it. One
+real casualty: commit `da8c840` (T2) carries a whole-file rewrite of `schema.prisma` (1187 lines each
+way) because of this. The three index lines are correct, but a reviewer sees 2373 lines. Disclosed
+rather than rewritten, since rewriting a pushed-branch commit is not this task's call.
