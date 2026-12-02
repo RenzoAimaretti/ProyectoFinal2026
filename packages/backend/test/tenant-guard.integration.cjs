@@ -118,6 +118,46 @@ async function main() {
       await fast.end().catch(() => {});
     }
 
+    // Serialization: the advisory lock has to be taken before any row lock on these tables. That is
+    // what keeps legitimate writers from deadlocking, and it is observable — with the lock taken
+    // inside the row triggers instead, the second writer's first statement returns at once while the
+    // first transaction is still open, and then the two queue for each other.
+    await db.query(`
+      INSERT INTO "User" ("id","tenantId","email","passwordHash",role,"updatedAt")
+        VALUES ('u-d','t-a','d@guard.test','h','PRODUCTOR',now());
+      INSERT INTO "Client" ("id","tenantId","name","updatedAt")
+        VALUES ('c-d','t-a','Cliente D',now());
+    `);
+    const holder = new Client({ connectionString: scratch.toString() });
+    const waiter = new Client({ connectionString: scratch.toString() });
+    await holder.connect();
+    await waiter.connect();
+    try {
+      await holder.query('BEGIN');
+      await holder.query(`UPDATE "Client" SET "name" = 'Cliente D1' WHERE "id" = 'c-d'`);
+      await waiter.query('BEGIN');
+      let waiterFinished = false;
+      const waiterUpdate = waiter
+        .query(`UPDATE "User" SET "tenantId" = 't-b' WHERE "id" = 'u-d'`)
+        .then(() => { waiterFinished = true; }, () => { waiterFinished = true; });
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      assert.equal(
+        waiterFinished,
+        false,
+        'the second writer was not serialized: it ran while the first transaction was still open, which is the interleaving that deadlocks',
+      );
+      await holder.query('COMMIT');
+      const waiterError = await waiterUpdate.then(() => null, (error) => error);
+      assert.ok(
+        !(waiterError instanceof Error && /deadlock detected/i.test(waiterError.message)),
+        `the guard deadlocked two legitimate writers: ${waiterError?.message}`,
+      );
+      await waiter.query('ROLLBACK').catch(() => {});
+    } finally {
+      await holder.end().catch(() => {});
+      await waiter.end().catch(() => {});
+    }
+
     // User side: the same invariant seen from the other row.
     await rejects('move a user to another tenant while a client links it', `UPDATE "User" SET "tenantId" = 't-b' WHERE "id" = 'u-a'`);
     await accepts('move a user with no linked client to another tenant', `UPDATE "User" SET "tenantId" = 't-a' WHERE "id" = 'u-b'`);
@@ -133,7 +173,7 @@ async function main() {
     `);
     assert.equal(rows[0].crossings, 0, 'the guard left a cross-tenant link behind');
 
-    console.log(`tenant-guard.integration: 9 guard checks passed on ${name}`);
+    console.log(`tenant-guard.integration: 10 guard checks passed on ${name}`);
   } finally {
     if (db) await db.end().catch(() => {});
     if (created) await admin.query(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`).catch(() => {});

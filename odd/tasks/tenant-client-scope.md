@@ -135,3 +135,26 @@ unlinking accepted; the symmetric case rejected only once the second trigger exi
 2. **Four more unscoped lookups**, so the earlier claim of "five callers, all covered" was wrong:
    `findByUserId`, `findProfileByUserId` and `updateProfileForUserId` in the same repository, reached
    from `GET /me` and `PUT /me`. The third one writes. Tracked as T4.
+
+**L7** — Third defect from independent verification, reproduced before acting: **the guard deadlocked
+legitimate writes.** Transaction A updated a non-link column of `Client` (holding that row lock) and
+then queued for the advisory lock; transaction B held the advisory lock via `User` and then queued for
+A's row. PostgreSQL answered `ERROR: deadlock detected`, naming both. Reproduced verbatim, with the
+`DETAIL` pointing at the advisory lock.
+
+The cause is placement, not the lock: acquiring a coarse lock *after* row locks is the classic
+ordering mistake. Moving the advisory lock into a `BEFORE ... FOR EACH STATEMENT` trigger on each
+table means it is taken before any row lock on either table, so the interleaving cannot form. Verified
+with the same scenario: both transactions commit, no error, and the concurrency bypass is still
+rejected. Kept the row-level checks where they were; only the lock moved.
+
+Cost, stated plainly: writes to `Client` and `User` serialize among themselves — onboarding, admin and
+profile writes plus login bookkeeping. Reads are unaffected, since an advisory lock excludes only
+other takers of the same key. The alternative, dropping the database guard and leaving tenant scoping
+to the code, was tested as an option and rejected: the failure it prevents is silent and cross-tenant,
+while the cost it removes is a few milliseconds of write serialization on two administrative tables.
+
+The structural alternative — a composite foreign key `(userId, tenantId) → User(id, tenantId)` — was
+investigated and is blocked by the ORM: `tenantId` already belongs to the `tenant` relation, Prisma
+does not let one scalar serve two relations, and a foreign key outside the schema would show up as
+drift. Recorded so nobody spends an afternoon rediscovering it.

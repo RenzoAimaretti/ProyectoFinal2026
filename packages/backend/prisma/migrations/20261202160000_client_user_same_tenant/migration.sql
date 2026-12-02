@@ -3,21 +3,44 @@
 -- covered here: a Client pointing at another tenant's user, and a User moved to another tenant
 -- while a Client still links it.
 --
+-- The guard also has to hold when the two rows are written concurrently. Two ordinary transactions
+-- under READ COMMITTED each read the other table as of their own snapshot, so without serialization
+-- both succeed and the cross-tenant row survives.
+--
+-- The serialization is a statement trigger, not part of the row triggers, and the placement is the
+-- whole point: the advisory lock has to be taken before any row lock on either table. Taking it
+-- inside the row triggers deadlocked legitimate writes — measured, with PostgreSQL naming the
+-- advisory lock and the opposing transaction lock in the DETAIL. A transaction that had only
+-- touched a non-link column of "Client" held a row lock and then queued for the advisory lock while
+-- another transaction held the advisory lock and queued for that row.
+--
+-- Cost: writes to "Client" and "User" serialize among themselves. Reads are unaffected, because an
+-- advisory lock only excludes other takers of the same key. The serialized set is onboarding, admin
+-- and profile writes plus login bookkeeping, not the read path.
+--
 -- Atomic: Prisma does not wrap a migration in a transaction on PostgreSQL, so a failure halfway
 -- would leave one trigger installed and the migration marked as failed.
 BEGIN;
 
--- Both triggers serialize on one advisory key before checking. Without it the guard does not hold
--- under concurrency: two ordinary writers under READ COMMITTED each read the other table as of their
--- own snapshot, both report success, and the cross-tenant row survives. A single key means there is
--- no lock ordering, so no deadlock. The writes it serializes are onboarding and admin operations on
--- Client.userId/tenantId and User.tenantId, not the hot path.
+CREATE FUNCTION serialize_client_user_writes() RETURNS trigger AS $$
+BEGIN
+  PERFORM pg_advisory_xact_lock(hashtext('client_user_same_tenant'));
+  RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER client_write_serialize
+BEFORE INSERT OR UPDATE OR DELETE ON "Client"
+FOR EACH STATEMENT EXECUTE FUNCTION serialize_client_user_writes();
+
+CREATE TRIGGER user_write_serialize
+BEFORE INSERT OR UPDATE OR DELETE ON "User"
+FOR EACH STATEMENT EXECUTE FUNCTION serialize_client_user_writes();
+
 CREATE FUNCTION client_user_same_tenant() RETURNS trigger AS $$
 DECLARE
   owner_tenant text;
 BEGIN
-  PERFORM pg_advisory_xact_lock(hashtext('client_user_same_tenant'));
-
   IF NEW."userId" IS NULL THEN
     RETURN NEW;
   END IF;
@@ -45,8 +68,6 @@ FOR EACH ROW EXECUTE FUNCTION client_user_same_tenant();
 
 CREATE FUNCTION user_tenant_matches_client() RETURNS trigger AS $$
 BEGIN
-  PERFORM pg_advisory_xact_lock(hashtext('client_user_same_tenant'));
-
   IF EXISTS (
     SELECT 1 FROM "Client" c
     WHERE c."userId" = NEW.id AND c."tenantId" <> NEW."tenantId"
