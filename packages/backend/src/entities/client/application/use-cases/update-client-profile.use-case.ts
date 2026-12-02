@@ -1,5 +1,5 @@
 import { EntityNotFoundError, InvalidInputError } from '../../domain/errors';
-import { ClientRepositoryPort } from '../client.ports';
+import { ClientRepositoryPort, ClientUserScope } from '../client.ports';
 import {
   ClientProfileRecord,
   UpdateClientProfileInput,
@@ -13,10 +13,11 @@ export class UpdateClientProfileUseCase {
   constructor(private readonly repository: ClientRepositoryPort) {}
 
   async execute(
-    userId: string,
+    scope: ClientUserScope,
     data: UpdateClientProfileInput,
   ): Promise<ClientProfileRecord> {
-    const id = assertRequiredString(userId, 'userId');
+    const userId = assertRequiredString(scope.userId, 'userId');
+    const tenantId = assertRequiredString(scope.tenantId, 'tenantId');
 
     const payload: UpdateClientProfileInput = {
       ...(data.firstName !== undefined
@@ -37,13 +38,13 @@ export class UpdateClientProfileUseCase {
       throw new InvalidInputError('No data provided for update');
     }
 
-    const existing = await this.repository.findByUserId(id);
+    const existing = await this.repository.findByUserId({ userId, tenantId });
     if (!existing) {
       throw new EntityNotFoundError(
         'The authenticated user is not linked to a client',
       );
     }
 
-    return this.repository.updateProfileForUserId(id, payload);
+    return this.repository.updateProfileForUserId({ userId, tenantId }, payload);
   }
 }

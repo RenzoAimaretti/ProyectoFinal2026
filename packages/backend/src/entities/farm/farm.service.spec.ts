@@ -45,7 +45,9 @@ describe('FarmService scoping', () => {
       service.findAllForUser('tenant-1', 'user-2', 'PRODUCTOR'),
     ).resolves.toEqual([{ id: 'farm-1' }]);
 
-    expect(clientUserReader.findClientIdByUserId).toHaveBeenCalledWith('user-2');
+    expect(clientUserReader.findClientIdByUserId).toHaveBeenCalledWith({
+      userId: 'user-2', tenantId: 'tenant-1',
+    });
     expect(findAll.executeByClient).toHaveBeenCalledWith('client-own');
     expect(findAll.execute).not.toHaveBeenCalled();
   });

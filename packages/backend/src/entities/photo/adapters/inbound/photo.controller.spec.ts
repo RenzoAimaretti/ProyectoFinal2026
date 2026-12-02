@@ -126,9 +126,9 @@ describe('PhotoController', () => {
         ),
       ).resolves.toEqual(expectedResponse);
 
-      expect(clientUserReader.findClientIdByUserId).toHaveBeenCalledWith(
-        'admin-1',
-      );
+      expect(clientUserReader.findClientIdByUserId).toHaveBeenCalledWith({
+        userId: 'admin-1', tenantId: 'tenant-1',
+      });
       expect(findReception.execute).toHaveBeenCalledWith(
         'client-own',
         'reception-1',

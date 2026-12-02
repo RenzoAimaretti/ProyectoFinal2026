@@ -48,7 +48,7 @@ export class FarmService {
     return this.handle(
       async () => {
         if (role === 'PRODUCTOR') {
-          const clientId = await this.clientUserReader.findClientIdByUserId(userId);
+          const clientId = await this.clientUserReader.findClientIdByUserId({ userId, tenantId });
           if (!clientId) {
             return [];
           }

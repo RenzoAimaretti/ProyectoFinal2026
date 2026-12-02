@@ -141,10 +141,24 @@ describe('ClientController', () => {
       controller.updateMe(req as never, { phone: '999' }),
     ).resolves.toEqual({ ...mockProfile, phone: '999' });
 
-    expect(findClientProfile.execute).toHaveBeenCalledWith('user-1');
-    expect(updateClientProfile.execute).toHaveBeenCalledWith('user-1', {
+    expect(findClientProfile.execute).toHaveBeenCalledWith({
+      userId: 'user-1', tenantId: 'tenant-1',
+    });
+    expect(updateClientProfile.execute).toHaveBeenCalledWith({
+      userId: 'user-1', tenantId: 'tenant-1',
+    }, {
       phone: '999',
     });
+  });
+
+  it('preserves 404 and its message for an unlinked self profile on either route', async () => {
+    const message = 'The authenticated user is not linked to a client';
+    findClientProfile.execute.mockRejectedValue(new EntityNotFoundError(message));
+    updateClientProfile.execute.mockRejectedValue(new EntityNotFoundError(message));
+
+    for (const action of [controller.findMe(req as never), controller.updateMe(req as never, { phone: '999' })]) {
+      await expect(action).rejects.toMatchObject({ status: 404, message });
+    }
   });
 
   it('maps domain errors to HTTP exceptions', async () => {

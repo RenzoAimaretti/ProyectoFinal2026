@@ -56,7 +56,7 @@ export class LotService {
     try {
       const lots =
         role === 'PRODUCTOR'
-          ? await this.readLotsForClientUser(userId)
+          ? await this.readLotsForClientUser(userId, tenantId)
           : await this.findAllLotsUseCase.execute(tenantId);
 
       return await this.deriveLotStates.execute(lots);
@@ -65,8 +65,8 @@ export class LotService {
     }
   }
 
-  private async readLotsForClientUser(userId: string) {
-    const clientId = await this.clientUserReader.findClientIdByUserId(userId);
+  private async readLotsForClientUser(userId: string, tenantId: string) {
+    const clientId = await this.clientUserReader.findClientIdByUserId({ userId, tenantId });
 
     if (!clientId) {
       return [];

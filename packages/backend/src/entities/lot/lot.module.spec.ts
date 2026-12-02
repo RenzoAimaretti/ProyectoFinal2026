@@ -181,6 +181,9 @@ describe('LotModule', () => {
     await expect(
       service.findAllForUser('tenant-1', 'user-1', 'PRODUCTOR'),
     ).resolves.toEqual([{ ...baseLot, state: 'cosechado' }]);
+    expect(clientUserReader.findClientIdByUserId).toHaveBeenCalledWith({
+      userId: 'user-1', tenantId: 'tenant-1',
+    });
     expect(repository.findAllByClientId).toHaveBeenCalledWith('client-1');
     expect(repository.findAllByTenantId).not.toHaveBeenCalled();
   });
