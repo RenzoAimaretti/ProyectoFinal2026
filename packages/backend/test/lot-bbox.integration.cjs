@@ -81,6 +81,13 @@ async function main() {
     await db.query('SET enable_bitmapscan = on');
     const withIndex = (await db.query(`EXPLAIN (ANALYZE, BUFFERS) ${viewport}`)).rows.map((row) => row['QUERY PLAN']).join('\n');
     assert.match(withIndex, /Lot_polygonBBox_idx/, `GiST index not selected:\n${withIndex}`);
+    // Without this the comparison proves nothing: both plans would come from the same path.
+    assert.doesNotMatch(withoutIndex, /Lot_polygonBBox_idx/, `Index used even with scans disabled:\n${withoutIndex}`);
+    const sharedBuffers = (plan) => Number(/Buffers: shared hit=(\d+)/.exec(plan)?.[1]);
+    assert.ok(
+      sharedBuffers(withIndex) < sharedBuffers(withoutIndex),
+      `The index did not reduce shared buffers: ${sharedBuffers(withoutIndex)} -> ${sharedBuffers(withIndex)}`,
+    );
     console.log(`WITHOUT INDEX:\n${withoutIndex}\nWITH INDEX:\n${withIndex}`);
     console.log('lot-bbox.integration: trigger, viewport, GiST capability and seeded plans passed');
   } finally {

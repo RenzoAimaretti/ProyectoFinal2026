@@ -1,3 +1,7 @@
+-- Atomic: Prisma does not wrap a migration in a transaction on PostgreSQL, so a failure halfway
+-- would leave the column and the trigger behind with the migration marked as failed.
+BEGIN;
+
 -- AlterTable
 ALTER TABLE "Lot" ADD COLUMN     "polygonBBox" box;
 
@@ -33,3 +37,5 @@ UPDATE "Lot" SET "polygon" = "polygon" WHERE "polygon" IS NOT NULL;
 
 -- CreateIndex
 CREATE INDEX "Lot_polygonBBox_idx" ON "Lot" USING GIST ("polygonBBox");
+
+COMMIT;
