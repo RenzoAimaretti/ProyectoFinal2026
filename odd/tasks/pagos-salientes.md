@@ -30,9 +30,11 @@ No hay liquidación ni saldo: es el registro de que se pagó.
 
 Un eCheq `EMITIDO` guarda el egreso con el que salió la plata, del mismo modo que un `RECIBIDO` guarda su cobro. Al debitarse, el sistema **ofrece** registrar el egreso y vincularlo; nunca lo crea solo. Un eCheq `RECIBIDO` sigue vinculándose a un cobro y nunca a un egreso.
 
-### S4 — El egreso no se puede desviar a otro proveedor ni a otra firma
+### S4 — El egreso no se puede desviar a otra firma
 
-La confirmación que nace de un eCheq emitido muestra proveedor, fecha e importe de solo lectura y no permite cambiar de firma. El backend rechaza vincular un egreso de otra firma, o a un eCheq que no sea `EMITIDO`.
+**Corrección del padre (L4):** el eCheq guarda al emisor como texto libre (`issuer`), no como referencia a un proveedor, así que el proveedor **no es derivable**. La confirmación al debitar muestra fecha e importe de solo lectura y exige **elegir el proveedor** de la lista; la firma sale del JWT y no se toca.
+
+El backend rechaza vincular un egreso de otra firma, o a un eCheq que no sea `EMITIDO`.
 
 ### S5 — Aislamiento por firma
 
@@ -65,3 +67,5 @@ Facturas de proveedor y cuentas por pagar; retenciones; conciliación bancaria; 
 2. Alcance: **solo el pago**, sin factura de proveedor.
 
 **L3 — Estado previo.** Los cambios recientes (área de lotes, paginación y edición de lotes, selector de archivos) se mergearon a `dev` en la PR #33, junto con la PR #31 que ya estaba mergeada.
+
+**L4 — Corrección del padre sobre S4.** El spec original suponía un proveedor de solo lectura en la confirmación del eCheq, pero el emisor del eCheq es texto libre: no hay forma de resolver el proveedor sin inventarlo. Se elige de la lista, que es el único dato que el sistema no puede deducir.

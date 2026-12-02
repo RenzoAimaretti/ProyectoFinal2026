@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { apiGet, listClients, setInstrumentPayment, type ClientDTO } from "@/api/client";
+import { apiGet, listClients, listSuppliers, setEcheqOutgoingPayment, setInstrumentPayment, type ClientDTO, type SupplierDTO } from "@/api/client";
+import { OutgoingPaymentForm } from "@/components/finanzas/outgoing-forms";
 import { CreateEcheqForm, CreatePaymentForm } from "@/components/finanzas/create-forms";
 import { Alert } from "@/components/ui/feedback";
 import { Button, Card, CardHeader, Modal, StatusBadge, type StatusMap } from "@/components/ui/primitives";
@@ -21,6 +22,9 @@ export function EcheqsSection() {
   const [acting, setActing] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [collectionOffer, setCollectionOffer] = useState<Echeq | null>(null);
+  const [outgoingOffer, setOutgoingOffer] = useState<Echeq | null>(null);
+  const [outgoingData, setOutgoingData] = useState<{ echeq: Echeq; suppliers: SupplierDTO[] } | null>(null);
+  const [preparing, setPreparing] = useState(false);
   const [collectionData, setCollectionData] = useState<{ clients: ClientDTO[]; invoices: Invoice[]; echeq: Echeq; clientId: string; invoiceId: string } | null>(null);
   const loadPending = useCallback(() => apiGet<Echeq[]>("/echeqs/pending"), []);
   const loadSettled = useCallback(async () => {
@@ -40,6 +44,8 @@ export function EcheqsSection() {
       const body = reject ? {} : { status: echeq.direction === "RECIBIDO" ? "ACREDITADO" : "DEBITADO", settlementDate: new Date().toISOString() };
       const updated = await patchFinance<Echeq>(path, body);
       refresh();
+      setSelected((current) => current?.id === echeq.id ? updated : current);
+      if (!reject && updated.direction === "EMITIDO" && updated.status === "DEBITADO" && !updated.outgoingPaymentId) setOutgoingOffer(updated);
       if (!reject && updated.direction === "RECIBIDO" && updated.status === "ACREDITADO" && !updated.paymentId) setCollectionOffer(updated);
     } catch (error) { setActionError(describeError(error)); }
     finally { setActing(null); }
@@ -56,6 +62,24 @@ export function EcheqsSection() {
       setCollectionData({ clients, invoices, echeq: collectionOffer, clientId: invoice.clientId, invoiceId: invoice.id });
       setCollectionOffer(null);
     } catch (error) { setActionError(describeError(error)); }
+  };
+  const prepareOutgoing = async () => {
+    if (!outgoingOffer || preparing) return;
+    setPreparing(true); setActionError(null);
+    try {
+      const suppliers = await listSuppliers();
+      if (!suppliers.some((item) => item.active)) { setActionError("No hay proveedores activos. Cargá uno en Egresos → Proveedores antes de registrar el pago."); return; }
+      setOutgoingData({ echeq: outgoingOffer, suppliers }); setOutgoingOffer(null);
+    } catch (error) { setActionError(describeError(error)); }
+    finally { setPreparing(false); }
+  };
+  const linkOutgoing = async (echeq: Echeq, paymentId: string) => {
+    try {
+      const updated = await setEcheqOutgoingPayment(echeq.id, paymentId) as Echeq;
+      setSelected((current) => current?.id === echeq.id ? updated : current);
+    } catch (error) {
+      setActionError(`El pago se registró (ID ${paymentId}), pero no se pudo vincular al eCheq: ${describeError(error)}`);
+    } finally { refresh(); }
   };
   const linkCollection = async (echeq: Echeq, paymentId: string) => {
     try {
@@ -92,7 +116,9 @@ export function EcheqsSection() {
       <SectionContent state={settled.state} onRetry={settled.refresh} columns={settledColumns} rows={settledPagination.rows} onRowClick={setSelected} emptyTitle="Sin eCheqs conciliados" emptySubtitle="Todavía no hay eCheqs conciliados." />
       <Pager {...settledPagination} loading={settled.state.loading} />
     </Card>
-    {selected && <InstrumentDetail key={`${selected.id}:${selected.paymentId ?? ""}`} kind="echeq" instrument={selected} onClose={() => setSelected(null)} />}
+    {selected && <InstrumentDetail key={`${selected.id}:${selected.paymentId ?? ""}:${selected.outgoingPaymentId ?? ""}:${selected.status}`} kind="echeq" instrument={selected} onClose={() => setSelected(null)} />}
+    {outgoingOffer && <Modal open title="Registrar pago del eCheq emitido" onClose={() => { if (!preparing) { setOutgoingOffer(null); setActionError(null); } }}><div className="space-y-4 p-5">{actionError && <Alert tone="error">{actionError}</Alert>}<p>El eCheq {outgoingOffer.code} fue debitado. ¿Querés registrar el pago y vincularlo ahora? El emisor no identifica a un proveedor; lo elegirás de la lista. No se creará nada sin tu confirmación.</p><div className="flex justify-end gap-2"><Button variant="secondary" disabled={preparing} onClick={() => { setOutgoingOffer(null); setActionError(null); }}>Ahora no</Button><Button disabled={preparing} onClick={() => void prepareOutgoing()}>{preparing ? "Cargando…" : "Preparar pago"}</Button></div></div></Modal>}
+    {outgoingData && <OutgoingPaymentForm suppliers={outgoingData.suppliers} fixed={{ date: outgoingData.echeq.settlementDate ?? new Date().toISOString(), amount: outgoingData.echeq.amount, echeqCode: outgoingData.echeq.code }} onClose={() => setOutgoingData(null)} onCreated={(payment) => { const echeq = outgoingData.echeq; setOutgoingData(null); void linkOutgoing(echeq, payment.id); }} />}
     {collectionOffer && <Modal open title="Registrar cobro del eCheq" onClose={() => setCollectionOffer(null)}><div className="space-y-4 p-5">{actionError && <Alert tone="error">{actionError}</Alert>}<p>{collectionOffer.invoiceId ? `eCheq ${collectionOffer.code} acreditado por ${amountFormatter.format(collectionOffer.amount)}. ¿Querés registrar el cobro ahora? No se creará nada sin tu confirmación.` : `El eCheq ${collectionOffer.code} no tiene factura de destino: no se puede determinar su cliente ni ofrecer un cobro seguro desde este eCheq. No se registró ningún cobro.`}</p><div className="flex justify-end gap-2"><Button variant="secondary" onClick={() => setCollectionOffer(null)}>{collectionOffer.invoiceId ? "Ahora no" : "Entendido"}</Button>{collectionOffer.invoiceId && <Button onClick={() => void offerCollection()}>Preparar cobro</Button>}</div></div></Modal>}
     {collectionData && <CreatePaymentForm clients={collectionData.clients} invoices={collectionData.invoices} fixed={{ clientId: collectionData.clientId, invoiceId: collectionData.invoiceId, amount: collectionData.echeq.amount, date: new Date().toISOString().slice(0, 10), method: "ECHEQ" }} describeError={describeError} onClose={() => setCollectionData(null)} onCreated={(payment) => { const echeq = collectionData.echeq; setCollectionData(null); void linkCollection(echeq, payment.id); }} />}
     {formOpen && <CreateEcheqForm describeError={describeError} onClose={() => { setFormOpen(false); refresh(); }} onCreated={() => { setFormOpen(false); refresh(); }} />}

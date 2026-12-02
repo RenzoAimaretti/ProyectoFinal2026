@@ -203,6 +203,21 @@ export async function apiDelete<T>(path: string): Promise<T> {
   return request<T>("DELETE", path);
 }
 
+/* Suppliers belong to the tenant; outgoing payments belong to the current firma. */
+export type SupplierDTO = { id: string; name: string; cuit: string | null; phone: string | null; email: string | null; active: boolean };
+export type SupplierInput = { name: string; cuit?: string | null; phone?: string | null; email?: string | null };
+export type OutgoingPaymentMethod = "EFECTIVO" | "TRANSFERENCIA" | "CHEQUE" | "ECHEQ";
+export type OutgoingPaymentDTO = { id: string; supplierId: string; date: string; amount: number; method: OutgoingPaymentMethod; notes: string | null };
+export type OutgoingPaymentInput = { supplierId: string; date: string; amount: number; method: OutgoingPaymentMethod; notes?: string | null };
+export const listSuppliers = (): Promise<SupplierDTO[]> => apiGet("/suppliers");
+export const createSupplier = (body: SupplierInput): Promise<SupplierDTO> => apiPost("/suppliers", body);
+export const updateSupplier = (id: string, body: SupplierInput): Promise<SupplierDTO> => apiPatch(`/suppliers/${encodeURIComponent(id)}`, body);
+export const deactivateSupplier = (id: string): Promise<SupplierDTO> => apiPatch(`/suppliers/${encodeURIComponent(id)}/deactivate`);
+export const listOutgoingPayments = (): Promise<OutgoingPaymentDTO[]> => apiGet("/outgoing-payments");
+export const createOutgoingPayment = (body: OutgoingPaymentInput): Promise<OutgoingPaymentDTO> => apiPost("/outgoing-payments", body);
+export const setEcheqOutgoingPayment = (id: string, outgoingPaymentId: string): Promise<unknown> =>
+  apiPatch(`/echeqs/${encodeURIComponent(id)}/outgoing-payment`, { outgoingPaymentId });
+
 /* ------------------------------------------------------------------ */
 /* Auth endpoints                                                      */
 /* ------------------------------------------------------------------ */

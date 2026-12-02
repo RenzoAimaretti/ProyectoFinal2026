@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ChangeEvent } from "react";
 import {
-  apiGet, downloadChequePhoto, downloadEcheqPhoto, listChequeHistory, listEcheqHistory,
+  apiGet, downloadChequePhoto, downloadEcheqPhoto, listChequeHistory, listEcheqHistory, listSuppliers, type OutgoingPaymentDTO,
   uploadChequePhoto, uploadEcheqPhoto, type InstrumentStatusChange,
 } from "@/api/client";
 import { Alert } from "@/components/ui/feedback";
@@ -78,6 +78,8 @@ export function InstrumentDetail({ instrument, kind, onClose }: { instrument: In
   const [detail, setDetail] = useState<Instrument | null>(null);
   const [history, setHistory] = useState<InstrumentStatusChange[]>([]);
   const [payment, setPayment] = useState<Payment | null>(null);
+  const [outgoing, setOutgoing] = useState<OutgoingPaymentDTO | null>(null);
+  const [supplierName, setSupplierName] = useState<string | null>(null);
   const [invoice, setInvoice] = useState<DestinationInvoice | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attached, setAttached] = useState<Partial<Record<Slot, boolean>>>({});
@@ -91,6 +93,13 @@ export function InstrumentDetail({ instrument, kind, onClose }: { instrument: In
     ]).then(async ([record, changes]) => {
       if (!alive) return;
       setDetail(record); setHistory([...changes].sort((a, b) => a.changedAt.localeCompare(b.changedAt)));
+      if (kind === "echeq" && (record as Echeq).outgoingPaymentId) {
+        const [paid, suppliers] = await Promise.all([
+          apiGet<OutgoingPaymentDTO>(`/outgoing-payments/${encodeURIComponent((record as Echeq).outgoingPaymentId!)}`),
+          listSuppliers(),
+        ]);
+        if (alive) { setOutgoing(paid); setSupplierName(suppliers.find((item) => item.id === paid.supplierId)?.name ?? null); }
+      }
       if (record.paymentId || record.invoiceId) {
         const [payments, invoices] = await Promise.all([
           record.paymentId ? apiGet<Payment[]>("/payments") : Promise.resolve([]),
@@ -124,6 +133,9 @@ export function InstrumentDetail({ instrument, kind, onClose }: { instrument: In
       <section><h4 className="mb-2 font-semibold">Cobro vinculado</h4>{current.paymentId ? payment ?
         <p>{payment.kind} · {payment.method} · {amountFormatter.format(payment.amount)} · {formatDate(payment.date)} · Cliente {payment.clientId} (ID {payment.id})</p> :
         <p>Cobro ID {current.paymentId} (no se pudo cargar el detalle).</p> : <p>Sin cobro vinculado.</p>}</section>
+      {echeq?.direction === "EMITIDO" && <section><h4 className="mb-2 font-semibold">Pago saliente vinculado</h4>{echeq.outgoingPaymentId ? outgoing ?
+        <p>{supplierName ?? `Proveedor ID ${outgoing.supplierId}`} · {amountFormatter.format(outgoing.amount)} · {formatDate(outgoing.date)} · {outgoing.method} (ID {outgoing.id})</p> :
+        <p>Pago ID {echeq.outgoingPaymentId} (no se pudo cargar el detalle).</p> : <p>Sin pago saliente vinculado.</p>}</section>}
       <section><h4 className="mb-2 font-semibold">Historial de estados</h4>{history.length ? <ol className="space-y-2">{history.map((change) => <li key={change.id} className="rounded-lg border border-agro-border p-3">
         {change.fromStatus} → {change.toStatus} · {change.changedBy} · {new Date(change.changedAt).toLocaleString("es-AR")}
         {change.reason && <p>Motivo: {change.reason}</p>}

@@ -22,12 +22,12 @@ test('only ADMIN sees the Tarifario tab', () => {
 });
 
 test('ADMIN sees every tab and lands on Facturacion', () => {
-  assert.deepEqual(visibleFinanceTabs('ADMIN'), ['facturacion', 'tarifario', 'gastos', 'categorias', 'sugerencias', 'calculadora']);
+  assert.deepEqual(visibleFinanceTabs('ADMIN'), ['facturacion', 'egresos', 'tarifario', 'gastos', 'categorias', 'sugerencias', 'calculadora']);
   assert.equal(defaultFinanceTab('ADMIN'), 'facturacion');
 });
 
 test('SUPERVISOR sees Facturacion, Gastos, Categorias and Sugerencias but never the Tarifario', () => {
-  assert.deepEqual(visibleFinanceTabs('SUPERVISOR'), ['facturacion', 'gastos', 'categorias', 'sugerencias']);
+  assert.deepEqual(visibleFinanceTabs('SUPERVISOR'), ['facturacion', 'egresos', 'gastos', 'categorias', 'sugerencias']);
   assert.equal(defaultFinanceTab('SUPERVISOR'), 'facturacion');
   assert.equal(visibleFinanceTabs('SUPERVISOR').includes('tarifario'), false);
 });
@@ -103,7 +103,7 @@ test('only ADMIN sees the Calculadora tab; SUPERVISOR and every other role never
 });
 
 test('adding the Calculadora keeps the SUPERVISOR tabs unchanged and Facturacion first', () => {
-  assert.deepEqual(visibleFinanceTabs('SUPERVISOR'), ['facturacion', 'gastos', 'categorias', 'sugerencias']);
+  assert.deepEqual(visibleFinanceTabs('SUPERVISOR'), ['facturacion', 'egresos', 'gastos', 'categorias', 'sugerencias']);
   assert.equal(defaultFinanceTab('SUPERVISOR'), 'facturacion');
   assert.equal(defaultFinanceTab('ADMIN'), 'facturacion');
 });
