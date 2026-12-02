@@ -30,7 +30,7 @@ Estado del esquema al auditar: 41 modelos, 25 migraciones, generator `prisma-cli
 | F3 | `db:reset` borra la base sin ninguna guarda | Media | Bajo |
 | F4 | Regenerar cambia el fin de línea de los 49 archivos bajo `core.autocrlf=true` | Media | Bajo |
 | F5 | Los comandos Prisma dependen del cwd por `dotenv/config` | Informativa | Nulo |
-| F6 | **Aislamiento de tenant incompleto en la resolución del cliente** (5 módulos) | **Alta** | Medio |
+| F6 | **Aislamiento de tenant incompleto al resolver el cliente** (5 módulos) | Media-alta | Medio |
 | V1 | Orden de migraciones | **Verde** | — |
 | V2 | Reproducibilidad desde base vacía, drift y seed idempotente | **Verde** | — |
 
@@ -184,8 +184,9 @@ Informativo, pero es una hora perdida para el próximo que entre al repo.
 
 ## F6 — El aislamiento de tenant no se aplica al resolver el cliente
 
-**Severidad: alta.** Riesgo item 2. No lo introduce esta tarea: lo encontró la verificación
-independiente de T3, revisando el camino que T3 reutiliza.
+**Severidad: media-alta.** Riesgo item 2. No lo introduce esta tarea: lo encontró la verificación
+independiente de T3, revisando el camino que T3 reutiliza. Baja de "alta" a "media-alta" después de
+verificar la alcanzabilidad, que es lo que sigue.
 
 Evidencia: `PrismaClientRepository.findClientIdByUserId` filtra solo por usuario
 (`packages/backend/src/entities/client/adapters/outbound/prisma-client.repository.ts:57-64`):
@@ -223,13 +224,31 @@ garantía que no existe. Es una tarea propia, con su propio PR y su propia verif
 del tenant B apuntando a un usuario del tenant A y afirme que la lectura devuelve vacío. Ese test
 falla hoy: es la prueba del agujero y la garantía de que queda cerrado.
 
-**Mientras tanto**: no hay explotación sin datos inconsistentes. El riesgo es real, no es inmediato,
-y el `?bbox=` de T3 no lo empeora ni lo mejora — usa exactamente el mismo camino que ya existía.
+**Alcanzabilidad: no hay camino en el código que produzca la inconsistencia.** Verificado:
+
+- `Client.userId` es `String? @unique` (`schema.prisma:157`): un usuario apunta a lo sumo a un
+  cliente, sin ambigüedad.
+- `createWithAccess` crea el `Client` y el `User` con **el mismo** `data.tenantId`, dentro de una
+  transacción, y recién después los vincula (`prisma-client.repository.ts:78-121`).
+- Es la **única** escritura que setea `Client.userId` en todo el backend: las demás apariciones de
+  `userId` en ese repositorio son lecturas (`findByUserId`, `findClientIdByUserId`,
+  `findProfileByUserId`), y el otro `client.create` (`:67`) no toca `userId`.
+
+O sea: hoy la inconsistencia no se puede provocar desde la aplicación. La guarda falta, la condición
+no existe. Eso deja el hallazgo en defensa en profundidad, no en agujero explotable.
+
+**Por qué igual hay que cerrarlo**: el día que algo escriba ese vínculo fuera de
+`createWithAccess` —un seed ampliado, un script de corrección de datos, una migración, una pantalla de
+admin que reasigne un cliente, un `UPDATE` manual en staging— el agujero aparece sin que nadie lo note,
+porque el único filtro que lo impediría no está escrito. La distancia entre "no pasa" y "no puede
+pasar" es exactamente una condición en un `where`.
 
 ## Recomendaciones, en orden
 
-0. **Cerrar el aislamiento de tenant** (F6). Es lo único de este informe que puede exponer datos de
-   otra empresa, y es una tarea propia: port, cinco llamadores, cinco tests.
+0. **Cerrar el aislamiento de tenant** (F6). No hay camino alcanzable hoy, y por eso se puede
+   arreglar sin apuro — pero mientras la guarda no exista, cualquier escritura futura sobre
+   `Client.userId` la convierte en un agujero real. Es una tarea propia: port, cinco llamadores,
+   cinco tests.
 
 1. **Declarar `shadowDatabaseUrl`** (F1). Habilita verificar todo lo demás y convierte el chequeo de
    drift en un comando de una línea.
