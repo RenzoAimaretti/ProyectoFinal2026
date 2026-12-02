@@ -21,7 +21,7 @@ Tests que existen y que un pipeline tendría que correr:
 | `backend` | Jest | **210 suites / 2010 tests** (99 s en esta máquina) | sí: `test`, `test:e2e`, `build`, `lint` |
 | `backend` e2e | Jest + `test/jest-e2e.json` | 6 archivos `*.e2e-spec.ts` | sí: `test:e2e` |
 | `backend` integración | scripts `.cjs` con base scratch propia | `indexes.integration.cjs`, `lot-delete.integration.cjs` | no, se invocan con `node` |
-| `nextjs` | `node --test` (los `*.test.mjs`) | 7 archivos | **no** |
+| `nextjs` | `node --test` (los `*.test.mjs`) | 7 archivos, **97 tests, verdes en <1 s** | **no** |
 | `mobile` (Flutter) | `flutter test` | 76 archivos de test | n/a |
 | `web` (Flutter) | `flutter test` | 1 test | n/a |
 
@@ -36,7 +36,7 @@ install  → pnpm install --frozen-lockfile           (cache: store de pnpm)
 guards   → prisma validate
            prisma generate && git diff --exit-code -- prisma/generated
 backend  → lint · build · test (2010) · test:e2e (con postgres) · node test/indexes.integration.cjs
-nextjs   → lint · node --test test/ · build
+nextjs   → lint · node --test · build
 flutter  → (mobile) analyze · test    (web) analyze · test
 ```
 
@@ -48,8 +48,10 @@ Detalles que hacen la diferencia entre un pipeline que sirve y uno decorativo:
 2. **La guarda del cliente generado usa `git diff --exit-code`, nunca `git status`.** Con
    `core.autocrlf` el árbol reporta 49 archivos modificados y cero líneas de contenido: una guarda
    con `git status` sería un falso positivo permanente (auditoría, F4).
-3. **`node --test test/`** requiere agregar el script `test` a `packages/nextjs/package.json`. Sin
-   eso los 7 archivos existen y nadie los corre.
+3. **El script `test` de nextjs es `node --test`, sin argumentos.** Verificado: pasarle el
+directorio (`node --test test/`) falla con `Cannot find module …/nextjs/test`, porque el argumento
+posicional se interpreta como módulo. Sin argumentos, el runner autodescubre los `*.test.mjs` y
+corre los 97 tests en menos de un segundo. Sin script, esos 97 tests existen y nadie los corre.
 4. **`DATABASE_URL` del job** apunta al service container; el `prisma.config.ts` la toma del
    entorno, así que no hay que tocar configuración por entorno.
 5. **`next build`** puede necesitar la URL de la API en build time. Hay que verificarlo antes de
@@ -120,7 +122,7 @@ Esto es riesgo **item 5** (delivery) cuando se implemente, no cuando se propone.
 ## Lo que la próxima tarea tiene que hacer
 
 1. Escribir `.github/workflows/ci.yml` con los jobs de arriba y verlo verde.
-2. Agregar `"test": "node --test test/"` a `packages/nextjs/package.json`.
+2. Agregar `"test": "node --test"` a `packages/nextjs/package.json` (97 tests, verificados).
 3. Agregar `"prisma:generate"` a `packages/backend/package.json` (auditoría, F2).
 4. Fijar `engines` de Node en los `package.json` que correspondan.
 5. Levantar el PaaS elegido, con `migrate deploy` en el arranque y el inventario de variables.
