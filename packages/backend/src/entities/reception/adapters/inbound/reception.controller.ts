@@ -84,7 +84,7 @@ export class ReceptionController {
   async findAll(@Req() req: RequestWithUser) {
     try {
       if (req.user.role === 'PRODUCTOR') {
-        const clientId = await this.resolveOwnClientId(req.user.id);
+        const clientId = await this.resolveOwnClientId(req.user);
         return await this.findReceptionsByClient.execute(clientId);
       }
 
@@ -111,7 +111,7 @@ export class ReceptionController {
     try {
       const clientId =
         req.user.role === 'PRODUCTOR'
-          ? await this.resolveOwnClientId(req.user.id)
+          ? await this.resolveOwnClientId(req.user)
           : body.clientId;
 
       const created = await this.createReception.execute(clientId, {
@@ -189,8 +189,10 @@ export class ReceptionController {
     }
   }
 
-  private async resolveOwnClientId(userId: string): Promise<string> {
-    const clientId = await this.clientUserReader.findClientIdByUserId(userId);
+  private async resolveOwnClientId(user: RequestWithUser['user']): Promise<string> {
+    const clientId = await this.clientUserReader.findClientIdByUserId({
+      userId: user.id, tenantId: user.tenantId,
+    });
 
     if (!clientId) {
       throw new NotFoundException(

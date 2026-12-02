@@ -40,7 +40,7 @@ export interface ClientRepositoryPort {
  * belongs to the authenticated user. It never exposes mutation capabilities.
  */
 export interface ClientUserReaderPort {
-  findClientIdByUserId(userId: string): Promise<string | null>;
+  findClientIdByUserId(scope: { userId: string; tenantId: string }): Promise<string | null>;
 }
 
 export interface ClientPasswordHasherPort {

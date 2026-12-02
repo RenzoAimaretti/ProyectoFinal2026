@@ -54,9 +54,9 @@ export class PrismaClientRepository
     });
   }
 
-  async findClientIdByUserId(userId: string): Promise<string | null> {
+  async findClientIdByUserId(scope: { userId: string; tenantId: string }): Promise<string | null> {
     const client = await this.prisma.client.findFirst({
-      where: { userId },
+      where: { userId: scope.userId, tenantId: scope.tenantId },
       select: { id: true },
     });
 

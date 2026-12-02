@@ -106,7 +106,7 @@ export class PhotoController {
     user: RequestWithUser['user'],
   ): Promise<void> {
     if (user.role === 'PRODUCTOR') {
-      const clientId = await this.resolveOwnClientId(user.id);
+      const clientId = await this.resolveOwnClientId(user);
       await this.findReception.execute(clientId, id);
       return;
     }
@@ -114,8 +114,10 @@ export class PhotoController {
     await this.findReceptionByTenant.execute(id, user.tenantId);
   }
 
-  private async resolveOwnClientId(userId: string): Promise<string> {
-    const clientId = await this.clientUserReader.findClientIdByUserId(userId);
+  private async resolveOwnClientId(user: RequestWithUser['user']): Promise<string> {
+    const clientId = await this.clientUserReader.findClientIdByUserId({
+      userId: user.id, tenantId: user.tenantId,
+    });
 
     if (!clientId) {
       throw new NotFoundException(

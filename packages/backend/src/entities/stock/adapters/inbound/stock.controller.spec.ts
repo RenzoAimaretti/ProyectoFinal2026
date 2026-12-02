@@ -19,8 +19,8 @@ const mockStock = {
   unit: 'L',
 };
 
-const adminReq = { user: { id: 'user-1', role: 'ADMIN' } };
-const producerReq = { user: { id: 'user-2', role: 'PRODUCTOR' } };
+const adminReq = { user: { id: 'user-1', tenantId: 'tenant-1', role: 'ADMIN' } };
+const producerReq = { user: { id: 'user-2', tenantId: 'tenant-1', role: 'PRODUCTOR' } };
 
 describe('StockController', () => {
   let controller: StockController;
@@ -74,7 +74,9 @@ describe('StockController', () => {
       mockStock,
     ]);
 
-    expect(clientUserReader.findClientIdByUserId).toHaveBeenCalledWith('user-2');
+    expect(clientUserReader.findClientIdByUserId).toHaveBeenCalledWith({
+      userId: 'user-2', tenantId: 'tenant-1',
+    });
     expect(findStockByClient.execute).toHaveBeenCalledWith('client-own');
   });
 
@@ -134,7 +136,9 @@ describe('StockController', () => {
       controller.findSummary(producerReq, 'client-other'),
     ).resolves.toEqual([]);
 
-    expect(clientUserReader.findClientIdByUserId).toHaveBeenCalledWith('user-2');
+    expect(clientUserReader.findClientIdByUserId).toHaveBeenCalledWith({
+      userId: 'user-2', tenantId: 'tenant-1',
+    });
     expect(findStockBalanceSummary.execute).toHaveBeenCalledWith('client-own');
   });
 });

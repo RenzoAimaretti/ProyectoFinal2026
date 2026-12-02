@@ -43,6 +43,19 @@ describe('PrismaClientRepository', () => {
     });
   });
 
+  it('looks up a linked client only within the caller tenant', async () => {
+    prisma.client.findFirst.mockResolvedValue({ id: 'client-1' });
+
+    await expect(repository.findClientIdByUserId({
+      userId: 'user-1', tenantId: 'tenant-1',
+    })).resolves.toBe('client-1');
+
+    expect(prisma.client.findFirst).toHaveBeenCalledWith({
+      where: { userId: 'user-1', tenantId: 'tenant-1' },
+      select: { id: true },
+    });
+  });
+
   it('creates with the explicit tenant provided by the use case', async () => {
     prisma.client.create.mockResolvedValue({ id: 'client-2' });
 
