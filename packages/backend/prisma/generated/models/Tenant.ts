@@ -235,6 +235,7 @@ export type TenantWhereInput = {
   companies?: Prisma.CompanyListRelationFilter
   users?: Prisma.UserListRelationFilter
   clients?: Prisma.ClientListRelationFilter
+  suppliers?: Prisma.SupplierListRelationFilter
   inputs?: Prisma.InputListRelationFilter
   inputCategories?: Prisma.InputCategoryListRelationFilter
   laborTypes?: Prisma.LaborTypeListRelationFilter
@@ -252,6 +253,7 @@ export type TenantOrderByWithRelationInput = {
   companies?: Prisma.CompanyOrderByRelationAggregateInput
   users?: Prisma.UserOrderByRelationAggregateInput
   clients?: Prisma.ClientOrderByRelationAggregateInput
+  suppliers?: Prisma.SupplierOrderByRelationAggregateInput
   inputs?: Prisma.InputOrderByRelationAggregateInput
   inputCategories?: Prisma.InputCategoryOrderByRelationAggregateInput
   laborTypes?: Prisma.LaborTypeOrderByRelationAggregateInput
@@ -272,6 +274,7 @@ export type TenantWhereUniqueInput = Prisma.AtLeast<{
   companies?: Prisma.CompanyListRelationFilter
   users?: Prisma.UserListRelationFilter
   clients?: Prisma.ClientListRelationFilter
+  suppliers?: Prisma.SupplierListRelationFilter
   inputs?: Prisma.InputListRelationFilter
   inputCategories?: Prisma.InputCategoryListRelationFilter
   laborTypes?: Prisma.LaborTypeListRelationFilter
@@ -317,6 +320,7 @@ export type TenantCreateInput = {
   companies?: Prisma.CompanyCreateNestedManyWithoutTenantInput
   users?: Prisma.UserCreateNestedManyWithoutTenantInput
   clients?: Prisma.ClientCreateNestedManyWithoutTenantInput
+  suppliers?: Prisma.SupplierCreateNestedManyWithoutTenantInput
   inputs?: Prisma.InputCreateNestedManyWithoutTenantInput
   inputCategories?: Prisma.InputCategoryCreateNestedManyWithoutTenantInput
   laborTypes?: Prisma.LaborTypeCreateNestedManyWithoutTenantInput
@@ -334,6 +338,7 @@ export type TenantUncheckedCreateInput = {
   companies?: Prisma.CompanyUncheckedCreateNestedManyWithoutTenantInput
   users?: Prisma.UserUncheckedCreateNestedManyWithoutTenantInput
   clients?: Prisma.ClientUncheckedCreateNestedManyWithoutTenantInput
+  suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutTenantInput
   inputs?: Prisma.InputUncheckedCreateNestedManyWithoutTenantInput
   inputCategories?: Prisma.InputCategoryUncheckedCreateNestedManyWithoutTenantInput
   laborTypes?: Prisma.LaborTypeUncheckedCreateNestedManyWithoutTenantInput
@@ -351,6 +356,7 @@ export type TenantUpdateInput = {
   companies?: Prisma.CompanyUpdateManyWithoutTenantNestedInput
   users?: Prisma.UserUpdateManyWithoutTenantNestedInput
   clients?: Prisma.ClientUpdateManyWithoutTenantNestedInput
+  suppliers?: Prisma.SupplierUpdateManyWithoutTenantNestedInput
   inputs?: Prisma.InputUpdateManyWithoutTenantNestedInput
   inputCategories?: Prisma.InputCategoryUpdateManyWithoutTenantNestedInput
   laborTypes?: Prisma.LaborTypeUpdateManyWithoutTenantNestedInput
@@ -368,6 +374,7 @@ export type TenantUncheckedUpdateInput = {
   companies?: Prisma.CompanyUncheckedUpdateManyWithoutTenantNestedInput
   users?: Prisma.UserUncheckedUpdateManyWithoutTenantNestedInput
   clients?: Prisma.ClientUncheckedUpdateManyWithoutTenantNestedInput
+  suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutTenantNestedInput
   inputs?: Prisma.InputUncheckedUpdateManyWithoutTenantNestedInput
   inputCategories?: Prisma.InputCategoryUncheckedUpdateManyWithoutTenantNestedInput
   laborTypes?: Prisma.LaborTypeUncheckedUpdateManyWithoutTenantNestedInput
@@ -509,6 +516,20 @@ export type TenantUpdateOneRequiredWithoutClientsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.TenantUpdateToOneWithWhereWithoutClientsInput, Prisma.TenantUpdateWithoutClientsInput>, Prisma.TenantUncheckedUpdateWithoutClientsInput>
 }
 
+export type TenantCreateNestedOneWithoutSuppliersInput = {
+  create?: Prisma.XOR<Prisma.TenantCreateWithoutSuppliersInput, Prisma.TenantUncheckedCreateWithoutSuppliersInput>
+  connectOrCreate?: Prisma.TenantCreateOrConnectWithoutSuppliersInput
+  connect?: Prisma.TenantWhereUniqueInput
+}
+
+export type TenantUpdateOneRequiredWithoutSuppliersNestedInput = {
+  create?: Prisma.XOR<Prisma.TenantCreateWithoutSuppliersInput, Prisma.TenantUncheckedCreateWithoutSuppliersInput>
+  connectOrCreate?: Prisma.TenantCreateOrConnectWithoutSuppliersInput
+  upsert?: Prisma.TenantUpsertWithoutSuppliersInput
+  connect?: Prisma.TenantWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.TenantUpdateToOneWithWhereWithoutSuppliersInput, Prisma.TenantUpdateWithoutSuppliersInput>, Prisma.TenantUncheckedUpdateWithoutSuppliersInput>
+}
+
 export type TenantCreateNestedOneWithoutInputCategoriesInput = {
   create?: Prisma.XOR<Prisma.TenantCreateWithoutInputCategoriesInput, Prisma.TenantUncheckedCreateWithoutInputCategoriesInput>
   connectOrCreate?: Prisma.TenantCreateOrConnectWithoutInputCategoriesInput
@@ -575,6 +596,7 @@ export type TenantCreateWithoutCompaniesInput = {
   deleted?: boolean
   users?: Prisma.UserCreateNestedManyWithoutTenantInput
   clients?: Prisma.ClientCreateNestedManyWithoutTenantInput
+  suppliers?: Prisma.SupplierCreateNestedManyWithoutTenantInput
   inputs?: Prisma.InputCreateNestedManyWithoutTenantInput
   inputCategories?: Prisma.InputCategoryCreateNestedManyWithoutTenantInput
   laborTypes?: Prisma.LaborTypeCreateNestedManyWithoutTenantInput
@@ -591,6 +613,7 @@ export type TenantUncheckedCreateWithoutCompaniesInput = {
   deleted?: boolean
   users?: Prisma.UserUncheckedCreateNestedManyWithoutTenantInput
   clients?: Prisma.ClientUncheckedCreateNestedManyWithoutTenantInput
+  suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutTenantInput
   inputs?: Prisma.InputUncheckedCreateNestedManyWithoutTenantInput
   inputCategories?: Prisma.InputCategoryUncheckedCreateNestedManyWithoutTenantInput
   laborTypes?: Prisma.LaborTypeUncheckedCreateNestedManyWithoutTenantInput
@@ -623,6 +646,7 @@ export type TenantUpdateWithoutCompaniesInput = {
   deleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   users?: Prisma.UserUpdateManyWithoutTenantNestedInput
   clients?: Prisma.ClientUpdateManyWithoutTenantNestedInput
+  suppliers?: Prisma.SupplierUpdateManyWithoutTenantNestedInput
   inputs?: Prisma.InputUpdateManyWithoutTenantNestedInput
   inputCategories?: Prisma.InputCategoryUpdateManyWithoutTenantNestedInput
   laborTypes?: Prisma.LaborTypeUpdateManyWithoutTenantNestedInput
@@ -639,6 +663,7 @@ export type TenantUncheckedUpdateWithoutCompaniesInput = {
   deleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   users?: Prisma.UserUncheckedUpdateManyWithoutTenantNestedInput
   clients?: Prisma.ClientUncheckedUpdateManyWithoutTenantNestedInput
+  suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutTenantNestedInput
   inputs?: Prisma.InputUncheckedUpdateManyWithoutTenantNestedInput
   inputCategories?: Prisma.InputCategoryUncheckedUpdateManyWithoutTenantNestedInput
   laborTypes?: Prisma.LaborTypeUncheckedUpdateManyWithoutTenantNestedInput
@@ -655,6 +680,7 @@ export type TenantCreateWithoutUsersInput = {
   deleted?: boolean
   companies?: Prisma.CompanyCreateNestedManyWithoutTenantInput
   clients?: Prisma.ClientCreateNestedManyWithoutTenantInput
+  suppliers?: Prisma.SupplierCreateNestedManyWithoutTenantInput
   inputs?: Prisma.InputCreateNestedManyWithoutTenantInput
   inputCategories?: Prisma.InputCategoryCreateNestedManyWithoutTenantInput
   laborTypes?: Prisma.LaborTypeCreateNestedManyWithoutTenantInput
@@ -671,6 +697,7 @@ export type TenantUncheckedCreateWithoutUsersInput = {
   deleted?: boolean
   companies?: Prisma.CompanyUncheckedCreateNestedManyWithoutTenantInput
   clients?: Prisma.ClientUncheckedCreateNestedManyWithoutTenantInput
+  suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutTenantInput
   inputs?: Prisma.InputUncheckedCreateNestedManyWithoutTenantInput
   inputCategories?: Prisma.InputCategoryUncheckedCreateNestedManyWithoutTenantInput
   laborTypes?: Prisma.LaborTypeUncheckedCreateNestedManyWithoutTenantInput
@@ -703,6 +730,7 @@ export type TenantUpdateWithoutUsersInput = {
   deleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   companies?: Prisma.CompanyUpdateManyWithoutTenantNestedInput
   clients?: Prisma.ClientUpdateManyWithoutTenantNestedInput
+  suppliers?: Prisma.SupplierUpdateManyWithoutTenantNestedInput
   inputs?: Prisma.InputUpdateManyWithoutTenantNestedInput
   inputCategories?: Prisma.InputCategoryUpdateManyWithoutTenantNestedInput
   laborTypes?: Prisma.LaborTypeUpdateManyWithoutTenantNestedInput
@@ -719,6 +747,7 @@ export type TenantUncheckedUpdateWithoutUsersInput = {
   deleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   companies?: Prisma.CompanyUncheckedUpdateManyWithoutTenantNestedInput
   clients?: Prisma.ClientUncheckedUpdateManyWithoutTenantNestedInput
+  suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutTenantNestedInput
   inputs?: Prisma.InputUncheckedUpdateManyWithoutTenantNestedInput
   inputCategories?: Prisma.InputCategoryUncheckedUpdateManyWithoutTenantNestedInput
   laborTypes?: Prisma.LaborTypeUncheckedUpdateManyWithoutTenantNestedInput
@@ -735,6 +764,7 @@ export type TenantCreateWithoutClientsInput = {
   deleted?: boolean
   companies?: Prisma.CompanyCreateNestedManyWithoutTenantInput
   users?: Prisma.UserCreateNestedManyWithoutTenantInput
+  suppliers?: Prisma.SupplierCreateNestedManyWithoutTenantInput
   inputs?: Prisma.InputCreateNestedManyWithoutTenantInput
   inputCategories?: Prisma.InputCategoryCreateNestedManyWithoutTenantInput
   laborTypes?: Prisma.LaborTypeCreateNestedManyWithoutTenantInput
@@ -751,6 +781,7 @@ export type TenantUncheckedCreateWithoutClientsInput = {
   deleted?: boolean
   companies?: Prisma.CompanyUncheckedCreateNestedManyWithoutTenantInput
   users?: Prisma.UserUncheckedCreateNestedManyWithoutTenantInput
+  suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutTenantInput
   inputs?: Prisma.InputUncheckedCreateNestedManyWithoutTenantInput
   inputCategories?: Prisma.InputCategoryUncheckedCreateNestedManyWithoutTenantInput
   laborTypes?: Prisma.LaborTypeUncheckedCreateNestedManyWithoutTenantInput
@@ -783,6 +814,7 @@ export type TenantUpdateWithoutClientsInput = {
   deleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   companies?: Prisma.CompanyUpdateManyWithoutTenantNestedInput
   users?: Prisma.UserUpdateManyWithoutTenantNestedInput
+  suppliers?: Prisma.SupplierUpdateManyWithoutTenantNestedInput
   inputs?: Prisma.InputUpdateManyWithoutTenantNestedInput
   inputCategories?: Prisma.InputCategoryUpdateManyWithoutTenantNestedInput
   laborTypes?: Prisma.LaborTypeUpdateManyWithoutTenantNestedInput
@@ -799,6 +831,91 @@ export type TenantUncheckedUpdateWithoutClientsInput = {
   deleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   companies?: Prisma.CompanyUncheckedUpdateManyWithoutTenantNestedInput
   users?: Prisma.UserUncheckedUpdateManyWithoutTenantNestedInput
+  suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutTenantNestedInput
+  inputs?: Prisma.InputUncheckedUpdateManyWithoutTenantNestedInput
+  inputCategories?: Prisma.InputCategoryUncheckedUpdateManyWithoutTenantNestedInput
+  laborTypes?: Prisma.LaborTypeUncheckedUpdateManyWithoutTenantNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedUpdateManyWithoutTenantNestedInput
+}
+
+export type TenantCreateWithoutSuppliersInput = {
+  id?: string
+  name: string
+  active?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  version?: number
+  deleted?: boolean
+  companies?: Prisma.CompanyCreateNestedManyWithoutTenantInput
+  users?: Prisma.UserCreateNestedManyWithoutTenantInput
+  clients?: Prisma.ClientCreateNestedManyWithoutTenantInput
+  inputs?: Prisma.InputCreateNestedManyWithoutTenantInput
+  inputCategories?: Prisma.InputCategoryCreateNestedManyWithoutTenantInput
+  laborTypes?: Prisma.LaborTypeCreateNestedManyWithoutTenantInput
+  expenseCategories?: Prisma.ExpenseCategoryCreateNestedManyWithoutTenantInput
+}
+
+export type TenantUncheckedCreateWithoutSuppliersInput = {
+  id?: string
+  name: string
+  active?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  version?: number
+  deleted?: boolean
+  companies?: Prisma.CompanyUncheckedCreateNestedManyWithoutTenantInput
+  users?: Prisma.UserUncheckedCreateNestedManyWithoutTenantInput
+  clients?: Prisma.ClientUncheckedCreateNestedManyWithoutTenantInput
+  inputs?: Prisma.InputUncheckedCreateNestedManyWithoutTenantInput
+  inputCategories?: Prisma.InputCategoryUncheckedCreateNestedManyWithoutTenantInput
+  laborTypes?: Prisma.LaborTypeUncheckedCreateNestedManyWithoutTenantInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedCreateNestedManyWithoutTenantInput
+}
+
+export type TenantCreateOrConnectWithoutSuppliersInput = {
+  where: Prisma.TenantWhereUniqueInput
+  create: Prisma.XOR<Prisma.TenantCreateWithoutSuppliersInput, Prisma.TenantUncheckedCreateWithoutSuppliersInput>
+}
+
+export type TenantUpsertWithoutSuppliersInput = {
+  update: Prisma.XOR<Prisma.TenantUpdateWithoutSuppliersInput, Prisma.TenantUncheckedUpdateWithoutSuppliersInput>
+  create: Prisma.XOR<Prisma.TenantCreateWithoutSuppliersInput, Prisma.TenantUncheckedCreateWithoutSuppliersInput>
+  where?: Prisma.TenantWhereInput
+}
+
+export type TenantUpdateToOneWithWhereWithoutSuppliersInput = {
+  where?: Prisma.TenantWhereInput
+  data: Prisma.XOR<Prisma.TenantUpdateWithoutSuppliersInput, Prisma.TenantUncheckedUpdateWithoutSuppliersInput>
+}
+
+export type TenantUpdateWithoutSuppliersInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  active?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  deleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  companies?: Prisma.CompanyUpdateManyWithoutTenantNestedInput
+  users?: Prisma.UserUpdateManyWithoutTenantNestedInput
+  clients?: Prisma.ClientUpdateManyWithoutTenantNestedInput
+  inputs?: Prisma.InputUpdateManyWithoutTenantNestedInput
+  inputCategories?: Prisma.InputCategoryUpdateManyWithoutTenantNestedInput
+  laborTypes?: Prisma.LaborTypeUpdateManyWithoutTenantNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUpdateManyWithoutTenantNestedInput
+}
+
+export type TenantUncheckedUpdateWithoutSuppliersInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  active?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  deleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  companies?: Prisma.CompanyUncheckedUpdateManyWithoutTenantNestedInput
+  users?: Prisma.UserUncheckedUpdateManyWithoutTenantNestedInput
+  clients?: Prisma.ClientUncheckedUpdateManyWithoutTenantNestedInput
   inputs?: Prisma.InputUncheckedUpdateManyWithoutTenantNestedInput
   inputCategories?: Prisma.InputCategoryUncheckedUpdateManyWithoutTenantNestedInput
   laborTypes?: Prisma.LaborTypeUncheckedUpdateManyWithoutTenantNestedInput
@@ -816,6 +933,7 @@ export type TenantCreateWithoutInputCategoriesInput = {
   companies?: Prisma.CompanyCreateNestedManyWithoutTenantInput
   users?: Prisma.UserCreateNestedManyWithoutTenantInput
   clients?: Prisma.ClientCreateNestedManyWithoutTenantInput
+  suppliers?: Prisma.SupplierCreateNestedManyWithoutTenantInput
   inputs?: Prisma.InputCreateNestedManyWithoutTenantInput
   laborTypes?: Prisma.LaborTypeCreateNestedManyWithoutTenantInput
   expenseCategories?: Prisma.ExpenseCategoryCreateNestedManyWithoutTenantInput
@@ -832,6 +950,7 @@ export type TenantUncheckedCreateWithoutInputCategoriesInput = {
   companies?: Prisma.CompanyUncheckedCreateNestedManyWithoutTenantInput
   users?: Prisma.UserUncheckedCreateNestedManyWithoutTenantInput
   clients?: Prisma.ClientUncheckedCreateNestedManyWithoutTenantInput
+  suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutTenantInput
   inputs?: Prisma.InputUncheckedCreateNestedManyWithoutTenantInput
   laborTypes?: Prisma.LaborTypeUncheckedCreateNestedManyWithoutTenantInput
   expenseCategories?: Prisma.ExpenseCategoryUncheckedCreateNestedManyWithoutTenantInput
@@ -864,6 +983,7 @@ export type TenantUpdateWithoutInputCategoriesInput = {
   companies?: Prisma.CompanyUpdateManyWithoutTenantNestedInput
   users?: Prisma.UserUpdateManyWithoutTenantNestedInput
   clients?: Prisma.ClientUpdateManyWithoutTenantNestedInput
+  suppliers?: Prisma.SupplierUpdateManyWithoutTenantNestedInput
   inputs?: Prisma.InputUpdateManyWithoutTenantNestedInput
   laborTypes?: Prisma.LaborTypeUpdateManyWithoutTenantNestedInput
   expenseCategories?: Prisma.ExpenseCategoryUpdateManyWithoutTenantNestedInput
@@ -880,6 +1000,7 @@ export type TenantUncheckedUpdateWithoutInputCategoriesInput = {
   companies?: Prisma.CompanyUncheckedUpdateManyWithoutTenantNestedInput
   users?: Prisma.UserUncheckedUpdateManyWithoutTenantNestedInput
   clients?: Prisma.ClientUncheckedUpdateManyWithoutTenantNestedInput
+  suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutTenantNestedInput
   inputs?: Prisma.InputUncheckedUpdateManyWithoutTenantNestedInput
   laborTypes?: Prisma.LaborTypeUncheckedUpdateManyWithoutTenantNestedInput
   expenseCategories?: Prisma.ExpenseCategoryUncheckedUpdateManyWithoutTenantNestedInput
@@ -896,6 +1017,7 @@ export type TenantCreateWithoutInputsInput = {
   companies?: Prisma.CompanyCreateNestedManyWithoutTenantInput
   users?: Prisma.UserCreateNestedManyWithoutTenantInput
   clients?: Prisma.ClientCreateNestedManyWithoutTenantInput
+  suppliers?: Prisma.SupplierCreateNestedManyWithoutTenantInput
   inputCategories?: Prisma.InputCategoryCreateNestedManyWithoutTenantInput
   laborTypes?: Prisma.LaborTypeCreateNestedManyWithoutTenantInput
   expenseCategories?: Prisma.ExpenseCategoryCreateNestedManyWithoutTenantInput
@@ -912,6 +1034,7 @@ export type TenantUncheckedCreateWithoutInputsInput = {
   companies?: Prisma.CompanyUncheckedCreateNestedManyWithoutTenantInput
   users?: Prisma.UserUncheckedCreateNestedManyWithoutTenantInput
   clients?: Prisma.ClientUncheckedCreateNestedManyWithoutTenantInput
+  suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutTenantInput
   inputCategories?: Prisma.InputCategoryUncheckedCreateNestedManyWithoutTenantInput
   laborTypes?: Prisma.LaborTypeUncheckedCreateNestedManyWithoutTenantInput
   expenseCategories?: Prisma.ExpenseCategoryUncheckedCreateNestedManyWithoutTenantInput
@@ -944,6 +1067,7 @@ export type TenantUpdateWithoutInputsInput = {
   companies?: Prisma.CompanyUpdateManyWithoutTenantNestedInput
   users?: Prisma.UserUpdateManyWithoutTenantNestedInput
   clients?: Prisma.ClientUpdateManyWithoutTenantNestedInput
+  suppliers?: Prisma.SupplierUpdateManyWithoutTenantNestedInput
   inputCategories?: Prisma.InputCategoryUpdateManyWithoutTenantNestedInput
   laborTypes?: Prisma.LaborTypeUpdateManyWithoutTenantNestedInput
   expenseCategories?: Prisma.ExpenseCategoryUpdateManyWithoutTenantNestedInput
@@ -960,6 +1084,7 @@ export type TenantUncheckedUpdateWithoutInputsInput = {
   companies?: Prisma.CompanyUncheckedUpdateManyWithoutTenantNestedInput
   users?: Prisma.UserUncheckedUpdateManyWithoutTenantNestedInput
   clients?: Prisma.ClientUncheckedUpdateManyWithoutTenantNestedInput
+  suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutTenantNestedInput
   inputCategories?: Prisma.InputCategoryUncheckedUpdateManyWithoutTenantNestedInput
   laborTypes?: Prisma.LaborTypeUncheckedUpdateManyWithoutTenantNestedInput
   expenseCategories?: Prisma.ExpenseCategoryUncheckedUpdateManyWithoutTenantNestedInput
@@ -976,6 +1101,7 @@ export type TenantCreateWithoutLaborTypesInput = {
   companies?: Prisma.CompanyCreateNestedManyWithoutTenantInput
   users?: Prisma.UserCreateNestedManyWithoutTenantInput
   clients?: Prisma.ClientCreateNestedManyWithoutTenantInput
+  suppliers?: Prisma.SupplierCreateNestedManyWithoutTenantInput
   inputs?: Prisma.InputCreateNestedManyWithoutTenantInput
   inputCategories?: Prisma.InputCategoryCreateNestedManyWithoutTenantInput
   expenseCategories?: Prisma.ExpenseCategoryCreateNestedManyWithoutTenantInput
@@ -992,6 +1118,7 @@ export type TenantUncheckedCreateWithoutLaborTypesInput = {
   companies?: Prisma.CompanyUncheckedCreateNestedManyWithoutTenantInput
   users?: Prisma.UserUncheckedCreateNestedManyWithoutTenantInput
   clients?: Prisma.ClientUncheckedCreateNestedManyWithoutTenantInput
+  suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutTenantInput
   inputs?: Prisma.InputUncheckedCreateNestedManyWithoutTenantInput
   inputCategories?: Prisma.InputCategoryUncheckedCreateNestedManyWithoutTenantInput
   expenseCategories?: Prisma.ExpenseCategoryUncheckedCreateNestedManyWithoutTenantInput
@@ -1024,6 +1151,7 @@ export type TenantUpdateWithoutLaborTypesInput = {
   companies?: Prisma.CompanyUpdateManyWithoutTenantNestedInput
   users?: Prisma.UserUpdateManyWithoutTenantNestedInput
   clients?: Prisma.ClientUpdateManyWithoutTenantNestedInput
+  suppliers?: Prisma.SupplierUpdateManyWithoutTenantNestedInput
   inputs?: Prisma.InputUpdateManyWithoutTenantNestedInput
   inputCategories?: Prisma.InputCategoryUpdateManyWithoutTenantNestedInput
   expenseCategories?: Prisma.ExpenseCategoryUpdateManyWithoutTenantNestedInput
@@ -1040,6 +1168,7 @@ export type TenantUncheckedUpdateWithoutLaborTypesInput = {
   companies?: Prisma.CompanyUncheckedUpdateManyWithoutTenantNestedInput
   users?: Prisma.UserUncheckedUpdateManyWithoutTenantNestedInput
   clients?: Prisma.ClientUncheckedUpdateManyWithoutTenantNestedInput
+  suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutTenantNestedInput
   inputs?: Prisma.InputUncheckedUpdateManyWithoutTenantNestedInput
   inputCategories?: Prisma.InputCategoryUncheckedUpdateManyWithoutTenantNestedInput
   expenseCategories?: Prisma.ExpenseCategoryUncheckedUpdateManyWithoutTenantNestedInput
@@ -1056,6 +1185,7 @@ export type TenantCreateWithoutExpenseCategoriesInput = {
   companies?: Prisma.CompanyCreateNestedManyWithoutTenantInput
   users?: Prisma.UserCreateNestedManyWithoutTenantInput
   clients?: Prisma.ClientCreateNestedManyWithoutTenantInput
+  suppliers?: Prisma.SupplierCreateNestedManyWithoutTenantInput
   inputs?: Prisma.InputCreateNestedManyWithoutTenantInput
   inputCategories?: Prisma.InputCategoryCreateNestedManyWithoutTenantInput
   laborTypes?: Prisma.LaborTypeCreateNestedManyWithoutTenantInput
@@ -1072,6 +1202,7 @@ export type TenantUncheckedCreateWithoutExpenseCategoriesInput = {
   companies?: Prisma.CompanyUncheckedCreateNestedManyWithoutTenantInput
   users?: Prisma.UserUncheckedCreateNestedManyWithoutTenantInput
   clients?: Prisma.ClientUncheckedCreateNestedManyWithoutTenantInput
+  suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutTenantInput
   inputs?: Prisma.InputUncheckedCreateNestedManyWithoutTenantInput
   inputCategories?: Prisma.InputCategoryUncheckedCreateNestedManyWithoutTenantInput
   laborTypes?: Prisma.LaborTypeUncheckedCreateNestedManyWithoutTenantInput
@@ -1104,6 +1235,7 @@ export type TenantUpdateWithoutExpenseCategoriesInput = {
   companies?: Prisma.CompanyUpdateManyWithoutTenantNestedInput
   users?: Prisma.UserUpdateManyWithoutTenantNestedInput
   clients?: Prisma.ClientUpdateManyWithoutTenantNestedInput
+  suppliers?: Prisma.SupplierUpdateManyWithoutTenantNestedInput
   inputs?: Prisma.InputUpdateManyWithoutTenantNestedInput
   inputCategories?: Prisma.InputCategoryUpdateManyWithoutTenantNestedInput
   laborTypes?: Prisma.LaborTypeUpdateManyWithoutTenantNestedInput
@@ -1120,6 +1252,7 @@ export type TenantUncheckedUpdateWithoutExpenseCategoriesInput = {
   companies?: Prisma.CompanyUncheckedUpdateManyWithoutTenantNestedInput
   users?: Prisma.UserUncheckedUpdateManyWithoutTenantNestedInput
   clients?: Prisma.ClientUncheckedUpdateManyWithoutTenantNestedInput
+  suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutTenantNestedInput
   inputs?: Prisma.InputUncheckedUpdateManyWithoutTenantNestedInput
   inputCategories?: Prisma.InputCategoryUncheckedUpdateManyWithoutTenantNestedInput
   laborTypes?: Prisma.LaborTypeUncheckedUpdateManyWithoutTenantNestedInput
@@ -1134,6 +1267,7 @@ export type TenantCountOutputType = {
   companies: number
   users: number
   clients: number
+  suppliers: number
   inputs: number
   inputCategories: number
   laborTypes: number
@@ -1144,6 +1278,7 @@ export type TenantCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions
   companies?: boolean | TenantCountOutputTypeCountCompaniesArgs
   users?: boolean | TenantCountOutputTypeCountUsersArgs
   clients?: boolean | TenantCountOutputTypeCountClientsArgs
+  suppliers?: boolean | TenantCountOutputTypeCountSuppliersArgs
   inputs?: boolean | TenantCountOutputTypeCountInputsArgs
   inputCategories?: boolean | TenantCountOutputTypeCountInputCategoriesArgs
   laborTypes?: boolean | TenantCountOutputTypeCountLaborTypesArgs
@@ -1179,6 +1314,13 @@ export type TenantCountOutputTypeCountUsersArgs<ExtArgs extends runtime.Types.Ex
  */
 export type TenantCountOutputTypeCountClientsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.ClientWhereInput
+}
+
+/**
+ * TenantCountOutputType without action
+ */
+export type TenantCountOutputTypeCountSuppliersArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.SupplierWhereInput
 }
 
 /**
@@ -1221,6 +1363,7 @@ export type TenantSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   companies?: boolean | Prisma.Tenant$companiesArgs<ExtArgs>
   users?: boolean | Prisma.Tenant$usersArgs<ExtArgs>
   clients?: boolean | Prisma.Tenant$clientsArgs<ExtArgs>
+  suppliers?: boolean | Prisma.Tenant$suppliersArgs<ExtArgs>
   inputs?: boolean | Prisma.Tenant$inputsArgs<ExtArgs>
   inputCategories?: boolean | Prisma.Tenant$inputCategoriesArgs<ExtArgs>
   laborTypes?: boolean | Prisma.Tenant$laborTypesArgs<ExtArgs>
@@ -1263,6 +1406,7 @@ export type TenantInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   companies?: boolean | Prisma.Tenant$companiesArgs<ExtArgs>
   users?: boolean | Prisma.Tenant$usersArgs<ExtArgs>
   clients?: boolean | Prisma.Tenant$clientsArgs<ExtArgs>
+  suppliers?: boolean | Prisma.Tenant$suppliersArgs<ExtArgs>
   inputs?: boolean | Prisma.Tenant$inputsArgs<ExtArgs>
   inputCategories?: boolean | Prisma.Tenant$inputCategoriesArgs<ExtArgs>
   laborTypes?: boolean | Prisma.Tenant$laborTypesArgs<ExtArgs>
@@ -1278,6 +1422,7 @@ export type $TenantPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
     companies: Prisma.$CompanyPayload<ExtArgs>[]
     users: Prisma.$UserPayload<ExtArgs>[]
     clients: Prisma.$ClientPayload<ExtArgs>[]
+    suppliers: Prisma.$SupplierPayload<ExtArgs>[]
     inputs: Prisma.$InputPayload<ExtArgs>[]
     inputCategories: Prisma.$InputCategoryPayload<ExtArgs>[]
     laborTypes: Prisma.$LaborTypePayload<ExtArgs>[]
@@ -1688,6 +1833,7 @@ export interface Prisma__TenantClient<T, Null = never, ExtArgs extends runtime.T
   companies<T extends Prisma.Tenant$companiesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Tenant$companiesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CompanyPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   users<T extends Prisma.Tenant$usersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Tenant$usersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   clients<T extends Prisma.Tenant$clientsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Tenant$clientsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ClientPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  suppliers<T extends Prisma.Tenant$suppliersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Tenant$suppliersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SupplierPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   inputs<T extends Prisma.Tenant$inputsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Tenant$inputsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$InputPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   inputCategories<T extends Prisma.Tenant$inputCategoriesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Tenant$inputCategoriesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$InputCategoryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   laborTypes<T extends Prisma.Tenant$laborTypesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Tenant$laborTypesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$LaborTypePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -2190,6 +2336,30 @@ export type Tenant$clientsArgs<ExtArgs extends runtime.Types.Extensions.Internal
   take?: number
   skip?: number
   distinct?: Prisma.ClientScalarFieldEnum | Prisma.ClientScalarFieldEnum[]
+}
+
+/**
+ * Tenant.suppliers
+ */
+export type Tenant$suppliersArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Supplier
+   */
+  select?: Prisma.SupplierSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Supplier
+   */
+  omit?: Prisma.SupplierOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SupplierInclude<ExtArgs> | null
+  where?: Prisma.SupplierWhereInput
+  orderBy?: Prisma.SupplierOrderByWithRelationInput | Prisma.SupplierOrderByWithRelationInput[]
+  cursor?: Prisma.SupplierWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.SupplierScalarFieldEnum | Prisma.SupplierScalarFieldEnum[]
 }
 
 /**

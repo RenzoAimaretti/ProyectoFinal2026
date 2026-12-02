@@ -5,13 +5,18 @@
  * `node --test` can load it (the role helpers in `nav.ts` pull in JSX).
  */
 
-export type FinanceTabId = "facturacion" | "tarifario" | "gastos" | "categorias" | "sugerencias" | "calculadora";
+export type FinanceTabId = "facturacion" | "egresos" | "tarifario" | "gastos" | "categorias" | "sugerencias" | "calculadora";
 
 /**
  * Facturación y cobros (invoices, payments, cheques, eCheqs): ADMIN and
  * SUPERVISOR, matching the backend `@Roles('ADMIN', 'SUPERVISOR')`.
  */
 export function canSeeBilling(role?: string | null): boolean {
+  return role === "ADMIN" || role === "SUPERVISOR";
+}
+
+/** Suppliers and outgoing payments are ADMIN/SUPERVISOR only, matching their controllers. */
+export function canSeeOutgoingPayments(role?: string | null): boolean {
   return role === "ADMIN" || role === "SUPERVISOR";
 }
 
@@ -47,6 +52,7 @@ export function canResolveSuggestions(role?: string | null): boolean {
 export function visibleFinanceTabs(role?: string | null): FinanceTabId[] {
   const tabs: FinanceTabId[] = [];
   if (canSeeBilling(role)) tabs.push("facturacion");
+  if (canSeeOutgoingPayments(role)) tabs.push("egresos");
   if (canSeeTariffs(role)) tabs.push("tarifario");
   if (canManageExpenses(role)) tabs.push("gastos", "categorias");
   if (canSeeSuggestions(role)) tabs.push("sugerencias");

@@ -4,6 +4,13 @@ import { CreateEcheqData, EcheqRecord, StatusChange } from './echeq.types';
 export const ECHEQ_REPOSITORY = Symbol('ECHEQ_REPOSITORY');
 export const ECHEQ_CLOCK = Symbol('ECHEQ_CLOCK');
 export const ECHEQ_PAYMENT_READER = Symbol('ECHEQ_PAYMENT_READER');
+export const ECHEQ_OUTGOING_PAYMENT_READER = Symbol(
+  'ECHEQ_OUTGOING_PAYMENT_READER',
+);
+
+export interface EcheqOutgoingPaymentReaderPort {
+  findMethodForCompany(id: string, companyId: string): Promise<string | null>;
+}
 
 export interface EcheqPaymentReaderPort {
   findMethodForCompany(id: string, companyId: string): Promise<string | null>;
@@ -45,6 +52,11 @@ export interface EcheqRepositoryPort {
     id: string,
     companyId: string,
     paymentId: string | null,
+  ): Promise<EcheqRecord | null>;
+  setOutgoingPayment(
+    id: string,
+    companyId: string,
+    outgoingPaymentId: string | null,
   ): Promise<EcheqRecord | null>;
   history(id: string, companyId: string): Promise<StatusChange[]>;
   attachPhotoIfAbsent(

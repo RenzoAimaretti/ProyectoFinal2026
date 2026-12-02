@@ -108,6 +108,17 @@ function fixture() {
       if (notes !== undefined) row.notes = notes;
       return Promise.resolve(row);
     },
+    setOutgoingPayment(id, companyId, outgoingPaymentId) {
+      const row = rows.find(
+        (item) =>
+          item.id === id &&
+          item.companyId === companyId &&
+          item.direction === 'EMITIDO',
+      );
+      if (!row) return Promise.resolve(null);
+      row.outgoingPaymentId = outgoingPaymentId;
+      return Promise.resolve(row);
+    },
     setPayment(id, companyId, paymentId) {
       const row = rows.find(
         (item) => item.id === id && item.companyId === companyId,
