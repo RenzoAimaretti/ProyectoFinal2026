@@ -304,6 +304,7 @@ model Lot {
   // Poligono GeoJSON (RFC 7946) validado en dominio. Nullable a proposito: CUU02
   // dice que crear el lote y delimitar su poligono son momentos distintos.
   polygon   Json?
+  polygonBBox Unsupported("box")?
   area      Float
   active    Boolean  @default(true)
   createdAt DateTime @default(now())
@@ -320,6 +321,7 @@ model Lot {
   expenses     Expense[]
 
   @@index([farmId])
+  @@index([polygonBBox], type: Gist)
 }
 
 // ============================================================================

@@ -30,6 +30,7 @@ async function compileLotModule(authenticatedRole?: string) {
   const repository: jest.Mocked<LotRepositoryPort> = {
     findAllByTenantId: jest.fn().mockResolvedValue([]),
     findAllByClientId: jest.fn().mockResolvedValue([]),
+    findAllInBounds: jest.fn().mockResolvedValue([]),
     findByIdForTenant: jest.fn().mockResolvedValue(null),
     findByNameAndFarmId: jest.fn().mockResolvedValue(null),
     create: jest.fn(),
@@ -120,6 +121,21 @@ describe('LotModule', () => {
       }
     });
   });
+  it('maps malformed bbox to HTTP 400 without touching any reader', async () => {
+    const { moduleRef, repository, clientUserReader } = await compileLotModule('PRODUCTOR');
+    const app = moduleRef.createNestApplication();
+    try {
+      await app.init();
+      const response = await request(app.getHttpServer()).get('/lots?bbox=1,0,1,2');
+      expect(response.status).toBe(400);
+      expect(response.body.message).toBe('bbox minimum must be less than maximum');
+      expect(repository.findAllInBounds).not.toHaveBeenCalled();
+      expect(clientUserReader.findClientIdByUserId).not.toHaveBeenCalled();
+    } finally {
+      await app.close();
+    }
+  });
+
   it('resolves the lot service from the module graph', async () => {
     const { moduleRef } = await compileLotModule();
 
