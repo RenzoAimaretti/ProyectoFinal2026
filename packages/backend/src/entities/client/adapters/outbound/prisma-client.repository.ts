@@ -5,6 +5,7 @@ import { DuplicateEntityError } from '../../domain/errors';
 import {
   ClientPasswordHasherPort,
   ClientRepositoryPort,
+  ClientUserScope,
   ClientUserReaderPort,
 } from '../../application/client.ports';
 import {
@@ -43,8 +44,10 @@ export class PrismaClientRepository
     return this.prisma.client.findFirst({ where: { name, tenantId } });
   }
 
-  findByUserId(userId: string): Promise<ClientRecord | null> {
-    return this.prisma.client.findFirst({ where: { userId } });
+  findByUserId(scope: ClientUserScope): Promise<ClientRecord | null> {
+    return this.prisma.client.findFirst({
+      where: { userId: scope.userId, tenantId: scope.tenantId },
+    });
   }
 
   findUserByEmail(email: string): Promise<{ id: string } | null> {
@@ -186,10 +189,10 @@ export class PrismaClientRepository
   }
 
   async findProfileByUserId(
-    userId: string,
+    scope: ClientUserScope,
   ): Promise<ClientProfileRecord | null> {
     const client = await this.prisma.client.findFirst({
-      where: { userId },
+      where: { userId: scope.userId, tenantId: scope.tenantId },
       include: {
         user: { select: { email: true } },
         farms: {
@@ -228,20 +231,20 @@ export class PrismaClientRepository
   }
 
   async updateProfileForUserId(
-    userId: string,
+    scope: ClientUserScope,
     data: UpdateClientProfileInput,
   ): Promise<ClientProfileRecord> {
     const client = await this.prisma.client.findFirst({
-      where: { userId },
+      where: { userId: scope.userId, tenantId: scope.tenantId },
       select: { id: true },
     });
 
     if (!client) {
-      throw new Error(`Client linked to user ${userId} not found`);
+      throw new Error(`Client linked to user ${scope.userId} not found`);
     }
 
-    await this.prisma.client.update({
-      where: { id: client.id },
+    const { count } = await this.prisma.client.updateMany({
+      where: { id: client.id, userId: scope.userId, tenantId: scope.tenantId },
       data: {
         ...(data.firstName !== undefined ? { firstName: data.firstName } : {}),
         ...(data.lastName !== undefined ? { lastName: data.lastName } : {}),
@@ -250,10 +253,14 @@ export class PrismaClientRepository
       },
     });
 
-    const profile = await this.findProfileByUserId(userId);
+    if (count === 0) {
+      throw new Error(`Client linked to user ${scope.userId} not found`);
+    }
+
+    const profile = await this.findProfileByUserId(scope);
 
     if (!profile) {
-      throw new Error(`Client linked to user ${userId} not found`);
+      throw new Error(`Client linked to user ${scope.userId} not found`);
     }
 
     return profile;

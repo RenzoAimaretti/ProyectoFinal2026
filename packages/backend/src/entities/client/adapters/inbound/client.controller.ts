@@ -76,7 +76,10 @@ export class ClientController {
   @Get('me')
   async findMe(@Req() req: RequestWithUser) {
     try {
-      return await this.findClientProfile.execute(req.user.id);
+      return await this.findClientProfile.execute({
+        userId: req.user.id,
+        tenantId: req.user.tenantId,
+      });
     } catch (error) {
       this.translate(error);
     }
@@ -86,7 +89,10 @@ export class ClientController {
   @Put('me')
   async updateMe(@Req() req: RequestWithUser, @Body() body: UpdateProfileBody) {
     try {
-      return await this.updateClientProfile.execute(req.user.id, {
+      return await this.updateClientProfile.execute({
+        userId: req.user.id,
+        tenantId: req.user.tenantId,
+      }, {
         ...(body.firstName !== undefined ? { firstName: body.firstName } : {}),
         ...(body.lastName !== undefined ? { lastName: body.lastName } : {}),
         ...(body.phone !== undefined ? { phone: body.phone } : {}),

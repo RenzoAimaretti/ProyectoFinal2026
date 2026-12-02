@@ -12,6 +12,8 @@ export const CLIENT_REPOSITORY = Symbol('CLIENT_REPOSITORY');
 export const CLIENT_USER_READER = Symbol('CLIENT_USER_READER');
 export const CLIENT_PASSWORD_HASHER = Symbol('CLIENT_PASSWORD_HASHER');
 
+export type ClientUserScope = { userId: string; tenantId: string };
+
 export interface ClientRepositoryPort {
   findAllByTenantId(tenantId: string): Promise<ClientRecord[]>;
   findByIdForTenant(id: string, tenantId: string): Promise<ClientRecord | null>;
@@ -19,13 +21,13 @@ export interface ClientRepositoryPort {
     name: string,
     tenantId: string,
   ): Promise<ClientRecord | null>;
-  findByUserId(userId: string): Promise<ClientRecord | null>;
+  findByUserId(scope: ClientUserScope): Promise<ClientRecord | null>;
   create(data: CreateClientData): Promise<ClientRecord>;
   createWithAccess(data: CreateClientWithAccessData): Promise<ClientAccessResult>;
   findUserByEmail(email: string): Promise<{ id: string } | null>;
-  findProfileByUserId(userId: string): Promise<ClientProfileRecord | null>;
+  findProfileByUserId(scope: ClientUserScope): Promise<ClientProfileRecord | null>;
   updateProfileForUserId(
-    userId: string,
+    scope: ClientUserScope,
     data: UpdateClientProfileInput,
   ): Promise<ClientProfileRecord>;
   updateForTenant(
