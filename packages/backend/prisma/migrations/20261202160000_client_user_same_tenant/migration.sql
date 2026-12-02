@@ -7,10 +7,17 @@
 -- would leave one trigger installed and the migration marked as failed.
 BEGIN;
 
+-- Both triggers serialize on one advisory key before checking. Without it the guard does not hold
+-- under concurrency: two ordinary writers under READ COMMITTED each read the other table as of their
+-- own snapshot, both report success, and the cross-tenant row survives. A single key means there is
+-- no lock ordering, so no deadlock. The writes it serializes are onboarding and admin operations on
+-- Client.userId/tenantId and User.tenantId, not the hot path.
 CREATE FUNCTION client_user_same_tenant() RETURNS trigger AS $$
 DECLARE
   owner_tenant text;
 BEGIN
+  PERFORM pg_advisory_xact_lock(hashtext('client_user_same_tenant'));
+
   IF NEW."userId" IS NULL THEN
     RETURN NEW;
   END IF;
@@ -38,6 +45,8 @@ FOR EACH ROW EXECUTE FUNCTION client_user_same_tenant();
 
 CREATE FUNCTION user_tenant_matches_client() RETURNS trigger AS $$
 BEGIN
+  PERFORM pg_advisory_xact_lock(hashtext('client_user_same_tenant'));
+
   IF EXISTS (
     SELECT 1 FROM "Client" c
     WHERE c."userId" = NEW.id AND c."tenantId" <> NEW."tenantId"

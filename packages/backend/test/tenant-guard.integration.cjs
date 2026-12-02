@@ -80,6 +80,44 @@ async function main() {
     await rejects('move a linked client to another tenant', `UPDATE "Client" SET "tenantId" = 't-b' WHERE "id" = 'c-a'`);
     await accepts('update a client without touching the link', `UPDATE "Client" SET "name" = 'Cliente A2' WHERE "id" = 'c-a'`);
 
+    // Concurrency: the guard has to hold when the two rows are written at the same time. Without the
+    // advisory lock both statements succeed under READ COMMITTED, because each trigger reads the
+    // other table as of its own snapshot, and the cross-tenant row survives.
+    await db.query(`
+      INSERT INTO "User" ("id","tenantId","email","passwordHash",role,"updatedAt")
+        VALUES ('u-c','t-a','c@guard.test','h','PRODUCTOR',now());
+      INSERT INTO "Client" ("id","tenantId","name","updatedAt")
+        VALUES ('c-c','t-a','Cliente C',now());
+    `);
+    const slow = new Client({ connectionString: scratch.toString() });
+    const fast = new Client({ connectionString: scratch.toString() });
+    await slow.connect();
+    await fast.connect();
+    try {
+      await slow.query('BEGIN');
+      await slow.query(`UPDATE "Client" SET "userId" = 'u-c' WHERE "id" = 'c-c'`);
+      await fast.query('BEGIN');
+      // Not awaited yet: it must block on the advisory lock, and the commit below is what releases it.
+      const interleaved = fast
+        .query(`UPDATE "User" SET "tenantId" = 't-b' WHERE "id" = 'u-c'`)
+        .then(() => null, (error) => error);
+      // Without this the ordering is a race and the test can pass for the wrong reason: the second
+      // statement may reach the server after the commit, where the guard rejects it legitimately even
+      // with no lock installed. The pause guarantees the second writer is in flight before the first
+      // commits, which is the interleaving the guard has to survive.
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      await slow.query('COMMIT');
+      const outcome = await interleaved;
+      assert.ok(
+        outcome instanceof Error && TENANT_MISMATCH.test(outcome.message),
+        'a concurrent writer moved a user across tenants while a client was being linked to it',
+      );
+      await fast.query('ROLLBACK');
+    } finally {
+      await slow.end().catch(() => {});
+      await fast.end().catch(() => {});
+    }
+
     // User side: the same invariant seen from the other row.
     await rejects('move a user to another tenant while a client links it', `UPDATE "User" SET "tenantId" = 't-b' WHERE "id" = 'u-a'`);
     await accepts('move a user with no linked client to another tenant', `UPDATE "User" SET "tenantId" = 't-a' WHERE "id" = 'u-b'`);
@@ -95,7 +133,7 @@ async function main() {
     `);
     assert.equal(rows[0].crossings, 0, 'the guard left a cross-tenant link behind');
 
-    console.log(`tenant-guard.integration: 8 guard checks passed on ${name}`);
+    console.log(`tenant-guard.integration: 9 guard checks passed on ${name}`);
   } finally {
     if (db) await db.end().catch(() => {});
     if (created) await admin.query(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`).catch(() => {});
