@@ -25,15 +25,20 @@ while every caller has the caller's `tenantId` in hand and drops it. Five caller
 | `reception` | `reception.controller.ts:193` | `user.tenantId` |
 | `stock` | `stock.controller.ts:98` | `req.user.tenantId` |
 
-**S2 — Both layers, in this order.** User decision at planning time:
+**S2 — Two layers, revised by evidence.** User decision at planning time:
 
 > "App + trigger en la base"
 
-So: (1) the code filter, which is the path that exists; and (2) a database guard that rejects a
-`Client` whose `userId` points at a `User` of a different tenant, so that any writer outside
-`createWithAccess` — seed, script, manual `UPDATE`, future tooling — cannot recreate the condition.
-Application filters alone can be bypassed by anything that writes SQL, and that is the whole point of
-the second layer.
+**Delivered: the application layer only, plus an operational consistency check.** The database guard
+was built, measured and removed. Three separate verifications each found a different failure in it: a
+concurrent bypass, a deadlock it created against itself, and a deadlock against unrelated tables
+because a global lock in a schema with no global lock order guarantees cycles. A fourth design was not
+worth gambling on. Sequence in L6, L7 and L8.
+
+What ships is honest about what it is: every read and write the application performs is scoped and
+tested; writers that bypass the application — seeds, data fixes, migrations, manual `UPDATE`, future
+tooling — are covered by `test/tenant-consistency.check.cjs`, which fails loudly instead of quietly
+permitting a cross-tenant link.
 
 **S3 — No data migration.** No existing row is rewritten. The code change is additive; the database
 guard is a new object. Before implementing, run the consistency query against real data and record the
@@ -60,17 +65,9 @@ sees exactly what they saw before: same rows, same order, same error messages wh
   caller's tenant through the five callers above. Tests: one unit case per caller proving the scope
   object it passes, the adapter's `where` clause, and one integration test proving a lookup with a
   mismatched tenant returns nothing. Specs: S1, S5.
-- **T2 — Structural guard in the database.** A migration adding **two** `BEFORE` triggers, wrapped in an
-explicit transaction (Prisma does not wrap migrations on PostgreSQL):
-  - on `"Client"`, for `INSERT OR UPDATE OF "userId", "tenantId"`, raising when the linked `User`
-    belongs to another tenant;
-  - on `"User"`, for `UPDATE OF "tenantId"`, raising when a `Client` is linked to that user and sits in
-    another tenant.
-
-  The second one is not symmetry for its own sake: the invariant is a relation between two rows, so a
-guard on one side only leaves the other side free. Measured during design — see L5. Test: each guard
-rejects its case, the consistent insert and update still work, a `Client` update that does not touch
-the link does not fire, and a user without a linked client may still change tenant. Specs: S2.
+- **T2 — REMOVED, see L8.** A database guard (two row triggers plus an advisory lock) was implemented
+  across `686c843`, `2e2a3ff` and `68502a4`, then deleted together with its migration and its
+  integration test. It ships in no form.
 - **T3 — Consistency check on real data.** Run the S3 query, record the result in the Log here and, if
   non-zero, stop and report before shipping anything. Specs: S3.
 
@@ -80,13 +77,12 @@ client from a `userId` alone: `PrismaClientRepository.findByUserId` (`:47`),
 at `client.controller.ts:78,88`. `updateProfileForUserId` **writes**, so this is a write path, not only
 a read. Apply the same scope object and thread the caller's tenant through the use cases. Specs: S1, S5.
 
-- **T5 — Serialize the guard.** The two triggers do not hold under concurrency. Verified: with
-`Client` and `User` updated in two concurrent transactions under `READ COMMITTED`, both statements
-report `UPDATE 1` and the cross-tenant row survives, because each trigger reads the other table's
-state as of its own snapshot. Fix: both triggers take `pg_advisory_xact_lock(hashtext(...))` on the
-same key before checking, which serializes exactly the writes that can break the invariant. Verified
-by experiment: with the lock the second transaction blocks, then raises, and the row never exists.
-Test: the interleaving, in the integration script, with two connections. Specs: S2.
+- **T5 — REMOVED with T2.** The serialization design is gone; the reasoning stays in the Log because it
+  is the reason nothing structural ships. What replaced it is the consistency check below.
+- **T6 — Operational consistency check.** `test/tenant-consistency.check.cjs` queries the invariant
+  and exits non-zero naming the offending pairs; `test/tenant-consistency.integration.cjs` proves it
+  passes on a clean database and catches a link injected by direct SQL, which is the writer the
+  removed guard was meant to cover. Specs: S2, S3.
 
 ## Log
 
@@ -158,3 +154,32 @@ The structural alternative — a composite foreign key `(userId, tenantId) → U
 investigated and is blocked by the ORM: `tenantId` already belongs to the `tenant` relation, Prisma
 does not let one scalar serve two relations, and a foreign key outside the schema would show up as
 drift. Recorded so nobody spends an afternoon rediscovering it.
+
+**L8** — Fourth finding from verification, and the one that ended the database guard. Reproduced by
+the parent before acting.
+
+The statement-level placement removed the deadlock it was meant to remove, and introduced a wider
+one, between transactions that **share nothing**: A updates `Client c1` then `Tenant ta`; B updates
+`Tenant ta` then `Client c2` — a different client. PostgreSQL reports `deadlock detected`, with
+`CONTEXT` naming `serialize_client_user_writes()`. The cause is not the placement but the idea: a
+global lock in a schema that has no global lock order creates a conflict between every writer that
+touches `Client`/`User` plus any other table in the opposite order. There is no placement that fixes
+that, because there is no global order to fit into.
+
+My reasoning error, stated for the record: I validated the fix against the deadlock I already knew
+about — one case — instead of against the property. The verifier tested the property.
+
+Also admitted: the concurrency assertion I added could never fail. `waiterUpdate` already handled
+rejection, so the later `.then(() => null, ...)` always received `null`. A test that cannot fail, in
+the same branch where I had just caught two of those. Removing the guard removes that test, and this
+stays written down because the mistake is more instructive than the fix.
+
+Decision: the guard is deleted with its migration and its test. What ships is the application scoping
+commits `6b0123a` and `d0d6a30`, plus `test/tenant-consistency.check.cjs` and its integration proof.
+The check is the honest replacement: it cannot prevent a direct SQL writer, but it refuses to stay
+silent about one.
+
+What would reopen this: the composite foreign key `(userId, tenantId) → User(id, tenantId)`, which the
+engine enforces with its own lock machinery and no application-level serialization. It is blocked by
+the ORM today — `tenantId` already belongs to the `tenant` relation — and would need a redundant
+column. If a future sprint can afford that, the structural guarantee comes back for free.
