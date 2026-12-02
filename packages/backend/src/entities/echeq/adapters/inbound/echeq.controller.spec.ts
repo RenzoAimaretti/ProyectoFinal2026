@@ -7,6 +7,7 @@ import {
 import { EcheqController } from './echeq.controller';
 import { CreateEcheqUseCase } from '../../application/use-cases/create-echeq.use-case';
 import { SetEcheqPaymentUseCase } from '../../application/use-cases/set-echeq-payment.use-case';
+import { SetEcheqOutgoingPaymentUseCase } from '../../application/use-cases/set-echeq-outgoing-payment.use-case';
 import { FindEcheqUseCase } from '../../application/use-cases/find-echeq.use-case';
 import { ListEcheqsUseCase } from '../../application/use-cases/list-echeqs.use-case';
 import { ListPendingEcheqsUseCase } from '../../application/use-cases/list-pending-echeqs.use-case';
@@ -55,6 +56,7 @@ function controller(
     {} as AttachEcheqPhotoUseCase,
     {} as ReadEcheqPhotoUseCase,
     (overrides.setPayment ?? {}) as SetEcheqPaymentUseCase,
+    {} as SetEcheqOutgoingPaymentUseCase,
   );
 }
 
@@ -81,6 +83,7 @@ describe('EcheqController', () => {
       attach as unknown as AttachEcheqPhotoUseCase,
       read as unknown as ReadEcheqPhotoUseCase,
       {} as SetEcheqPaymentUseCase,
+      {} as SetEcheqOutgoingPaymentUseCase,
     );
     await api.history('id', req);
     await api.uploadPhoto('id', req, { dataUrl: 'data-url' });

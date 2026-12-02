@@ -7,6 +7,8 @@ import { RecipeModule } from './entities/recipe/recipe.module';
 import { DailyReportModule } from './entities/daily-report/daily-report.module';
 import { InvoiceModule } from './entities/invoice/invoice.module';
 import { PaymentModule } from './entities/payment/payment.module';
+import { SupplierModule } from './entities/supplier/supplier.module';
+import { OutgoingPaymentModule } from './entities/outgoing-payment/outgoing-payment.module';
 import { ChequeModule } from './entities/cheque/cheque.module';
 import { EcheqModule } from './entities/echeq/echeq.module';
 import { ReceptionModule } from './entities/reception/reception.module';
@@ -50,6 +52,8 @@ import { ProfitabilityModule } from './entities/profitability/profitability.modu
     DailyReportModule,
     InvoiceModule,
     PaymentModule,
+    SupplierModule,
+    OutgoingPaymentModule,
     ChequeModule,
     EcheqModule,
     ReceptionModule,

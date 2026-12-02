@@ -36,6 +36,7 @@ model Tenant {
   companies  Company[]
   users      User[]
   clients    Client[]
+  suppliers  Supplier[]
   inputs     Input[]
   inputCategories InputCategory[]
   laborTypes LaborType[]
@@ -65,6 +66,7 @@ model Company {
   expenses          Expense[]
   invoices          Invoice[]
   payments          Payment[]
+  outgoingPayments  OutgoingPayment[]
   cheques           Cheque[]
   echeqs            Echeq[]
   instrumentStatusChanges InstrumentStatusChange[]
@@ -169,6 +171,26 @@ model Client {
   invoices   Invoice[]
   payments   Payment[]
 
+  @@index([tenantId])
+}
+
+model Supplier {
+  id        String   @id @default(uuid())
+  tenantId  String
+  name      String
+  cuit      String?
+  phone     String?
+  email     String?
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  version   Int      @default(1)
+  deleted   Boolean  @default(false)
+
+  tenant           Tenant            @relation(fields: [tenantId], references: [id])
+  outgoingPayments OutgoingPayment[]
+
+  @@unique([tenantId, cuit])
   @@index([tenantId])
 }
 
@@ -665,6 +687,25 @@ model Payment {
   @@index([kind])
 }
 
+model OutgoingPayment {
+  id         String        @id @default(uuid())
+  companyId  String
+  supplierId String
+  date       DateTime
+  amount     Float
+  method     PaymentMethod
+  notes      String?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  company  Company  @relation(fields: [companyId], references: [id])
+  supplier Supplier @relation(fields: [supplierId], references: [id])
+  echeqs   Echeq[]
+
+  @@index([companyId, date])
+  @@index([supplierId])
+}
+
 // R028: cheque fisico. El flujo de estados vive en el dominio del modulo;
 // aca solo se persiste el estado actual.
 model Cheque {
@@ -705,6 +746,7 @@ model Echeq {
   id             String         @id @default(uuid())
   companyId      String
   paymentId      String?
+  outgoingPaymentId String?
   invoiceId      String?
   code           String
   issuer         String
@@ -722,9 +764,11 @@ model Echeq {
 
   company Company  @relation(fields: [companyId], references: [id])
   payment Payment? @relation(fields: [paymentId], references: [id])
+  outgoingPayment OutgoingPayment? @relation(fields: [outgoingPaymentId], references: [id])
   invoice Invoice? @relation(fields: [invoiceId], references: [id])
 
   @@unique([companyId, code])
+  @@index([outgoingPaymentId])
   @@index([invoiceId])
   @@index([companyId, dueDate])
   @@index([status, settlementDate])

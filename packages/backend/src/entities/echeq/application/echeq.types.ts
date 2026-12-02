@@ -39,6 +39,7 @@ export type StatusChange = {
 
 export type EcheqRecord = CreateEcheqData & {
   id: string;
+  outgoingPaymentId?: string | null;
   receiptPhotoKey?: string | null;
   receiptPhotoMime?: string | null;
   createdAt: Date;

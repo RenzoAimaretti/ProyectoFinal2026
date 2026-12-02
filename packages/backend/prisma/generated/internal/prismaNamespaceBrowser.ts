@@ -58,6 +58,7 @@ export const ModelName = {
   RefreshToken: 'RefreshToken',
   Module: 'Module',
   Client: 'Client',
+  Supplier: 'Supplier',
   InputCategory: 'InputCategory',
   Input: 'Input',
   LaborType: 'LaborType',
@@ -79,6 +80,7 @@ export const ModelName = {
   Invoice: 'Invoice',
   InvoiceItem: 'InvoiceItem',
   Payment: 'Payment',
+  OutgoingPayment: 'OutgoingPayment',
   Cheque: 'Cheque',
   Echeq: 'Echeq',
   InstrumentStatusChange: 'InstrumentStatusChange',
@@ -212,6 +214,23 @@ export const ClientScalarFieldEnum = {
 } as const
 
 export type ClientScalarFieldEnum = (typeof ClientScalarFieldEnum)[keyof typeof ClientScalarFieldEnum]
+
+
+export const SupplierScalarFieldEnum = {
+  id: 'id',
+  tenantId: 'tenantId',
+  name: 'name',
+  cuit: 'cuit',
+  phone: 'phone',
+  email: 'email',
+  active: 'active',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  version: 'version',
+  deleted: 'deleted'
+} as const
+
+export type SupplierScalarFieldEnum = (typeof SupplierScalarFieldEnum)[keyof typeof SupplierScalarFieldEnum]
 
 
 export const InputCategoryScalarFieldEnum = {
@@ -546,6 +565,21 @@ export const PaymentScalarFieldEnum = {
 export type PaymentScalarFieldEnum = (typeof PaymentScalarFieldEnum)[keyof typeof PaymentScalarFieldEnum]
 
 
+export const OutgoingPaymentScalarFieldEnum = {
+  id: 'id',
+  companyId: 'companyId',
+  supplierId: 'supplierId',
+  date: 'date',
+  amount: 'amount',
+  method: 'method',
+  notes: 'notes',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type OutgoingPaymentScalarFieldEnum = (typeof OutgoingPaymentScalarFieldEnum)[keyof typeof OutgoingPaymentScalarFieldEnum]
+
+
 export const ChequeScalarFieldEnum = {
   id: 'id',
   companyId: 'companyId',
@@ -574,6 +608,7 @@ export const EcheqScalarFieldEnum = {
   id: 'id',
   companyId: 'companyId',
   paymentId: 'paymentId',
+  outgoingPaymentId: 'outgoingPaymentId',
   invoiceId: 'invoiceId',
   code: 'code',
   issuer: 'issuer',

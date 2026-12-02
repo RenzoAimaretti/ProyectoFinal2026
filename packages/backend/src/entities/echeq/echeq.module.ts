@@ -3,12 +3,15 @@ import { PrismaModule } from '../../prisma/prisma.module';
 import { EcheqController } from './adapters/inbound/echeq.controller';
 import { PrismaEcheqRepository } from './adapters/outbound/prisma-echeq.repository';
 import { PrismaEcheqPaymentReader } from './adapters/outbound/prisma-echeq-payment-reader';
+import { PrismaEcheqOutgoingPaymentReader } from './adapters/outbound/prisma-echeq-outgoing-payment-reader';
 import { EcheqSystemClock } from './adapters/outbound/system-clock';
 import { PrivateEcheqPhotoStorage } from './adapters/outbound/private-echeq-photo.storage';
 import {
   ECHEQ_CLOCK,
   ECHEQ_REPOSITORY,
   ECHEQ_PAYMENT_READER,
+  ECHEQ_OUTGOING_PAYMENT_READER,
+  EcheqOutgoingPaymentReaderPort,
   EcheqClockPort,
   EcheqPaymentReaderPort,
   EcheqRepositoryPort,
@@ -18,6 +21,7 @@ import {
 import { ConciliateEcheqUseCase } from './application/use-cases/conciliate-echeq.use-case';
 import { CreateEcheqUseCase } from './application/use-cases/create-echeq.use-case';
 import { SetEcheqPaymentUseCase } from './application/use-cases/set-echeq-payment.use-case';
+import { SetEcheqOutgoingPaymentUseCase } from './application/use-cases/set-echeq-outgoing-payment.use-case';
 import { FindEcheqUseCase } from './application/use-cases/find-echeq.use-case';
 import { ListEcheqsUseCase } from './application/use-cases/list-echeqs.use-case';
 import { ListPendingEcheqsUseCase } from './application/use-cases/list-pending-echeqs.use-case';
@@ -34,11 +38,24 @@ import {
   providers: [
     PrismaEcheqRepository,
     PrismaEcheqPaymentReader,
+    PrismaEcheqOutgoingPaymentReader,
     EcheqSystemClock,
     PrivateEcheqPhotoStorage,
     { provide: ECHEQ_PHOTO_STORAGE, useExisting: PrivateEcheqPhotoStorage },
     { provide: ECHEQ_REPOSITORY, useExisting: PrismaEcheqRepository },
     { provide: ECHEQ_PAYMENT_READER, useExisting: PrismaEcheqPaymentReader },
+    {
+      provide: ECHEQ_OUTGOING_PAYMENT_READER,
+      useExisting: PrismaEcheqOutgoingPaymentReader,
+    },
+    {
+      provide: SetEcheqOutgoingPaymentUseCase,
+      useFactory: (
+        repository: EcheqRepositoryPort,
+        payments: EcheqOutgoingPaymentReaderPort,
+      ) => new SetEcheqOutgoingPaymentUseCase(repository, payments),
+      inject: [ECHEQ_REPOSITORY, ECHEQ_OUTGOING_PAYMENT_READER],
+    },
     { provide: ECHEQ_CLOCK, useExisting: EcheqSystemClock },
     {
       provide: CreateEcheqUseCase,

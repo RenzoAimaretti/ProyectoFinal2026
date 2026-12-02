@@ -53,6 +53,11 @@ export type Module = Prisma.ModuleModel
  */
 export type Client = Prisma.ClientModel
 /**
+ * Model Supplier
+ * 
+ */
+export type Supplier = Prisma.SupplierModel
+/**
  * Model InputCategory
  * 
  */
@@ -157,6 +162,11 @@ export type InvoiceItem = Prisma.InvoiceItemModel
  * 
  */
 export type Payment = Prisma.PaymentModel
+/**
+ * Model OutgoingPayment
+ * 
+ */
+export type OutgoingPayment = Prisma.OutgoingPaymentModel
 /**
  * Model Cheque
  * 

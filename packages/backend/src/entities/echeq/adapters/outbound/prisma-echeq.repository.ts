@@ -125,6 +125,19 @@ export class PrismaEcheqRepository implements EcheqRepositoryPort {
     return this.findByIdForCompany(id, companyId);
   }
 
+  async setOutgoingPayment(
+    id: string,
+    companyId: string,
+    outgoingPaymentId: string | null,
+  ): Promise<EcheqRecord | null> {
+    const result = await this.prisma.echeq.updateMany({
+      where: { id, companyId, direction: 'EMITIDO' },
+      data: { outgoingPaymentId },
+    });
+    if (!result.count) return null;
+    return this.findByIdForCompany(id, companyId);
+  }
+
   history(id: string, companyId: string): Promise<StatusChange[]> {
     return this.prisma.instrumentStatusChange.findMany({
       where: { companyId, instrument: 'ECHEQ', instrumentId: id },
