@@ -173,3 +173,20 @@ displayed 345 changed lines for a file whose real content diff was 24. Staging w
 real casualty: commit `da8c840` (T2) carries a whole-file rewrite of `schema.prisma` (1187 lines each
 way) because of this. The three index lines are correct, but a reviewer sees 2373 lines. Disclosed
 rather than rewritten, since rewriting a pushed-branch commit is not this task's call.
+
+**L9** — Rebased onto `dev` after #35 (tenant scoping) and #34 (outgoing payments) merged. Three
+conflicts, all mechanical and all resolved in favour of keeping both sides' intent:
+
+- `prisma/schema.prisma`: `--ours` (dev, now carrying the outgoing-payments models) and the three
+  btree indexes plus the `polygonBBox Unsupported("box")?` field and its GiST index re-applied on top.
+  Taking one side wholesale was never an option — the file's whole-file rewrite from `da8c840` is what
+  made it conflict at all.
+- `lot.service.ts`: the two changes met in the same two functions. `findAllForUser` and
+  `readLotsForClientUser` now take `(userId, tenantId, bbox?)`, and the client lookup keeps the scoped
+  `{ userId, tenantId }` form from #35 while the bbox reaches `executeByClient`.
+- `prisma/generated/internal/class.ts`: resolved to dev's copy, then regenerated from the merged
+  schema, which is the only correct way to resolve a generated file.
+
+After the rebase: `prisma validate` ok, `tsc --noEmit` clean, all migrations (both branches') apply to
+an empty database, and `migrate diff` reports no difference. The three Dec-2 migration folders still
+sort after #34's Nov-24 one, so application order matches authoring order.
