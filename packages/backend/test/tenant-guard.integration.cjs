@@ -1,0 +1,109 @@
+// The database guard for "a Client's user belongs to the Client's tenant", verified against a real
+// database.
+//
+// Run from packages/backend: `node test/tenant-guard.integration.cjs`
+// Creates and destroys a uniquely named scratch database; it never touches development records.
+//
+// The invariant relates two rows, so it has two sides. Both are exercised here, because a test that
+// only covers the Client side would pass with the User side wide open — which is the state the
+// prototype measured before the second trigger existed.
+const assert = require('node:assert/strict');
+const { randomBytes } = require('node:crypto');
+const { spawnSync } = require('node:child_process');
+const { createRequire } = require('node:module');
+const path = require('node:path');
+const { Client } = createRequire(require.resolve('@prisma/adapter-pg'))('pg');
+require('dotenv').config({ path: path.join(__dirname, '..', '.env'), quiet: true });
+
+const TENANT_MISMATCH = /does not match/;
+
+async function main() {
+  const source = process.env.DATABASE_URL;
+  if (!source) throw new Error('DATABASE_URL is required to provision an isolated test database');
+
+  const name = `sprint5_tenant_guard_${randomBytes(6).toString('hex')}`;
+  const scratch = new URL(source);
+  scratch.pathname = `/${name}`;
+  assert.notEqual(new URL(source).pathname, scratch.pathname);
+
+  const admin = new Client({ connectionString: source });
+  let created = false;
+  let db;
+  await admin.connect();
+  try {
+    await admin.query(`CREATE DATABASE "${name}"`);
+    created = true;
+
+    process.env.DATABASE_URL = scratch.toString();
+    const prismaCli = path.join(
+      path.dirname(require.resolve('prisma/package.json')),
+      'build',
+      'index.js',
+    );
+    const migrate = spawnSync(process.execPath, [prismaCli, 'migrate', 'deploy'], {
+      cwd: path.join(__dirname, '..'),
+      env: process.env,
+      encoding: 'utf8',
+      timeout: 180000,
+    });
+    if (migrate.status !== 0) {
+      throw new Error(`Scratch migration failed (${migrate.status}): ${migrate.stderr || migrate.stdout}`);
+    }
+
+    db = new Client({ connectionString: scratch.toString() });
+    await db.connect();
+
+    await db.query(`
+      INSERT INTO "Tenant" ("id","name","updatedAt") VALUES ('t-a','A',now()), ('t-b','B',now());
+      INSERT INTO "User" ("id","tenantId","email","passwordHash",role,"updatedAt")
+        VALUES ('u-a','t-a','a@guard.test','h','PRODUCTOR',now()), ('u-b','t-b','b@guard.test','h','PRODUCTOR',now());
+      INSERT INTO "Client" ("id","tenantId","name","updatedAt")
+        VALUES ('c-a','t-a','Cliente A',now()), ('c-b','t-b','Cliente B',now());
+    `);
+
+    const accepts = async (label, query) => {
+      await db.query(query);
+      return label;
+    };
+    const rejects = async (label, query) => {
+      await assert.rejects(
+        () => db.query(query),
+        (error) => TENANT_MISMATCH.test(error.message),
+        `${label} was accepted, but it creates a cross-tenant link:\n${query}`,
+      );
+      return label;
+    };
+
+    // Client side.
+    await accepts('link a client to a user of its own tenant', `UPDATE "Client" SET "userId" = 'u-a' WHERE "id" = 'c-a'`);
+    await rejects('link a client to a user of another tenant', `UPDATE "Client" SET "userId" = 'u-a' WHERE "id" = 'c-b'`);
+    await rejects('move a linked client to another tenant', `UPDATE "Client" SET "tenantId" = 't-b' WHERE "id" = 'c-a'`);
+    await accepts('update a client without touching the link', `UPDATE "Client" SET "name" = 'Cliente A2' WHERE "id" = 'c-a'`);
+
+    // User side: the same invariant seen from the other row.
+    await rejects('move a user to another tenant while a client links it', `UPDATE "User" SET "tenantId" = 't-b' WHERE "id" = 'u-a'`);
+    await accepts('move a user with no linked client to another tenant', `UPDATE "User" SET "tenantId" = 't-a' WHERE "id" = 'u-b'`);
+
+    // Unlinking first must free the user.
+    await accepts('unlink a client', `UPDATE "Client" SET "userId" = NULL WHERE "id" = 'c-a'`);
+    await accepts('move the freed user to another tenant', `UPDATE "User" SET "tenantId" = 't-b' WHERE "id" = 'u-a'`);
+
+    const { rows } = await db.query(`
+      SELECT count(*)::int AS crossings FROM "Client" c
+      JOIN "User" u ON u.id = c."userId"
+      WHERE c."tenantId" <> u."tenantId"
+    `);
+    assert.equal(rows[0].crossings, 0, 'the guard left a cross-tenant link behind');
+
+    console.log(`tenant-guard.integration: 8 guard checks passed on ${name}`);
+  } finally {
+    if (db) await db.end().catch(() => {});
+    if (created) await admin.query(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`).catch(() => {});
+    await admin.end().catch(() => {});
+  }
+}
+
+main().catch((error) => {
+  console.error(error.message || error);
+  process.exit(1);
+});
