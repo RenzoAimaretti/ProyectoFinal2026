@@ -6,7 +6,7 @@ import { CreatePaymentForm } from "@/components/finanzas/create-forms";
 import { Button, Card, CardHeader, StatusBadge, type StatusMap } from "@/components/ui/primitives";
 import { type DataTableColumn } from "@/components/ui/table";
 import { amountFormatter, describeError, formatDate, SectionContent, useBillingLoad, type Invoice, type Payment, type PaymentKind } from "./billing-common";
-import { FinanzasPager, useFinanzasPagination } from "./pagination";
+import { Pager, usePagination } from "@/components/ui/pagination";
 
 const paymentKinds: StatusMap<PaymentKind> = {
   FACTURADO: { label: "Facturado", tone: "green" }, INFORMAL: { label: "Informal", tone: "wheat" },
@@ -28,7 +28,7 @@ export function CobrosSection() {
   }, []);
   const { state, refresh } = useBillingLoad(load);
   const filteredPayments = state.data?.payments.filter((payment) => !kind || payment.kind === kind) ?? [];
-  const pagination = useFinanzasPagination(filteredPayments);
+  const pagination = usePagination(filteredPayments);
   const clientNames = new Map(state.data?.clients.map((client: ClientDTO) => [client.id, client.name]) ?? []);
   const columns: DataTableColumn<Payment>[] = [
     { key: "client", header: "Cliente", render: (row) => clientNames.get(row.clientId) ?? row.clientId },
@@ -68,7 +68,7 @@ export function CobrosSection() {
     </div>
     <div className="px-5 pt-4"><label htmlFor="payment-kind-filter" className="mr-2 text-sm text-ink-soft">Tipo de cobro</label><select id="payment-kind-filter" value={kind} onChange={(event) => { setKind(event.target.value as PaymentKind | ""); pagination.setPage(1); }} className="rounded-lg border border-agro-border bg-card px-3 py-2 text-sm text-ink"><option value="">Todos</option><option value="FACTURADO">Facturados</option><option value="INFORMAL">Informales</option></select></div>
     <SectionContent state={state} onRetry={refresh} columns={columns} rows={pagination.rows} emptyTitle={state.data?.payments.length ? "Sin resultados para los filtros" : "Sin cobros"} emptySubtitle={state.data?.payments.length ? "Probá con otro tipo de cobro." : "No hay cobros registrados para esta firma."} />
-    <FinanzasPager {...pagination} loading={state.loading} />
+    <Pager {...pagination} loading={state.loading} />
     {(formOpen || editing) && <CreatePaymentForm key={editing?.id ?? "new"} clients={state.data?.clients ?? []} invoices={state.data?.invoices ?? []} payments={state.data?.payments ?? []} edit={editing ?? undefined} describeError={describeError} onClose={() => { setFormOpen(false); setEditing(null); }} onCreated={() => { setFormOpen(false); setEditing(null); refresh(); }} />}
   </Card></section>;
 }
