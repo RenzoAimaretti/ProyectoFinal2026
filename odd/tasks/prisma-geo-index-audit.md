@@ -1,0 +1,138 @@
+# ODD — prisma-geo-index-audit
+
+> Organic Driven Development feature document.
+> Engram mirror: `odd/prisma-geo-index-audit/tasks`
+> Branch: `feat/prisma-geo-index-audit`, cut from `dev` = `a79ffef` (in sync with `origin/dev`).
+> Notion task: "Auditoría Prisma, Índices Geoespaciales, CI/CD & Despliegue Staging" — Sprint 5,
+> Fase 5: Consolidación & Pruebas, Responsable: Renzo - Dev 3 (Arquitectura). The Notion page is
+> otherwise empty: the title is the only input.
+
+## Specs
+
+**S1 — Scope of the task.** The task title is the only requirement:
+
+> "Auditoría Prisma, Índices Geoespaciales, CI/CD & Despliegue Staging"
+
+Delivered as: (a) a Prisma schema/migration/client audit, (b) geospatial indexing implemented
+for `Lot.polygon`, (c) a CI/CD + staging deployment proposal. No other requirement is assumed.
+
+**S2 — CI/CD is documentation only in this task.** User decision:
+
+> "Auditoría + índices; CI/CD aparte"
+
+So: no CI workflow file, no Dockerfile, no staging environment and no deploy are created here.
+The CI/CD deliverable is a written proposal, reviewable on its own, that another task can implement.
+
+**S3 — Geospatial strategy.** User decision:
+
+> "B — box nativo + GIST, con consulta real"
+
+Meaning, literally: a native PostgreSQL `box` column holding the lot polygon's bounding box,
+maintained by a trigger, indexed with GiST — plus an actual query that uses it. Explicitly
+out of scope for this strategy: PostGIS, `CREATE EXTENSION`, and any change to the `polygon`
+column or to the JSONB contract consumed by `packages/nextjs` and `packages/mobile`.
+
+**S4 — Deliverable location.** User decision:
+
+> "En el repo (docs/audit/)"
+
+The audit report and the CI/CD proposal live under `docs/audit/`, versioned on the feature branch.
+
+**S5 — Branch and review flow.** User instruction:
+
+> "Trabajaremos en un branch que parta de la rama dev"
+
+`feat/prisma-geo-index-audit`, cut from an up-to-date `dev`. Per `AGENTS.md`, the pull request
+targets `dev`, never `main`, and stays scoped to this single task.
+
+**S6 — Planning mode.** User instruction:
+
+> "estaremos en modo de planificacion hasta que te lo indique"
+
+Until the user says otherwise: no source edit, no migration, no report file beyond this document.
+Planning output is discussion plus this document.
+
+## Tasks
+
+Each task is one reviewable commit on `feat/prisma-geo-index-audit`. Commit messages in English,
+Conventional Commits.
+
+- **T1 — Confirmed findings, verified and written.**
+  Write `docs/audit/prisma-auditoria.md` covering, with evidence for each claim:
+  (1) reproducibility from an empty database — `prisma migrate deploy` against a scratch database
+  followed by `prisma migrate diff --from-migrations --to-schema-datamodel`, which must report no
+  difference, otherwise the checked-in migrations do not describe the schema;
+  (2) migration ordering — existing folders are dated in the future (`20261124130000_*`),
+  and Prisma applies migrations by lexicographic folder order, so the next `migrate dev`
+  timestamp sorts *before* them;
+  (3) the generated Prisma client is versioned in git (`packages/backend/prisma/generated/*`
+  appears in `git ls-files`) with a project-local `output` in a `prisma-client` generator;
+  (4) `db:reset` / `db:seed` safety and idempotency; (5) datasource URL handling through
+  `prisma.config.ts`. Severity and remediation cost per finding, no fixes here.
+  Specs: S1, S4. Route: inline. Risk: none (documentation only).
+
+- **T2 — B-tree index audit and the missing indexes as a migration.**
+  Cross every `@@index` / `@@unique` in `packages/backend/prisma/schema.prisma` against the
+  `where` / `orderBy` actually issued by the Prisma repositories, and produce a table:
+  query → index that serves it → verdict (covered / missing / redundant). Known redundant
+  shapes: a lone `@@index([tenantId])` next to `@@unique([tenantId, name])`, whose composite
+  already covers the prefix. Ship one migration adding only the indexes with a demonstrated
+  consumer, plus a test that applies the migrations to a scratch database and asserts each new
+  index exists.
+  Specs: S1, S4. Route: inline. Commit: one. Risk: item 1 (schema migration).
+
+- **T3 — Geospatial index with its consumer query.** Separate commit, because it is high risk.
+  Migration: `box` column for the polygon bbox, a `BEFORE INSERT OR UPDATE OF "polygon"` trigger
+  computing it from the GeoJSON outer ring, and a GiST index. The column stays out of the Prisma
+  model; the spatial read goes through `$queryRaw`. The migration is not shipped alone: it ships
+  with a real consumer — a viewport-filtered lot query ("lots whose bbox overlaps this map
+  viewport") — because an index without a caller is unverifiable. Evidence required: `EXPLAIN
+  (ANALYZE, BUFFERS)` of that query before and after, showing the index scan. Tests: bbox is
+  populated and refreshed on polygon update, bbox is cleared when the polygon is cleared, and the
+  viewport query returns exactly the overlapping lots (boundary case: touching edges).
+  `Lot.polygon` keeps its JSONB shape and its current consumers.
+  Specs: S1, S3. Route: inline. Commit: one. Risk: item 1 (schema change over stored rows);
+  item 3 is not triggered because the existing `polygon` contract is untouched.
+
+- **T4 — CI/CD and staging proposal.** `docs/audit/ci-cd-propuesta.md`: what a pipeline would run
+  per package with the current reality (backend Jest specs + 6 e2e + 1 integration, `nextjs` has 7
+  `*.test.mjs` files but **no `test` script**, `mobile` 76 Dart tests, `web` 1), a PostgreSQL
+  service container for the migration and e2e steps, and the ordering constraint that the Prisma
+  client must be generated before any build. Plus an explicit staging decision matrix — VPS with
+  Compose, PaaS, or Vercel + PaaS — scored on effort, cost, PostGIS availability and rollback, with
+  the missing artifacts named (app Dockerfiles, env inventory, healthcheck). Ends with one
+  recommended option and what the next task must do. No infrastructure is created.
+  Specs: S1, S2, S4. Route: inline. Risk: none (documentation only).
+
+## Log
+
+**L1** — User, verbatim:
+
+> "Conectate con el mcp de notion a esta tarea https://app.notion.com/p/Auditor-a-Prisma-ndices-Geoespaciales-CI-CD-Despliegue-Staging-3c15961aad4681eaa7bfce9105593430?v=4e3c495931864171855483e9d64d9476&source=copy_link
+> Vamos a desarrollar y planear como llevarla a cabo de manera correcta pues no tenemos mas informacion que el titulo de la misma.
+> Trabajaremos en un branch que parta de la rama dev y estaremos en modo de planificacion hasta que te lo indique"
+
+**L2** — Notion read: page body is empty. Properties only: `Fase 5: Consolidación & Pruebas`,
+`Sprint 5`, `Responsable: Renzo - Dev 3 (Arquitectura)`, `Estado: Sin empezar`.
+
+**L3** — Scope decision: user selected "Auditoría + índices; CI/CD aparte" over the three other
+options offered (full audit + CI/CD + live staging; audit + CI/CD with documented deploy; audit only).
+
+**L4** — Deliverable location: user selected "En el repo (docs/audit/)".
+
+**L5** — Staging platform: user answered "Todavía no lo sé", and asked that the plan compare the
+options with cost, risk and effort. Resolved by making it a decision matrix inside T4 (S2 already
+excludes building any infrastructure here).
+
+**L6** — Geospatial strategy: user asked for each option to be explained and analysed, then selected
+"B — box nativo + GIST, con consulta real". Ground truth behind that decision: `Lot.polygon` is
+`JSONB` (`migrations/20261012153549_add_lot_polygon/migration.sql:2`), validated in the domain by
+`LotPolygon` (GeoJSON Polygon, ≥3 distinct positions, closed ring, no self-intersection, lng/lat
+ranges, derived area), consumed as JSON by `packages/nextjs` (`lib/lot-map.ts`) and by the weather
+reader, and never filtered by a spatial predicate anywhere in the backend.
+
+**L7** — Ground truth gathered by a read-only explorer: Prisma `^7.8.0`, `prisma-client` generator
+with `output = "./generated"`, 41 models, 25 migrations, no `prisma:*` scripts (only `db:seed`,
+`db:reset`), no PostGIS/`ST_*`/`geometry`/GiST anywhere, no CI workflow in the project (the two
+workflow files found live inside a vendored skill), no app Dockerfile, no deploy docs, single
+`docker-compose.yml` with `postgres:16-alpine` only.
