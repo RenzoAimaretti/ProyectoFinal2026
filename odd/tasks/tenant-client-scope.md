@@ -74,6 +74,20 @@ the link does not fire, and a user without a linked client may still change tena
 - **T3 — Consistency check on real data.** Run the S3 query, record the result in the Log here and, if
   non-zero, stop and report before shipping anything. Specs: S3.
 
+- **T4 — Scope the remaining client lookups.** Independent verification found four more places that resolve a
+client from a `userId` alone: `PrismaClientRepository.findByUserId` (`:47`),
+`findProfileByUserId` (`:192`) and `updateProfileForUserId` (`:235`), reached from the `/me` endpoints
+at `client.controller.ts:78,88`. `updateProfileForUserId` **writes**, so this is a write path, not only
+a read. Apply the same scope object and thread the caller's tenant through the use cases. Specs: S1, S5.
+
+- **T5 — Serialize the guard.** The two triggers do not hold under concurrency. Verified: with
+`Client` and `User` updated in two concurrent transactions under `READ COMMITTED`, both statements
+report `UPDATE 1` and the cross-tenant row survives, because each trigger reads the other table's
+state as of its own snapshot. Fix: both triggers take `pg_advisory_xact_lock(hashtext(...))` on the
+same key before checking, which serializes exactly the writes that can break the invariant. Verified
+by experiment: with the lock the second transaction blocks, then raises, and the row never exists.
+Test: the interleaving, in the integration script, with two connections. Specs: S2.
+
 ## Log
 
 **L1** — User, verbatim:
@@ -106,3 +120,18 @@ update is rejected, and a user **without** a linked client can still change tena
 Cases verified: consistent link accepted; cross-tenant link rejected on insert and update; changing
 the client's own `tenantId` rejected; an update that does not touch the link does not fire;
 unlinking accepted; the symmetric case rejected only once the second trigger exists.
+
+**L6** — Independent verification reported two defects, both reproduced by the parent before acting.
+
+1. **The guard does not hold under concurrency.** Two ordinary writers under `READ COMMITTED` leave a
+   cross-tenant row with both triggers installed: A links a client to a user and stays open, B moves
+   that user to another tenant while A is uncommitted. Each trigger reads the other table as of its own
+   snapshot, so neither sees a violation. Reproduced: both statements return `UPDATE 1` and the join
+   returns `ce|ta|tb`. Fixed with `pg_advisory_xact_lock(hashtext('client_user_same_tenant'))` taken by
+   both triggers before checking, so the two writes serialize on one key: no lock ordering, therefore no
+   deadlock. Re-ran the same interleaving: the second transaction blocks, then raises, final count 0.
+   Cost: writes to `Client.userId`/`tenantId` and `User.tenantId` serialize globally. Those are
+   onboarding and admin operations, not the hot path.
+2. **Four more unscoped lookups**, so the earlier claim of "five callers, all covered" was wrong:
+   `findByUserId`, `findProfileByUserId` and `updateProfileForUserId` in the same repository, reached
+   from `GET /me` and `PUT /me`. The third one writes. Tracked as T4.
