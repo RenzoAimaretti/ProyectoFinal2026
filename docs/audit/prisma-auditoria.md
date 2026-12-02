@@ -30,6 +30,7 @@ Estado del esquema al auditar: 41 modelos, 25 migraciones, generator `prisma-cli
 | F3 | `db:reset` borra la base sin ninguna guarda | Media | Bajo |
 | F4 | Regenerar cambia el fin de línea de los 49 archivos bajo `core.autocrlf=true` | Media | Bajo |
 | F5 | Los comandos Prisma dependen del cwd por `dotenv/config` | Informativa | Nulo |
+| F6 | **Aislamiento de tenant incompleto en la resolución del cliente** (5 módulos) | **Alta** | Medio |
 | V1 | Orden de migraciones | **Verde** | — |
 | V2 | Reproducibilidad desde base vacía, drift y seed idempotente | **Verde** | — |
 
@@ -181,7 +182,54 @@ ausente, con un mensaje que no sugiere la causa.
 
 Informativo, pero es una hora perdida para el próximo que entre al repo.
 
+## F6 — El aislamiento de tenant no se aplica al resolver el cliente
+
+**Severidad: alta.** Riesgo item 2. No lo introduce esta tarea: lo encontró la verificación
+independiente de T3, revisando el camino que T3 reutiliza.
+
+Evidencia: `PrismaClientRepository.findClientIdByUserId` filtra solo por usuario
+(`packages/backend/src/entities/client/adapters/outbound/prisma-client.repository.ts:57-64`):
+
+```ts
+const client = await this.prisma.client.findFirst({
+  where: { userId },
+  select: { id: true },
+});
+```
+
+El `tenantId` del llamador viaja hasta `LotService.findAllForUser` y **ahí se descarta** para el rol
+`PRODUCTOR`: `readLotsForClientUser` recibe solo `userId` y resuelve el cliente por esa única columna
+(`lot.service.ts:53-76`). Si una fila `Client` de un tenant quedara apuntando a un usuario de otro,
+ese usuario leería lotes ajenos. Las relaciones del esquema permiten esa inconsistencia.
+
+No está en un solo lugar. Son cinco llamadores del mismo port:
+
+| Módulo | Línea |
+|---|---|
+| `farm` | `farm.service.ts:51` |
+| `lot` | `lot.service.ts:72` |
+| `photo` | `photo.controller.ts:118` |
+| `reception` | `reception.controller.ts:193` |
+| `stock` | `stock.controller.ts:98` |
+
+**Por qué no se arregla acá.** El arreglo correcto es cambiar la firma del port a
+`findClientIdByUserId({ userId, tenantId })` y filtrar por ambos. Eso toca cinco módulos y sus cinco
+specs, y exige un test de integración por módulo que hoy no existe. Arreglar solo `lot` dejaría el
+sistema con cuatro endpoints inseguros y uno seguro: peor que el estado actual, porque sugiere una
+garantía que no existe. Es una tarea propia, con su propio PR y su propia verificación.
+
+**Remediación sugerida**: una migración de código, no de datos. Cambiar el port, filtrar por
+`{ userId, tenantId }` en los cinco llamadores, y agregar a cada uno un test que inserte un cliente
+del tenant B apuntando a un usuario del tenant A y afirme que la lectura devuelve vacío. Ese test
+falla hoy: es la prueba del agujero y la garantía de que queda cerrado.
+
+**Mientras tanto**: no hay explotación sin datos inconsistentes. El riesgo es real, no es inmediato,
+y el `?bbox=` de T3 no lo empeora ni lo mejora — usa exactamente el mismo camino que ya existía.
+
 ## Recomendaciones, en orden
+
+0. **Cerrar el aislamiento de tenant** (F6). Es lo único de este informe que puede exponer datos de
+   otra empresa, y es una tarea propia: port, cinco llamadores, cinco tests.
 
 1. **Declarar `shadowDatabaseUrl`** (F1). Habilita verificar todo lo demás y convierte el chequeo de
    drift en un comando de una línea.
