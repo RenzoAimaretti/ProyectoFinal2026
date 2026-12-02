@@ -1,4 +1,5 @@
 import { LotHistory } from '../domain/lot-state';
+import { LotBoundingBox } from '../domain/lot-bounding-box';
 import { CreateLotInput, LotRecord, UpdateLotInput } from './lot.types';
 
 export const LOT_REPOSITORY = Symbol('LOT_REPOSITORY');
@@ -15,6 +16,7 @@ export interface LotHistoryReaderPort {
 export interface LotRepositoryPort {
   findAllByTenantId(tenantId: string): Promise<LotRecord[]>;
   findAllByClientId(clientId: string): Promise<LotRecord[]>;
+  findAllInBounds(scope: { tenantId: string } | { clientId: string }, bbox: LotBoundingBox): Promise<LotRecord[]>;
   findByIdForTenant(
     id: string,
     tenantId: string,

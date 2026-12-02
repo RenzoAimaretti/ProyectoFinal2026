@@ -8,6 +8,7 @@ import {
   Param,
   Put,
   Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -31,11 +32,13 @@ export class LotController {
 
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Get()
-  findAll(@Req() req: RequestWithUser) {
+  findAll(@Req() req: RequestWithUser, @Query('bbox') bbox?: string) {
+    if (bbox === undefined) return this.service.findAllForUser(req.user.tenantId, req.user.id, req.user.role);
     return this.service.findAllForUser(
       req.user.tenantId,
       req.user.id,
       req.user.role,
+      bbox,
     );
   }
 
