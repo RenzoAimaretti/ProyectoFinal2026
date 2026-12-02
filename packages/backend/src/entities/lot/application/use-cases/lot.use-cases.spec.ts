@@ -477,7 +477,7 @@ describe('Lot use cases', () => {
       expect(repository.create).not.toHaveBeenCalled();
     });
 
-    it('derives area from a saved polygon instead of trusting a supplied area', async () => {
+    it('keeps the area the user states instead of the one derived from the polygon', async () => {
       const { repository, farmReader } = createPorts();
       repository.findByIdForTenant.mockResolvedValue(baseLot);
       repository.updateForTenant.mockResolvedValue({
@@ -489,8 +489,24 @@ describe('Lot use cases', () => {
 
       await useCase.execute('lot-1', 'company-1', {
         polygon: square,
-        area: 1,
+        area: 42,
       });
+
+      const [, , update] = repository.updateForTenant.mock.calls[0];
+      expect(update.area).toBe(42);
+    });
+
+    it('falls back to the polygon area when the user states none', async () => {
+      const { repository, farmReader } = createPorts();
+      repository.findByIdForTenant.mockResolvedValue(baseLot);
+      repository.updateForTenant.mockResolvedValue({
+        ...baseLot,
+        polygon: square,
+      });
+
+      const useCase = new UpdateLotUseCase(repository, farmReader);
+
+      await useCase.execute('lot-1', 'company-1', { polygon: square });
 
       const radians = (degrees: number) => (degrees * Math.PI) / 180;
       const expectedHectares =
@@ -498,11 +514,6 @@ describe('Lot use cases', () => {
           radians(0.1) *
           (Math.sin(radians(-33.3)) - Math.sin(radians(-33.4)))) /
         10_000;
-      expect(repository.updateForTenant).toHaveBeenCalledWith(
-        'lot-1',
-        'company-1',
-        { polygon: square, area: expect.any(Number) },
-      );
       const [, , update] = repository.updateForTenant.mock.calls[0];
       expect(update.area).toBeCloseTo(expectedHectares, 6);
     });
