@@ -6,6 +6,7 @@ import {
   positiveAmount,
   requiredDate,
   requiredString,
+  validateChequePayment,
 } from '../cheque.validation';
 
 export class CreateChequeUseCase {
@@ -24,18 +25,34 @@ export class CreateChequeUseCase {
     const dueDate = requiredDate(input.dueDate, 'dueDate');
     const amount = positiveAmount(input.amount);
 
-    if (input.paymentId != null) {
-      const method = await this.payments.findMethodForCompany(
-        input.paymentId,
+    if (input.paymentId != null)
+      await validateChequePayment(this.payments, input.paymentId, company);
+    const invoiceId =
+      input.invoiceId == null
+        ? null
+        : requiredString(input.invoiceId, 'invoiceId');
+    if (invoiceId) {
+      const invoice = await this.repository.findInvoiceForCompany(
+        invoiceId,
         company,
       );
-      if (method == null) throw new EntityNotFoundError('Payment not found');
-      // A physical cheque must not be recorded against a payment made by another method.
-      if (method !== 'CHEQUE')
-        throw new InvalidRelationError('Payment method must be CHEQUE');
+      if (!invoice) throw new EntityNotFoundError('Invoice not found');
+      if (invoice.status === 'ANULADA')
+        throw new InvalidRelationError('Annulled invoice cannot be linked');
+      if (input.paymentId != null) {
+        const clientId = await this.repository.findPaymentClientForCompany(
+          input.paymentId,
+          company,
+        );
+        if (clientId !== invoice.clientId)
+          throw new InvalidRelationError(
+            'Invoice and collection must have the same client',
+          );
+      }
     }
 
     return await this.repository.create({
+      invoiceId,
       companyId: company,
       number,
       issuer,

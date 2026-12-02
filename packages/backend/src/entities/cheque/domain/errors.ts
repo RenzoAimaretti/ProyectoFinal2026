@@ -16,6 +16,12 @@ export class EntityNotFoundError extends Error {
     this.name = 'EntityNotFoundError';
   }
 }
+export class PhotoAlreadyAttachedError extends Error {
+  constructor() {
+    super('Photo already attached');
+    this.name = 'PhotoAlreadyAttachedError';
+  }
+}
 export class DuplicateEntityError extends Error {
   constructor(message: string) {
     super(message);

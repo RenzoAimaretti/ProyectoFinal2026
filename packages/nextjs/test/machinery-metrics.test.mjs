@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { summarizeUsage, legacyFieldHistory, canManageFleet, machineTypeOptions, MACHINE_TYPE_DEFAULTS, resolveMachineType, NEW_MACHINE_TYPE_OPTION } from '../src/app/dashboard/maquinaria/metrics.ts';
+import { summarizeUsage, canManageFleet, machineTypeOptions, MACHINE_TYPE_DEFAULTS, resolveMachineType, NEW_MACHINE_TYPE_OPTION } from '../src/app/dashboard/maquinaria/metrics.ts';
 
 test('usage totals come only from task-linked usages, never legacy activities', () => {
   const usages = [
@@ -10,9 +10,6 @@ test('usage totals come only from task-linked usages, never legacy activities', 
   ];
   assert.deepEqual(summarizeUsage('a', usages), { usageHours: 2, hectares: 4 });
   assert.deepEqual(summarizeUsage('missing', usages), { usageHours: 0, hectares: 0 });
-  assert.deepEqual(legacyFieldHistory([
-    { type: 'USO_CAMPO', usageHours: 100 }, { type: 'COMBUSTIBLE', usageHours: 12 },
-  ]), [{ type: 'USO_CAMPO', usageHours: 100 }]);
 });
 
 test('only ADMIN may see management sections', () => {

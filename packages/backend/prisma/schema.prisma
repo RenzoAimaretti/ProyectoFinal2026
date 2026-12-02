@@ -67,6 +67,7 @@ model Company {
   payments          Payment[]
   cheques           Cheque[]
   echeqs            Echeq[]
+  instrumentStatusChanges InstrumentStatusChange[]
 
   @@index([tenantId])
 }
@@ -114,6 +115,7 @@ model User {
   approvedReports     DailyReport[]    @relation("DailyReportApprover")
   validatedReceptions Reception[]      @relation("ReceptionValidator")
   client              Client?
+  instrumentStatusChanges InstrumentStatusChange[]
 
   @@index([tenantId])
 }
@@ -607,6 +609,8 @@ model Invoice {
   client   Client        @relation(fields: [clientId], references: [id])
   items    InvoiceItem[]
   payments Payment[]
+  cheques  Cheque[]
+  echeqs   Echeq[]
 
   @@unique([companyId, number])
   @@index([companyId, issueDate])
@@ -667,6 +671,7 @@ model Cheque {
   id         String       @id @default(uuid())
   companyId  String
   paymentId  String?
+  invoiceId  String?
   number     String
   issuer     String
   bank       String?
@@ -675,13 +680,20 @@ model Cheque {
   status     ChequeStatus @default(EN_CARTERA)
   receivedAt DateTime     @default(now())
   notes      String?
+  // Fixed private slots: a physical cheque has exactly one front and one back.
+  frontPhotoKey String?
+  frontPhotoMime String?
+  backPhotoKey  String?
+  backPhotoMime String?
   createdAt  DateTime     @default(now())
   updatedAt  DateTime     @updatedAt
 
   company Company  @relation(fields: [companyId], references: [id])
   payment Payment? @relation(fields: [paymentId], references: [id])
+  invoice Invoice? @relation(fields: [invoiceId], references: [id])
 
   @@unique([companyId, number, issuer])
+  @@index([invoiceId])
   @@index([companyId, dueDate])
   @@index([status, dueDate])
 }
@@ -693,6 +705,7 @@ model Echeq {
   id             String         @id @default(uuid())
   companyId      String
   paymentId      String?
+  invoiceId      String?
   code           String
   issuer         String
   amount         Float
@@ -701,15 +714,40 @@ model Echeq {
   status         EcheqStatus    @default(PENDIENTE)
   settlementDate DateTime?
   notes          String?
+  // One fixed private receipt slot; no public Photo rows or replacement semantics.
+  receiptPhotoKey  String?
+  receiptPhotoMime String?
   createdAt      DateTime       @default(now())
   updatedAt      DateTime       @updatedAt
 
   company Company  @relation(fields: [companyId], references: [id])
   payment Payment? @relation(fields: [paymentId], references: [id])
+  invoice Invoice? @relation(fields: [invoiceId], references: [id])
 
   @@unique([companyId, code])
+  @@index([invoiceId])
   @@index([companyId, dueDate])
   @@index([status, settlementDate])
+}
+
+// Status history is firma-scoped; instrumentId is polymorphic, while company and actor have FKs.
+// The audit reason is authoritative for cheque rejection: do not overload general-purpose notes.
+model InstrumentStatusChange {
+  id           String   @id @default(uuid())
+  companyId    String
+  instrument   String
+  instrumentId String
+  fromStatus   String
+  toStatus     String
+  reason       String?
+  changedBy    String
+  changedAt    DateTime @default(now())
+
+  company Company @relation(fields: [companyId], references: [id])
+  actor   User    @relation(fields: [changedBy], references: [id])
+
+  @@index([companyId, instrument, instrumentId, changedAt, id])
+  @@index([companyId, changedAt])
 }
 
 // ============================================================================

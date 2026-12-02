@@ -308,6 +308,8 @@ export type InvoiceWhereInput = {
   client?: Prisma.XOR<Prisma.ClientScalarRelationFilter, Prisma.ClientWhereInput>
   items?: Prisma.InvoiceItemListRelationFilter
   payments?: Prisma.PaymentListRelationFilter
+  cheques?: Prisma.ChequeListRelationFilter
+  echeqs?: Prisma.EcheqListRelationFilter
 }
 
 export type InvoiceOrderByWithRelationInput = {
@@ -330,6 +332,8 @@ export type InvoiceOrderByWithRelationInput = {
   client?: Prisma.ClientOrderByWithRelationInput
   items?: Prisma.InvoiceItemOrderByRelationAggregateInput
   payments?: Prisma.PaymentOrderByRelationAggregateInput
+  cheques?: Prisma.ChequeOrderByRelationAggregateInput
+  echeqs?: Prisma.EcheqOrderByRelationAggregateInput
 }
 
 export type InvoiceWhereUniqueInput = Prisma.AtLeast<{
@@ -356,6 +360,8 @@ export type InvoiceWhereUniqueInput = Prisma.AtLeast<{
   client?: Prisma.XOR<Prisma.ClientScalarRelationFilter, Prisma.ClientWhereInput>
   items?: Prisma.InvoiceItemListRelationFilter
   payments?: Prisma.PaymentListRelationFilter
+  cheques?: Prisma.ChequeListRelationFilter
+  echeqs?: Prisma.EcheqListRelationFilter
 }, "id" | "companyId_number">
 
 export type InvoiceOrderByWithAggregationInput = {
@@ -420,6 +426,8 @@ export type InvoiceCreateInput = {
   client: Prisma.ClientCreateNestedOneWithoutInvoicesInput
   items?: Prisma.InvoiceItemCreateNestedManyWithoutInvoiceInput
   payments?: Prisma.PaymentCreateNestedManyWithoutInvoiceInput
+  cheques?: Prisma.ChequeCreateNestedManyWithoutInvoiceInput
+  echeqs?: Prisma.EcheqCreateNestedManyWithoutInvoiceInput
 }
 
 export type InvoiceUncheckedCreateInput = {
@@ -440,6 +448,8 @@ export type InvoiceUncheckedCreateInput = {
   deleted?: boolean
   items?: Prisma.InvoiceItemUncheckedCreateNestedManyWithoutInvoiceInput
   payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutInvoiceInput
+  cheques?: Prisma.ChequeUncheckedCreateNestedManyWithoutInvoiceInput
+  echeqs?: Prisma.EcheqUncheckedCreateNestedManyWithoutInvoiceInput
 }
 
 export type InvoiceUpdateInput = {
@@ -460,6 +470,8 @@ export type InvoiceUpdateInput = {
   client?: Prisma.ClientUpdateOneRequiredWithoutInvoicesNestedInput
   items?: Prisma.InvoiceItemUpdateManyWithoutInvoiceNestedInput
   payments?: Prisma.PaymentUpdateManyWithoutInvoiceNestedInput
+  cheques?: Prisma.ChequeUpdateManyWithoutInvoiceNestedInput
+  echeqs?: Prisma.EcheqUpdateManyWithoutInvoiceNestedInput
 }
 
 export type InvoiceUncheckedUpdateInput = {
@@ -480,6 +492,8 @@ export type InvoiceUncheckedUpdateInput = {
   deleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   items?: Prisma.InvoiceItemUncheckedUpdateManyWithoutInvoiceNestedInput
   payments?: Prisma.PaymentUncheckedUpdateManyWithoutInvoiceNestedInput
+  cheques?: Prisma.ChequeUncheckedUpdateManyWithoutInvoiceNestedInput
+  echeqs?: Prisma.EcheqUncheckedUpdateManyWithoutInvoiceNestedInput
 }
 
 export type InvoiceCreateManyInput = {
@@ -743,6 +757,38 @@ export type InvoiceUpdateOneWithoutPaymentsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.InvoiceUpdateToOneWithWhereWithoutPaymentsInput, Prisma.InvoiceUpdateWithoutPaymentsInput>, Prisma.InvoiceUncheckedUpdateWithoutPaymentsInput>
 }
 
+export type InvoiceCreateNestedOneWithoutChequesInput = {
+  create?: Prisma.XOR<Prisma.InvoiceCreateWithoutChequesInput, Prisma.InvoiceUncheckedCreateWithoutChequesInput>
+  connectOrCreate?: Prisma.InvoiceCreateOrConnectWithoutChequesInput
+  connect?: Prisma.InvoiceWhereUniqueInput
+}
+
+export type InvoiceUpdateOneWithoutChequesNestedInput = {
+  create?: Prisma.XOR<Prisma.InvoiceCreateWithoutChequesInput, Prisma.InvoiceUncheckedCreateWithoutChequesInput>
+  connectOrCreate?: Prisma.InvoiceCreateOrConnectWithoutChequesInput
+  upsert?: Prisma.InvoiceUpsertWithoutChequesInput
+  disconnect?: Prisma.InvoiceWhereInput | boolean
+  delete?: Prisma.InvoiceWhereInput | boolean
+  connect?: Prisma.InvoiceWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.InvoiceUpdateToOneWithWhereWithoutChequesInput, Prisma.InvoiceUpdateWithoutChequesInput>, Prisma.InvoiceUncheckedUpdateWithoutChequesInput>
+}
+
+export type InvoiceCreateNestedOneWithoutEcheqsInput = {
+  create?: Prisma.XOR<Prisma.InvoiceCreateWithoutEcheqsInput, Prisma.InvoiceUncheckedCreateWithoutEcheqsInput>
+  connectOrCreate?: Prisma.InvoiceCreateOrConnectWithoutEcheqsInput
+  connect?: Prisma.InvoiceWhereUniqueInput
+}
+
+export type InvoiceUpdateOneWithoutEcheqsNestedInput = {
+  create?: Prisma.XOR<Prisma.InvoiceCreateWithoutEcheqsInput, Prisma.InvoiceUncheckedCreateWithoutEcheqsInput>
+  connectOrCreate?: Prisma.InvoiceCreateOrConnectWithoutEcheqsInput
+  upsert?: Prisma.InvoiceUpsertWithoutEcheqsInput
+  disconnect?: Prisma.InvoiceWhereInput | boolean
+  delete?: Prisma.InvoiceWhereInput | boolean
+  connect?: Prisma.InvoiceWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.InvoiceUpdateToOneWithWhereWithoutEcheqsInput, Prisma.InvoiceUpdateWithoutEcheqsInput>, Prisma.InvoiceUncheckedUpdateWithoutEcheqsInput>
+}
+
 export type InvoiceCreateWithoutCompanyInput = {
   id?: string
   number: string
@@ -760,6 +806,8 @@ export type InvoiceCreateWithoutCompanyInput = {
   client: Prisma.ClientCreateNestedOneWithoutInvoicesInput
   items?: Prisma.InvoiceItemCreateNestedManyWithoutInvoiceInput
   payments?: Prisma.PaymentCreateNestedManyWithoutInvoiceInput
+  cheques?: Prisma.ChequeCreateNestedManyWithoutInvoiceInput
+  echeqs?: Prisma.EcheqCreateNestedManyWithoutInvoiceInput
 }
 
 export type InvoiceUncheckedCreateWithoutCompanyInput = {
@@ -779,6 +827,8 @@ export type InvoiceUncheckedCreateWithoutCompanyInput = {
   deleted?: boolean
   items?: Prisma.InvoiceItemUncheckedCreateNestedManyWithoutInvoiceInput
   payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutInvoiceInput
+  cheques?: Prisma.ChequeUncheckedCreateNestedManyWithoutInvoiceInput
+  echeqs?: Prisma.EcheqUncheckedCreateNestedManyWithoutInvoiceInput
 }
 
 export type InvoiceCreateOrConnectWithoutCompanyInput = {
@@ -845,6 +895,8 @@ export type InvoiceCreateWithoutClientInput = {
   company: Prisma.CompanyCreateNestedOneWithoutInvoicesInput
   items?: Prisma.InvoiceItemCreateNestedManyWithoutInvoiceInput
   payments?: Prisma.PaymentCreateNestedManyWithoutInvoiceInput
+  cheques?: Prisma.ChequeCreateNestedManyWithoutInvoiceInput
+  echeqs?: Prisma.EcheqCreateNestedManyWithoutInvoiceInput
 }
 
 export type InvoiceUncheckedCreateWithoutClientInput = {
@@ -864,6 +916,8 @@ export type InvoiceUncheckedCreateWithoutClientInput = {
   deleted?: boolean
   items?: Prisma.InvoiceItemUncheckedCreateNestedManyWithoutInvoiceInput
   payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutInvoiceInput
+  cheques?: Prisma.ChequeUncheckedCreateNestedManyWithoutInvoiceInput
+  echeqs?: Prisma.EcheqUncheckedCreateNestedManyWithoutInvoiceInput
 }
 
 export type InvoiceCreateOrConnectWithoutClientInput = {
@@ -909,6 +963,8 @@ export type InvoiceCreateWithoutItemsInput = {
   company: Prisma.CompanyCreateNestedOneWithoutInvoicesInput
   client: Prisma.ClientCreateNestedOneWithoutInvoicesInput
   payments?: Prisma.PaymentCreateNestedManyWithoutInvoiceInput
+  cheques?: Prisma.ChequeCreateNestedManyWithoutInvoiceInput
+  echeqs?: Prisma.EcheqCreateNestedManyWithoutInvoiceInput
 }
 
 export type InvoiceUncheckedCreateWithoutItemsInput = {
@@ -928,6 +984,8 @@ export type InvoiceUncheckedCreateWithoutItemsInput = {
   version?: number
   deleted?: boolean
   payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutInvoiceInput
+  cheques?: Prisma.ChequeUncheckedCreateNestedManyWithoutInvoiceInput
+  echeqs?: Prisma.EcheqUncheckedCreateNestedManyWithoutInvoiceInput
 }
 
 export type InvoiceCreateOrConnectWithoutItemsInput = {
@@ -963,6 +1021,8 @@ export type InvoiceUpdateWithoutItemsInput = {
   company?: Prisma.CompanyUpdateOneRequiredWithoutInvoicesNestedInput
   client?: Prisma.ClientUpdateOneRequiredWithoutInvoicesNestedInput
   payments?: Prisma.PaymentUpdateManyWithoutInvoiceNestedInput
+  cheques?: Prisma.ChequeUpdateManyWithoutInvoiceNestedInput
+  echeqs?: Prisma.EcheqUpdateManyWithoutInvoiceNestedInput
 }
 
 export type InvoiceUncheckedUpdateWithoutItemsInput = {
@@ -982,6 +1042,8 @@ export type InvoiceUncheckedUpdateWithoutItemsInput = {
   version?: Prisma.IntFieldUpdateOperationsInput | number
   deleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   payments?: Prisma.PaymentUncheckedUpdateManyWithoutInvoiceNestedInput
+  cheques?: Prisma.ChequeUncheckedUpdateManyWithoutInvoiceNestedInput
+  echeqs?: Prisma.EcheqUncheckedUpdateManyWithoutInvoiceNestedInput
 }
 
 export type InvoiceCreateWithoutPaymentsInput = {
@@ -1001,6 +1063,8 @@ export type InvoiceCreateWithoutPaymentsInput = {
   company: Prisma.CompanyCreateNestedOneWithoutInvoicesInput
   client: Prisma.ClientCreateNestedOneWithoutInvoicesInput
   items?: Prisma.InvoiceItemCreateNestedManyWithoutInvoiceInput
+  cheques?: Prisma.ChequeCreateNestedManyWithoutInvoiceInput
+  echeqs?: Prisma.EcheqCreateNestedManyWithoutInvoiceInput
 }
 
 export type InvoiceUncheckedCreateWithoutPaymentsInput = {
@@ -1020,6 +1084,8 @@ export type InvoiceUncheckedCreateWithoutPaymentsInput = {
   version?: number
   deleted?: boolean
   items?: Prisma.InvoiceItemUncheckedCreateNestedManyWithoutInvoiceInput
+  cheques?: Prisma.ChequeUncheckedCreateNestedManyWithoutInvoiceInput
+  echeqs?: Prisma.EcheqUncheckedCreateNestedManyWithoutInvoiceInput
 }
 
 export type InvoiceCreateOrConnectWithoutPaymentsInput = {
@@ -1055,6 +1121,8 @@ export type InvoiceUpdateWithoutPaymentsInput = {
   company?: Prisma.CompanyUpdateOneRequiredWithoutInvoicesNestedInput
   client?: Prisma.ClientUpdateOneRequiredWithoutInvoicesNestedInput
   items?: Prisma.InvoiceItemUpdateManyWithoutInvoiceNestedInput
+  cheques?: Prisma.ChequeUpdateManyWithoutInvoiceNestedInput
+  echeqs?: Prisma.EcheqUpdateManyWithoutInvoiceNestedInput
 }
 
 export type InvoiceUncheckedUpdateWithoutPaymentsInput = {
@@ -1074,6 +1142,208 @@ export type InvoiceUncheckedUpdateWithoutPaymentsInput = {
   version?: Prisma.IntFieldUpdateOperationsInput | number
   deleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   items?: Prisma.InvoiceItemUncheckedUpdateManyWithoutInvoiceNestedInput
+  cheques?: Prisma.ChequeUncheckedUpdateManyWithoutInvoiceNestedInput
+  echeqs?: Prisma.EcheqUncheckedUpdateManyWithoutInvoiceNestedInput
+}
+
+export type InvoiceCreateWithoutChequesInput = {
+  id?: string
+  number: string
+  issueDate: Date | string
+  dueDate?: Date | string | null
+  status?: $Enums.InvoiceStatus
+  usdRate?: number | null
+  usdRateDate?: Date | string | null
+  totalAmount: number
+  notes?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  version?: number
+  deleted?: boolean
+  company: Prisma.CompanyCreateNestedOneWithoutInvoicesInput
+  client: Prisma.ClientCreateNestedOneWithoutInvoicesInput
+  items?: Prisma.InvoiceItemCreateNestedManyWithoutInvoiceInput
+  payments?: Prisma.PaymentCreateNestedManyWithoutInvoiceInput
+  echeqs?: Prisma.EcheqCreateNestedManyWithoutInvoiceInput
+}
+
+export type InvoiceUncheckedCreateWithoutChequesInput = {
+  id?: string
+  companyId: string
+  clientId: string
+  number: string
+  issueDate: Date | string
+  dueDate?: Date | string | null
+  status?: $Enums.InvoiceStatus
+  usdRate?: number | null
+  usdRateDate?: Date | string | null
+  totalAmount: number
+  notes?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  version?: number
+  deleted?: boolean
+  items?: Prisma.InvoiceItemUncheckedCreateNestedManyWithoutInvoiceInput
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutInvoiceInput
+  echeqs?: Prisma.EcheqUncheckedCreateNestedManyWithoutInvoiceInput
+}
+
+export type InvoiceCreateOrConnectWithoutChequesInput = {
+  where: Prisma.InvoiceWhereUniqueInput
+  create: Prisma.XOR<Prisma.InvoiceCreateWithoutChequesInput, Prisma.InvoiceUncheckedCreateWithoutChequesInput>
+}
+
+export type InvoiceUpsertWithoutChequesInput = {
+  update: Prisma.XOR<Prisma.InvoiceUpdateWithoutChequesInput, Prisma.InvoiceUncheckedUpdateWithoutChequesInput>
+  create: Prisma.XOR<Prisma.InvoiceCreateWithoutChequesInput, Prisma.InvoiceUncheckedCreateWithoutChequesInput>
+  where?: Prisma.InvoiceWhereInput
+}
+
+export type InvoiceUpdateToOneWithWhereWithoutChequesInput = {
+  where?: Prisma.InvoiceWhereInput
+  data: Prisma.XOR<Prisma.InvoiceUpdateWithoutChequesInput, Prisma.InvoiceUncheckedUpdateWithoutChequesInput>
+}
+
+export type InvoiceUpdateWithoutChequesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  number?: Prisma.StringFieldUpdateOperationsInput | string
+  issueDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  dueDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  status?: Prisma.EnumInvoiceStatusFieldUpdateOperationsInput | $Enums.InvoiceStatus
+  usdRate?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  usdRateDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  totalAmount?: Prisma.FloatFieldUpdateOperationsInput | number
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  deleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  company?: Prisma.CompanyUpdateOneRequiredWithoutInvoicesNestedInput
+  client?: Prisma.ClientUpdateOneRequiredWithoutInvoicesNestedInput
+  items?: Prisma.InvoiceItemUpdateManyWithoutInvoiceNestedInput
+  payments?: Prisma.PaymentUpdateManyWithoutInvoiceNestedInput
+  echeqs?: Prisma.EcheqUpdateManyWithoutInvoiceNestedInput
+}
+
+export type InvoiceUncheckedUpdateWithoutChequesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  companyId?: Prisma.StringFieldUpdateOperationsInput | string
+  clientId?: Prisma.StringFieldUpdateOperationsInput | string
+  number?: Prisma.StringFieldUpdateOperationsInput | string
+  issueDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  dueDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  status?: Prisma.EnumInvoiceStatusFieldUpdateOperationsInput | $Enums.InvoiceStatus
+  usdRate?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  usdRateDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  totalAmount?: Prisma.FloatFieldUpdateOperationsInput | number
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  deleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  items?: Prisma.InvoiceItemUncheckedUpdateManyWithoutInvoiceNestedInput
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutInvoiceNestedInput
+  echeqs?: Prisma.EcheqUncheckedUpdateManyWithoutInvoiceNestedInput
+}
+
+export type InvoiceCreateWithoutEcheqsInput = {
+  id?: string
+  number: string
+  issueDate: Date | string
+  dueDate?: Date | string | null
+  status?: $Enums.InvoiceStatus
+  usdRate?: number | null
+  usdRateDate?: Date | string | null
+  totalAmount: number
+  notes?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  version?: number
+  deleted?: boolean
+  company: Prisma.CompanyCreateNestedOneWithoutInvoicesInput
+  client: Prisma.ClientCreateNestedOneWithoutInvoicesInput
+  items?: Prisma.InvoiceItemCreateNestedManyWithoutInvoiceInput
+  payments?: Prisma.PaymentCreateNestedManyWithoutInvoiceInput
+  cheques?: Prisma.ChequeCreateNestedManyWithoutInvoiceInput
+}
+
+export type InvoiceUncheckedCreateWithoutEcheqsInput = {
+  id?: string
+  companyId: string
+  clientId: string
+  number: string
+  issueDate: Date | string
+  dueDate?: Date | string | null
+  status?: $Enums.InvoiceStatus
+  usdRate?: number | null
+  usdRateDate?: Date | string | null
+  totalAmount: number
+  notes?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  version?: number
+  deleted?: boolean
+  items?: Prisma.InvoiceItemUncheckedCreateNestedManyWithoutInvoiceInput
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutInvoiceInput
+  cheques?: Prisma.ChequeUncheckedCreateNestedManyWithoutInvoiceInput
+}
+
+export type InvoiceCreateOrConnectWithoutEcheqsInput = {
+  where: Prisma.InvoiceWhereUniqueInput
+  create: Prisma.XOR<Prisma.InvoiceCreateWithoutEcheqsInput, Prisma.InvoiceUncheckedCreateWithoutEcheqsInput>
+}
+
+export type InvoiceUpsertWithoutEcheqsInput = {
+  update: Prisma.XOR<Prisma.InvoiceUpdateWithoutEcheqsInput, Prisma.InvoiceUncheckedUpdateWithoutEcheqsInput>
+  create: Prisma.XOR<Prisma.InvoiceCreateWithoutEcheqsInput, Prisma.InvoiceUncheckedCreateWithoutEcheqsInput>
+  where?: Prisma.InvoiceWhereInput
+}
+
+export type InvoiceUpdateToOneWithWhereWithoutEcheqsInput = {
+  where?: Prisma.InvoiceWhereInput
+  data: Prisma.XOR<Prisma.InvoiceUpdateWithoutEcheqsInput, Prisma.InvoiceUncheckedUpdateWithoutEcheqsInput>
+}
+
+export type InvoiceUpdateWithoutEcheqsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  number?: Prisma.StringFieldUpdateOperationsInput | string
+  issueDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  dueDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  status?: Prisma.EnumInvoiceStatusFieldUpdateOperationsInput | $Enums.InvoiceStatus
+  usdRate?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  usdRateDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  totalAmount?: Prisma.FloatFieldUpdateOperationsInput | number
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  deleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  company?: Prisma.CompanyUpdateOneRequiredWithoutInvoicesNestedInput
+  client?: Prisma.ClientUpdateOneRequiredWithoutInvoicesNestedInput
+  items?: Prisma.InvoiceItemUpdateManyWithoutInvoiceNestedInput
+  payments?: Prisma.PaymentUpdateManyWithoutInvoiceNestedInput
+  cheques?: Prisma.ChequeUpdateManyWithoutInvoiceNestedInput
+}
+
+export type InvoiceUncheckedUpdateWithoutEcheqsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  companyId?: Prisma.StringFieldUpdateOperationsInput | string
+  clientId?: Prisma.StringFieldUpdateOperationsInput | string
+  number?: Prisma.StringFieldUpdateOperationsInput | string
+  issueDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  dueDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  status?: Prisma.EnumInvoiceStatusFieldUpdateOperationsInput | $Enums.InvoiceStatus
+  usdRate?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  usdRateDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  totalAmount?: Prisma.FloatFieldUpdateOperationsInput | number
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  deleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  items?: Prisma.InvoiceItemUncheckedUpdateManyWithoutInvoiceNestedInput
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutInvoiceNestedInput
+  cheques?: Prisma.ChequeUncheckedUpdateManyWithoutInvoiceNestedInput
 }
 
 export type InvoiceCreateManyCompanyInput = {
@@ -1110,6 +1380,8 @@ export type InvoiceUpdateWithoutCompanyInput = {
   client?: Prisma.ClientUpdateOneRequiredWithoutInvoicesNestedInput
   items?: Prisma.InvoiceItemUpdateManyWithoutInvoiceNestedInput
   payments?: Prisma.PaymentUpdateManyWithoutInvoiceNestedInput
+  cheques?: Prisma.ChequeUpdateManyWithoutInvoiceNestedInput
+  echeqs?: Prisma.EcheqUpdateManyWithoutInvoiceNestedInput
 }
 
 export type InvoiceUncheckedUpdateWithoutCompanyInput = {
@@ -1129,6 +1401,8 @@ export type InvoiceUncheckedUpdateWithoutCompanyInput = {
   deleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   items?: Prisma.InvoiceItemUncheckedUpdateManyWithoutInvoiceNestedInput
   payments?: Prisma.PaymentUncheckedUpdateManyWithoutInvoiceNestedInput
+  cheques?: Prisma.ChequeUncheckedUpdateManyWithoutInvoiceNestedInput
+  echeqs?: Prisma.EcheqUncheckedUpdateManyWithoutInvoiceNestedInput
 }
 
 export type InvoiceUncheckedUpdateManyWithoutCompanyInput = {
@@ -1182,6 +1456,8 @@ export type InvoiceUpdateWithoutClientInput = {
   company?: Prisma.CompanyUpdateOneRequiredWithoutInvoicesNestedInput
   items?: Prisma.InvoiceItemUpdateManyWithoutInvoiceNestedInput
   payments?: Prisma.PaymentUpdateManyWithoutInvoiceNestedInput
+  cheques?: Prisma.ChequeUpdateManyWithoutInvoiceNestedInput
+  echeqs?: Prisma.EcheqUpdateManyWithoutInvoiceNestedInput
 }
 
 export type InvoiceUncheckedUpdateWithoutClientInput = {
@@ -1201,6 +1477,8 @@ export type InvoiceUncheckedUpdateWithoutClientInput = {
   deleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   items?: Prisma.InvoiceItemUncheckedUpdateManyWithoutInvoiceNestedInput
   payments?: Prisma.PaymentUncheckedUpdateManyWithoutInvoiceNestedInput
+  cheques?: Prisma.ChequeUncheckedUpdateManyWithoutInvoiceNestedInput
+  echeqs?: Prisma.EcheqUncheckedUpdateManyWithoutInvoiceNestedInput
 }
 
 export type InvoiceUncheckedUpdateManyWithoutClientInput = {
@@ -1228,11 +1506,15 @@ export type InvoiceUncheckedUpdateManyWithoutClientInput = {
 export type InvoiceCountOutputType = {
   items: number
   payments: number
+  cheques: number
+  echeqs: number
 }
 
 export type InvoiceCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   items?: boolean | InvoiceCountOutputTypeCountItemsArgs
   payments?: boolean | InvoiceCountOutputTypeCountPaymentsArgs
+  cheques?: boolean | InvoiceCountOutputTypeCountChequesArgs
+  echeqs?: boolean | InvoiceCountOutputTypeCountEcheqsArgs
 }
 
 /**
@@ -1259,6 +1541,20 @@ export type InvoiceCountOutputTypeCountPaymentsArgs<ExtArgs extends runtime.Type
   where?: Prisma.PaymentWhereInput
 }
 
+/**
+ * InvoiceCountOutputType without action
+ */
+export type InvoiceCountOutputTypeCountChequesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ChequeWhereInput
+}
+
+/**
+ * InvoiceCountOutputType without action
+ */
+export type InvoiceCountOutputTypeCountEcheqsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.EcheqWhereInput
+}
+
 
 export type InvoiceSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1280,6 +1576,8 @@ export type InvoiceSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   client?: boolean | Prisma.ClientDefaultArgs<ExtArgs>
   items?: boolean | Prisma.Invoice$itemsArgs<ExtArgs>
   payments?: boolean | Prisma.Invoice$paymentsArgs<ExtArgs>
+  cheques?: boolean | Prisma.Invoice$chequesArgs<ExtArgs>
+  echeqs?: boolean | Prisma.Invoice$echeqsArgs<ExtArgs>
   _count?: boolean | Prisma.InvoiceCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["invoice"]>
 
@@ -1347,6 +1645,8 @@ export type InvoiceInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs
   client?: boolean | Prisma.ClientDefaultArgs<ExtArgs>
   items?: boolean | Prisma.Invoice$itemsArgs<ExtArgs>
   payments?: boolean | Prisma.Invoice$paymentsArgs<ExtArgs>
+  cheques?: boolean | Prisma.Invoice$chequesArgs<ExtArgs>
+  echeqs?: boolean | Prisma.Invoice$echeqsArgs<ExtArgs>
   _count?: boolean | Prisma.InvoiceCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type InvoiceIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1365,6 +1665,8 @@ export type $InvoicePayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     client: Prisma.$ClientPayload<ExtArgs>
     items: Prisma.$InvoiceItemPayload<ExtArgs>[]
     payments: Prisma.$PaymentPayload<ExtArgs>[]
+    cheques: Prisma.$ChequePayload<ExtArgs>[]
+    echeqs: Prisma.$EcheqPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1780,6 +2082,8 @@ export interface Prisma__InvoiceClient<T, Null = never, ExtArgs extends runtime.
   client<T extends Prisma.ClientDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ClientDefaultArgs<ExtArgs>>): Prisma.Prisma__ClientClient<runtime.Types.Result.GetResult<Prisma.$ClientPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   items<T extends Prisma.Invoice$itemsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Invoice$itemsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$InvoiceItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   payments<T extends Prisma.Invoice$paymentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Invoice$paymentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PaymentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  cheques<T extends Prisma.Invoice$chequesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Invoice$chequesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ChequePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  echeqs<T extends Prisma.Invoice$echeqsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Invoice$echeqsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$EcheqPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2270,6 +2574,54 @@ export type Invoice$paymentsArgs<ExtArgs extends runtime.Types.Extensions.Intern
   take?: number
   skip?: number
   distinct?: Prisma.PaymentScalarFieldEnum | Prisma.PaymentScalarFieldEnum[]
+}
+
+/**
+ * Invoice.cheques
+ */
+export type Invoice$chequesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Cheque
+   */
+  select?: Prisma.ChequeSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Cheque
+   */
+  omit?: Prisma.ChequeOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ChequeInclude<ExtArgs> | null
+  where?: Prisma.ChequeWhereInput
+  orderBy?: Prisma.ChequeOrderByWithRelationInput | Prisma.ChequeOrderByWithRelationInput[]
+  cursor?: Prisma.ChequeWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ChequeScalarFieldEnum | Prisma.ChequeScalarFieldEnum[]
+}
+
+/**
+ * Invoice.echeqs
+ */
+export type Invoice$echeqsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Echeq
+   */
+  select?: Prisma.EcheqSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Echeq
+   */
+  omit?: Prisma.EcheqOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.EcheqInclude<ExtArgs> | null
+  where?: Prisma.EcheqWhereInput
+  orderBy?: Prisma.EcheqOrderByWithRelationInput | Prisma.EcheqOrderByWithRelationInput[]
+  cursor?: Prisma.EcheqWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.EcheqScalarFieldEnum | Prisma.EcheqScalarFieldEnum[]
 }
 
 /**

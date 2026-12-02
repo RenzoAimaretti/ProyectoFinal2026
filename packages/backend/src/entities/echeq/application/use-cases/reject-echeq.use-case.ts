@@ -10,7 +10,8 @@ export class RejectEcheqUseCase {
   async execute(
     companyId: string,
     id: string,
-    notes?: string | null,
+    notes: string | null | undefined,
+    actorId: string,
   ): Promise<EcheqRecord> {
     const company = requiredString(companyId, 'companyId');
     const echeqId = requiredString(id, 'id');
@@ -22,13 +23,16 @@ export class RejectEcheqUseCase {
       row.direction,
       'RECHAZADO',
     );
+    const reason = requiredString(notes, 'reason');
     const updated = await this.repository.changeStatus(
       echeqId,
       company,
       row.status,
       status,
       null,
-      notes ?? undefined,
+      reason,
+      requiredString(actorId, 'actorId'),
+      reason,
     );
     if (!updated)
       throw new EntityNotFoundError(`Echeq with id ${echeqId} not found`);

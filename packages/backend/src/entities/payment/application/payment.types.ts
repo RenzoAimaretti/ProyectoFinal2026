@@ -18,6 +18,19 @@ export type CreatePaymentInput = {
   notes?: string | null;
 };
 
+// A correction changes the recorded collection, not its client or kind: changing
+// either represents a refund and a new economic fact instead.
+export type UpdatePaymentInput = Partial<
+  Pick<CreatePaymentInput, 'invoiceId' | 'method' | 'amount' | 'date' | 'notes'>
+>;
+export type UpdatePaymentData = {
+  invoiceId?: string | null;
+  method?: PaymentMethod;
+  amount?: number;
+  date?: Date;
+  notes?: string | null;
+};
+
 export type CreatePaymentData = {
   companyId: string;
   clientId: string;

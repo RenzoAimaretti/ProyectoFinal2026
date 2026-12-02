@@ -191,6 +191,14 @@ export async function apiPatch<T>(path: string, body?: unknown): Promise<T> {
   return request<T>("PATCH", path, body ?? {});
 }
 
+export function updatePayment<T>(id: string, body: { amount?: number; date?: string; method?: string; notes?: string | null; invoiceId?: string | null }): Promise<T> {
+  return apiPatch<T>(`/payments/${encodeURIComponent(id)}`, body);
+}
+
+export function setInstrumentPayment<T>(kind: "cheques" | "echeqs", id: string, paymentId: string | null): Promise<T> {
+  return apiPatch<T>(`/${kind}/${encodeURIComponent(id)}/payment`, { paymentId });
+}
+
 export async function apiDelete<T>(path: string): Promise<T> {
   return request<T>("DELETE", path);
 }
@@ -1115,6 +1123,41 @@ export async function downloadFuelReceipt(activityId: string): Promise<Blob> {
   if (res.status === 401) handleUnauthorized();
   if (!res.ok) throw new ApiError(res.status, `GET ${path} -> ${res.status}`, await parseBody(res));
   return res.blob();
+}
+
+/** History and private attachments of financial instruments. */
+export type InstrumentStatusChange = {
+  id: string; fromStatus: string; toStatus: string; changedBy: string;
+  changedAt: string; reason: string | null;
+};
+
+export function listChequeHistory(id: string): Promise<InstrumentStatusChange[]> {
+  return apiGet(`/cheques/${encodeURIComponent(id)}/history`);
+}
+export function listEcheqHistory(id: string): Promise<InstrumentStatusChange[]> {
+  return apiGet(`/echeqs/${encodeURIComponent(id)}/history`);
+}
+export function uploadChequePhoto(id: string, slot: "front" | "back", dataUrl: string): Promise<{ attached: true }> {
+  return apiPost(`/cheques/${encodeURIComponent(id)}/photos/${slot}`, { dataUrl });
+}
+export function uploadEcheqPhoto(id: string, dataUrl: string): Promise<{ attached: true }> {
+  return apiPost(`/echeqs/${encodeURIComponent(id)}/photo`, { dataUrl });
+}
+async function downloadInstrumentPhoto(path: string): Promise<Blob> {
+  const token = getToken();
+  const res = await fetch(`${API_BASE}${path}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    cache: "no-store",
+  });
+  if (res.status === 401) handleUnauthorized();
+  if (!res.ok) throw new ApiError(res.status, `GET ${path} -> ${res.status}`, await parseBody(res));
+  return res.blob();
+}
+export function downloadChequePhoto(id: string, slot: "front" | "back"): Promise<Blob> {
+  return downloadInstrumentPhoto(`/cheques/${encodeURIComponent(id)}/photos/${slot}`);
+}
+export function downloadEcheqPhoto(id: string): Promise<Blob> {
+  return downloadInstrumentPhoto(`/echeqs/${encodeURIComponent(id)}/photo`);
 }
 
 /* ------------------------------------------------------------------ */

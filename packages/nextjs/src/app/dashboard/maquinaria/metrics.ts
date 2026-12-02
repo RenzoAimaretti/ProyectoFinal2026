@@ -1,9 +1,4 @@
-import type { MachineUsageDTO, MachineActivityDTO } from '@/api/client';
-
-/** Legacy field usage is historical evidence only, never an input to accumulated totals. */
-export function legacyFieldHistory<T extends Pick<MachineActivityDTO, 'type'>>(activities: T[]): T[] {
-  return activities.filter(activity => activity.type === 'USO_CAMPO');
-}
+import type { MachineUsageDTO } from '@/api/client';
 
 export function summarizeUsage(machineId: string, usages: Pick<MachineUsageDTO, 'machineId' | 'usageHours' | 'hectares'>[]) {
   return usages.reduce((totals, usage) => {

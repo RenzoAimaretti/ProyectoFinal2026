@@ -10,3 +10,6 @@ uploads/
 # Private receipts never served from /uploads
 .private-receipts/
 .private-receipts-test-*/
+# Private instrument photos (cheques, eCheqs) never served nor versioned
+.private-instrument-photos/
+.private-instrument-photos-test-*/
