@@ -464,7 +464,7 @@ model Reception {
   validator User?           @relation("ReceptionValidator", fields: [validatedBy], references: [id])
   items     ReceptionItem[]
 
-  @@index([clientId])
+  @@index([clientId, date])
   @@index([status])
 }
 
@@ -592,7 +592,7 @@ model MachineActivity {
   company Company @relation(fields: [companyId], references: [id])
 
   @@index([machineId, date])
-  @@index([companyId])
+  @@index([companyId, date])
   @@index([type, date])
 }
 
@@ -1161,6 +1161,7 @@ model Expense {
   suggestions ExpenseSuggestion[]
 
   @@index([companyId, lotId, date])
+  @@index([companyId, date])
   @@index([categoryId])
 }
 
