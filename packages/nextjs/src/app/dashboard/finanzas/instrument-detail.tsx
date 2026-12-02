@@ -7,6 +7,7 @@ import {
 } from "@/api/client";
 import { Alert } from "@/components/ui/feedback";
 import { Button, Drawer } from "@/components/ui/primitives";
+import { FilePicker } from "@/components/finanzas/file-picker";
 import { amountFormatter, describeError, formatDate, type Cheque, type Echeq, type Payment } from "./billing-common";
 
 type Instrument = Cheque | Echeq;
@@ -66,7 +67,10 @@ function PhotoSlot({ instrument, slot, attached, onAttached }: { instrument: Ins
       // Private bytes are downloaded with a bearer token; the object URL is revoked on unmount.
       // eslint-disable-next-line @next/next/no-img-element
       <img src={url} alt={`${label} del instrumento`} className="max-h-64 w-full object-contain" /> : <p className="text-sm text-ink-soft">Cargando archivo privado…</p> :
-      <label className="block text-sm text-ink">Subir {label.toLowerCase()} <input type="file" disabled={busy} accept={slot === "receipt" ? "image/png,image/jpeg,image/webp,application/pdf" : "image/png,image/jpeg,image/webp"} onChange={(event) => void upload(event)} className="mt-2 block w-full text-sm" /></label>}
+      <FilePicker label={`Subir ${label.toLowerCase()}`} disabled={busy}
+        accept={slot === "receipt" ? "image/png,image/jpeg,image/webp,application/pdf" : "image/png,image/jpeg,image/webp"}
+        allowedTypes={slot === "receipt" ? "PNG, JPEG, WebP o PDF" : "PNG, JPEG o WebP"}
+        onChange={(event) => void upload(event)} />}
   </div>;
 }
 

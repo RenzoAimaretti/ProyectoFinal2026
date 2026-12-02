@@ -5,6 +5,7 @@ import { apiGet, apiPost, updatePayment, uploadChequePhoto, uploadEcheqPhoto, ty
 import { Alert } from "@/components/ui/feedback";
 import { SelectField, TextareaField, TextField } from "@/components/ui/form";
 import { Button, Modal } from "@/components/ui/primitives";
+import { FilePicker } from "./file-picker";
 
 type FormCallbacks = { onClose: () => void; onCreated: () => void; describeError: (error: unknown) => string };
 type LineItem = { key: number; lotId: string; taskId: string; description: string; quantity: string; unitPrice: string };
@@ -374,7 +375,8 @@ export function CreateEcheqForm({ onClose, onCreated, describeError }: FormCallb
         {direction === "RECIBIDO" && <PaymentSelector value={paymentId} onChange={(id) => { setPaymentId(id); if (id) setInvoiceId(""); setAmount(id ? String(paymentOptions.payments.find((payment) => payment.id === id)?.amount ?? "") : ""); }} {...paymentOptions} />}
         {direction === "EMITIDO" && <p className="text-sm text-ink-soft">Un eCheq emitido es dinero que sale y no puede vincularse a un cobro.</p>}
         <TextareaField label="Notas (opcional)" value={notes} onChange={(event) => setNotes(event.target.value)} />
-        <label className="block text-sm text-ink">Comprobante (opcional)<input type="file" accept="image/png,image/jpeg,image/webp" capture="environment" disabled={saving || !!createdId} onChange={(event) => setReceipt(event.target.files?.[0] ?? null)} className="mt-2 block w-full text-sm" /></label>
+        <FilePicker label="Comprobante (opcional)" accept="image/png,image/jpeg,image/webp" allowedTypes="PNG, JPEG o WebP"
+          capture="environment" disabled={saving || !!createdId} onChange={(event) => setReceipt(event.target.files?.[0] ?? null)} />
         <div className="flex justify-end gap-2 border-t border-agro-border pt-4">
           <Button variant="secondary" disabled={saving} onClick={onClose}>{createdId ? "Cerrar" : "Cancelar"}</Button>
           {!createdId && <Button type="submit" disabled={saving}>{saving ? "Guardando…" : "Crear eCheq"}</Button>}
@@ -447,8 +449,10 @@ export function CreateChequeForm({ onClose, onCreated, describeError }: FormCall
         <PaymentSelector value={paymentId} onChange={(id) => { setPaymentId(id); if (id) setInvoiceId(""); setAmount(id ? String(paymentOptions.payments.find((payment) => payment.id === id)?.amount ?? "") : ""); }} {...paymentOptions} />
         <TextareaField label="Notas (opcional)" value={notes} onChange={(event) => setNotes(event.target.value)} />
         <div className="grid gap-4 sm:grid-cols-2">
-          <label className="block text-sm text-ink">Frente (opcional)<input type="file" accept="image/png,image/jpeg,image/webp" capture="environment" disabled={saving || !!createdId} onChange={(event) => setFront(event.target.files?.[0] ?? null)} className="mt-2 block w-full text-sm" /></label>
-          <label className="block text-sm text-ink">Dorso (opcional)<input type="file" accept="image/png,image/jpeg,image/webp" capture="environment" disabled={saving || !!createdId} onChange={(event) => setBack(event.target.files?.[0] ?? null)} className="mt-2 block w-full text-sm" /></label>
+          <FilePicker label="Frente (opcional)" accept="image/png,image/jpeg,image/webp" allowedTypes="PNG, JPEG o WebP"
+            capture="environment" disabled={saving || !!createdId} onChange={(event) => setFront(event.target.files?.[0] ?? null)} />
+          <FilePicker label="Dorso (opcional)" accept="image/png,image/jpeg,image/webp" allowedTypes="PNG, JPEG o WebP"
+            capture="environment" disabled={saving || !!createdId} onChange={(event) => setBack(event.target.files?.[0] ?? null)} />
         </div>
         <div className="flex justify-end gap-2 border-t border-agro-border pt-4">
           <Button variant="secondary" disabled={saving} onClick={onClose}>{createdId ? "Cerrar" : "Cancelar"}</Button>
