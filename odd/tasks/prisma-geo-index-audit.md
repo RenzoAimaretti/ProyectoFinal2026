@@ -136,3 +136,23 @@ with `output = "./generated"`, 41 models, 25 migrations, no `prisma:*` scripts (
 `db:reset`), no PostGIS/`ST_*`/`geometry`/GiST anywhere, no CI workflow in the project (the two
 workflow files found live inside a vendored skill), no app Dockerfile, no deploy docs, single
 `docker-compose.yml` with `postgres:16-alpine` only.
+
+**L8** — Slice boundary: this branch is cut from `dev` (`a79ffef`), which carries 79 commits that
+`origin/main` does not have. A size report measured against `origin/main` therefore reads as tens
+of thousands of lines; the authored slice of this feature is the commits above the branch point and
+nothing else. Review scope is `git diff a79ffef...HEAD`. Recorded here because the size warning
+appeared during T1.
+
+**L9** — Correction to T1, after its first commit (`60435ec`). The report claimed 8 migrations were
+dated in the future and that this broke application order. It was wrong: the `2026-10-08` date came
+from Notion's `page_last_edited_at`, read as if it were the current date. The system clock and every
+commit say 2026-12-02, so those folders are in the past. Rewritten as a verified negative: for all 25
+migrations the folder order matches the order they entered the repository (`git log --diff-filter=A`),
+so there is no ordering hazard. Kept in the Log because the report states the correction openly.
+
+**L10** — Two T2 deviations from the plan, both deliberate. (a) The index coverage table lives in its
+own document, `docs/audit/indices-btree.md`, instead of a section of the Prisma report: it is a
+42-row table and burying it mid-document hurts review. (b) For `MachineActivity` and `Reception` the
+new composite replaced the existing single-column index instead of being added next to it — the
+composite covers the prefix, so keeping both would have been pure duplication. `Expense` needed a
+genuinely new index because `(companyId, lotId, date)` does not serve `(companyId, date)`.
