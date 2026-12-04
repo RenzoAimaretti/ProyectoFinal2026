@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { CompanyModule } from './entities/company/company.module';
 import { ClientModule } from './entities/client/client.module';
+import { ClientDashboardModule } from './entities/client-dashboard/client-dashboard.module';
 import { InputModule } from './entities/input/input.module';
 import { InputCategoryModule } from './entities/input-category/input-category.module';
 import { RecipeModule } from './entities/recipe/recipe.module';
@@ -38,6 +39,7 @@ import { GrainPriceModule } from './integrations/grain-price/grain-price.module'
     AuthModule,
     RbacModule,
     CompanyModule,
+    ClientDashboardModule,
     ClientModule,
     InputModule,
     InputCategoryModule,

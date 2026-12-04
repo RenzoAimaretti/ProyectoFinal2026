@@ -1,54 +1,50 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { DashboardLayout } from "@/components/ui/layout";
 import {
   Badge,
   Button,
   Card,
   CardHeader,
-  Drawer,
   EmptyState,
   Modal,
   StatusBadge,
+  TabButton,
   type StatusMap,
 } from "@/components/ui/primitives";
 import { Alert, useToast } from "@/components/ui/feedback";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DataTable, type DataTableColumn } from "@/components/ui/table";
-import { SelectField, TextField, TextareaField } from "@/components/ui/form";
+import { SelectField, TextField } from "@/components/ui/form";
 import { isAdminRole, isClientRole, navItems } from "@/components/ui/nav";
 import { useAuth } from "@/components/ui/auth";
 import {
   CameraIcon,
-  CheckIcon,
+  ChevronDownIcon,
   InboxIcon,
   InputsIcon,
   PlusIcon,
   RefreshIcon,
+  SearchIcon,
   XIcon,
 } from "@/components/ui/icons";
 import {
+  RECEPTION_BADGE,
+  ReceptionReviewDrawer,
+} from "@/components/reviews/reception-review-drawer";
+import {
   ApiError,
-  assetUrl,
   createReception,
   getMyClient,
   listClients,
   listInputs,
-  listReceptionPhotos,
   listReceptions,
   listStockSummary,
-  rejectReception,
   uploadReceptionPhoto,
-  validateReception,
-  RECEPTION_STATUS_LABELS,
   STOCK_STATUS_LABELS,
   type ClientDTO,
   type InputDTO,
   type ReceptionDTO,
-  type ReceptionItemDTO,
-  type ReceptionPhotoDTO,
-  type ReceptionStatus,
   type StockBalanceSummaryItemDTO,
   type StockStatus,
 } from "@/api/client";
@@ -69,12 +65,6 @@ function fmtDate(value: string): string {
   const d = new Date(value);
   return Number.isNaN(d.getTime()) ? value.slice(0, 10) : dateFmt.format(d);
 }
-
-const RECEPTION_BADGE: StatusMap<ReceptionStatus> = {
-  PENDIENTE_VALIDACION: { label: RECEPTION_STATUS_LABELS.PENDIENTE_VALIDACION, tone: "wheat" },
-  VALIDADA: { label: RECEPTION_STATUS_LABELS.VALIDADA, tone: "green" },
-  RECHAZADA: { label: RECEPTION_STATUS_LABELS.RECHAZADA, tone: "earth" },
-};
 
 const STOCK_BALANCE_BADGE: StatusMap<StockStatus> = {
   FALTANTE: { label: STOCK_STATUS_LABELS.FALTANTE, tone: "earth" },
@@ -174,34 +164,163 @@ async function downscaleImage(
   return canvas.toDataURL("image/jpeg", quality);
 }
 
-/** Read-only photo strip used in the delivery detail / validation drawer. */
-function ReceptionPhotoGallery({ photos }: { photos: ReceptionPhotoDTO[] }) {
-  const ordered = [...photos].sort((a, b) => a.orderIndex - b.orderIndex);
+type DraftItem = { key: string; inputId: string; quantity: string };
+type AdminTab = "pendientes" | "balance" | "resueltas";
+type ClientTab = "balance" | "ingresos";
 
-  if (ordered.length === 0) {
-    return (
-      <p className="rounded-lg border border-dashed border-agro-border px-3 py-4 text-center text-sm text-ink-soft">
-        Sin fotos adjuntas.
-      </p>
-    );
-  }
+/** Searchable client selector with magnifier icon for large client lists. */
+function ClientSearchSelect({
+  clients,
+  selectedClientId,
+  onSelect,
+  disabled = false,
+}: {
+  clients: ClientDTO[];
+  selectedClientId: string;
+  onSelect: (clientId: string) => void;
+  disabled?: boolean;
+}) {
+  const fieldId = useId();
+  const listboxId = `${fieldId}-listbox`;
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+
+  const selected = clients.find((c) => c.id === selectedClientId) ?? null;
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return clients;
+    return clients.filter((c) => c.name.toLowerCase().includes(q));
+  }, [clients, search]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+        setSearch("");
+      }
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    return () => document.removeEventListener("mousedown", onPointerDown);
+  }, [open]);
+
+  const selectClient = (clientId: string) => {
+    onSelect(clientId);
+    setOpen(false);
+    setSearch("");
+  };
 
   return (
-    <div className="flex flex-wrap gap-3">
-      {ordered.map((photo, index) => (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          key={photo.id}
-          src={assetUrl(photo.url)}
-          alt={`Foto ${index + 1} del ingreso`}
-          className="h-32 w-44 rounded-lg border border-agro-border object-cover"
+    <div ref={containerRef} className="relative">
+      <label htmlFor={fieldId} className="mb-1.5 block text-xs font-semibold text-ink-faint">
+        Cliente
+      </label>
+      <div className="relative">
+        <span
+          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint"
+          aria-hidden="true"
+        >
+          <SearchIcon className="h-4 w-4" />
+        </span>
+        <input
+          id={fieldId}
+          type="text"
+          role="combobox"
+          aria-expanded={open}
+          aria-controls={listboxId}
+          aria-autocomplete="list"
+          disabled={disabled}
+          value={open ? search : selected?.name ?? ""}
+          placeholder={selected?.name ?? "Buscar cliente…"}
+          onFocus={() => {
+            setOpen(true);
+            setSearch("");
+          }}
+          onClick={() => {
+            if (!open) {
+              setOpen(true);
+              setSearch("");
+            }
+          }}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            if (!open) setOpen(true);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              setOpen(false);
+              setSearch("");
+              e.currentTarget.blur();
+            } else if (e.key === "Enter" && open && filtered.length === 1) {
+              e.preventDefault();
+              selectClient(filtered[0].id);
+            }
+          }}
+          className="op-input w-full pl-9 pr-8"
         />
-      ))}
+        {open && search ? (
+          <button
+            type="button"
+            aria-label="Limpiar búsqueda de cliente"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => setSearch("")}
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-faint transition-colors hover:text-ink"
+          >
+            <XIcon className="h-4 w-4" />
+          </button>
+        ) : (
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label={open ? "Cerrar lista de clientes" : "Abrir lista de clientes"}
+            disabled={disabled}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              setOpen((prev) => !prev);
+              setSearch("");
+            }}
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-faint transition-colors hover:text-ink disabled:opacity-50"
+          >
+            <ChevronDownIcon className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} />
+          </button>
+        )}
+      </div>
+
+      {open && !disabled && (
+        <ul
+          id={listboxId}
+          role="listbox"
+          aria-label="Clientes"
+          className="absolute left-0 right-0 z-30 mt-1 max-h-60 overflow-y-auto rounded-lg border border-agro-border bg-card py-1 shadow-card-hover"
+        >
+          {filtered.length === 0 ? (
+            <li className="px-3 py-2 text-xs text-ink-soft">Sin clientes que coincidan.</li>
+          ) : (
+            filtered.map((client) => {
+              const isSelected = client.id === selectedClientId;
+              return (
+                <li key={client.id} role="option" aria-selected={isSelected}>
+                  <button
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => selectClient(client.id)}
+                    className={`flex w-full items-center justify-between px-3 py-2 text-left text-sm transition-colors hover:bg-base-subtle ${
+                      isSelected ? "bg-base-subtle font-semibold text-ink" : "text-ink-soft"
+                    }`}
+                  >
+                    <span className="truncate">{client.name}</span>
+                  </button>
+                </li>
+              );
+            })
+          )}
+        </ul>
+      )}
     </div>
   );
 }
-
-type DraftItem = { key: string; inputId: string; quantity: string };
 
 /* ------------------------------------------------------------------ */
 /* Page                                                                */
@@ -225,6 +344,9 @@ export default function InsumosPage() {
   const [stockError, setStockError] = useState<string | null>(null);
 
   const [selectedClientId, setSelectedClientId] = useState("");
+  const [adminTab, setAdminTab] = useState<AdminTab>("pendientes");
+  const [clientTab, setClientTab] = useState<ClientTab>("balance");
+  const [balanceQuery, setBalanceQuery] = useState("");
   const [version, setVersion] = useState(0);
   const refresh = useCallback(() => {
     setLoading(true);
@@ -234,16 +356,19 @@ export default function InsumosPage() {
     setVersion((v) => v + 1);
   }, []);
 
-  // Detail / validation drawer
+  const handleClientSelect = useCallback(
+    (clientId: string) => {
+      if (!clientId || clientId === selectedClientId) return;
+      setStockLoading(true);
+      setStockError(null);
+      setBalanceQuery("");
+      setSelectedClientId(clientId);
+    },
+    [selectedClientId],
+  );
+
+  // Reception detail / validation drawer
   const [selectedReception, setSelectedReception] = useState<ReceptionDTO | null>(null);
-  const [detailOpen, setDetailOpen] = useState(false);
-  const [validatedById, setValidatedById] = useState<Record<string, string>>({});
-  const [validateError, setValidateError] = useState<string | null>(null);
-  const [validating, setValidating] = useState(false);
-  const [rejectReason, setRejectReason] = useState("");
-  const [rejectError, setRejectError] = useState<string | null>(null);
-  const [rejectConfirmOpen, setRejectConfirmOpen] = useState(false);
-  const [rejecting, setRejecting] = useState(false);
 
   // Create (registrar ingreso) modal
   const [createOpen, setCreateOpen] = useState(false);
@@ -359,103 +484,19 @@ export default function InsumosPage() {
     [visibleReceptions],
   );
 
+  const filteredStockSummary = useMemo(() => {
+    const q = balanceQuery.trim().toLowerCase();
+    if (!q) return stockSummary;
+    return stockSummary.filter((row) =>
+      [row.inputName, row.unit, STOCK_STATUS_LABELS[row.status]]
+        .join(" ")
+        .toLowerCase()
+        .includes(q),
+    );
+  }, [stockSummary, balanceQuery]);
+
   const clientOptions = clients.map((c) => ({ value: c.id, label: c.name }));
   const inputOptions = inputs.map((i) => ({ value: i.id, label: `${i.name} (${i.unit})` }));
-
-  /* ----- Detail drawer ----- */
-  const openDetail = useCallback((reception: ReceptionDTO) => {
-    setSelectedReception(reception);
-    setDetailOpen(true);
-    setValidateError(null);
-    setRejectReason("");
-    setRejectError(null);
-    const initial: Record<string, string> = {};
-    reception.items.forEach((item) => {
-      initial[item.inputId] = String(item.quantity);
-    });
-    setValidatedById(initial);
-
-    // Photos may not be embedded in the list payload yet; fetch them as a
-    // best-effort enrichment without blocking the detail view.
-    if (!reception.photos) {
-      listReceptionPhotos(reception.id)
-        .then((photos) => {
-          setSelectedReception((prev) =>
-            prev && prev.id === reception.id ? { ...prev, photos } : prev,
-          );
-        })
-        .catch(() => {
-          /* Photos are additive: a failure must not block the drawer. */
-        });
-    }
-  }, []);
-
-  const closeDetail = useCallback(() => {
-    setDetailOpen(false);
-    setSelectedReception(null);
-    setValidateError(null);
-    setRejectError(null);
-    setValidating(false);
-    setRejecting(false);
-  }, []);
-
-  const handleValidate = useCallback(async () => {
-    if (!selectedReception || validating) return;
-    const parsed = selectedReception.items.map((item) => ({
-      inputId: item.inputId,
-      quantity: Number(validatedById[item.inputId] ?? ""),
-    }));
-    const invalid = parsed.some((p) => !Number.isFinite(p.quantity) || p.quantity <= 0);
-    if (invalid) {
-      setValidateError("Cada cantidad validada debe ser mayor a cero.");
-      return;
-    }
-    setValidating(true);
-    setValidateError(null);
-    try {
-      await validateReception(
-        selectedReception.id,
-        parsed.map((p) => ({ inputId: p.inputId, validatedQuantity: p.quantity })),
-      );
-      toast.success("Recepción validada", "El stock del cliente se actualizó.");
-      closeDetail();
-      refresh();
-    } catch (err) {
-      const message = describeError(err);
-      setValidateError(message);
-      toast.error(message);
-    } finally {
-      setValidating(false);
-    }
-  }, [selectedReception, validating, validatedById, toast, closeDetail, refresh]);
-
-  const requestReject = useCallback(() => {
-    if (!rejectReason.trim()) {
-      setRejectError("Ingresá un motivo para rechazar la recepción.");
-      return;
-    }
-    setRejectError(null);
-    setRejectConfirmOpen(true);
-  }, [rejectReason]);
-
-  const confirmReject = useCallback(async () => {
-    if (!selectedReception || rejecting) return;
-    setRejectConfirmOpen(false);
-    setRejecting(true);
-    setRejectError(null);
-    try {
-      await rejectReception(selectedReception.id, rejectReason.trim());
-      toast.success("Recepción rechazada", "Se registró el motivo del rechazo.");
-      closeDetail();
-      refresh();
-    } catch (err) {
-      const message = describeError(err);
-      setRejectError(message);
-      toast.error(message);
-    } finally {
-      setRejecting(false);
-    }
-  }, [selectedReception, rejecting, rejectReason, toast, closeDetail, refresh]);
 
   /* ----- Create modal ----- */
   const openCreate = useCallback(() => {
@@ -718,10 +759,6 @@ export default function InsumosPage() {
     },
   ];
 
-  const hasItems = selectedReception ? selectedReception.items.length > 0 : false;
-  const isPending = selectedReception?.status === "PENDIENTE_VALIDACION";
-  const canResolve = isAdmin && isPending;
-
   /* ----- Protagonist metrics (real) ----- */
   const heroMetric = isAdmin ? pendingReceptions.length : visibleReceptions.length;
   const heroMetricLabel = isAdmin ? "Ingresos por validar" : "Movimientos registrados";
@@ -817,322 +854,267 @@ export default function InsumosPage() {
         </Alert>
       )}
 
-      {/* Stock */}
-      <Card className="mb-5 overflow-hidden">
-        <div className="flex flex-wrap items-end justify-between gap-3 border-b border-agro-border px-5 py-4">
-          <div>
-            <h3 className="font-semibold text-ink">
-              {isAdmin ? "Balance de insumos por cliente" : "Mi balance de insumos"}
-            </h3>
-            <p className="text-sm text-ink-soft">
-              Ingresado validado, consumido en partes diarios, disponible y comparación contra recetas activas.
-            </p>
-          </div>
-          {isAdmin ? (
-            <div className="w-full sm:w-72">
-              <SelectField
-                label="Cliente"
-                value={selectedClientId}
-                onChange={(e) => {
-                  setStockLoading(true);
-                  setStockError(null);
-                  setSelectedClientId(e.target.value);
-                }}
-                options={clientOptions}
-                placeholder="Seleccioná un cliente"
-                disabled={clients.length === 0}
-              />
+      {/* Tab selector + active view */}
+      {!ready ? (
+        <div className="skeleton mb-5 h-11 w-full max-w-md rounded-lg" aria-hidden="true" />
+      ) : (
+        <>
+          <nav aria-label="Secciones de insumos" className="mb-5">
+            <div className="inline-flex flex-wrap gap-1 rounded-lg bg-base-subtle p-1 ring-1 ring-inset ring-agro-border">
+              {isAdmin ? (
+                <>
+                  <TabButton
+                    active={adminTab === "pendientes"}
+                    onClick={() => setAdminTab("pendientes")}
+                  >
+                    Pendientes de validar
+                    <span
+                      className={`op-num ml-1.5 rounded-full px-1.5 py-0.5 text-xs font-bold ${
+                        adminTab === "pendientes"
+                          ? "bg-ink text-card"
+                          : "bg-card text-ink-faint ring-1 ring-inset ring-agro-border"
+                      }`}
+                    >
+                      {pendingReceptions.length}
+                    </span>
+                  </TabButton>
+                  <TabButton
+                    active={adminTab === "balance"}
+                    onClick={() => setAdminTab("balance")}
+                  >
+                    Balance por cliente
+                  </TabButton>
+                  <TabButton
+                    active={adminTab === "resueltas"}
+                    onClick={() => setAdminTab("resueltas")}
+                  >
+                    Recepciones resueltas
+                    <span
+                      className={`op-num ml-1.5 rounded-full px-1.5 py-0.5 text-xs font-bold ${
+                        adminTab === "resueltas"
+                          ? "bg-ink text-card"
+                          : "bg-card text-ink-faint ring-1 ring-inset ring-agro-border"
+                      }`}
+                    >
+                      {resolvedReceptions.length}
+                    </span>
+                  </TabButton>
+                </>
+              ) : (
+                <>
+                  <TabButton
+                    active={clientTab === "balance"}
+                    onClick={() => setClientTab("balance")}
+                  >
+                    Mi balance
+                  </TabButton>
+                  <TabButton
+                    active={clientTab === "ingresos"}
+                    onClick={() => setClientTab("ingresos")}
+                  >
+                    Mis ingresos
+                    <span
+                      className={`op-num ml-1.5 rounded-full px-1.5 py-0.5 text-xs font-bold ${
+                        clientTab === "ingresos"
+                          ? "bg-ink text-card"
+                          : "bg-card text-ink-faint ring-1 ring-inset ring-agro-border"
+                      }`}
+                    >
+                      {visibleReceptions.length}
+                    </span>
+                  </TabButton>
+                </>
+              )}
             </div>
-          ) : (
-            <Badge tone="green">{scopeClientName ?? "Sin cliente"}</Badge>
-          )}
-        </div>
+          </nav>
 
-        {stockError ? (
-          <Alert tone="error" title="No se pudo cargar el balance" className="m-5">
-            {stockError}
-          </Alert>
-        ) : (
-          <DataTable
-            columns={balanceColumns}
-            data={stockSummary}
-            rowKey={(row) => row.inputId}
-            loading={stockLoading}
-            skeletonRows={4}
-            emptyState={
-              <EmptyState
-                icon={<InputsIcon />}
-                title="Sin movimientos de insumos para este cliente"
-                subtitle={
-                  scopeClientName
-                    ? `No hay ingresos, consumos ni recetas activas para ${scopeClientName}.`
-                    : "Seleccioná un cliente para ver su balance."
+          {/* Balance de insumos */}
+          {((isAdmin && adminTab === "balance") || (!isAdmin && clientTab === "balance")) && (
+            <Card className="mb-5">
+              <div className="flex flex-wrap items-end justify-between gap-3 border-b border-agro-border px-5 py-4">
+                <div>
+                  <h3 className="font-semibold text-ink">
+                    {isAdmin ? "Balance de insumos por cliente" : "Mi balance de insumos"}
+                  </h3>
+                  <p className="text-sm text-ink-soft">
+                    Ingresado validado, consumido en partes diarios, disponible y comparación contra recetas activas.
+                  </p>
+                </div>
+                {isAdmin ? (
+                  <div className="w-full sm:w-72">
+                    <ClientSearchSelect
+                      clients={clients}
+                      selectedClientId={selectedClientId}
+                      onSelect={handleClientSelect}
+                      disabled={clients.length === 0}
+                    />
+                  </div>
+                ) : (
+                  <Badge tone="green">{scopeClientName ?? "Sin cliente"}</Badge>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-agro-border bg-base-subtle/30 px-5 py-3">
+                <label className="relative w-full sm:max-w-sm">
+                  <span className="sr-only">Buscar insumo en el balance</span>
+                  <span
+                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint"
+                    aria-hidden="true"
+                  >
+                    <SearchIcon className="h-4 w-4" />
+                  </span>
+                  <input
+                    type="search"
+                    value={balanceQuery}
+                    onChange={(e) => setBalanceQuery(e.target.value)}
+                    placeholder="Buscar insumo…"
+                    className="op-input w-full pl-9"
+                  />
+                </label>
+                {!stockLoading && stockSummary.length > 0 && (
+                  <p className="op-caption op-num">
+                    {filteredStockSummary.length === stockSummary.length
+                      ? `${stockSummary.length} ${stockSummary.length === 1 ? "insumo" : "insumos"}`
+                      : `${filteredStockSummary.length} de ${stockSummary.length} insumos`}
+                  </p>
+                )}
+              </div>
+
+              {stockError ? (
+                <Alert tone="error" title="No se pudo cargar el balance" className="m-5">
+                  {stockError}
+                </Alert>
+              ) : (
+                <div className="overflow-hidden rounded-b-card-lg">
+                  <DataTable
+                    columns={balanceColumns}
+                    data={filteredStockSummary}
+                    rowKey={(row) => row.inputId}
+                    loading={stockLoading}
+                    skeletonRows={4}
+                    emptyState={
+                      balanceQuery.trim() && stockSummary.length > 0 ? (
+                        <EmptyState
+                          icon={<SearchIcon />}
+                          title="Sin insumos que coincidan"
+                          subtitle={`No encontramos insumos para "${balanceQuery.trim()}".`}
+                        />
+                      ) : (
+                        <EmptyState
+                          icon={<InputsIcon />}
+                          title="Sin movimientos de insumos para este cliente"
+                          subtitle={
+                            scopeClientName
+                              ? `No hay ingresos, consumos ni recetas activas para ${scopeClientName}.`
+                              : "Seleccioná un cliente para ver su balance."
+                          }
+                        />
+                      )
+                    }
+                  />
+                </div>
+              )}
+            </Card>
+          )}
+
+          {/* Validation inbox (ADMIN): only client-registered pendings */}
+          {isAdmin && adminTab === "pendientes" && (
+            <Card className="overflow-hidden">
+              <CardHeader
+                title="Bandeja de validación"
+                subtitle="Ingresos declarados por los clientes, pendientes de validar."
+                action={
+                  <Badge tone={pendingReceptions.length > 0 ? "wheat" : "green"}>
+                    {pendingReceptions.length} pendientes
+                  </Badge>
                 }
               />
-            }
-          />
-        )}
-      </Card>
 
-      {/* Validation inbox (ADMIN): only client-registered pendings */}
-      {isAdmin ? (
-        <>
-          <Card className="mb-5 overflow-hidden">
-            <CardHeader
-              title="Bandeja de validación"
-              subtitle="Ingresos declarados por los clientes, pendientes de validar."
-              action={
-                <Badge tone={pendingReceptions.length > 0 ? "wheat" : "green"}>
-                  {pendingReceptions.length} pendientes
-                </Badge>
-              }
-            />
-
-            <DataTable
-              columns={receptionColumns}
-              data={pendingReceptions}
-              rowKey={(row) => row.id}
-              onRowClick={openDetail}
-              loading={loading}
-              skeletonRows={5}
-              emptyState={
-                <EmptyState
-                  icon={<InboxIcon />}
-                  title="Sin ingresos pendientes"
-                  subtitle="No hay recepciones de clientes esperando validación."
-                />
-              }
-            />
-          </Card>
-
-          <Card className="overflow-hidden">
-            <CardHeader
-              title="Recepciones resueltas"
-              subtitle="Ingresos ya validados o rechazados, incluidos los que registra el administrador (se validan al momento)."
-            />
-
-            <DataTable
-              columns={receptionColumns}
-              data={resolvedReceptions}
-              rowKey={(row) => row.id}
-              onRowClick={openDetail}
-              loading={loading}
-              skeletonRows={5}
-              emptyState={
-                <EmptyState
-                  icon={<InboxIcon />}
-                  title="Sin recepciones resueltas"
-                  subtitle="Las recepciones validadas o rechazadas aparecerán acá."
-                />
-              }
-            />
-          </Card>
-        </>
-      ) : (
-        <Card className="overflow-hidden">
-          <CardHeader
-            title="Mis ingresos"
-            subtitle="Estado de cada ingreso que registraste."
-            action={
-              <Badge tone={pendingReceptions.length > 0 ? "wheat" : "green"}>
-                {pendingReceptions.length} pendientes
-              </Badge>
-            }
-          />
-
-          <DataTable
-            columns={receptionColumns}
-            data={visibleReceptions}
-            rowKey={(row) => row.id}
-            onRowClick={openDetail}
-            loading={loading}
-            skeletonRows={5}
-            emptyState={
-              <EmptyState
-                icon={<InboxIcon />}
-                title="Sin ingresos"
-                subtitle="Los ingresos registrados aparecerán acá."
+              <DataTable
+                columns={receptionColumns}
+                data={pendingReceptions}
+                rowKey={(row) => row.id}
+                onRowClick={setSelectedReception}
+                loading={loading}
+                skeletonRows={5}
+                emptyState={
+                  <EmptyState
+                    icon={<InboxIcon />}
+                    title="Sin ingresos pendientes"
+                    subtitle="No hay recepciones de clientes esperando validación."
+                  />
+                }
               />
-            }
-          />
-        </Card>
+            </Card>
+          )}
+
+          {/* Resolved receptions (ADMIN) */}
+          {isAdmin && adminTab === "resueltas" && (
+            <Card className="overflow-hidden">
+              <CardHeader
+                title="Recepciones resueltas"
+                subtitle="Ingresos ya validados o rechazados, incluidos los que registra el administrador (se validan al momento)."
+              />
+
+              <DataTable
+                columns={receptionColumns}
+                data={resolvedReceptions}
+                rowKey={(row) => row.id}
+                onRowClick={setSelectedReception}
+                loading={loading}
+                skeletonRows={5}
+                emptyState={
+                  <EmptyState
+                    icon={<InboxIcon />}
+                    title="Sin recepciones resueltas"
+                    subtitle="Las recepciones validadas o rechazadas aparecerán acá."
+                  />
+                }
+              />
+            </Card>
+          )}
+
+          {/* Client deliveries (PRODUCTOR) */}
+          {!isAdmin && clientTab === "ingresos" && (
+            <Card className="overflow-hidden">
+              <CardHeader
+                title="Mis ingresos"
+                subtitle="Estado de cada ingreso que registraste."
+                action={
+                  <Badge tone={pendingReceptions.length > 0 ? "wheat" : "green"}>
+                    {pendingReceptions.length} pendientes
+                  </Badge>
+                }
+              />
+
+              <DataTable
+                columns={receptionColumns}
+                data={visibleReceptions}
+                rowKey={(row) => row.id}
+                onRowClick={setSelectedReception}
+                loading={loading}
+                skeletonRows={5}
+                emptyState={
+                  <EmptyState
+                    icon={<InboxIcon />}
+                    title="Sin ingresos"
+                    subtitle="Los ingresos registrados aparecerán acá."
+                  />
+                }
+              />
+            </Card>
+          )}
+        </>
       )}
 
       {/* Detail / resolution drawer */}
-      <Drawer
-        open={detailOpen}
-        onClose={closeDetail}
-        title={
-          selectedReception
-            ? `${isAdmin ? "Recepción" : "Ingreso"} · ${selectedReception.clientName}`
-            : isAdmin
-              ? "Recepción"
-              : "Ingreso"
-        }
-        subtitle={selectedReception ? fmtDate(selectedReception.date) : undefined}
-        widthClass="max-w-2xl"
-        footer={
-          canResolve ? (
-            <div className="flex flex-wrap justify-end gap-2">
-              <Button variant="secondary" onClick={closeDetail} disabled={validating || rejecting}>
-                Cerrar
-              </Button>
-              <Button variant="danger" onClick={requestReject} disabled={validating || rejecting}>
-                <XIcon className="h-4 w-4" />
-                Rechazar
-              </Button>
-              <Button onClick={() => void handleValidate()} disabled={validating || rejecting}>
-                <CheckIcon className="h-4 w-4" />
-                {validating ? "Validando…" : "Validar"}
-              </Button>
-            </div>
-          ) : (
-            <div className="flex justify-end">
-              <Button variant="secondary" onClick={closeDetail}>
-                Cerrar
-              </Button>
-            </div>
-          )
-        }
-      >
-        {selectedReception && (
-          <div className="space-y-5 p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-agro-border bg-base-subtle/40 px-4 py-3">
-              <StatusBadge status={selectedReception.status} map={RECEPTION_BADGE} />
-              <span className="text-sm text-ink-soft">
-                {selectedReception.clientName} · {fmtDate(selectedReception.date)}
-              </span>
-            </div>
-
-            {selectedReception.status === "RECHAZADA" && selectedReception.rejectionReason && (
-              <Alert tone="error" title="Motivo de rechazo">
-                {selectedReception.rejectionReason}
-              </Alert>
-            )}
-
-            {validateError && <Alert tone="error">{validateError}</Alert>}
-
-            <div>
-              <h4 className="mb-2 text-sm font-semibold text-ink">
-                Insumos declarados
-              </h4>
-              {!hasItems ? (
-                <p className="rounded-lg border border-dashed border-agro-border px-3 py-4 text-center text-sm text-ink-soft">
-                  {isAdmin ? "Esta recepción" : "Este ingreso"} no tiene insumos.
-                </p>
-              ) : (
-                <ul className="divide-y divide-agro-border rounded-lg border border-agro-border">
-                  {selectedReception.items.map((item: ReceptionItemDTO) => {
-                    const raw = validatedById[item.inputId] ?? "";
-                    const parsed = Number(raw);
-                    const hasValue = raw !== "" && Number.isFinite(parsed);
-                    const variance = hasValue ? parsed - item.quantity : null;
-                    return (
-                      <li key={item.inputId} className="px-4 py-3.5">
-                        <div className="flex flex-wrap items-center justify-between gap-3">
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-medium text-ink">
-                              {item.inputName}
-                            </p>
-                            <p className="mt-0.5 text-xs text-ink-faint">
-                              Declarado:{" "}
-                              <span className="op-num font-semibold text-ink-soft">
-                                {numberFmt.format(item.quantity)} {item.unit}
-                              </span>
-                            </p>
-                          </div>
-
-                          {canResolve ? (
-                            <div className="flex items-end gap-3">
-                              <div className="w-36">
-                                <TextField
-                                  label="Validado"
-                                  type="number"
-                                  min="0"
-                                  step="any"
-                                  value={raw}
-                                  onChange={(e) =>
-                                    setValidatedById((prev) => ({
-                                      ...prev,
-                                      [item.inputId]: e.target.value,
-                                    }))
-                                  }
-                                />
-                              </div>
-                              <span
-                                className={`pb-2.5 text-xs font-semibold ${
-                                  variance === null
-                                    ? "text-ink-faint"
-                                    : varianceTone(variance)
-                                }`}
-                              >
-                                {variance === null
-                                  ? "—"
-                                  : `${variance > 0 ? "+" : ""}${numberFmt.format(variance)} ${item.unit}`}
-                              </span>
-                            </div>
-                          ) : (
-                            <div className="text-right">
-                              {item.validatedQuantity === null ? (
-                                <p className="text-sm text-ink-soft">Sin validar</p>
-                              ) : (
-                                <p className="op-num text-title font-semibold text-ink">
-                                  {numberFmt.format(item.validatedQuantity)}
-                                  <span className="ml-1 text-xs font-medium text-ink-faint">
-                                    {item.unit}
-                                  </span>
-                                </p>
-                              )}
-                              {item.variance !== null && (
-                                <p className={`mt-0.5 text-xs font-semibold ${varianceTone(item.variance)}`}>
-                                  Diferencia {item.variance > 0 ? "+" : ""}
-                                  {numberFmt.format(item.variance)} {item.unit}
-                                </p>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </div>
-
-            <div>
-              <h4 className="mb-2 text-sm font-semibold text-ink">
-                Fotos
-              </h4>
-              <ReceptionPhotoGallery photos={selectedReception.photos ?? []} />
-            </div>
-
-            {canResolve && (
-              <div className="rounded-lg border border-agro-border bg-base-subtle/40 p-4">
-                <h4 className="text-sm font-semibold text-ink">
-                  Rechazar recepción
-                </h4>
-                <p className="mt-0.5 text-xs text-ink-soft">
-                  El rechazo no modifica el stock y queda registrado con su motivo.
-                </p>
-                {rejectError && (
-                  <Alert tone="error" className="mt-3">
-                    {rejectError}
-                  </Alert>
-                )}
-                <div className="mt-3">
-                  <TextareaField
-                    label="Motivo"
-                    value={rejectReason}
-                    onChange={(e) => setRejectReason(e.target.value)}
-                    placeholder="Ej: la cantidad declarada no coincide con el remito"
-                    disabled={validating || rejecting}
-                  />
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-      </Drawer>
+      <ReceptionReviewDrawer
+        reception={selectedReception}
+        canResolve={isAdmin}
+        isClientView={!isAdmin}
+        onClose={() => setSelectedReception(null)}
+        onResolved={refresh}
+      />
 
       {/* Registrar ingreso */}
       <Modal
@@ -1324,24 +1306,6 @@ export default function InsumosPage() {
           </div>
         </div>
       </Modal>
-
-      <ConfirmDialog
-        open={rejectConfirmOpen}
-        onClose={() => setRejectConfirmOpen(false)}
-        onConfirm={() => void confirmReject()}
-        title="Rechazar recepción"
-        message={
-          <>
-            ¿Confirmás el rechazo de la recepción de{" "}
-            <strong>{selectedReception?.clientName}</strong> del{" "}
-            {selectedReception ? fmtDate(selectedReception.date) : ""}? El motivo
-            quedará registrado.
-          </>
-        }
-        confirmLabel="Rechazar"
-        loading={rejecting}
-        tone="danger"
-      />
     </DashboardLayout>
   );
 }

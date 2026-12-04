@@ -1,4 +1,5 @@
 import { DailyReportStatus } from '../domain/daily-report-status';
+import type { LaborKind } from '../../labor-type/domain/labor-kind';
 
 export type DailyReportItemRecord = {
   id: string;
@@ -24,6 +25,9 @@ export type DailyReportRecord = {
   date: Date;
   hectares: number;
   hours: number;
+  crop: string | null;
+  campaign: string | null;
+  harvestedKg: number | null;
   status: DailyReportStatus;
   rejectionReason: string | null;
   approvedAt: Date | null;
@@ -39,6 +43,7 @@ export type DailyReportRecord = {
   companyName?: string;
   operatorName?: string;
   laborTypeName?: string;
+  laborKind?: LaborKind;
   lotName?: string;
   farmName?: string;
   clientName?: string;
@@ -63,6 +68,9 @@ export type CreateDailyReportInput = {
   date: string;
   hectares: number;
   hours: number;
+  crop?: string | null;
+  campaign?: string | null;
+  harvestedKg?: number | null;
   items: CreateDailyReportItemInput[];
 };
 
@@ -82,6 +90,9 @@ export type CreateDailyReportData = {
   date: Date;
   hectares: number;
   hours: number;
+  crop: string | null;
+  campaign: string | null;
+  harvestedKg: number | null;
   status: DailyReportStatus;
   items: CreateDailyReportItemData[];
 };

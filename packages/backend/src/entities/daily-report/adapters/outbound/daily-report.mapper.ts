@@ -3,6 +3,7 @@ import {
   DailyReportRecord,
 } from '../../application/daily-report.types';
 import { DailyReportStatus } from '../../domain/daily-report-status';
+import type { LaborKind } from '../../../labor-type/domain/labor-kind';
 
 export const DAILY_REPORT_ITEM_ORDER_BY = {
   orderBy: [{ id: 'asc' as const }],
@@ -42,6 +43,9 @@ export type DailyReportRow = {
   date: Date;
   hectares: number;
   hours: number;
+  crop?: string | null;
+  campaign?: string | null;
+  harvestedKg?: number | null;
   status: DailyReportStatus;
   rejectionReason: string | null;
   approvedAt: Date | null;
@@ -51,7 +55,7 @@ export type DailyReportRow = {
   items: DailyReportItemRow[];
   company?: { name: string } | null;
   operator?: DailyReportUserRow | null;
-  laborType?: { name: string } | null;
+  laborType?: { name: string; kind?: LaborKind } | null;
   task?: {
     lot?: {
       name: string;
@@ -74,7 +78,7 @@ export function buildDailyReportInclude() {
     items: DAILY_REPORT_ITEM_INCLUDE,
     company: { select: { name: true } },
     operator: { select: { username: true, email: true } },
-    laborType: { select: { name: true } },
+    laborType: { select: { name: true, kind: true } },
     task: {
       select: {
         lot: {
@@ -115,6 +119,9 @@ export function toDailyReportRecord(
     date: report.date,
     hectares: report.hectares,
     hours: report.hours,
+    crop: report.crop ?? null,
+    campaign: report.campaign ?? null,
+    harvestedKg: report.harvestedKg ?? null,
     status: report.status,
     rejectionReason: report.rejectionReason,
     approvedAt: report.approvedAt,
@@ -124,6 +131,9 @@ export function toDailyReportRecord(
     companyName: report.company?.name,
     operatorName: displayName(report.operator),
     laborTypeName: report.laborType?.name,
+    ...(report.laborType?.kind !== undefined
+      ? { laborKind: report.laborType.kind }
+      : {}),
     lotName: report.task?.lot?.name,
     farmName: report.task?.lot?.farm?.name,
     clientName: report.task?.lot?.farm?.client?.name,

@@ -20,8 +20,15 @@ export class GetLotWeatherUseCase {
   async execute(input: GetWeatherByLotInput): Promise<WeatherOutput> {
     const lotId = assertRequiredString(input.lotId, 'lotId');
     const tenantId = assertRequiredString(input.tenantId, 'tenantId');
+    const clientId =
+      input.clientId !== undefined
+        ? assertRequiredString(input.clientId, 'clientId')
+        : undefined;
 
-    const lot = await this.locationReader.findByLotAndTenant(lotId, tenantId);
+    const lot =
+      clientId !== undefined
+        ? await this.locationReader.findByLotAndTenant(lotId, tenantId, clientId)
+        : await this.locationReader.findByLotAndTenant(lotId, tenantId);
 
     if (!lot) {
       throw new EntityNotFoundError(`Lot with id ${lotId} not found`);
@@ -36,10 +43,17 @@ export class GetLotWeatherUseCase {
       });
     }
 
-    const farmCentroid = await this.locationReader.centroidByFarmAndTenant(
-      lot.farmId,
-      tenantId,
-    );
+    const farmCentroid =
+      clientId !== undefined
+        ? await this.locationReader.centroidByFarmAndTenant(
+            lot.farmId,
+            tenantId,
+            clientId,
+          )
+        : await this.locationReader.centroidByFarmAndTenant(
+            lot.farmId,
+            tenantId,
+          );
 
     if (!farmCentroid) {
       throw new WeatherLocationUnresolvedError(

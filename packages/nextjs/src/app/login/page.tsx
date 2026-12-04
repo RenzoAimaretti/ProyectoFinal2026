@@ -8,7 +8,8 @@ import { Alert } from "@/components/ui/feedback";
 import { TextField } from "@/components/ui/form";
 import { Spinner } from "@/components/ui/spinner";
 import { LogoMark } from "@/components/ui/logo";
-import { homePathForRole } from "@/components/ui/nav";
+import { homePathForRole, isPathAllowedForRole } from "@/components/ui/nav";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 
 /**
  * Operate brand lockup. Uses the shared LogoMark (whose tokens are re-pointed
@@ -37,9 +38,16 @@ function LoginForm() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  /** Restores the intended path, falling back to the role's home. */
+  /** Restores the intended path if allowed for the role, falling back to the role's home. */
   function destination(role?: string | null): string {
-    if (nextParam && nextParam !== "/dashboard") return nextParam;
+    if (
+      nextParam &&
+      nextParam.startsWith("/dashboard") &&
+      nextParam !== "/dashboard" &&
+      isPathAllowedForRole(nextParam, role)
+    ) {
+      return nextParam;
+    }
     return homePathForRole(role);
   }
 
@@ -99,14 +107,17 @@ function LoginForm() {
 
         {/* Form panel */}
         <div className="p-8 sm:p-10">
-          <div className="lg:hidden">
-            <BrandLockup />
+          <div className="flex items-start justify-between gap-3">
+            <div className="lg:hidden">
+              <BrandLockup />
+            </div>
+            <ThemeToggle className="ml-auto" />
           </div>
 
           {/* The brand panel (and its h1) is desktop-only, so the form panel
               supplies a heading on mobile to keep one h1 per viewport. */}
           <h1 className="sr-only lg:hidden">Iniciar sesión</h1>
-          <h2 className="mt-6 text-2xl font-semibold tracking-tight text-ink lg:mt-0">
+          <h2 className="mt-4 text-2xl font-semibold tracking-tight text-ink lg:mt-0">
             Iniciar sesión
           </h2>
           <p className="mt-1 text-sm text-ink-soft">

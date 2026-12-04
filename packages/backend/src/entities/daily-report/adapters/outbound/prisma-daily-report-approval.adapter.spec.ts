@@ -12,7 +12,7 @@ const enrichedInclude = {
   items: { orderBy: [{ id: 'asc' }], include: { input: { select: { name: true } } } },
   company: { select: { name: true } },
   operator: { select: { username: true, email: true } },
-  laborType: { select: { name: true } },
+  laborType: { select: { name: true, kind: true } },
   task: {
     select: {
       lot: {
@@ -41,6 +41,9 @@ const pendingReport = {
   date: new Date('2026-05-03T00:00:00.000Z'),
   hectares: 12.5,
   hours: 6,
+  crop: null,
+  campaign: null,
+  harvestedKg: null,
   status: 'PENDIENTE_APROBACION',
   rejectionReason: null,
   approvedAt: null,
@@ -83,6 +86,9 @@ describe('PrismaDailyReportApprovalAdapter', () => {
     stock: {
       findUnique: jest.fn(),
       updateMany: jest.fn(),
+    },
+    lot: {
+      update: jest.fn(),
     },
   };
   const prisma = {
@@ -295,5 +301,29 @@ describe('PrismaDailyReportApprovalAdapter', () => {
     });
     expect(record.items[0].inputName).toBe('Glifosato');
     expect(record.items[1].inputName).toBeUndefined();
+    expect(tx.lot.update).not.toHaveBeenCalled();
+  });
+
+  it('updates the lot crop and campaign inside the transaction when approving a SIEMBRA report', async () => {
+    const siembraReport = {
+      ...pendingReport,
+      crop: 'Soja',
+      campaign: '2025/2026',
+      laborType: { name: 'Siembra', kind: 'SIEMBRA' as const },
+    };
+    tx.dailyReport.findFirst.mockResolvedValue(siembraReport);
+    tx.dailyReport.findFirstOrThrow.mockResolvedValue({
+      ...siembraReport,
+      status: 'APROBADO',
+      approvedBy: 'user-1',
+      approvedAt: approvalDate,
+    });
+
+    await adapter.approveWithStockDeduction(data);
+
+    expect(tx.lot.update).toHaveBeenCalledWith({
+      where: { id: 'lot-1' },
+      data: { crop: 'Soja', campaign: '2025/2026' },
+    });
   });
 });

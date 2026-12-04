@@ -60,10 +60,12 @@ const SORT_OPTIONS: { value: SortKey; label: string }[] = [
 ];
 
 const ROADMAP_ITEMS = [
-  "Cultivos y rotaciones",
+  "Rotaciones históricas",
   "Índice NDVI",
   "Humedad de suelo",
 ];
+
+const CROP_SUGGESTIONS = ["Soja", "Maíz", "Trigo", "Girasol", "Cebada", "Sorgo"];
 
 function lotError(cause: unknown, fallback: string): string {
   const body = cause instanceof ApiError ? cause.body : null;
@@ -176,6 +178,13 @@ export default function MiCampoPage() {
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState("");
   const [newArea, setNewArea] = useState("");
+  const [newCrop, setNewCrop] = useState("");
+  const [newCampaign, setNewCampaign] = useState("");
+  const [editingMeta, setEditingMeta] = useState(false);
+  const [draftCrop, setDraftCrop] = useState("");
+  const [draftCampaign, setDraftCampaign] = useState("");
+  const [metaBusy, setMetaBusy] = useState(false);
+  const [metaError, setMetaError] = useState<string | null>(null);
   const [lotToDelete, setLotToDelete] = useState<LotDTO | null>(null);
   const [lotBusy, setLotBusy] = useState(false);
   const [lotErrorMessage, setLotErrorMessage] = useState<string | null>(null);
@@ -305,6 +314,8 @@ export default function MiCampoPage() {
   const selectLot = (id: string) => {
     cancelDrawing();
     setSaveNotice(null);
+    setEditingMeta(false);
+    setMetaError(null);
     setSelected(id);
   };
 
@@ -328,7 +339,13 @@ export default function MiCampoPage() {
     setLotErrorMessage(null);
     setLotNotice(null);
     try {
-      const created = await apiPost<LotDTO>("/lots", { name, area, farmId: currentFarm.id });
+      const created = await apiPost<LotDTO>("/lots", {
+        name,
+        area,
+        farmId: currentFarm.id,
+        ...(newCrop.trim() ? { crop: newCrop.trim() } : {}),
+        ...(newCampaign.trim() ? { campaign: newCampaign.trim() } : {}),
+      });
       setLotesByFarm((previous) => ({
         ...previous,
         [currentFarm.id]: [...(previous[currentFarm.id] ?? []), created],
@@ -337,6 +354,8 @@ export default function MiCampoPage() {
       setAdding(false);
       setNewName("");
       setNewArea("");
+      setNewCrop("");
+      setNewCampaign("");
       cancelDrawing();
       try {
         await refreshLots();
@@ -412,6 +431,30 @@ export default function MiCampoPage() {
       setSaveError(lotError(cause, "No se pudo guardar el polígono. Intentá de nuevo."));
     } finally {
       setSaving(false);
+    }
+  };
+
+  const saveCropMeta = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!sel || !canDraw || metaBusy) return;
+    setMetaBusy(true);
+    setMetaError(null);
+    try {
+      const updated = await apiPut<LotDTO>(`/lots/${encodeURIComponent(sel.id)}`, {
+        crop: draftCrop.trim() || null,
+        campaign: draftCampaign.trim() || null,
+      });
+      setLotesByFarm((previous) => ({
+        ...previous,
+        [sel.farmId]: (previous[sel.farmId] ?? []).map((lot) =>
+          lot.id === sel.id ? { ...lot, ...updated } : lot,
+        ),
+      }));
+      setEditingMeta(false);
+    } catch (cause) {
+      setMetaError(lotError(cause, "No se pudo actualizar el cultivo y la campaña."));
+    } finally {
+      setMetaBusy(false);
     }
   };
 
@@ -779,6 +822,12 @@ export default function MiCampoPage() {
                         </span>
                         <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink-soft">
                           <span className="op-num">{haFmt.format(l.area ?? 0)} ha</span>
+                          {l.crop ? (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span className="font-medium text-ink">{l.crop}</span>
+                            </>
+                          ) : null}
                           <span aria-hidden="true">·</span>
                           <span className={geo ? "op-field-text" : ""}>
                             {geo ? "Delimitado" : "Sin delimitar"}
@@ -818,11 +867,75 @@ export default function MiCampoPage() {
               <StatRow label="Establecimiento" value={currentFarm.name} />
               <StatRow label="Superficie" value={`${haFmt.format(sel.area ?? 0)} ha`} />
               <StatRow label="Estado agronómico" value={LOT_STATE_LABELS[sel.state]} />
+              <StatRow label="Cultivo" value={sel.crop ?? "Sin asignar"} />
+              <StatRow label="Campaña" value={sel.campaign ?? "Sin asignar"} />
               <StatRow label="Activo" value={sel.active ? "Sí" : "No"} />
               <StatRow
                 label="Geometría"
                 value={sel.polygon ? "Polígono delimitado" : "Sin delimitar"}
               />
+
+              {canDraw ? (
+                <div className="border-t border-agro-border pt-3">
+                  {!editingMeta ? (
+                    <Button
+                      variant="secondary"
+                      onClick={() => {
+                        setDraftCrop(sel.crop ?? "");
+                        setDraftCampaign(sel.campaign ?? "");
+                        setMetaError(null);
+                        setEditingMeta(true);
+                      }}
+                    >
+                      Editar cultivo y campaña
+                    </Button>
+                  ) : (
+                    <form onSubmit={(e) => void saveCropMeta(e)} className="space-y-3">
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <label className="block text-xs font-medium text-ink">
+                          Cultivo
+                          <input
+                            list="lot-crop-suggestions"
+                            value={draftCrop}
+                            onChange={(e) => setDraftCrop(e.target.value)}
+                            disabled={metaBusy}
+                            placeholder="Ej. Soja"
+                            className="mt-1 w-full rounded-lg border border-agro-border bg-card px-3 py-1.5 text-sm"
+                          />
+                        </label>
+                        <label className="block text-xs font-medium text-ink">
+                          Campaña
+                          <input
+                            value={draftCampaign}
+                            onChange={(e) => setDraftCampaign(e.target.value)}
+                            disabled={metaBusy}
+                            placeholder="Ej. 2025/2026"
+                            className="mt-1 w-full rounded-lg border border-agro-border bg-card px-3 py-1.5 text-sm"
+                          />
+                        </label>
+                      </div>
+                      {metaError ? (
+                        <Alert tone="error" title="No se pudo guardar">{metaError}</Alert>
+                      ) : null}
+                      <div className="flex flex-wrap gap-2">
+                        <Button type="submit" disabled={metaBusy}>
+                          {metaBusy ? "Guardando…" : "Guardar"}
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          disabled={metaBusy}
+                          onClick={() => {
+                            setEditingMeta(false);
+                            setMetaError(null);
+                          }}
+                        >
+                          Cancelar
+                        </Button>
+                      </div>
+                    </form>
+                  )}
+                </div>
+              ) : null}
             </div>
           ) : (
             <EmptyState
@@ -912,6 +1025,34 @@ export default function MiCampoPage() {
               className="mt-1 w-full rounded-lg border border-agro-border bg-card px-3 py-2"
             />
           </label>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <label className="block text-sm font-medium text-ink">
+              Cultivo (opcional)
+              <input
+                list="lot-crop-suggestions"
+                value={newCrop}
+                onChange={(event) => setNewCrop(event.target.value)}
+                disabled={lotBusy}
+                placeholder="Ej. Soja"
+                className="mt-1 w-full rounded-lg border border-agro-border bg-card px-3 py-2"
+              />
+            </label>
+            <label className="block text-sm font-medium text-ink">
+              Campaña (opcional)
+              <input
+                value={newCampaign}
+                onChange={(event) => setNewCampaign(event.target.value)}
+                disabled={lotBusy}
+                placeholder="Ej. 2025/2026"
+                className="mt-1 w-full rounded-lg border border-agro-border bg-card px-3 py-2"
+              />
+            </label>
+          </div>
+          <datalist id="lot-crop-suggestions">
+            {CROP_SUGGESTIONS.map((item) => (
+              <option key={item} value={item} />
+            ))}
+          </datalist>
           {lotErrorMessage ? (
             <Alert tone="error" title="No se pudo agregar el lote">{lotErrorMessage}</Alert>
           ) : null}

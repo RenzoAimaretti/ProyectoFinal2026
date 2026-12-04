@@ -32,3 +32,31 @@ export function assertOptionalPolygon(
 
   return LotPolygon.fromGeoJson(value).toGeoJson();
 }
+
+export function normalizeOptionalText(
+  value: unknown,
+  fieldName: string,
+): string | null | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+
+  if (value === null) {
+    return null;
+  }
+
+  if (typeof value !== 'string') {
+    throw new InvalidInputError(`${fieldName} must be a string`);
+  }
+
+  const trimmed = value.trim();
+  if (trimmed.length === 0) {
+    return null;
+  }
+
+  if (trimmed.length > 80) {
+    throw new InvalidInputError(`${fieldName} must be at most 80 characters`);
+  }
+
+  return trimmed;
+}

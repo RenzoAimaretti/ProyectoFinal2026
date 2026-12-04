@@ -19,6 +19,9 @@ const persistedReport = {
   date: new Date('2026-03-01T00:00:00.000Z'),
   hectares: 12.5,
   hours: 6,
+  crop: null,
+  campaign: null,
+  harvestedKg: null,
   status: 'PENDIENTE_APROBACION',
   rejectionReason: null,
   approvedAt: null,
@@ -53,6 +56,9 @@ const expectedRecord: DailyReportRecord = {
   date: new Date('2026-03-01T00:00:00.000Z'),
   hectares: 12.5,
   hours: 6,
+  crop: null,
+  campaign: null,
+  harvestedKg: null,
   status: 'PENDIENTE_APROBACION',
   rejectionReason: null,
   approvedAt: null,
@@ -87,7 +93,7 @@ const enrichedInclude = {
   items: { orderBy: [{ id: 'asc' }], include: { input: { select: { name: true } } } },
   company: { select: { name: true } },
   operator: { select: { username: true, email: true } },
-  laborType: { select: { name: true } },
+  laborType: { select: { name: true, kind: true } },
   task: {
     select: {
       lot: {
@@ -152,6 +158,9 @@ describe('PrismaDailyReportRepository', () => {
       date: new Date('2026-03-01T00:00:00.000Z'),
       hectares: 12.5,
       hours: 6,
+      crop: null,
+      campaign: null,
+      harvestedKg: null,
       status: 'PENDIENTE_APROBACION',
       items: [
         { inputId: 'input-1', quantity: 10, unit: 'L' },
@@ -172,6 +181,9 @@ describe('PrismaDailyReportRepository', () => {
         date: new Date('2026-03-01T00:00:00.000Z'),
         hectares: 12.5,
         hours: 6,
+        crop: null,
+        campaign: null,
+        harvestedKg: null,
         status: 'PENDIENTE_APROBACION',
         items: {
           create: [
@@ -236,6 +248,9 @@ describe('PrismaDailyReportRepository', () => {
       date: new Date('2026-03-01T00:00:00.000Z'),
       hectares: 5,
       hours: 3,
+      crop: null,
+      campaign: null,
+      harvestedKg: null,
       status: 'PENDIENTE_APROBACION',
       items: [{ inputId: 'input-1', quantity: 2, unit: 'kg' }],
     };
@@ -266,6 +281,9 @@ describe('PrismaDailyReportRepository', () => {
       date: new Date('2026-03-01T00:00:00.000Z'),
       hectares: 5,
       hours: 3,
+      crop: null,
+      campaign: null,
+      harvestedKg: null,
       status: 'PENDIENTE_APROBACION',
       items: [{ inputId: 'input-1', quantity: 2, unit: 'kg' }],
     };
@@ -298,6 +316,9 @@ describe('PrismaDailyReportRepository', () => {
       date: new Date('2026-03-01T00:00:00.000Z'),
       hectares: 5,
       hours: 3,
+      crop: null,
+      campaign: null,
+      harvestedKg: null,
       status: 'PENDIENTE_APROBACION',
       items: [{ inputId: 'input-1', quantity: 2, unit: 'kg' }],
     };
@@ -326,6 +347,9 @@ describe('PrismaDailyReportRepository', () => {
       date: new Date('2026-03-01T00:00:00.000Z'),
       hectares: 5,
       hours: 3,
+      crop: null,
+      campaign: null,
+      harvestedKg: null,
       status: 'PENDIENTE_APROBACION',
       items: [{ inputId: 'input-1', quantity: 2, unit: 'kg' }],
     };
@@ -352,6 +376,9 @@ describe('PrismaDailyReportRepository', () => {
       date: new Date('2026-03-01T00:00:00.000Z'),
       hectares: 5,
       hours: 3,
+      crop: null,
+      campaign: null,
+      harvestedKg: null,
       status: 'PENDIENTE_APROBACION',
       items: [{ inputId: 'input-1', quantity: 2, unit: 'kg' }],
     };

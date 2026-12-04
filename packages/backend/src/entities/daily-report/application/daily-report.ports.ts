@@ -4,6 +4,7 @@ import {
   DailyReportRecord,
   RejectDailyReportData,
 } from './daily-report.types';
+import type { LaborKind } from '../../labor-type/domain/labor-kind';
 
 export const DAILY_REPORT_REPOSITORY = Symbol('DAILY_REPORT_REPOSITORY');
 export const DAILY_REPORT_COMPANY_READER = Symbol(
@@ -54,6 +55,7 @@ export interface DailyReportTaskRecord {
   lotId: string;
   laborTypeId: string;
   tenantId: string;
+  laborKind?: LaborKind;
 }
 
 /**

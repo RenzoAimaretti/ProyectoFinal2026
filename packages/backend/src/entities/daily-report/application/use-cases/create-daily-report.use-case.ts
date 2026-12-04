@@ -3,7 +3,11 @@ import {
   InvalidRelationError,
 } from '../../domain/errors';
 import { DAILY_REPORT_INITIAL_STATUS } from '../../domain/daily-report-status';
-import { assertPositiveNumber } from '../../domain/daily-report.rules';
+import {
+  assertHarvestedKgForLaborKind,
+  assertItemsPresentOrHarvest,
+  assertPositiveNumber,
+} from '../../domain/daily-report.rules';
 import {
   DailyReportCompanyReaderPort,
   DailyReportInputReaderPort,
@@ -18,6 +22,8 @@ import {
   assertRequiredDate,
   assertRequiredString,
   normalizeDailyReportItems,
+  normalizeOptionalHarvestedKg,
+  normalizeOptionalText,
 } from '../daily-report.validation';
 
 export class CreateDailyReportUseCase {
@@ -38,7 +44,12 @@ export class CreateDailyReportUseCase {
     const date = assertRequiredDate(data.date, 'date');
     const hectares = assertPositiveNumber(data.hectares, 'hectares');
     const hours = assertPositiveNumber(data.hours, 'hours');
-    const items = normalizeDailyReportItems(data.items);
+    const crop = normalizeOptionalText(data.crop, 'crop');
+    const campaign = normalizeOptionalText(data.campaign, 'campaign');
+    const harvestedKg = normalizeOptionalHarvestedKg(data.harvestedKg);
+    const items = normalizeDailyReportItems(data.items, {
+      allowEmpty: harvestedKg !== null,
+    });
     const id =
       data.id === undefined ? undefined : assertRequiredString(data.id, 'id');
 
@@ -58,18 +69,23 @@ export class CreateDailyReportUseCase {
       );
     }
 
-    const inputIds = items.map((item) => item.inputId);
-    const existingInputIds = await this.inputReader.findExistingIdsForTenant(
-      inputIds,
-      companyRecord.tenantId,
-    );
-    const existing = new Set(existingInputIds);
-    const missingInputIds = inputIds.filter((id) => !existing.has(id));
+    assertHarvestedKgForLaborKind(harvestedKg, task.laborKind);
+    assertItemsPresentOrHarvest(items.length, task.laborKind);
 
-    if (missingInputIds.length > 0) {
-      throw new EntityNotFoundError(
-        `Daily report inputs do not belong to the company tenant: ${missingInputIds.join(', ')}`,
+    if (items.length > 0) {
+      const inputIds = items.map((item) => item.inputId);
+      const existingInputIds = await this.inputReader.findExistingIdsForTenant(
+        inputIds,
+        companyRecord.tenantId,
       );
+      const existing = new Set(existingInputIds);
+      const missingInputIds = inputIds.filter((inputId) => !existing.has(inputId));
+
+      if (missingInputIds.length > 0) {
+        throw new EntityNotFoundError(
+          `Daily report inputs do not belong to the company tenant: ${missingInputIds.join(', ')}`,
+        );
+      }
     }
 
     return this.repository.create({
@@ -82,6 +98,9 @@ export class CreateDailyReportUseCase {
       date,
       hectares,
       hours,
+      crop,
+      campaign,
+      harvestedKg,
       status: DAILY_REPORT_INITIAL_STATUS,
       items,
     });

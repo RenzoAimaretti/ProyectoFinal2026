@@ -27,6 +27,7 @@ export class FarmController {
   constructor(private readonly service: FarmService) {}
 
   @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN', 'SUPERVISOR', 'OPERARIO', 'PRODUCTOR', 'VETERINARIO')
   @Get()
   findAll(@Req() req: RequestWithUser) {
     return this.service.findAllForUser(

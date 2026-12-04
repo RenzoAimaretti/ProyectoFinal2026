@@ -115,6 +115,19 @@ export class PrismaDailyReportApprovalAdapter
         );
       }
 
+      if (
+        report.laborType?.kind === 'SIEMBRA' &&
+        (report.crop || report.campaign)
+      ) {
+        await tx.lot.update({
+          where: { id: report.lotId },
+          data: {
+            ...(report.crop ? { crop: report.crop } : {}),
+            ...(report.campaign ? { campaign: report.campaign } : {}),
+          },
+        });
+      }
+
       const stored = await tx.dailyReport.findFirstOrThrow({
         where: { id: report.id, companyId: data.companyId },
         include: buildDailyReportInclude(),

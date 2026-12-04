@@ -32,6 +32,9 @@ const baseReport: DailyReportRecord = {
   date: new Date('2026-03-01T00:00:00.000Z'),
   hectares: 12.5,
   hours: 6,
+  crop: null,
+  campaign: null,
+  harvestedKg: null,
   status: 'PENDIENTE_APROBACION',
   rejectionReason: null,
   approvedAt: null,
@@ -333,6 +336,9 @@ describe('Daily report use cases', () => {
         date: new Date('2026-03-01T00:00:00.000Z'),
         hectares: 12.5,
         hours: 6,
+        crop: null,
+        campaign: null,
+        harvestedKg: null,
         status: 'PENDIENTE_APROBACION',
         items: [
           { inputId: 'input-1', quantity: 10, unit: 'L' },
@@ -401,6 +407,78 @@ describe('Daily report use cases', () => {
           ],
         }),
       );
+    });
+
+    it('allows a COSECHA report with harvestedKg and empty items without querying inputs', async () => {
+      taskReader.findByIdWithScope.mockResolvedValue({
+        id: 'task-1',
+        lotId: 'lot-1',
+        laborTypeId: 'labor-type-1',
+        tenantId: 'tenant-1',
+        laborKind: 'COSECHA',
+      });
+      const harvestReport: DailyReportRecord = {
+        ...baseReport,
+        crop: 'Soja',
+        campaign: '2025/2026',
+        harvestedKg: 42500,
+        items: [],
+      };
+      repository.create.mockResolvedValue(harvestReport);
+
+      await expect(
+        useCase.execute('company-1', {
+          ...validInput,
+          crop: '  Soja  ',
+          campaign: ' 2025/2026 ',
+          harvestedKg: 42500,
+          items: [],
+        }),
+      ).resolves.toEqual(harvestReport);
+
+      expect(inputReader.findExistingIdsForTenant).not.toHaveBeenCalled();
+      expect(repository.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          crop: 'Soja',
+          campaign: '2025/2026',
+          harvestedKg: 42500,
+          items: [],
+        }),
+      );
+    });
+
+    it('rejects harvestedKg when the task labor kind is not COSECHA', async () => {
+      taskReader.findByIdWithScope.mockResolvedValue({
+        id: 'task-1',
+        lotId: 'lot-1',
+        laborTypeId: 'labor-type-1',
+        tenantId: 'tenant-1',
+        laborKind: 'SIEMBRA',
+      });
+
+      await expect(
+        useCase.execute('company-1', {
+          ...validInput,
+          harvestedKg: 1000,
+          items: [],
+        }),
+      ).rejects.toBeInstanceOf(InvalidInputError);
+
+      expect(repository.create).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['zero harvestedKg', { ...validInput, harvestedKg: 0 }],
+      ['negative harvestedKg', { ...validInput, harvestedKg: -50 }],
+      ['non-string crop', { ...validInput, crop: 123 as unknown as string }],
+      ['too long campaign', { ...validInput, campaign: 'c'.repeat(81) }],
+    ])('rejects %s before touching any port', async (_label, input) => {
+      await expect(useCase.execute('company-1', input)).rejects.toBeInstanceOf(
+        InvalidInputError,
+      );
+
+      expect(companyReader.findById).not.toHaveBeenCalled();
+      expect(repository.create).not.toHaveBeenCalled();
     });
   });
 

@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
 import {
+  ChartIcon,
   ClipboardIcon,
   FinanceIcon,
   FieldIcon,
@@ -18,6 +19,7 @@ import {
  * server/client boundary.
  */
 export type NavIconKey =
+  | "chart"
   | "field"
   | "production"
   | "inputs"
@@ -29,6 +31,7 @@ export type NavIconKey =
   | "clipboard";
 
 const NAV_ICONS: Record<NavIconKey, ComponentType<{ className?: string }>> = {
+  chart: ChartIcon,
   field: FieldIcon,
   production: ProductionIcon,
   inputs: InputsIcon,
@@ -63,6 +66,8 @@ export interface NavItem {
   icon?: NavIconKey;
   /** Legend-rail category. Omitted entries fall into `administracion`. */
   group?: NavGroupKey;
+  /** Restricted to client-portal roles (`PRODUCTOR`); excluded from `"all"` staff menus. */
+  clientOnly?: boolean;
 }
 
 /** Route of the agronomist prescription inbox; single source for nav + badge. */
@@ -96,6 +101,13 @@ export const navItems: NavItem[] = [
     group: "decisiones",
   },
   { label: "Mi Campo", href: "/dashboard/mi-campo", icon: "field", group: "campo" },
+  {
+    label: "Métricas",
+    href: "/dashboard/metricas",
+    icon: "chart",
+    group: "campo",
+    clientOnly: true,
+  },
   { label: "Producción", href: "/dashboard/produccion", icon: "production", group: "operacion" },
   { label: "Labores", href: "/dashboard/labores", icon: "production", group: "operacion" },
   { label: "Insumos", href: "/dashboard/insumos", icon: "inputs", group: "operacion" },
@@ -174,13 +186,12 @@ const MODULES_BY_ROLE: Record<string, string[] | "all"> = {
   ADMIN: "all",
   SUPERVISOR: "all",
   OPERARIO: ["Mi Campo", "Producción", "Labores", "Insumos", "Maquinaria"],
-  // A PRODUCTOR is a client: only their own field and their own inputs.
-  PRODUCTOR: ["Mi Campo", "Insumos"],
+  // A PRODUCTOR is a client: their own field, customizable metrics and inputs.
+  PRODUCTOR: ["Mi Campo", "Métricas", "Insumos"],
   CONTRATISTA: ["Producción", "Maquinaria"],
   VETERINARIO: ["Mi Campo", "Ganadería"],
-  // An INGENIERO is the agronomist: the prescription inbox plus read-only
-  // access to tasks (Producción) and inputs (Insumos). No admin modules.
-  INGENIERO: ["Recetas", "Producción", "Labores", "Insumos"],
+  // An INGENIERO is the agronomist: strictly limited to the prescription inbox.
+  INGENIERO: ["Recetas"],
 };
 
 export function modulesForRole(
@@ -190,10 +201,23 @@ export function modulesForRole(
   const allowed = role ? MODULES_BY_ROLE[role] : undefined;
   // Fail closed: an unknown role (or no role yet) gets an empty list, never the
   // whole console. ADMIN/SUPERVISOR map to "all" explicitly and keep every
-  // module.
+  // non-clientOnly module.
   if (!allowed) return [];
-  if (allowed === "all") return items;
+  if (allowed === "all") return items.filter((item) => !item.clientOnly);
   return items.filter((item) => allowed.includes(item.label));
+}
+
+export function isPathAllowedForRole(
+  pathname: string,
+  role?: string | null,
+): boolean {
+  if (!role) return false;
+  const homePath = homePathForRole(role);
+  if (pathname === homePath) return true;
+  const items = modulesForRole(navItems, role);
+  return items.some(
+    (item) => pathname === item.href || pathname.startsWith(`${item.href}/`),
+  );
 }
 
 /**
@@ -243,7 +267,6 @@ export function isClientManagerRole(role?: string | null): boolean {
 
 /** Landing route for an authenticated role. */
 export function homePathForRole(role?: string | null): string {
-  if (role === "PRODUCTOR") return "/dashboard/mi-campo";
   if (role === "INGENIERO") return "/dashboard/recetas";
   return "/dashboard";
 }

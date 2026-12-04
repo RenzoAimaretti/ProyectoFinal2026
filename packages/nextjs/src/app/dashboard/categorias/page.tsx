@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { DashboardLayout } from "@/components/ui/layout";
 import { Badge, Button, Card, EmptyState, Modal, PageHeader } from "@/components/ui/primitives";
 import { DataTable, type DataTableColumn } from "@/components/ui/table";
@@ -93,17 +93,66 @@ export default function CategoriasPage() {
     } finally { setBusy(false); }
   }
 
+  const inputCountByCategory = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const input of inputs) {
+      if (!input.categoryId) continue;
+      counts.set(input.categoryId, (counts.get(input.categoryId) ?? 0) + 1);
+    }
+    return counts;
+  }, [inputs]);
+
   const columns: DataTableColumn<InputCategoryDTO>[] = [
-    { key: "name", header: "Nombre", render: (row) => <span className="font-medium text-ink">{row.name}</span> },
-    { key: "active", header: "Estado", render: (row) => <Badge tone={row.active ? "green" : "slate"}>{row.active ? "Activa" : "Inactiva"}</Badge> },
-    { key: "inputs", header: "Insumos", render: (row) => <span className="text-ink-soft">{inputs.filter((input) => input.categoryId === row.id).length}</span> },
-    { key: "actions", header: "Acciones", render: (row) => (
-      <div className="flex flex-wrap gap-1">
-        <Button variant="ghost" disabled={busy} onClick={() => openForm(row)}>Renombrar</Button>
-        <Button variant="ghost" disabled={busy} onClick={() => void toggle(row)}>{row.active ? "Desactivar" : "Activar"}</Button>
-        <Button variant="danger" disabled={busy} onClick={() => setDeleting(row)}>Eliminar</Button>
-      </div>
-    ) },
+    {
+      key: "name",
+      header: "Nombre",
+      headerClassName: "pl-5",
+      className: "pl-5 font-medium text-ink",
+      render: (row) => <span className="font-medium text-ink">{row.name}</span>,
+    },
+    {
+      key: "active",
+      header: "Estado",
+      headerClassName: "w-40 whitespace-nowrap",
+      className: "w-40 whitespace-nowrap",
+      render: (row) => (
+        <Badge tone={row.active ? "green" : "slate"}>
+          {row.active ? "Activa" : "Inactiva"}
+        </Badge>
+      ),
+    },
+    {
+      key: "inputs",
+      header: "Insumos",
+      align: "center",
+      headerClassName: "w-32 whitespace-nowrap",
+      className: "w-32 whitespace-nowrap",
+      render: (row) => (
+        <span className="op-num font-medium text-ink-soft">
+          {inputCountByCategory.get(row.id) ?? 0}
+        </span>
+      ),
+    },
+    {
+      key: "actions",
+      header: "Acciones",
+      align: "right",
+      headerClassName: "w-[1%] whitespace-nowrap pr-5",
+      className: "w-[1%] whitespace-nowrap pr-5",
+      render: (row) => (
+        <div className="inline-flex items-center justify-end gap-1.5 whitespace-nowrap">
+          <Button variant="ghost" disabled={busy} onClick={() => openForm(row)}>
+            Renombrar
+          </Button>
+          <Button variant="ghost" disabled={busy} onClick={() => void toggle(row)}>
+            {row.active ? "Desactivar" : "Activar"}
+          </Button>
+          <Button variant="danger" disabled={busy} onClick={() => setDeleting(row)}>
+            Eliminar
+          </Button>
+        </div>
+      ),
+    },
   ];
 
   return (
@@ -111,7 +160,14 @@ export default function CategoriasPage() {
       <PageHeader title="Categorías" subtitle="Organizá los insumos por categoría." action={<Button onClick={() => openForm(null)}>Nueva categoría</Button>} />
       {loadError && <Alert tone="error" className="mb-5">{loadError} <Button variant="secondary" onClick={refresh}>Reintentar</Button></Alert>}
       <Card className="overflow-hidden">
-        <DataTable columns={columns} data={categories} rowKey={(row) => row.id} loading={loading} emptyState={<EmptyState icon={<InputsIcon />} title="Sin categorías" subtitle="Creá una categoría para organizar los insumos." />} />
+        <DataTable
+          columns={columns}
+          data={categories}
+          rowKey={(row) => row.id}
+          loading={loading}
+          className="rounded-none border-0"
+          emptyState={<EmptyState icon={<InputsIcon />} title="Sin categorías" subtitle="Creá una categoría para organizar los insumos." />}
+        />
       </Card>
       <Modal open={formOpen} onClose={() => { if (!busy) setFormOpen(false); }} title={editing ? "Renombrar categoría" : "Nueva categoría"} footer={<div className="flex justify-end gap-2"><Button variant="secondary" disabled={busy} onClick={() => setFormOpen(false)}>Cancelar</Button><Button disabled={busy} onClick={() => void save()}>{busy ? "Guardando…" : "Guardar"}</Button></div>}>
         <div className="space-y-4">{formError && <Alert tone="error">{formError}</Alert>}<TextField label="Nombre" required value={name} onChange={(event) => setName(event.target.value)} disabled={busy} /></div>

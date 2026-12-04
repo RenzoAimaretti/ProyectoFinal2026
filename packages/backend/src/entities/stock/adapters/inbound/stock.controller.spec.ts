@@ -3,6 +3,7 @@ import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { JwtAuthGuard } from '../../../../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../../../../auth/guards/roles.guard';
+import { ROLES_KEY } from '../../../../auth/decorators/roles.decorator';
 import { FindStockBalanceUseCase } from '../../application/use-cases/find-stock-balance.use-case';
 import { FindStockBalanceSummaryUseCase } from '../../application/use-cases/find-stock-balance-summary.use-case';
 import { FindStockByClientUseCase } from '../../application/use-cases/find-stock-by-client.use-case';
@@ -52,6 +53,18 @@ describe('StockController', () => {
 
       expect(guards).toContain(JwtAuthGuard);
       expect(guards).toContain(RolesGuard);
+    }
+  });
+
+  it('excludes INGENIERO from stock read endpoints', () => {
+    for (const method of ['findAll', 'findBalance', 'findSummary'] as const) {
+      const roles = Reflect.getMetadata(
+        ROLES_KEY,
+        StockController.prototype[method],
+      ) as string[] | undefined;
+
+      expect(roles).toEqual(['ADMIN', 'SUPERVISOR', 'OPERARIO', 'PRODUCTOR']);
+      expect(roles).not.toContain('INGENIERO');
     }
   });
 

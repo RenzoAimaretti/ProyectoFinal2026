@@ -29,11 +29,13 @@ export type AggregateDailyReport = {
 export type DailyReportAvgAggregateOutputType = {
   hectares: number | null
   hours: number | null
+  harvestedKg: number | null
 }
 
 export type DailyReportSumAggregateOutputType = {
   hectares: number | null
   hours: number | null
+  harvestedKg: number | null
 }
 
 export type DailyReportMinAggregateOutputType = {
@@ -46,6 +48,9 @@ export type DailyReportMinAggregateOutputType = {
   date: Date | null
   hectares: number | null
   hours: number | null
+  crop: string | null
+  campaign: string | null
+  harvestedKg: number | null
   status: $Enums.DailyReportStatus | null
   rejectionReason: string | null
   approvedAt: Date | null
@@ -64,6 +69,9 @@ export type DailyReportMaxAggregateOutputType = {
   date: Date | null
   hectares: number | null
   hours: number | null
+  crop: string | null
+  campaign: string | null
+  harvestedKg: number | null
   status: $Enums.DailyReportStatus | null
   rejectionReason: string | null
   approvedAt: Date | null
@@ -82,6 +90,9 @@ export type DailyReportCountAggregateOutputType = {
   date: number
   hectares: number
   hours: number
+  crop: number
+  campaign: number
+  harvestedKg: number
   status: number
   rejectionReason: number
   approvedAt: number
@@ -95,11 +106,13 @@ export type DailyReportCountAggregateOutputType = {
 export type DailyReportAvgAggregateInputType = {
   hectares?: true
   hours?: true
+  harvestedKg?: true
 }
 
 export type DailyReportSumAggregateInputType = {
   hectares?: true
   hours?: true
+  harvestedKg?: true
 }
 
 export type DailyReportMinAggregateInputType = {
@@ -112,6 +125,9 @@ export type DailyReportMinAggregateInputType = {
   date?: true
   hectares?: true
   hours?: true
+  crop?: true
+  campaign?: true
+  harvestedKg?: true
   status?: true
   rejectionReason?: true
   approvedAt?: true
@@ -130,6 +146,9 @@ export type DailyReportMaxAggregateInputType = {
   date?: true
   hectares?: true
   hours?: true
+  crop?: true
+  campaign?: true
+  harvestedKg?: true
   status?: true
   rejectionReason?: true
   approvedAt?: true
@@ -148,6 +167,9 @@ export type DailyReportCountAggregateInputType = {
   date?: true
   hectares?: true
   hours?: true
+  crop?: true
+  campaign?: true
+  harvestedKg?: true
   status?: true
   rejectionReason?: true
   approvedAt?: true
@@ -253,6 +275,9 @@ export type DailyReportGroupByOutputType = {
   date: Date
   hectares: number
   hours: number
+  crop: string | null
+  campaign: string | null
+  harvestedKg: number | null
   status: $Enums.DailyReportStatus
   rejectionReason: string | null
   approvedAt: Date | null
@@ -294,6 +319,9 @@ export type DailyReportWhereInput = {
   date?: Prisma.DateTimeFilter<"DailyReport"> | Date | string
   hectares?: Prisma.FloatFilter<"DailyReport"> | number
   hours?: Prisma.FloatFilter<"DailyReport"> | number
+  crop?: Prisma.StringNullableFilter<"DailyReport"> | string | null
+  campaign?: Prisma.StringNullableFilter<"DailyReport"> | string | null
+  harvestedKg?: Prisma.FloatNullableFilter<"DailyReport"> | number | null
   status?: Prisma.EnumDailyReportStatusFilter<"DailyReport"> | $Enums.DailyReportStatus
   rejectionReason?: Prisma.StringNullableFilter<"DailyReport"> | string | null
   approvedAt?: Prisma.DateTimeNullableFilter<"DailyReport"> | Date | string | null
@@ -319,6 +347,9 @@ export type DailyReportOrderByWithRelationInput = {
   date?: Prisma.SortOrder
   hectares?: Prisma.SortOrder
   hours?: Prisma.SortOrder
+  crop?: Prisma.SortOrderInput | Prisma.SortOrder
+  campaign?: Prisma.SortOrderInput | Prisma.SortOrder
+  harvestedKg?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
   rejectionReason?: Prisma.SortOrderInput | Prisma.SortOrder
   approvedAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -347,6 +378,9 @@ export type DailyReportWhereUniqueInput = Prisma.AtLeast<{
   date?: Prisma.DateTimeFilter<"DailyReport"> | Date | string
   hectares?: Prisma.FloatFilter<"DailyReport"> | number
   hours?: Prisma.FloatFilter<"DailyReport"> | number
+  crop?: Prisma.StringNullableFilter<"DailyReport"> | string | null
+  campaign?: Prisma.StringNullableFilter<"DailyReport"> | string | null
+  harvestedKg?: Prisma.FloatNullableFilter<"DailyReport"> | number | null
   status?: Prisma.EnumDailyReportStatusFilter<"DailyReport"> | $Enums.DailyReportStatus
   rejectionReason?: Prisma.StringNullableFilter<"DailyReport"> | string | null
   approvedAt?: Prisma.DateTimeNullableFilter<"DailyReport"> | Date | string | null
@@ -372,6 +406,9 @@ export type DailyReportOrderByWithAggregationInput = {
   date?: Prisma.SortOrder
   hectares?: Prisma.SortOrder
   hours?: Prisma.SortOrder
+  crop?: Prisma.SortOrderInput | Prisma.SortOrder
+  campaign?: Prisma.SortOrderInput | Prisma.SortOrder
+  harvestedKg?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
   rejectionReason?: Prisma.SortOrderInput | Prisma.SortOrder
   approvedAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -398,6 +435,9 @@ export type DailyReportScalarWhereWithAggregatesInput = {
   date?: Prisma.DateTimeWithAggregatesFilter<"DailyReport"> | Date | string
   hectares?: Prisma.FloatWithAggregatesFilter<"DailyReport"> | number
   hours?: Prisma.FloatWithAggregatesFilter<"DailyReport"> | number
+  crop?: Prisma.StringNullableWithAggregatesFilter<"DailyReport"> | string | null
+  campaign?: Prisma.StringNullableWithAggregatesFilter<"DailyReport"> | string | null
+  harvestedKg?: Prisma.FloatNullableWithAggregatesFilter<"DailyReport"> | number | null
   status?: Prisma.EnumDailyReportStatusWithAggregatesFilter<"DailyReport"> | $Enums.DailyReportStatus
   rejectionReason?: Prisma.StringNullableWithAggregatesFilter<"DailyReport"> | string | null
   approvedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"DailyReport"> | Date | string | null
@@ -411,6 +451,9 @@ export type DailyReportCreateInput = {
   date: Date | string
   hectares: number
   hours: number
+  crop?: string | null
+  campaign?: string | null
+  harvestedKg?: number | null
   status?: $Enums.DailyReportStatus
   rejectionReason?: string | null
   approvedAt?: Date | string | null
@@ -435,6 +478,9 @@ export type DailyReportUncheckedCreateInput = {
   date: Date | string
   hectares: number
   hours: number
+  crop?: string | null
+  campaign?: string | null
+  harvestedKg?: number | null
   status?: $Enums.DailyReportStatus
   rejectionReason?: string | null
   approvedAt?: Date | string | null
@@ -449,6 +495,9 @@ export type DailyReportUpdateInput = {
   date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   hectares?: Prisma.FloatFieldUpdateOperationsInput | number
   hours?: Prisma.FloatFieldUpdateOperationsInput | number
+  crop?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  campaign?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  harvestedKg?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumDailyReportStatusFieldUpdateOperationsInput | $Enums.DailyReportStatus
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -473,6 +522,9 @@ export type DailyReportUncheckedUpdateInput = {
   date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   hectares?: Prisma.FloatFieldUpdateOperationsInput | number
   hours?: Prisma.FloatFieldUpdateOperationsInput | number
+  crop?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  campaign?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  harvestedKg?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumDailyReportStatusFieldUpdateOperationsInput | $Enums.DailyReportStatus
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -492,6 +544,9 @@ export type DailyReportCreateManyInput = {
   date: Date | string
   hectares: number
   hours: number
+  crop?: string | null
+  campaign?: string | null
+  harvestedKg?: number | null
   status?: $Enums.DailyReportStatus
   rejectionReason?: string | null
   approvedAt?: Date | string | null
@@ -505,6 +560,9 @@ export type DailyReportUpdateManyMutationInput = {
   date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   hectares?: Prisma.FloatFieldUpdateOperationsInput | number
   hours?: Prisma.FloatFieldUpdateOperationsInput | number
+  crop?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  campaign?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  harvestedKg?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumDailyReportStatusFieldUpdateOperationsInput | $Enums.DailyReportStatus
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -522,6 +580,9 @@ export type DailyReportUncheckedUpdateManyInput = {
   date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   hectares?: Prisma.FloatFieldUpdateOperationsInput | number
   hours?: Prisma.FloatFieldUpdateOperationsInput | number
+  crop?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  campaign?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  harvestedKg?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumDailyReportStatusFieldUpdateOperationsInput | $Enums.DailyReportStatus
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -550,6 +611,9 @@ export type DailyReportCountOrderByAggregateInput = {
   date?: Prisma.SortOrder
   hectares?: Prisma.SortOrder
   hours?: Prisma.SortOrder
+  crop?: Prisma.SortOrder
+  campaign?: Prisma.SortOrder
+  harvestedKg?: Prisma.SortOrder
   status?: Prisma.SortOrder
   rejectionReason?: Prisma.SortOrder
   approvedAt?: Prisma.SortOrder
@@ -561,6 +625,7 @@ export type DailyReportCountOrderByAggregateInput = {
 export type DailyReportAvgOrderByAggregateInput = {
   hectares?: Prisma.SortOrder
   hours?: Prisma.SortOrder
+  harvestedKg?: Prisma.SortOrder
 }
 
 export type DailyReportMaxOrderByAggregateInput = {
@@ -573,6 +638,9 @@ export type DailyReportMaxOrderByAggregateInput = {
   date?: Prisma.SortOrder
   hectares?: Prisma.SortOrder
   hours?: Prisma.SortOrder
+  crop?: Prisma.SortOrder
+  campaign?: Prisma.SortOrder
+  harvestedKg?: Prisma.SortOrder
   status?: Prisma.SortOrder
   rejectionReason?: Prisma.SortOrder
   approvedAt?: Prisma.SortOrder
@@ -591,6 +659,9 @@ export type DailyReportMinOrderByAggregateInput = {
   date?: Prisma.SortOrder
   hectares?: Prisma.SortOrder
   hours?: Prisma.SortOrder
+  crop?: Prisma.SortOrder
+  campaign?: Prisma.SortOrder
+  harvestedKg?: Prisma.SortOrder
   status?: Prisma.SortOrder
   rejectionReason?: Prisma.SortOrder
   approvedAt?: Prisma.SortOrder
@@ -602,6 +673,7 @@ export type DailyReportMinOrderByAggregateInput = {
 export type DailyReportSumOrderByAggregateInput = {
   hectares?: Prisma.SortOrder
   hours?: Prisma.SortOrder
+  harvestedKg?: Prisma.SortOrder
 }
 
 export type DailyReportScalarRelationFilter = {
@@ -861,6 +933,14 @@ export type DailyReportUncheckedUpdateManyWithoutTaskNestedInput = {
   deleteMany?: Prisma.DailyReportScalarWhereInput | Prisma.DailyReportScalarWhereInput[]
 }
 
+export type NullableFloatFieldUpdateOperationsInput = {
+  set?: number | null
+  increment?: number
+  decrement?: number
+  multiply?: number
+  divide?: number
+}
+
 export type EnumDailyReportStatusFieldUpdateOperationsInput = {
   set?: $Enums.DailyReportStatus
 }
@@ -884,6 +964,9 @@ export type DailyReportCreateWithoutCompanyInput = {
   date: Date | string
   hectares: number
   hours: number
+  crop?: string | null
+  campaign?: string | null
+  harvestedKg?: number | null
   status?: $Enums.DailyReportStatus
   rejectionReason?: string | null
   approvedAt?: Date | string | null
@@ -906,6 +989,9 @@ export type DailyReportUncheckedCreateWithoutCompanyInput = {
   date: Date | string
   hectares: number
   hours: number
+  crop?: string | null
+  campaign?: string | null
+  harvestedKg?: number | null
   status?: $Enums.DailyReportStatus
   rejectionReason?: string | null
   approvedAt?: Date | string | null
@@ -954,6 +1040,9 @@ export type DailyReportScalarWhereInput = {
   date?: Prisma.DateTimeFilter<"DailyReport"> | Date | string
   hectares?: Prisma.FloatFilter<"DailyReport"> | number
   hours?: Prisma.FloatFilter<"DailyReport"> | number
+  crop?: Prisma.StringNullableFilter<"DailyReport"> | string | null
+  campaign?: Prisma.StringNullableFilter<"DailyReport"> | string | null
+  harvestedKg?: Prisma.FloatNullableFilter<"DailyReport"> | number | null
   status?: Prisma.EnumDailyReportStatusFilter<"DailyReport"> | $Enums.DailyReportStatus
   rejectionReason?: Prisma.StringNullableFilter<"DailyReport"> | string | null
   approvedAt?: Prisma.DateTimeNullableFilter<"DailyReport"> | Date | string | null
@@ -967,6 +1056,9 @@ export type DailyReportCreateWithoutOperatorInput = {
   date: Date | string
   hectares: number
   hours: number
+  crop?: string | null
+  campaign?: string | null
+  harvestedKg?: number | null
   status?: $Enums.DailyReportStatus
   rejectionReason?: string | null
   approvedAt?: Date | string | null
@@ -989,6 +1081,9 @@ export type DailyReportUncheckedCreateWithoutOperatorInput = {
   date: Date | string
   hectares: number
   hours: number
+  crop?: string | null
+  campaign?: string | null
+  harvestedKg?: number | null
   status?: $Enums.DailyReportStatus
   rejectionReason?: string | null
   approvedAt?: Date | string | null
@@ -1013,6 +1108,9 @@ export type DailyReportCreateWithoutApproverInput = {
   date: Date | string
   hectares: number
   hours: number
+  crop?: string | null
+  campaign?: string | null
+  harvestedKg?: number | null
   status?: $Enums.DailyReportStatus
   rejectionReason?: string | null
   approvedAt?: Date | string | null
@@ -1036,6 +1134,9 @@ export type DailyReportUncheckedCreateWithoutApproverInput = {
   date: Date | string
   hectares: number
   hours: number
+  crop?: string | null
+  campaign?: string | null
+  harvestedKg?: number | null
   status?: $Enums.DailyReportStatus
   rejectionReason?: string | null
   approvedAt?: Date | string | null
@@ -1091,6 +1192,9 @@ export type DailyReportCreateWithoutLaborTypeInput = {
   date: Date | string
   hectares: number
   hours: number
+  crop?: string | null
+  campaign?: string | null
+  harvestedKg?: number | null
   status?: $Enums.DailyReportStatus
   rejectionReason?: string | null
   approvedAt?: Date | string | null
@@ -1113,6 +1217,9 @@ export type DailyReportUncheckedCreateWithoutLaborTypeInput = {
   date: Date | string
   hectares: number
   hours: number
+  crop?: string | null
+  campaign?: string | null
+  harvestedKg?: number | null
   status?: $Enums.DailyReportStatus
   rejectionReason?: string | null
   approvedAt?: Date | string | null
@@ -1153,6 +1260,9 @@ export type DailyReportCreateWithoutLotInput = {
   date: Date | string
   hectares: number
   hours: number
+  crop?: string | null
+  campaign?: string | null
+  harvestedKg?: number | null
   status?: $Enums.DailyReportStatus
   rejectionReason?: string | null
   approvedAt?: Date | string | null
@@ -1175,6 +1285,9 @@ export type DailyReportUncheckedCreateWithoutLotInput = {
   date: Date | string
   hectares: number
   hours: number
+  crop?: string | null
+  campaign?: string | null
+  harvestedKg?: number | null
   status?: $Enums.DailyReportStatus
   rejectionReason?: string | null
   approvedAt?: Date | string | null
@@ -1215,6 +1328,9 @@ export type DailyReportCreateWithoutTaskInput = {
   date: Date | string
   hectares: number
   hours: number
+  crop?: string | null
+  campaign?: string | null
+  harvestedKg?: number | null
   status?: $Enums.DailyReportStatus
   rejectionReason?: string | null
   approvedAt?: Date | string | null
@@ -1237,6 +1353,9 @@ export type DailyReportUncheckedCreateWithoutTaskInput = {
   date: Date | string
   hectares: number
   hours: number
+  crop?: string | null
+  campaign?: string | null
+  harvestedKg?: number | null
   status?: $Enums.DailyReportStatus
   rejectionReason?: string | null
   approvedAt?: Date | string | null
@@ -1277,6 +1396,9 @@ export type DailyReportCreateWithoutItemsInput = {
   date: Date | string
   hectares: number
   hours: number
+  crop?: string | null
+  campaign?: string | null
+  harvestedKg?: number | null
   status?: $Enums.DailyReportStatus
   rejectionReason?: string | null
   approvedAt?: Date | string | null
@@ -1300,6 +1422,9 @@ export type DailyReportUncheckedCreateWithoutItemsInput = {
   date: Date | string
   hectares: number
   hours: number
+  crop?: string | null
+  campaign?: string | null
+  harvestedKg?: number | null
   status?: $Enums.DailyReportStatus
   rejectionReason?: string | null
   approvedAt?: Date | string | null
@@ -1329,6 +1454,9 @@ export type DailyReportUpdateWithoutItemsInput = {
   date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   hectares?: Prisma.FloatFieldUpdateOperationsInput | number
   hours?: Prisma.FloatFieldUpdateOperationsInput | number
+  crop?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  campaign?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  harvestedKg?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumDailyReportStatusFieldUpdateOperationsInput | $Enums.DailyReportStatus
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1352,6 +1480,9 @@ export type DailyReportUncheckedUpdateWithoutItemsInput = {
   date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   hectares?: Prisma.FloatFieldUpdateOperationsInput | number
   hours?: Prisma.FloatFieldUpdateOperationsInput | number
+  crop?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  campaign?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  harvestedKg?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumDailyReportStatusFieldUpdateOperationsInput | $Enums.DailyReportStatus
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1369,6 +1500,9 @@ export type DailyReportCreateManyCompanyInput = {
   date: Date | string
   hectares: number
   hours: number
+  crop?: string | null
+  campaign?: string | null
+  harvestedKg?: number | null
   status?: $Enums.DailyReportStatus
   rejectionReason?: string | null
   approvedAt?: Date | string | null
@@ -1382,6 +1516,9 @@ export type DailyReportUpdateWithoutCompanyInput = {
   date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   hectares?: Prisma.FloatFieldUpdateOperationsInput | number
   hours?: Prisma.FloatFieldUpdateOperationsInput | number
+  crop?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  campaign?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  harvestedKg?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumDailyReportStatusFieldUpdateOperationsInput | $Enums.DailyReportStatus
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1404,6 +1541,9 @@ export type DailyReportUncheckedUpdateWithoutCompanyInput = {
   date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   hectares?: Prisma.FloatFieldUpdateOperationsInput | number
   hours?: Prisma.FloatFieldUpdateOperationsInput | number
+  crop?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  campaign?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  harvestedKg?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumDailyReportStatusFieldUpdateOperationsInput | $Enums.DailyReportStatus
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1422,6 +1562,9 @@ export type DailyReportUncheckedUpdateManyWithoutCompanyInput = {
   date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   hectares?: Prisma.FloatFieldUpdateOperationsInput | number
   hours?: Prisma.FloatFieldUpdateOperationsInput | number
+  crop?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  campaign?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  harvestedKg?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumDailyReportStatusFieldUpdateOperationsInput | $Enums.DailyReportStatus
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1439,6 +1582,9 @@ export type DailyReportCreateManyOperatorInput = {
   date: Date | string
   hectares: number
   hours: number
+  crop?: string | null
+  campaign?: string | null
+  harvestedKg?: number | null
   status?: $Enums.DailyReportStatus
   rejectionReason?: string | null
   approvedAt?: Date | string | null
@@ -1457,6 +1603,9 @@ export type DailyReportCreateManyApproverInput = {
   date: Date | string
   hectares: number
   hours: number
+  crop?: string | null
+  campaign?: string | null
+  harvestedKg?: number | null
   status?: $Enums.DailyReportStatus
   rejectionReason?: string | null
   approvedAt?: Date | string | null
@@ -1469,6 +1618,9 @@ export type DailyReportUpdateWithoutOperatorInput = {
   date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   hectares?: Prisma.FloatFieldUpdateOperationsInput | number
   hours?: Prisma.FloatFieldUpdateOperationsInput | number
+  crop?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  campaign?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  harvestedKg?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumDailyReportStatusFieldUpdateOperationsInput | $Enums.DailyReportStatus
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1491,6 +1643,9 @@ export type DailyReportUncheckedUpdateWithoutOperatorInput = {
   date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   hectares?: Prisma.FloatFieldUpdateOperationsInput | number
   hours?: Prisma.FloatFieldUpdateOperationsInput | number
+  crop?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  campaign?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  harvestedKg?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumDailyReportStatusFieldUpdateOperationsInput | $Enums.DailyReportStatus
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1509,6 +1664,9 @@ export type DailyReportUncheckedUpdateManyWithoutOperatorInput = {
   date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   hectares?: Prisma.FloatFieldUpdateOperationsInput | number
   hours?: Prisma.FloatFieldUpdateOperationsInput | number
+  crop?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  campaign?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  harvestedKg?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumDailyReportStatusFieldUpdateOperationsInput | $Enums.DailyReportStatus
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1522,6 +1680,9 @@ export type DailyReportUpdateWithoutApproverInput = {
   date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   hectares?: Prisma.FloatFieldUpdateOperationsInput | number
   hours?: Prisma.FloatFieldUpdateOperationsInput | number
+  crop?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  campaign?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  harvestedKg?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumDailyReportStatusFieldUpdateOperationsInput | $Enums.DailyReportStatus
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1545,6 +1706,9 @@ export type DailyReportUncheckedUpdateWithoutApproverInput = {
   date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   hectares?: Prisma.FloatFieldUpdateOperationsInput | number
   hours?: Prisma.FloatFieldUpdateOperationsInput | number
+  crop?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  campaign?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  harvestedKg?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumDailyReportStatusFieldUpdateOperationsInput | $Enums.DailyReportStatus
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1563,6 +1727,9 @@ export type DailyReportUncheckedUpdateManyWithoutApproverInput = {
   date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   hectares?: Prisma.FloatFieldUpdateOperationsInput | number
   hours?: Prisma.FloatFieldUpdateOperationsInput | number
+  crop?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  campaign?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  harvestedKg?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumDailyReportStatusFieldUpdateOperationsInput | $Enums.DailyReportStatus
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1579,6 +1746,9 @@ export type DailyReportCreateManyLaborTypeInput = {
   date: Date | string
   hectares: number
   hours: number
+  crop?: string | null
+  campaign?: string | null
+  harvestedKg?: number | null
   status?: $Enums.DailyReportStatus
   rejectionReason?: string | null
   approvedAt?: Date | string | null
@@ -1592,6 +1762,9 @@ export type DailyReportUpdateWithoutLaborTypeInput = {
   date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   hectares?: Prisma.FloatFieldUpdateOperationsInput | number
   hours?: Prisma.FloatFieldUpdateOperationsInput | number
+  crop?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  campaign?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  harvestedKg?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumDailyReportStatusFieldUpdateOperationsInput | $Enums.DailyReportStatus
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1614,6 +1787,9 @@ export type DailyReportUncheckedUpdateWithoutLaborTypeInput = {
   date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   hectares?: Prisma.FloatFieldUpdateOperationsInput | number
   hours?: Prisma.FloatFieldUpdateOperationsInput | number
+  crop?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  campaign?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  harvestedKg?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumDailyReportStatusFieldUpdateOperationsInput | $Enums.DailyReportStatus
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1632,6 +1808,9 @@ export type DailyReportUncheckedUpdateManyWithoutLaborTypeInput = {
   date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   hectares?: Prisma.FloatFieldUpdateOperationsInput | number
   hours?: Prisma.FloatFieldUpdateOperationsInput | number
+  crop?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  campaign?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  harvestedKg?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumDailyReportStatusFieldUpdateOperationsInput | $Enums.DailyReportStatus
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1649,6 +1828,9 @@ export type DailyReportCreateManyLotInput = {
   date: Date | string
   hectares: number
   hours: number
+  crop?: string | null
+  campaign?: string | null
+  harvestedKg?: number | null
   status?: $Enums.DailyReportStatus
   rejectionReason?: string | null
   approvedAt?: Date | string | null
@@ -1662,6 +1844,9 @@ export type DailyReportUpdateWithoutLotInput = {
   date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   hectares?: Prisma.FloatFieldUpdateOperationsInput | number
   hours?: Prisma.FloatFieldUpdateOperationsInput | number
+  crop?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  campaign?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  harvestedKg?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumDailyReportStatusFieldUpdateOperationsInput | $Enums.DailyReportStatus
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1684,6 +1869,9 @@ export type DailyReportUncheckedUpdateWithoutLotInput = {
   date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   hectares?: Prisma.FloatFieldUpdateOperationsInput | number
   hours?: Prisma.FloatFieldUpdateOperationsInput | number
+  crop?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  campaign?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  harvestedKg?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumDailyReportStatusFieldUpdateOperationsInput | $Enums.DailyReportStatus
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1702,6 +1890,9 @@ export type DailyReportUncheckedUpdateManyWithoutLotInput = {
   date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   hectares?: Prisma.FloatFieldUpdateOperationsInput | number
   hours?: Prisma.FloatFieldUpdateOperationsInput | number
+  crop?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  campaign?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  harvestedKg?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumDailyReportStatusFieldUpdateOperationsInput | $Enums.DailyReportStatus
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1719,6 +1910,9 @@ export type DailyReportCreateManyTaskInput = {
   date: Date | string
   hectares: number
   hours: number
+  crop?: string | null
+  campaign?: string | null
+  harvestedKg?: number | null
   status?: $Enums.DailyReportStatus
   rejectionReason?: string | null
   approvedAt?: Date | string | null
@@ -1732,6 +1926,9 @@ export type DailyReportUpdateWithoutTaskInput = {
   date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   hectares?: Prisma.FloatFieldUpdateOperationsInput | number
   hours?: Prisma.FloatFieldUpdateOperationsInput | number
+  crop?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  campaign?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  harvestedKg?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumDailyReportStatusFieldUpdateOperationsInput | $Enums.DailyReportStatus
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1754,6 +1951,9 @@ export type DailyReportUncheckedUpdateWithoutTaskInput = {
   date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   hectares?: Prisma.FloatFieldUpdateOperationsInput | number
   hours?: Prisma.FloatFieldUpdateOperationsInput | number
+  crop?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  campaign?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  harvestedKg?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumDailyReportStatusFieldUpdateOperationsInput | $Enums.DailyReportStatus
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1772,6 +1972,9 @@ export type DailyReportUncheckedUpdateManyWithoutTaskInput = {
   date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   hectares?: Prisma.FloatFieldUpdateOperationsInput | number
   hours?: Prisma.FloatFieldUpdateOperationsInput | number
+  crop?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  campaign?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  harvestedKg?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumDailyReportStatusFieldUpdateOperationsInput | $Enums.DailyReportStatus
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1821,6 +2024,9 @@ export type DailyReportSelect<ExtArgs extends runtime.Types.Extensions.InternalA
   date?: boolean
   hectares?: boolean
   hours?: boolean
+  crop?: boolean
+  campaign?: boolean
+  harvestedKg?: boolean
   status?: boolean
   rejectionReason?: boolean
   approvedAt?: boolean
@@ -1847,6 +2053,9 @@ export type DailyReportSelectCreateManyAndReturn<ExtArgs extends runtime.Types.E
   date?: boolean
   hectares?: boolean
   hours?: boolean
+  crop?: boolean
+  campaign?: boolean
+  harvestedKg?: boolean
   status?: boolean
   rejectionReason?: boolean
   approvedAt?: boolean
@@ -1871,6 +2080,9 @@ export type DailyReportSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.E
   date?: boolean
   hectares?: boolean
   hours?: boolean
+  crop?: boolean
+  campaign?: boolean
+  harvestedKg?: boolean
   status?: boolean
   rejectionReason?: boolean
   approvedAt?: boolean
@@ -1895,6 +2107,9 @@ export type DailyReportSelectScalar = {
   date?: boolean
   hectares?: boolean
   hours?: boolean
+  crop?: boolean
+  campaign?: boolean
+  harvestedKg?: boolean
   status?: boolean
   rejectionReason?: boolean
   approvedAt?: boolean
@@ -1903,7 +2118,7 @@ export type DailyReportSelectScalar = {
   updatedAt?: boolean
 }
 
-export type DailyReportOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "operatorId" | "companyId" | "taskId" | "lotId" | "laborTypeId" | "date" | "hectares" | "hours" | "status" | "rejectionReason" | "approvedAt" | "approvedBy" | "createdAt" | "updatedAt", ExtArgs["result"]["dailyReport"]>
+export type DailyReportOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "operatorId" | "companyId" | "taskId" | "lotId" | "laborTypeId" | "date" | "hectares" | "hours" | "crop" | "campaign" | "harvestedKg" | "status" | "rejectionReason" | "approvedAt" | "approvedBy" | "createdAt" | "updatedAt", ExtArgs["result"]["dailyReport"]>
 export type DailyReportInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   operator?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   approver?: boolean | Prisma.DailyReport$approverArgs<ExtArgs>
@@ -1952,6 +2167,9 @@ export type $DailyReportPayload<ExtArgs extends runtime.Types.Extensions.Interna
     date: Date
     hectares: number
     hours: number
+    crop: string | null
+    campaign: string | null
+    harvestedKg: number | null
     status: $Enums.DailyReportStatus
     rejectionReason: string | null
     approvedAt: Date | null
@@ -2397,6 +2615,9 @@ export interface DailyReportFieldRefs {
   readonly date: Prisma.FieldRef<"DailyReport", 'DateTime'>
   readonly hectares: Prisma.FieldRef<"DailyReport", 'Float'>
   readonly hours: Prisma.FieldRef<"DailyReport", 'Float'>
+  readonly crop: Prisma.FieldRef<"DailyReport", 'String'>
+  readonly campaign: Prisma.FieldRef<"DailyReport", 'String'>
+  readonly harvestedKg: Prisma.FieldRef<"DailyReport", 'Float'>
   readonly status: Prisma.FieldRef<"DailyReport", 'DailyReportStatus'>
   readonly rejectionReason: Prisma.FieldRef<"DailyReport", 'String'>
   readonly approvedAt: Prisma.FieldRef<"DailyReport", 'DateTime'>

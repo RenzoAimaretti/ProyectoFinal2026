@@ -73,6 +73,27 @@ describe('PrismaLotLocationReader', () => {
         reader.findByLotAndTenant('lot-1', 'tenant-2'),
       ).resolves.toBeNull();
     });
+
+    it('restricts the query by clientId when provided', async () => {
+      prisma.lot.findFirst.mockResolvedValue(null);
+
+      await expect(
+        reader.findByLotAndTenant('lot-1', 'tenant-1', 'client-1'),
+      ).resolves.toBeNull();
+
+      expect(prisma.lot.findFirst).toHaveBeenCalledWith({
+        where: {
+          id: 'lot-1',
+          farm: { client: { tenantId: 'tenant-1', id: 'client-1' } },
+        },
+        select: {
+          coords: true,
+          polygon: true,
+          farmId: true,
+          farm: { select: { location: true } },
+        },
+      });
+    });
   });
 
   describe('centroidByFarmAndTenant', () => {
@@ -134,6 +155,22 @@ describe('PrismaLotLocationReader', () => {
       await expect(
         reader.centroidByFarmAndTenant('farm-1', 'tenant-1'),
       ).resolves.toBeNull();
+    });
+
+    it('restricts the farm centroid query by clientId when provided', async () => {
+      prisma.lot.findMany.mockResolvedValue([]);
+
+      await expect(
+        reader.centroidByFarmAndTenant('farm-1', 'tenant-1', 'client-1'),
+      ).resolves.toBeNull();
+
+      expect(prisma.lot.findMany).toHaveBeenCalledWith({
+        where: {
+          farmId: 'farm-1',
+          farm: { client: { tenantId: 'tenant-1', id: 'client-1' } },
+        },
+        select: { coords: true, polygon: true },
+      });
     });
   });
 });

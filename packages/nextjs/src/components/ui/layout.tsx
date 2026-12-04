@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   groupNavItems,
   homePathForRole,
+  isPathAllowedForRole,
   isPrescriptionRole,
   modulesForRole,
   navIcon,
@@ -19,6 +20,7 @@ import { listPendingPrescriptions } from "@/api/client";
 import { useAuth, useRequireAuth } from "./auth";
 import { DashboardIcon, LogoutIcon } from "./icons";
 import { LogoMark } from "./logo";
+import { ThemeToggle } from "./theme-toggle";
 import { WorldProvider } from "./world";
 
 export type { NavItem } from "./nav";
@@ -35,6 +37,7 @@ function SidebarBody({
   userEmail,
   role,
   badges,
+  showDashboardHome,
   onNavigate,
 }: {
   items: NavItem[];
@@ -43,6 +46,7 @@ function SidebarBody({
   role: string;
   /** Optional per-module counter keyed by href. Omit or use 0 for no badge. */
   badges?: Record<string, number>;
+  showDashboardHome: boolean;
   onNavigate?: () => void;
 }) {
   const groups = groupNavItems(items);
@@ -60,25 +64,27 @@ function SidebarBody({
       </div>
 
       <nav className="flex-1 overflow-y-auto px-3 py-4" aria-label="Módulos">
-        {/* Always-available link back to the main dashboard console. */}
-        <ul className="mb-3 space-y-0.5">
-          <li>
-            <Link
-              href="/dashboard"
-              onClick={onNavigate}
-              aria-current={activePath === "/dashboard" ? "page" : undefined}
-              className="op-nav-link"
-            >
-              <span className="opacity-80">
-                <DashboardIcon className="h-4 w-4" />
-              </span>
-              <span className="truncate">Panel principal</span>
-              {activePath === "/dashboard" && (
-                <span className="op-nav-dot ml-auto" aria-hidden="true" />
-              )}
-            </Link>
-          </li>
-        </ul>
+        {/* Link back to the main dashboard console for roles whose home is /dashboard. */}
+        {showDashboardHome && (
+          <ul className="mb-3 space-y-0.5">
+            <li>
+              <Link
+                href="/dashboard"
+                onClick={onNavigate}
+                aria-current={activePath === "/dashboard" ? "page" : undefined}
+                className="op-nav-link"
+              >
+                <span className="opacity-80">
+                  <DashboardIcon className="h-4 w-4" />
+                </span>
+                <span className="truncate">Panel principal</span>
+                {activePath === "/dashboard" && (
+                  <span className="op-nav-dot ml-auto" aria-hidden="true" />
+                )}
+              </Link>
+            </li>
+          </ul>
+        )}
         {groups.map((group, gi) => (
           <div key={group.key} className={gi > 0 ? "mt-5" : undefined}>
             <p className="op-label px-2 pb-1.5">{group.label}</p>
@@ -181,9 +187,7 @@ export const DashboardLayout = ({
   // roles whose home it is (ADMIN, SUPERVISOR, and the default staff roles); an
   // INGENIERO is redirected from it to the prescription inbox.
   const homePath = homePathForRole(userRole);
-  const pathAllowed =
-    pathname === homePath ||
-    items.some((item) => pathname === item.href || pathname.startsWith(`${item.href}/`));
+  const pathAllowed = isPathAllowedForRole(pathname, userRole);
 
   // Prescription inbox counter. Fetched once per session role, only for roles
   // the endpoint allows, and refreshed when the inbox reports a change (a task
@@ -254,6 +258,7 @@ export const DashboardLayout = ({
             userEmail={userEmail}
             role={role}
             badges={badges}
+            showDashboardHome={homePath === "/dashboard"}
           />
         </aside>
 
@@ -278,6 +283,7 @@ export const DashboardLayout = ({
                 userEmail={userEmail}
                 role={role}
                 badges={badges}
+                showDashboardHome={homePath === "/dashboard"}
                 onNavigate={() => setMobileOpen(false)}
               />
             </aside>
@@ -310,6 +316,7 @@ export const DashboardLayout = ({
             </div>
 
             <div className="flex shrink-0 items-center gap-2">
+              <ThemeToggle />
               <div className="hidden items-center gap-2.5 border border-agro-border bg-base-subtle/60 py-1.5 pl-1.5 pr-3 sm:flex">
                 <div className="flex h-7 w-7 items-center justify-center text-xs font-bold text-ink">
                   {userEmail.slice(0, 2).toUpperCase()}

@@ -18,6 +18,7 @@ export class PrismaDailyReportTaskReader
         id: true,
         lotId: true,
         laborTypeId: true,
+        laborType: { select: { kind: true } },
         lot: {
           select: {
             farm: { select: { client: { select: { tenantId: true } } } },
@@ -35,6 +36,7 @@ export class PrismaDailyReportTaskReader
       lotId: task.lotId,
       laborTypeId: task.laborTypeId,
       tenantId: task.lot.farm.client.tenantId,
+      laborKind: task.laborType.kind,
     };
   }
 }

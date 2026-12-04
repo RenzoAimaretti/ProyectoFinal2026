@@ -51,7 +51,7 @@ describe('LaborTypeController', () => {
     }
   });
 
-  it('allows ADMIN, SUPERVISOR, OPERARIO and INGENIERO to read labor types so PRODUCTOR gets 403', () => {
+  it('allows ADMIN, SUPERVISOR and OPERARIO to read labor types so INGENIERO and PRODUCTOR get 403', () => {
     for (const method of ['findAll', 'findOne'] as const) {
       const guards = Reflect.getMetadata(
         GUARDS_METADATA,
@@ -63,7 +63,8 @@ describe('LaborTypeController', () => {
         ROLES_KEY,
         LaborTypeController.prototype[method],
       ) as string[] | undefined;
-      expect(roles).toEqual(['ADMIN', 'SUPERVISOR', 'OPERARIO', 'INGENIERO']);
+      expect(roles).toEqual(['ADMIN', 'SUPERVISOR', 'OPERARIO']);
+      expect(roles).not.toContain('INGENIERO');
       expect(roles).not.toContain('PRODUCTOR');
     }
 
