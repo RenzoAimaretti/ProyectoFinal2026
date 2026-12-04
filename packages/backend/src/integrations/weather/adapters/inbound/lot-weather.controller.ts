@@ -43,9 +43,10 @@ export class LotWeatherController {
     let clientId: string | undefined;
 
     if (req.user.role === 'PRODUCTOR') {
-      const ownClientId = await this.clientUserReader.findClientIdByUserId(
-        req.user.id,
-      );
+      const ownClientId = await this.clientUserReader.findClientIdByUserId({
+        userId: req.user.id,
+        tenantId: req.user.tenantId,
+      });
       if (!ownClientId) {
         throw new NotFoundException(`Lot with id ${lotId} not found`);
       }

@@ -10,6 +10,7 @@ import {
   positiveAmount,
   requiredDate,
   requiredString,
+  validateEcheqPayment,
 } from '../echeq.validation';
 
 export class CreateEcheqUseCase {
@@ -30,17 +31,38 @@ export class CreateEcheqUseCase {
     if (!isEcheqDirection(input.direction))
       throw new InvalidInputError('direction must be a valid eCheq direction');
     if (input.paymentId != null) {
-      const method = await this.payments.findMethodForCompany(
-        input.paymentId,
+      await validateEcheqPayment(this.payments, input.paymentId, company);
+      if (input.direction === 'EMITIDO')
+        throw new InvalidRelationError(
+          'An issued eCheq cannot link to a collection',
+        );
+    }
+    const invoiceId =
+      input.invoiceId == null
+        ? null
+        : requiredString(input.invoiceId, 'invoiceId');
+    if (invoiceId) {
+      const invoice = await this.repository.findInvoiceForCompany(
+        invoiceId,
         company,
       );
-      if (method == null) throw new EntityNotFoundError('Payment not found');
-      // An eCheq must not be reconciled against a payment made by another method.
-      if (method !== 'ECHEQ')
-        throw new InvalidRelationError('Payment method must be ECHEQ');
+      if (!invoice) throw new EntityNotFoundError('Invoice not found');
+      if (invoice.status === 'ANULADA')
+        throw new InvalidRelationError('Annulled invoice cannot be linked');
+      if (input.paymentId != null) {
+        const clientId = await this.repository.findPaymentClientForCompany(
+          input.paymentId,
+          company,
+        );
+        if (clientId !== invoice.clientId)
+          throw new InvalidRelationError(
+            'Invoice and collection must have the same client',
+          );
+      }
     }
     return this.repository.create({
       companyId: company,
+      invoiceId,
       paymentId: input.paymentId ?? null,
       code,
       issuer,

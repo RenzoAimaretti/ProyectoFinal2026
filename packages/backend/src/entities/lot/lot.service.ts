@@ -20,6 +20,7 @@ import { UpdateLotUseCase } from './application/use-cases/update-lot.use-case';
 import { DeleteLotUseCase } from './application/use-cases/delete-lot.use-case';
 import { DeriveLotStatesUseCase } from './application/use-cases/derive-lot-states.use-case';
 import { CreateLotInput, UpdateLotInput } from './application/lot.types';
+import { LotBoundingBox } from './domain/lot-bounding-box';
 import {
   CLIENT_USER_READER,
   ClientUserReaderPort,
@@ -52,27 +53,29 @@ export class LotService {
    * Server-side scoping: a PRODUCTOR only sees the lots that belong to the
    * client linked to their own user id. Other roles keep the tenant-wide read.
    */
-  async findAllForUser(tenantId: string, userId: string, role: string) {
+  async findAllForUser(tenantId: string, userId: string, role: string, bbox?: unknown) {
     try {
+      if (bbox !== undefined) LotBoundingBox.fromQuery(bbox);
       const lots =
         role === 'PRODUCTOR'
-          ? await this.readLotsForClientUser(userId)
-          : await this.findAllLotsUseCase.execute(tenantId);
+          ? await this.readLotsForClientUser(userId, tenantId, bbox)
+          : await this.findAllLotsUseCase.execute(tenantId, bbox);
 
       return await this.deriveLotStates.execute(lots);
     } catch (error) {
+      if (error instanceof InvalidInputError) throw new BadRequestException(error.message);
       this.handleUnexpectedError('Error fetching lots', error);
     }
   }
 
-  private async readLotsForClientUser(userId: string) {
-    const clientId = await this.clientUserReader.findClientIdByUserId(userId);
+  private async readLotsForClientUser(userId: string, tenantId: string, bbox?: unknown) {
+    const clientId = await this.clientUserReader.findClientIdByUserId({ userId, tenantId });
 
     if (!clientId) {
       return [];
     }
 
-    return this.findAllLotsUseCase.executeByClient(clientId);
+    return this.findAllLotsUseCase.executeByClient(clientId, bbox);
   }
 
   async findOne(id: string, tenantId: string) {

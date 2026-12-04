@@ -22,6 +22,7 @@ type RequestWithUser = {
   user: {
     id: string;
     role: string;
+    tenantId: string;
   };
 };
 
@@ -49,12 +50,15 @@ export class ClientDashboardController {
     @Query('to') to?: string,
   ) {
     try {
-      return await this.getClientDashboard.execute(req.user.id, {
-        farmId,
-        campaign,
-        from,
-        to,
-      });
+      return await this.getClientDashboard.execute(
+        { userId: req.user.id, tenantId: req.user.tenantId },
+        {
+          farmId,
+          campaign,
+          from,
+          to,
+        },
+      );
     } catch (error) {
       this.rethrowMappedError(error);
     }
@@ -80,14 +84,17 @@ export class ClientDashboardController {
       : undefined;
 
     try {
-      return await this.generateReportSummary.execute(req.user.id, {
-        farmId,
-        campaign,
-        from,
-        to,
-        periodLabel,
-        selectedMetrics,
-      });
+      return await this.generateReportSummary.execute(
+        { userId: req.user.id, tenantId: req.user.tenantId },
+        {
+          farmId,
+          campaign,
+          from,
+          to,
+          periodLabel,
+          selectedMetrics,
+        },
+      );
     } catch (error) {
       this.rethrowMappedError(error);
     }

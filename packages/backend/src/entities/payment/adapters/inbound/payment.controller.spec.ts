@@ -2,10 +2,11 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { CreatePaymentUseCase } from '../../application/use-cases/create-payment.use-case';
 import { FindPaymentUseCase } from '../../application/use-cases/find-payment.use-case';
 import { ListPaymentsUseCase } from '../../application/use-cases/list-payments.use-case';
+import { UpdatePaymentUseCase } from '../../application/use-cases/update-payment.use-case';
 import { EntityNotFoundError, InvalidInputError } from '../../domain/errors';
 import { PaymentController } from './payment.controller';
 
-const req = { user: { firmaId: 'firm', tenantId: 'tenant' } };
+const req = { user: { id: 'actor', firmaId: 'firm', tenantId: 'tenant' } };
 const body = {
   clientId: 'client',
   kind: 'INFORMAL' as const,
@@ -23,10 +24,12 @@ describe('PaymentController', () => {
         .mockRejectedValue(new EntityNotFoundError('Payment not found')),
     };
     const list = { execute: jest.fn().mockResolvedValue([]) };
+    const update = { execute: jest.fn().mockResolvedValue({ id: 'payment' }) };
     const controller = new PaymentController(
       create as unknown as CreatePaymentUseCase,
       find as unknown as FindPaymentUseCase,
       list as unknown as ListPaymentsUseCase,
+      update as unknown as UpdatePaymentUseCase,
     );
     await controller.create(req, {
       ...body,
@@ -42,6 +45,14 @@ describe('PaymentController', () => {
       NotFoundException,
     );
     expect(find.execute).toHaveBeenCalledWith('payment', 'firm');
+    await controller.update('payment', req, { amount: 15 });
+    expect(update.execute).toHaveBeenCalledWith(
+      'payment',
+      'firm',
+      'tenant',
+      'actor',
+      { amount: 15 },
+    );
     create.execute.mockRejectedValue(new InvalidInputError('bad input'));
     await expect(controller.create(req, body)).rejects.toThrow(
       BadRequestException,

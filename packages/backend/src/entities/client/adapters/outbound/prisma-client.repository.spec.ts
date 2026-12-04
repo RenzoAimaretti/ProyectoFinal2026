@@ -43,6 +43,89 @@ describe('PrismaClientRepository', () => {
     });
   });
 
+  it('looks up a linked client only within the caller tenant', async () => {
+    prisma.client.findFirst.mockResolvedValue({ id: 'client-1' });
+
+    await expect(repository.findClientIdByUserId({
+      userId: 'user-1', tenantId: 'tenant-1',
+    })).resolves.toBe('client-1');
+
+    expect(prisma.client.findFirst).toHaveBeenCalledWith({
+      where: { userId: 'user-1', tenantId: 'tenant-1' },
+      select: { id: true },
+    });
+  });
+
+  it('scopes a linked client read to both user and tenant', async () => {
+    prisma.client.findFirst.mockResolvedValue({ id: 'client-1' });
+
+    await repository.findByUserId({ userId: 'user-1', tenantId: 'tenant-1' });
+
+    expect(prisma.client.findFirst).toHaveBeenCalledWith({
+      where: { userId: 'user-1', tenantId: 'tenant-1' },
+    });
+  });
+
+  it('scopes profile reads to both user and tenant', async () => {
+    prisma.client.findFirst.mockResolvedValue(null);
+
+    await repository.findProfileByUserId({ userId: 'user-1', tenantId: 'tenant-1' });
+
+    expect(prisma.client.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { userId: 'user-1', tenantId: 'tenant-1' },
+      }),
+    );
+  });
+
+  it('scopes profile writes to both user and tenant', async () => {
+    prisma.client.findFirst.mockResolvedValue(null);
+
+    await expect(repository.updateProfileForUserId(
+      { userId: 'user-1', tenantId: 'tenant-1' },
+      { phone: '999' },
+    )).rejects.toThrow();
+
+    expect(prisma.client.findFirst).toHaveBeenCalledWith({
+      where: { userId: 'user-1', tenantId: 'tenant-1' },
+      select: { id: true },
+    });
+    expect(prisma.client.update).not.toHaveBeenCalled();
+  });
+
+  it('also guards the profile write against a changed client link', async () => {
+    prisma.client.findFirst.mockResolvedValue({ id: 'client-1' });
+    prisma.client.updateMany.mockResolvedValue({ count: 0 });
+
+    await expect(repository.updateProfileForUserId(
+      { userId: 'user-1', tenantId: 'tenant-1' }, { phone: '999' },
+    )).rejects.toThrow('Client linked to user user-1 not found');
+
+    expect(prisma.client.updateMany).toHaveBeenCalledWith({
+      where: { id: 'client-1', userId: 'user-1', tenantId: 'tenant-1' },
+      data: { phone: '999' },
+    });
+  });
+
+  it('re-reads the profile in the same scope after a successful write', async () => {
+    prisma.client.findFirst
+      .mockResolvedValueOnce({ id: 'client-1' })
+      .mockResolvedValueOnce({ id: 'client-1', farms: [], user: { email: 'a@b.test' } });
+    prisma.client.updateMany.mockResolvedValue({ count: 1 });
+    const scope = { userId: 'user-1', tenantId: 'tenant-1' };
+
+    await expect(repository.updateProfileForUserId(scope, { phone: '999' }))
+      .resolves.toMatchObject({ id: 'client-1', email: 'a@b.test' });
+
+    expect(prisma.client.updateMany).toHaveBeenCalledWith({
+      where: { id: 'client-1', userId: 'user-1', tenantId: 'tenant-1' },
+      data: { phone: '999' },
+    });
+    expect(prisma.client.findFirst).toHaveBeenNthCalledWith(2,
+      expect.objectContaining({ where: { userId: 'user-1', tenantId: 'tenant-1' } }),
+    );
+  });
+
   it('creates with the explicit tenant provided by the use case', async () => {
     prisma.client.create.mockResolvedValue({ id: 'client-2' });
 

@@ -5,6 +5,7 @@ import {
   Get,
   NotFoundException,
   Param,
+  Patch,
   Post,
   Query,
   Req,
@@ -16,9 +17,11 @@ import { RolesGuard } from '../../../../auth/guards/roles.guard';
 import { CreatePaymentUseCase } from '../../application/use-cases/create-payment.use-case';
 import { FindPaymentUseCase } from '../../application/use-cases/find-payment.use-case';
 import { ListPaymentsUseCase } from '../../application/use-cases/list-payments.use-case';
+import { UpdatePaymentUseCase } from '../../application/use-cases/update-payment.use-case';
 import {
   CreatePaymentInput,
   PaymentKind,
+  UpdatePaymentInput,
 } from '../../application/payment.types';
 import {
   EntityNotFoundError,
@@ -26,7 +29,9 @@ import {
   InvalidRelationError,
 } from '../../domain/errors';
 
-type RequestWithUser = { user: { firmaId: string; tenantId: string } };
+type RequestWithUser = {
+  user: { id: string; firmaId: string; tenantId: string };
+};
 
 @Controller('payments')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -35,6 +40,7 @@ export class PaymentController {
     private readonly createPayment: CreatePaymentUseCase,
     private readonly findPayment: FindPaymentUseCase,
     private readonly listPayments: ListPaymentsUseCase,
+    private readonly updatePayment: UpdatePaymentUseCase,
   ) {}
 
   @Roles('ADMIN', 'SUPERVISOR')
@@ -44,6 +50,26 @@ export class PaymentController {
       return await this.createPayment.execute(
         req.user.firmaId,
         req.user.tenantId,
+        body,
+      );
+    } catch (error) {
+      this.translate(error);
+    }
+  }
+
+  @Roles('ADMIN', 'SUPERVISOR')
+  @Patch(':id')
+  async update(
+    @Param('id') id: string,
+    @Req() req: RequestWithUser,
+    @Body() body: UpdatePaymentInput,
+  ) {
+    try {
+      return await this.updatePayment.execute(
+        id,
+        req.user.firmaId,
+        req.user.tenantId,
+        req.user.id,
         body,
       );
     } catch (error) {

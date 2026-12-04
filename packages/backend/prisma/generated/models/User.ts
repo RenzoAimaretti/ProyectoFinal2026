@@ -302,6 +302,7 @@ export type UserWhereInput = {
   approvedReports?: Prisma.DailyReportListRelationFilter
   validatedReceptions?: Prisma.ReceptionListRelationFilter
   client?: Prisma.XOR<Prisma.ClientNullableScalarRelationFilter, Prisma.ClientWhereInput> | null
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -329,6 +330,7 @@ export type UserOrderByWithRelationInput = {
   approvedReports?: Prisma.DailyReportOrderByRelationAggregateInput
   validatedReceptions?: Prisma.ReceptionOrderByRelationAggregateInput
   client?: Prisma.ClientOrderByWithRelationInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -359,6 +361,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   approvedReports?: Prisma.DailyReportListRelationFilter
   validatedReceptions?: Prisma.ReceptionListRelationFilter
   client?: Prisma.XOR<Prisma.ClientNullableScalarRelationFilter, Prisma.ClientWhereInput> | null
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeListRelationFilter
 }, "id" | "username" | "email">
 
 export type UserOrderByWithAggregationInput = {
@@ -427,6 +430,7 @@ export type UserCreateInput = {
   approvedReports?: Prisma.DailyReportCreateNestedManyWithoutApproverInput
   validatedReceptions?: Prisma.ReceptionCreateNestedManyWithoutValidatorInput
   client?: Prisma.ClientCreateNestedOneWithoutUserInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeCreateNestedManyWithoutActorInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -453,6 +457,7 @@ export type UserUncheckedCreateInput = {
   approvedReports?: Prisma.DailyReportUncheckedCreateNestedManyWithoutApproverInput
   validatedReceptions?: Prisma.ReceptionUncheckedCreateNestedManyWithoutValidatorInput
   client?: Prisma.ClientUncheckedCreateNestedOneWithoutUserInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUncheckedCreateNestedManyWithoutActorInput
 }
 
 export type UserUpdateInput = {
@@ -479,6 +484,7 @@ export type UserUpdateInput = {
   approvedReports?: Prisma.DailyReportUpdateManyWithoutApproverNestedInput
   validatedReceptions?: Prisma.ReceptionUpdateManyWithoutValidatorNestedInput
   client?: Prisma.ClientUpdateOneWithoutUserNestedInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUpdateManyWithoutActorNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -505,6 +511,7 @@ export type UserUncheckedUpdateInput = {
   approvedReports?: Prisma.DailyReportUncheckedUpdateManyWithoutApproverNestedInput
   validatedReceptions?: Prisma.ReceptionUncheckedUpdateManyWithoutValidatorNestedInput
   client?: Prisma.ClientUncheckedUpdateOneWithoutUserNestedInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUncheckedUpdateManyWithoutActorNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -816,6 +823,20 @@ export type UserUpdateOneWithoutValidatedReceptionsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutValidatedReceptionsInput, Prisma.UserUpdateWithoutValidatedReceptionsInput>, Prisma.UserUncheckedUpdateWithoutValidatedReceptionsInput>
 }
 
+export type UserCreateNestedOneWithoutInstrumentStatusChangesInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutInstrumentStatusChangesInput, Prisma.UserUncheckedCreateWithoutInstrumentStatusChangesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutInstrumentStatusChangesInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutInstrumentStatusChangesNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutInstrumentStatusChangesInput, Prisma.UserUncheckedCreateWithoutInstrumentStatusChangesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutInstrumentStatusChangesInput
+  upsert?: Prisma.UserUpsertWithoutInstrumentStatusChangesInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutInstrumentStatusChangesInput, Prisma.UserUpdateWithoutInstrumentStatusChangesInput>, Prisma.UserUncheckedUpdateWithoutInstrumentStatusChangesInput>
+}
+
 export type UserCreateNestedOneWithoutLivestockEventsInput = {
   create?: Prisma.XOR<Prisma.UserCreateWithoutLivestockEventsInput, Prisma.UserUncheckedCreateWithoutLivestockEventsInput>
   connectOrCreate?: Prisma.UserCreateOrConnectWithoutLivestockEventsInput
@@ -871,6 +892,7 @@ export type UserCreateWithoutTenantInput = {
   approvedReports?: Prisma.DailyReportCreateNestedManyWithoutApproverInput
   validatedReceptions?: Prisma.ReceptionCreateNestedManyWithoutValidatorInput
   client?: Prisma.ClientCreateNestedOneWithoutUserInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeCreateNestedManyWithoutActorInput
 }
 
 export type UserUncheckedCreateWithoutTenantInput = {
@@ -896,6 +918,7 @@ export type UserUncheckedCreateWithoutTenantInput = {
   approvedReports?: Prisma.DailyReportUncheckedCreateNestedManyWithoutApproverInput
   validatedReceptions?: Prisma.ReceptionUncheckedCreateNestedManyWithoutValidatorInput
   client?: Prisma.ClientUncheckedCreateNestedOneWithoutUserInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUncheckedCreateNestedManyWithoutActorInput
 }
 
 export type UserCreateOrConnectWithoutTenantInput = {
@@ -967,6 +990,7 @@ export type UserCreateWithoutCompanyMembershipsInput = {
   approvedReports?: Prisma.DailyReportCreateNestedManyWithoutApproverInput
   validatedReceptions?: Prisma.ReceptionCreateNestedManyWithoutValidatorInput
   client?: Prisma.ClientCreateNestedOneWithoutUserInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeCreateNestedManyWithoutActorInput
 }
 
 export type UserUncheckedCreateWithoutCompanyMembershipsInput = {
@@ -992,6 +1016,7 @@ export type UserUncheckedCreateWithoutCompanyMembershipsInput = {
   approvedReports?: Prisma.DailyReportUncheckedCreateNestedManyWithoutApproverInput
   validatedReceptions?: Prisma.ReceptionUncheckedCreateNestedManyWithoutValidatorInput
   client?: Prisma.ClientUncheckedCreateNestedOneWithoutUserInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUncheckedCreateNestedManyWithoutActorInput
 }
 
 export type UserCreateOrConnectWithoutCompanyMembershipsInput = {
@@ -1033,6 +1058,7 @@ export type UserUpdateWithoutCompanyMembershipsInput = {
   approvedReports?: Prisma.DailyReportUpdateManyWithoutApproverNestedInput
   validatedReceptions?: Prisma.ReceptionUpdateManyWithoutValidatorNestedInput
   client?: Prisma.ClientUpdateOneWithoutUserNestedInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUpdateManyWithoutActorNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCompanyMembershipsInput = {
@@ -1058,6 +1084,7 @@ export type UserUncheckedUpdateWithoutCompanyMembershipsInput = {
   approvedReports?: Prisma.DailyReportUncheckedUpdateManyWithoutApproverNestedInput
   validatedReceptions?: Prisma.ReceptionUncheckedUpdateManyWithoutValidatorNestedInput
   client?: Prisma.ClientUncheckedUpdateOneWithoutUserNestedInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUncheckedUpdateManyWithoutActorNestedInput
 }
 
 export type UserCreateWithoutRefreshTokensInput = {
@@ -1083,6 +1110,7 @@ export type UserCreateWithoutRefreshTokensInput = {
   approvedReports?: Prisma.DailyReportCreateNestedManyWithoutApproverInput
   validatedReceptions?: Prisma.ReceptionCreateNestedManyWithoutValidatorInput
   client?: Prisma.ClientCreateNestedOneWithoutUserInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeCreateNestedManyWithoutActorInput
 }
 
 export type UserUncheckedCreateWithoutRefreshTokensInput = {
@@ -1108,6 +1136,7 @@ export type UserUncheckedCreateWithoutRefreshTokensInput = {
   approvedReports?: Prisma.DailyReportUncheckedCreateNestedManyWithoutApproverInput
   validatedReceptions?: Prisma.ReceptionUncheckedCreateNestedManyWithoutValidatorInput
   client?: Prisma.ClientUncheckedCreateNestedOneWithoutUserInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUncheckedCreateNestedManyWithoutActorInput
 }
 
 export type UserCreateOrConnectWithoutRefreshTokensInput = {
@@ -1149,6 +1178,7 @@ export type UserUpdateWithoutRefreshTokensInput = {
   approvedReports?: Prisma.DailyReportUpdateManyWithoutApproverNestedInput
   validatedReceptions?: Prisma.ReceptionUpdateManyWithoutValidatorNestedInput
   client?: Prisma.ClientUpdateOneWithoutUserNestedInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUpdateManyWithoutActorNestedInput
 }
 
 export type UserUncheckedUpdateWithoutRefreshTokensInput = {
@@ -1174,6 +1204,7 @@ export type UserUncheckedUpdateWithoutRefreshTokensInput = {
   approvedReports?: Prisma.DailyReportUncheckedUpdateManyWithoutApproverNestedInput
   validatedReceptions?: Prisma.ReceptionUncheckedUpdateManyWithoutValidatorNestedInput
   client?: Prisma.ClientUncheckedUpdateOneWithoutUserNestedInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUncheckedUpdateManyWithoutActorNestedInput
 }
 
 export type UserCreateWithoutClientInput = {
@@ -1199,6 +1230,7 @@ export type UserCreateWithoutClientInput = {
   dailyReports?: Prisma.DailyReportCreateNestedManyWithoutOperatorInput
   approvedReports?: Prisma.DailyReportCreateNestedManyWithoutApproverInput
   validatedReceptions?: Prisma.ReceptionCreateNestedManyWithoutValidatorInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeCreateNestedManyWithoutActorInput
 }
 
 export type UserUncheckedCreateWithoutClientInput = {
@@ -1224,6 +1256,7 @@ export type UserUncheckedCreateWithoutClientInput = {
   dailyReports?: Prisma.DailyReportUncheckedCreateNestedManyWithoutOperatorInput
   approvedReports?: Prisma.DailyReportUncheckedCreateNestedManyWithoutApproverInput
   validatedReceptions?: Prisma.ReceptionUncheckedCreateNestedManyWithoutValidatorInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUncheckedCreateNestedManyWithoutActorInput
 }
 
 export type UserCreateOrConnectWithoutClientInput = {
@@ -1265,6 +1298,7 @@ export type UserUpdateWithoutClientInput = {
   dailyReports?: Prisma.DailyReportUpdateManyWithoutOperatorNestedInput
   approvedReports?: Prisma.DailyReportUpdateManyWithoutApproverNestedInput
   validatedReceptions?: Prisma.ReceptionUpdateManyWithoutValidatorNestedInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUpdateManyWithoutActorNestedInput
 }
 
 export type UserUncheckedUpdateWithoutClientInput = {
@@ -1290,6 +1324,7 @@ export type UserUncheckedUpdateWithoutClientInput = {
   dailyReports?: Prisma.DailyReportUncheckedUpdateManyWithoutOperatorNestedInput
   approvedReports?: Prisma.DailyReportUncheckedUpdateManyWithoutApproverNestedInput
   validatedReceptions?: Prisma.ReceptionUncheckedUpdateManyWithoutValidatorNestedInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUncheckedUpdateManyWithoutActorNestedInput
 }
 
 export type UserCreateWithoutTasksInput = {
@@ -1315,6 +1350,7 @@ export type UserCreateWithoutTasksInput = {
   approvedReports?: Prisma.DailyReportCreateNestedManyWithoutApproverInput
   validatedReceptions?: Prisma.ReceptionCreateNestedManyWithoutValidatorInput
   client?: Prisma.ClientCreateNestedOneWithoutUserInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeCreateNestedManyWithoutActorInput
 }
 
 export type UserUncheckedCreateWithoutTasksInput = {
@@ -1340,6 +1376,7 @@ export type UserUncheckedCreateWithoutTasksInput = {
   approvedReports?: Prisma.DailyReportUncheckedCreateNestedManyWithoutApproverInput
   validatedReceptions?: Prisma.ReceptionUncheckedCreateNestedManyWithoutValidatorInput
   client?: Prisma.ClientUncheckedCreateNestedOneWithoutUserInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUncheckedCreateNestedManyWithoutActorInput
 }
 
 export type UserCreateOrConnectWithoutTasksInput = {
@@ -1386,6 +1423,7 @@ export type UserCreateWithoutDailyReportsInput = {
   approvedReports?: Prisma.DailyReportCreateNestedManyWithoutApproverInput
   validatedReceptions?: Prisma.ReceptionCreateNestedManyWithoutValidatorInput
   client?: Prisma.ClientCreateNestedOneWithoutUserInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeCreateNestedManyWithoutActorInput
 }
 
 export type UserUncheckedCreateWithoutDailyReportsInput = {
@@ -1411,6 +1449,7 @@ export type UserUncheckedCreateWithoutDailyReportsInput = {
   approvedReports?: Prisma.DailyReportUncheckedCreateNestedManyWithoutApproverInput
   validatedReceptions?: Prisma.ReceptionUncheckedCreateNestedManyWithoutValidatorInput
   client?: Prisma.ClientUncheckedCreateNestedOneWithoutUserInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUncheckedCreateNestedManyWithoutActorInput
 }
 
 export type UserCreateOrConnectWithoutDailyReportsInput = {
@@ -1441,6 +1480,7 @@ export type UserCreateWithoutApprovedReportsInput = {
   dailyReports?: Prisma.DailyReportCreateNestedManyWithoutOperatorInput
   validatedReceptions?: Prisma.ReceptionCreateNestedManyWithoutValidatorInput
   client?: Prisma.ClientCreateNestedOneWithoutUserInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeCreateNestedManyWithoutActorInput
 }
 
 export type UserUncheckedCreateWithoutApprovedReportsInput = {
@@ -1466,6 +1506,7 @@ export type UserUncheckedCreateWithoutApprovedReportsInput = {
   dailyReports?: Prisma.DailyReportUncheckedCreateNestedManyWithoutOperatorInput
   validatedReceptions?: Prisma.ReceptionUncheckedCreateNestedManyWithoutValidatorInput
   client?: Prisma.ClientUncheckedCreateNestedOneWithoutUserInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUncheckedCreateNestedManyWithoutActorInput
 }
 
 export type UserCreateOrConnectWithoutApprovedReportsInput = {
@@ -1507,6 +1548,7 @@ export type UserUpdateWithoutDailyReportsInput = {
   approvedReports?: Prisma.DailyReportUpdateManyWithoutApproverNestedInput
   validatedReceptions?: Prisma.ReceptionUpdateManyWithoutValidatorNestedInput
   client?: Prisma.ClientUpdateOneWithoutUserNestedInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUpdateManyWithoutActorNestedInput
 }
 
 export type UserUncheckedUpdateWithoutDailyReportsInput = {
@@ -1532,6 +1574,7 @@ export type UserUncheckedUpdateWithoutDailyReportsInput = {
   approvedReports?: Prisma.DailyReportUncheckedUpdateManyWithoutApproverNestedInput
   validatedReceptions?: Prisma.ReceptionUncheckedUpdateManyWithoutValidatorNestedInput
   client?: Prisma.ClientUncheckedUpdateOneWithoutUserNestedInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUncheckedUpdateManyWithoutActorNestedInput
 }
 
 export type UserUpsertWithoutApprovedReportsInput = {
@@ -1568,6 +1611,7 @@ export type UserUpdateWithoutApprovedReportsInput = {
   dailyReports?: Prisma.DailyReportUpdateManyWithoutOperatorNestedInput
   validatedReceptions?: Prisma.ReceptionUpdateManyWithoutValidatorNestedInput
   client?: Prisma.ClientUpdateOneWithoutUserNestedInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUpdateManyWithoutActorNestedInput
 }
 
 export type UserUncheckedUpdateWithoutApprovedReportsInput = {
@@ -1593,6 +1637,7 @@ export type UserUncheckedUpdateWithoutApprovedReportsInput = {
   dailyReports?: Prisma.DailyReportUncheckedUpdateManyWithoutOperatorNestedInput
   validatedReceptions?: Prisma.ReceptionUncheckedUpdateManyWithoutValidatorNestedInput
   client?: Prisma.ClientUncheckedUpdateOneWithoutUserNestedInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUncheckedUpdateManyWithoutActorNestedInput
 }
 
 export type UserCreateWithoutValidatedReceptionsInput = {
@@ -1618,6 +1663,7 @@ export type UserCreateWithoutValidatedReceptionsInput = {
   dailyReports?: Prisma.DailyReportCreateNestedManyWithoutOperatorInput
   approvedReports?: Prisma.DailyReportCreateNestedManyWithoutApproverInput
   client?: Prisma.ClientCreateNestedOneWithoutUserInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeCreateNestedManyWithoutActorInput
 }
 
 export type UserUncheckedCreateWithoutValidatedReceptionsInput = {
@@ -1643,6 +1689,7 @@ export type UserUncheckedCreateWithoutValidatedReceptionsInput = {
   dailyReports?: Prisma.DailyReportUncheckedCreateNestedManyWithoutOperatorInput
   approvedReports?: Prisma.DailyReportUncheckedCreateNestedManyWithoutApproverInput
   client?: Prisma.ClientUncheckedCreateNestedOneWithoutUserInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUncheckedCreateNestedManyWithoutActorInput
 }
 
 export type UserCreateOrConnectWithoutValidatedReceptionsInput = {
@@ -1684,6 +1731,7 @@ export type UserUpdateWithoutValidatedReceptionsInput = {
   dailyReports?: Prisma.DailyReportUpdateManyWithoutOperatorNestedInput
   approvedReports?: Prisma.DailyReportUpdateManyWithoutApproverNestedInput
   client?: Prisma.ClientUpdateOneWithoutUserNestedInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUpdateManyWithoutActorNestedInput
 }
 
 export type UserUncheckedUpdateWithoutValidatedReceptionsInput = {
@@ -1708,6 +1756,127 @@ export type UserUncheckedUpdateWithoutValidatedReceptionsInput = {
   weightRecords?: Prisma.WeightRecordUncheckedUpdateManyWithoutOperatorNestedInput
   dailyReports?: Prisma.DailyReportUncheckedUpdateManyWithoutOperatorNestedInput
   approvedReports?: Prisma.DailyReportUncheckedUpdateManyWithoutApproverNestedInput
+  client?: Prisma.ClientUncheckedUpdateOneWithoutUserNestedInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUncheckedUpdateManyWithoutActorNestedInput
+}
+
+export type UserCreateWithoutInstrumentStatusChangesInput = {
+  id?: string
+  username?: string | null
+  email: string
+  passwordHash: string
+  role: $Enums.UserRole
+  mustChangePassword?: boolean
+  failedLoginAttempts?: number
+  lockedUntil?: Date | string | null
+  active?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  version?: number
+  deleted?: boolean
+  tenant: Prisma.TenantCreateNestedOneWithoutUsersInput
+  companyMemberships?: Prisma.UserCompanyCreateNestedManyWithoutUserInput
+  refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
+  livestockEvents?: Prisma.LivestockEventCreateNestedManyWithoutOperatorInput
+  tasks?: Prisma.TaskCreateNestedManyWithoutOperatorsInput
+  weightRecords?: Prisma.WeightRecordCreateNestedManyWithoutOperatorInput
+  dailyReports?: Prisma.DailyReportCreateNestedManyWithoutOperatorInput
+  approvedReports?: Prisma.DailyReportCreateNestedManyWithoutApproverInput
+  validatedReceptions?: Prisma.ReceptionCreateNestedManyWithoutValidatorInput
+  client?: Prisma.ClientCreateNestedOneWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutInstrumentStatusChangesInput = {
+  id?: string
+  tenantId: string
+  username?: string | null
+  email: string
+  passwordHash: string
+  role: $Enums.UserRole
+  mustChangePassword?: boolean
+  failedLoginAttempts?: number
+  lockedUntil?: Date | string | null
+  active?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  version?: number
+  deleted?: boolean
+  companyMemberships?: Prisma.UserCompanyUncheckedCreateNestedManyWithoutUserInput
+  refreshTokens?: Prisma.RefreshTokenUncheckedCreateNestedManyWithoutUserInput
+  livestockEvents?: Prisma.LivestockEventUncheckedCreateNestedManyWithoutOperatorInput
+  tasks?: Prisma.TaskUncheckedCreateNestedManyWithoutOperatorsInput
+  weightRecords?: Prisma.WeightRecordUncheckedCreateNestedManyWithoutOperatorInput
+  dailyReports?: Prisma.DailyReportUncheckedCreateNestedManyWithoutOperatorInput
+  approvedReports?: Prisma.DailyReportUncheckedCreateNestedManyWithoutApproverInput
+  validatedReceptions?: Prisma.ReceptionUncheckedCreateNestedManyWithoutValidatorInput
+  client?: Prisma.ClientUncheckedCreateNestedOneWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutInstrumentStatusChangesInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutInstrumentStatusChangesInput, Prisma.UserUncheckedCreateWithoutInstrumentStatusChangesInput>
+}
+
+export type UserUpsertWithoutInstrumentStatusChangesInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutInstrumentStatusChangesInput, Prisma.UserUncheckedUpdateWithoutInstrumentStatusChangesInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutInstrumentStatusChangesInput, Prisma.UserUncheckedCreateWithoutInstrumentStatusChangesInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutInstrumentStatusChangesInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutInstrumentStatusChangesInput, Prisma.UserUncheckedUpdateWithoutInstrumentStatusChangesInput>
+}
+
+export type UserUpdateWithoutInstrumentStatusChangesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  mustChangePassword?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  failedLoginAttempts?: Prisma.IntFieldUpdateOperationsInput | number
+  lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  active?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  deleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  tenant?: Prisma.TenantUpdateOneRequiredWithoutUsersNestedInput
+  companyMemberships?: Prisma.UserCompanyUpdateManyWithoutUserNestedInput
+  refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
+  livestockEvents?: Prisma.LivestockEventUpdateManyWithoutOperatorNestedInput
+  tasks?: Prisma.TaskUpdateManyWithoutOperatorsNestedInput
+  weightRecords?: Prisma.WeightRecordUpdateManyWithoutOperatorNestedInput
+  dailyReports?: Prisma.DailyReportUpdateManyWithoutOperatorNestedInput
+  approvedReports?: Prisma.DailyReportUpdateManyWithoutApproverNestedInput
+  validatedReceptions?: Prisma.ReceptionUpdateManyWithoutValidatorNestedInput
+  client?: Prisma.ClientUpdateOneWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutInstrumentStatusChangesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  tenantId?: Prisma.StringFieldUpdateOperationsInput | string
+  username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  mustChangePassword?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  failedLoginAttempts?: Prisma.IntFieldUpdateOperationsInput | number
+  lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  active?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  deleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  companyMemberships?: Prisma.UserCompanyUncheckedUpdateManyWithoutUserNestedInput
+  refreshTokens?: Prisma.RefreshTokenUncheckedUpdateManyWithoutUserNestedInput
+  livestockEvents?: Prisma.LivestockEventUncheckedUpdateManyWithoutOperatorNestedInput
+  tasks?: Prisma.TaskUncheckedUpdateManyWithoutOperatorsNestedInput
+  weightRecords?: Prisma.WeightRecordUncheckedUpdateManyWithoutOperatorNestedInput
+  dailyReports?: Prisma.DailyReportUncheckedUpdateManyWithoutOperatorNestedInput
+  approvedReports?: Prisma.DailyReportUncheckedUpdateManyWithoutApproverNestedInput
+  validatedReceptions?: Prisma.ReceptionUncheckedUpdateManyWithoutValidatorNestedInput
   client?: Prisma.ClientUncheckedUpdateOneWithoutUserNestedInput
 }
 
@@ -1734,6 +1903,7 @@ export type UserCreateWithoutLivestockEventsInput = {
   approvedReports?: Prisma.DailyReportCreateNestedManyWithoutApproverInput
   validatedReceptions?: Prisma.ReceptionCreateNestedManyWithoutValidatorInput
   client?: Prisma.ClientCreateNestedOneWithoutUserInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeCreateNestedManyWithoutActorInput
 }
 
 export type UserUncheckedCreateWithoutLivestockEventsInput = {
@@ -1759,6 +1929,7 @@ export type UserUncheckedCreateWithoutLivestockEventsInput = {
   approvedReports?: Prisma.DailyReportUncheckedCreateNestedManyWithoutApproverInput
   validatedReceptions?: Prisma.ReceptionUncheckedCreateNestedManyWithoutValidatorInput
   client?: Prisma.ClientUncheckedCreateNestedOneWithoutUserInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUncheckedCreateNestedManyWithoutActorInput
 }
 
 export type UserCreateOrConnectWithoutLivestockEventsInput = {
@@ -1800,6 +1971,7 @@ export type UserUpdateWithoutLivestockEventsInput = {
   approvedReports?: Prisma.DailyReportUpdateManyWithoutApproverNestedInput
   validatedReceptions?: Prisma.ReceptionUpdateManyWithoutValidatorNestedInput
   client?: Prisma.ClientUpdateOneWithoutUserNestedInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUpdateManyWithoutActorNestedInput
 }
 
 export type UserUncheckedUpdateWithoutLivestockEventsInput = {
@@ -1825,6 +1997,7 @@ export type UserUncheckedUpdateWithoutLivestockEventsInput = {
   approvedReports?: Prisma.DailyReportUncheckedUpdateManyWithoutApproverNestedInput
   validatedReceptions?: Prisma.ReceptionUncheckedUpdateManyWithoutValidatorNestedInput
   client?: Prisma.ClientUncheckedUpdateOneWithoutUserNestedInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUncheckedUpdateManyWithoutActorNestedInput
 }
 
 export type UserCreateWithoutWeightRecordsInput = {
@@ -1850,6 +2023,7 @@ export type UserCreateWithoutWeightRecordsInput = {
   approvedReports?: Prisma.DailyReportCreateNestedManyWithoutApproverInput
   validatedReceptions?: Prisma.ReceptionCreateNestedManyWithoutValidatorInput
   client?: Prisma.ClientCreateNestedOneWithoutUserInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeCreateNestedManyWithoutActorInput
 }
 
 export type UserUncheckedCreateWithoutWeightRecordsInput = {
@@ -1875,6 +2049,7 @@ export type UserUncheckedCreateWithoutWeightRecordsInput = {
   approvedReports?: Prisma.DailyReportUncheckedCreateNestedManyWithoutApproverInput
   validatedReceptions?: Prisma.ReceptionUncheckedCreateNestedManyWithoutValidatorInput
   client?: Prisma.ClientUncheckedCreateNestedOneWithoutUserInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUncheckedCreateNestedManyWithoutActorInput
 }
 
 export type UserCreateOrConnectWithoutWeightRecordsInput = {
@@ -1916,6 +2091,7 @@ export type UserUpdateWithoutWeightRecordsInput = {
   approvedReports?: Prisma.DailyReportUpdateManyWithoutApproverNestedInput
   validatedReceptions?: Prisma.ReceptionUpdateManyWithoutValidatorNestedInput
   client?: Prisma.ClientUpdateOneWithoutUserNestedInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUpdateManyWithoutActorNestedInput
 }
 
 export type UserUncheckedUpdateWithoutWeightRecordsInput = {
@@ -1941,6 +2117,7 @@ export type UserUncheckedUpdateWithoutWeightRecordsInput = {
   approvedReports?: Prisma.DailyReportUncheckedUpdateManyWithoutApproverNestedInput
   validatedReceptions?: Prisma.ReceptionUncheckedUpdateManyWithoutValidatorNestedInput
   client?: Prisma.ClientUncheckedUpdateOneWithoutUserNestedInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUncheckedUpdateManyWithoutActorNestedInput
 }
 
 export type UserCreateManyTenantInput = {
@@ -1982,6 +2159,7 @@ export type UserUpdateWithoutTenantInput = {
   approvedReports?: Prisma.DailyReportUpdateManyWithoutApproverNestedInput
   validatedReceptions?: Prisma.ReceptionUpdateManyWithoutValidatorNestedInput
   client?: Prisma.ClientUpdateOneWithoutUserNestedInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUpdateManyWithoutActorNestedInput
 }
 
 export type UserUncheckedUpdateWithoutTenantInput = {
@@ -2007,6 +2185,7 @@ export type UserUncheckedUpdateWithoutTenantInput = {
   approvedReports?: Prisma.DailyReportUncheckedUpdateManyWithoutApproverNestedInput
   validatedReceptions?: Prisma.ReceptionUncheckedUpdateManyWithoutValidatorNestedInput
   client?: Prisma.ClientUncheckedUpdateOneWithoutUserNestedInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUncheckedUpdateManyWithoutActorNestedInput
 }
 
 export type UserUncheckedUpdateManyWithoutTenantInput = {
@@ -2048,6 +2227,7 @@ export type UserUpdateWithoutTasksInput = {
   approvedReports?: Prisma.DailyReportUpdateManyWithoutApproverNestedInput
   validatedReceptions?: Prisma.ReceptionUpdateManyWithoutValidatorNestedInput
   client?: Prisma.ClientUpdateOneWithoutUserNestedInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUpdateManyWithoutActorNestedInput
 }
 
 export type UserUncheckedUpdateWithoutTasksInput = {
@@ -2073,6 +2253,7 @@ export type UserUncheckedUpdateWithoutTasksInput = {
   approvedReports?: Prisma.DailyReportUncheckedUpdateManyWithoutApproverNestedInput
   validatedReceptions?: Prisma.ReceptionUncheckedUpdateManyWithoutValidatorNestedInput
   client?: Prisma.ClientUncheckedUpdateOneWithoutUserNestedInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUncheckedUpdateManyWithoutActorNestedInput
 }
 
 export type UserUncheckedUpdateManyWithoutTasksInput = {
@@ -2106,6 +2287,7 @@ export type UserCountOutputType = {
   dailyReports: number
   approvedReports: number
   validatedReceptions: number
+  instrumentStatusChanges: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -2117,6 +2299,7 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   dailyReports?: boolean | UserCountOutputTypeCountDailyReportsArgs
   approvedReports?: boolean | UserCountOutputTypeCountApprovedReportsArgs
   validatedReceptions?: boolean | UserCountOutputTypeCountValidatedReceptionsArgs
+  instrumentStatusChanges?: boolean | UserCountOutputTypeCountInstrumentStatusChangesArgs
 }
 
 /**
@@ -2185,6 +2368,13 @@ export type UserCountOutputTypeCountValidatedReceptionsArgs<ExtArgs extends runt
   where?: Prisma.ReceptionWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountInstrumentStatusChangesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.InstrumentStatusChangeWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -2211,6 +2401,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   approvedReports?: boolean | Prisma.User$approvedReportsArgs<ExtArgs>
   validatedReceptions?: boolean | Prisma.User$validatedReceptionsArgs<ExtArgs>
   client?: boolean | Prisma.User$clientArgs<ExtArgs>
+  instrumentStatusChanges?: boolean | Prisma.User$instrumentStatusChangesArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -2279,6 +2470,7 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   approvedReports?: boolean | Prisma.User$approvedReportsArgs<ExtArgs>
   validatedReceptions?: boolean | Prisma.User$validatedReceptionsArgs<ExtArgs>
   client?: boolean | Prisma.User$clientArgs<ExtArgs>
+  instrumentStatusChanges?: boolean | Prisma.User$instrumentStatusChangesArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -2301,6 +2493,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     approvedReports: Prisma.$DailyReportPayload<ExtArgs>[]
     validatedReceptions: Prisma.$ReceptionPayload<ExtArgs>[]
     client: Prisma.$ClientPayload<ExtArgs> | null
+    instrumentStatusChanges: Prisma.$InstrumentStatusChangePayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -2721,6 +2914,7 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   approvedReports<T extends Prisma.User$approvedReportsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$approvedReportsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DailyReportPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   validatedReceptions<T extends Prisma.User$validatedReceptionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$validatedReceptionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ReceptionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   client<T extends Prisma.User$clientArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$clientArgs<ExtArgs>>): Prisma.Prisma__ClientClient<runtime.Types.Result.GetResult<Prisma.$ClientPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  instrumentStatusChanges<T extends Prisma.User$instrumentStatusChangesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$instrumentStatusChangesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$InstrumentStatusChangePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -3373,6 +3567,30 @@ export type User$clientArgs<ExtArgs extends runtime.Types.Extensions.InternalArg
    */
   include?: Prisma.ClientInclude<ExtArgs> | null
   where?: Prisma.ClientWhereInput
+}
+
+/**
+ * User.instrumentStatusChanges
+ */
+export type User$instrumentStatusChangesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the InstrumentStatusChange
+   */
+  select?: Prisma.InstrumentStatusChangeSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the InstrumentStatusChange
+   */
+  omit?: Prisma.InstrumentStatusChangeOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.InstrumentStatusChangeInclude<ExtArgs> | null
+  where?: Prisma.InstrumentStatusChangeWhereInput
+  orderBy?: Prisma.InstrumentStatusChangeOrderByWithRelationInput | Prisma.InstrumentStatusChangeOrderByWithRelationInput[]
+  cursor?: Prisma.InstrumentStatusChangeWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.InstrumentStatusChangeScalarFieldEnum | Prisma.InstrumentStatusChangeScalarFieldEnum[]
 }
 
 /**

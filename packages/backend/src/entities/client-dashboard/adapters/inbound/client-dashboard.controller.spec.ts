@@ -46,13 +46,13 @@ describe('ClientDashboardController', () => {
     expect(roles).toEqual(['PRODUCTOR']);
   });
 
-  it('delegates req.user.id and optional filters to GetClientDashboardUseCase', async () => {
+  it('delegates req.user scope and optional filters to GetClientDashboardUseCase', async () => {
     const mockOutput = { client: { id: 'client-1', name: 'Eliggi' } };
     getClientDashboard.execute.mockResolvedValue(mockOutput as never);
 
     await expect(
       controller.findMine(
-        { user: { id: 'user-1', role: 'PRODUCTOR' } },
+        { user: { id: 'user-1', role: 'PRODUCTOR', tenantId: 'tenant-1' } },
         'farm-1',
         '2025/2026',
         '2026-09-01',
@@ -60,12 +60,15 @@ describe('ClientDashboardController', () => {
       ),
     ).resolves.toEqual(mockOutput);
 
-    expect(getClientDashboard.execute).toHaveBeenCalledWith('user-1', {
-      farmId: 'farm-1',
-      campaign: '2025/2026',
-      from: '2026-09-01',
-      to: '2026-09-30',
-    });
+    expect(getClientDashboard.execute).toHaveBeenCalledWith(
+      { userId: 'user-1', tenantId: 'tenant-1' },
+      {
+        farmId: 'farm-1',
+        campaign: '2025/2026',
+        from: '2026-09-01',
+        to: '2026-09-30',
+      },
+    );
   });
 
   it('translates ClientNotLinkedError to 404 NotFoundException', async () => {
@@ -74,7 +77,9 @@ describe('ClientDashboardController', () => {
     );
 
     await expect(
-      controller.findMine({ user: { id: 'user-1', role: 'PRODUCTOR' } }),
+      controller.findMine({
+        user: { id: 'user-1', role: 'PRODUCTOR', tenantId: 'tenant-1' },
+      }),
     ).rejects.toThrow(NotFoundException);
   });
 
@@ -85,7 +90,7 @@ describe('ClientDashboardController', () => {
 
     await expect(
       controller.findMine(
-        { user: { id: 'user-1', role: 'PRODUCTOR' } },
+        { user: { id: 'user-1', role: 'PRODUCTOR', tenantId: 'tenant-1' } },
         'farm-foreign',
       ),
     ).rejects.toThrow(NotFoundException);
@@ -97,7 +102,9 @@ describe('ClientDashboardController', () => {
     );
 
     await expect(
-      controller.findMine({ user: { id: '', role: 'PRODUCTOR' } }),
+      controller.findMine({
+        user: { id: '', role: 'PRODUCTOR', tenantId: 'tenant-1' },
+      }),
     ).rejects.toThrow(BadRequestException);
   });
 
@@ -126,7 +133,7 @@ describe('ClientDashboardController', () => {
 
     await expect(
       controller.getReportSummary(
-        { user: { id: 'user-1', role: 'PRODUCTOR' } },
+        { user: { id: 'user-1', role: 'PRODUCTOR', tenantId: 'tenant-1' } },
         'farm-1',
         '2025/2026',
         '2026-12-01',
@@ -136,14 +143,17 @@ describe('ClientDashboardController', () => {
       ),
     ).resolves.toEqual(mockSummary);
 
-    expect(generateReportSummary.execute).toHaveBeenCalledWith('user-1', {
-      farmId: 'farm-1',
-      campaign: '2025/2026',
-      from: '2026-12-01',
-      to: '2026-12-31',
-      periodLabel: 'Diciembre de 2026',
-      selectedMetrics: ['crop-breakdown', 'stock-balance'],
-    });
+    expect(generateReportSummary.execute).toHaveBeenCalledWith(
+      { userId: 'user-1', tenantId: 'tenant-1' },
+      {
+        farmId: 'farm-1',
+        campaign: '2025/2026',
+        from: '2026-12-01',
+        to: '2026-12-31',
+        periodLabel: 'Diciembre de 2026',
+        selectedMetrics: ['crop-breakdown', 'stock-balance'],
+      },
+    );
   });
 
   it('translates InvalidInputError on report-summary to 400 BadRequestException', async () => {
@@ -152,7 +162,9 @@ describe('ClientDashboardController', () => {
     );
 
     await expect(
-      controller.getReportSummary({ user: { id: 'user-1', role: 'PRODUCTOR' } }),
+      controller.getReportSummary({
+        user: { id: 'user-1', role: 'PRODUCTOR', tenantId: 'tenant-1' },
+      }),
     ).rejects.toThrow(BadRequestException);
   });
 });

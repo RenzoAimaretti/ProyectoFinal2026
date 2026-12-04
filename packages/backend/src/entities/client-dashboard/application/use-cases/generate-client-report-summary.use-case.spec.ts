@@ -81,20 +81,26 @@ describe('GenerateClientReportSummaryUseCase', () => {
       }),
     });
 
-    const result = await useCase.execute('user-1', {
-      farmId: 'farm-1',
-      from: '2026-12-01',
-      to: '2026-12-31',
-      periodLabel: 'Diciembre de 2026',
-      selectedMetrics: ['crop-breakdown'],
-    });
+    const result = await useCase.execute(
+      { userId: 'user-1', tenantId: 'tenant-1' },
+      {
+        farmId: 'farm-1',
+        from: '2026-12-01',
+        to: '2026-12-31',
+        periodLabel: 'Diciembre de 2026',
+        selectedMetrics: ['crop-breakdown'],
+      },
+    );
 
-    expect(getClientDashboard.execute).toHaveBeenCalledWith('user-1', {
-      farmId: 'farm-1',
-      campaign: undefined,
-      from: '2026-12-01',
-      to: '2026-12-31',
-    });
+    expect(getClientDashboard.execute).toHaveBeenCalledWith(
+      { userId: 'user-1', tenantId: 'tenant-1' },
+      {
+        farmId: 'farm-1',
+        campaign: undefined,
+        from: '2026-12-01',
+        to: '2026-12-31',
+      },
+    );
     expect(result).toEqual({
       source: 'ai',
       model: 'gemini-2.5-flash',
@@ -105,8 +111,9 @@ describe('GenerateClientReportSummaryUseCase', () => {
   });
 
   it('falls back to deterministic rules when AI returns null, invalid JSON or rejects', async () => {
+    const scope = { userId: 'user-1', tenantId: 'tenant-1' };
     summaryGenerator.generate.mockResolvedValueOnce(null);
-    const r1 = await useCase.execute('user-1', { periodLabel: 'Diciembre 2026' });
+    const r1 = await useCase.execute(scope, { periodLabel: 'Diciembre 2026' });
     expect(r1.source).toBe('fallback');
     expect(r1.summaryParagraph).toContain('Diciembre 2026');
 
@@ -114,11 +121,11 @@ describe('GenerateClientReportSummaryUseCase', () => {
       model: 'gemini-2.5-flash',
       rawText: 'invalid-json',
     });
-    const r2 = await useCase.execute('user-1');
+    const r2 = await useCase.execute(scope);
     expect(r2.source).toBe('fallback');
 
     summaryGenerator.generate.mockRejectedValueOnce(new Error('network timeout'));
-    const r3 = await useCase.execute('user-1');
+    const r3 = await useCase.execute(scope);
     expect(r3.source).toBe('fallback');
   });
 });

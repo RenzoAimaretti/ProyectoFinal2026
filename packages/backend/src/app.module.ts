@@ -8,6 +8,8 @@ import { RecipeModule } from './entities/recipe/recipe.module';
 import { DailyReportModule } from './entities/daily-report/daily-report.module';
 import { InvoiceModule } from './entities/invoice/invoice.module';
 import { PaymentModule } from './entities/payment/payment.module';
+import { SupplierModule } from './entities/supplier/supplier.module';
+import { OutgoingPaymentModule } from './entities/outgoing-payment/outgoing-payment.module';
 import { ChequeModule } from './entities/cheque/cheque.module';
 import { EcheqModule } from './entities/echeq/echeq.module';
 import { ReceptionModule } from './entities/reception/reception.module';
@@ -33,6 +35,11 @@ import { RbacModule } from './auth/rbac.module';
 import { WeatherModule } from './integrations/weather/weather.module';
 import { ExchangeRateModule } from './integrations/exchange-rate/exchange-rate.module';
 import { GrainPriceModule } from './integrations/grain-price/grain-price.module';
+import { ValuationModule } from './entities/valuation/valuation.module';
+import { TariffModule } from './entities/tariff/tariff.module';
+import { ExpenseCategoryModule } from './entities/expense-category/expense-category.module';
+import { ExpenseModule } from './entities/expense/expense.module';
+import { ProfitabilityModule } from './entities/profitability/profitability.module';
 
 @Module({
   imports: [
@@ -47,6 +54,8 @@ import { GrainPriceModule } from './integrations/grain-price/grain-price.module'
     DailyReportModule,
     InvoiceModule,
     PaymentModule,
+    SupplierModule,
+    OutgoingPaymentModule,
     ChequeModule,
     EcheqModule,
     ReceptionModule,
@@ -72,6 +81,11 @@ import { GrainPriceModule } from './integrations/grain-price/grain-price.module'
     GrainPriceModule,
     MachineReportModule,
     FieldCatalogModule,
+    ValuationModule,
+    TariffModule,
+    ExpenseCategoryModule,
+    ExpenseModule,
+    ProfitabilityModule,
   ],
   controllers: [],
   providers: [],

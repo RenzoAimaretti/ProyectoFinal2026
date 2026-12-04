@@ -63,7 +63,12 @@ export class UpdateLotUseCase {
     if (sanitizedData.polygon !== undefined && sanitizedData.polygon !== null) {
       const polygon = LotPolygon.fromGeoJson(sanitizedData.polygon);
       updateData.polygon = polygon.toGeoJson();
-      updateData.area = polygon.areaHectares();
+      // The surface the user states wins: the polygon is a sketch drawn over a
+      // map and its computed area is only an approximation. The derived value is
+      // a fallback for when no area was provided at all.
+      if (sanitizedData.area === undefined) {
+        updateData.area = polygon.areaHectares();
+      }
     }
 
     if (sanitizedData.farmId !== undefined) {
@@ -78,7 +83,7 @@ export class UpdateLotUseCase {
       updateData.farmId = farmId;
     }
 
-    if (sanitizedData.area !== undefined && updateData.area === undefined) {
+    if (sanitizedData.area !== undefined) {
       updateData.area = assertPositiveNumber(sanitizedData.area, 'area');
     }
 

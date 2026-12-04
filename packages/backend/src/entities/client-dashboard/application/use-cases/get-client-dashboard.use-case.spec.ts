@@ -75,10 +75,13 @@ describe('GetClientDashboardUseCase', () => {
     expect(contents).not.toContain('prisma/generated');
   });
 
-  it('rejects empty userId before calling any port', async () => {
-    await expect(useCase.execute('   ')).rejects.toBeInstanceOf(
-      InvalidInputError,
-    );
+  it('rejects empty userId or tenantId before calling any port', async () => {
+    await expect(
+      useCase.execute({ userId: '   ', tenantId: 'tenant-1' }),
+    ).rejects.toBeInstanceOf(InvalidInputError);
+    await expect(
+      useCase.execute({ userId: 'user-1', tenantId: '   ' }),
+    ).rejects.toBeInstanceOf(InvalidInputError);
 
     expect(clientUserReader.findClientIdByUserId).not.toHaveBeenCalled();
   });
@@ -86,9 +89,9 @@ describe('GetClientDashboardUseCase', () => {
   it('throws ClientNotLinkedError when user has no linked client', async () => {
     clientUserReader.findClientIdByUserId.mockResolvedValue(null);
 
-    await expect(useCase.execute('user-1')).rejects.toBeInstanceOf(
-      ClientNotLinkedError,
-    );
+    await expect(
+      useCase.execute({ userId: 'user-1', tenantId: 'tenant-1' }),
+    ).rejects.toBeInstanceOf(ClientNotLinkedError);
 
     expect(dashboardReader.readClientSourceData).not.toHaveBeenCalled();
     expect(stockReader.readStockBalance).not.toHaveBeenCalled();
@@ -99,9 +102,9 @@ describe('GetClientDashboardUseCase', () => {
     dashboardReader.readClientSourceData.mockResolvedValue(null);
     stockReader.readStockBalance.mockResolvedValue([]);
 
-    await expect(useCase.execute('user-1')).rejects.toBeInstanceOf(
-      ClientNotLinkedError,
-    );
+    await expect(
+      useCase.execute({ userId: 'user-1', tenantId: 'tenant-1' }),
+    ).rejects.toBeInstanceOf(ClientNotLinkedError);
   });
 
   it('builds the dashboard strictly for the resolved client and applies filters', async () => {
@@ -109,14 +112,18 @@ describe('GetClientDashboardUseCase', () => {
     dashboardReader.readClientSourceData.mockResolvedValue(sampleSource);
     stockReader.readStockBalance.mockResolvedValue([]);
 
-    const result = await useCase.execute('  user-1  ', {
-      farmId: 'farm-1',
-      campaign: '2025/2026',
-    });
-
-    expect(clientUserReader.findClientIdByUserId).toHaveBeenCalledWith(
-      'user-1',
+    const result = await useCase.execute(
+      { userId: '  user-1  ', tenantId: '  tenant-1  ' },
+      {
+        farmId: 'farm-1',
+        campaign: '2025/2026',
+      },
     );
+
+    expect(clientUserReader.findClientIdByUserId).toHaveBeenCalledWith({
+      userId: 'user-1',
+      tenantId: 'tenant-1',
+    });
     expect(dashboardReader.readClientSourceData).toHaveBeenCalledWith(
       'client-1',
     );

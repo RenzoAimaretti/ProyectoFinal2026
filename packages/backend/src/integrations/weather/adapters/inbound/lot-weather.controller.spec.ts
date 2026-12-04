@@ -90,9 +90,10 @@ describe('LotWeatherController', () => {
     } as never);
 
     expect(output).toEqual(weatherOutput);
-    expect(clientUserReader.findClientIdByUserId).toHaveBeenCalledWith(
-      'user-prod',
-    );
+    expect(clientUserReader.findClientIdByUserId).toHaveBeenCalledWith({
+      userId: 'user-prod',
+      tenantId: 'tenant-1',
+    });
     expect(getLotWeather.execute).toHaveBeenCalledWith({
       lotId: 'lot-1',
       tenantId: 'tenant-1',

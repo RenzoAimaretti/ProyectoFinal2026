@@ -58,6 +58,7 @@ export const ModelName = {
   RefreshToken: 'RefreshToken',
   Module: 'Module',
   Client: 'Client',
+  Supplier: 'Supplier',
   InputCategory: 'InputCategory',
   Input: 'Input',
   LaborType: 'LaborType',
@@ -79,13 +80,20 @@ export const ModelName = {
   Invoice: 'Invoice',
   InvoiceItem: 'InvoiceItem',
   Payment: 'Payment',
+  OutgoingPayment: 'OutgoingPayment',
   Cheque: 'Cheque',
   Echeq: 'Echeq',
+  InstrumentStatusChange: 'InstrumentStatusChange',
   Photo: 'Photo',
   Livestock: 'Livestock',
   LivestockEvent: 'LivestockEvent',
   WeightRecord: 'WeightRecord',
-  LivestockMovement: 'LivestockMovement'
+  LivestockMovement: 'LivestockMovement',
+  Tariff: 'Tariff',
+  DailyReportValuation: 'DailyReportValuation',
+  ExpenseCategory: 'ExpenseCategory',
+  Expense: 'Expense',
+  ExpenseSuggestion: 'ExpenseSuggestion'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -206,6 +214,23 @@ export const ClientScalarFieldEnum = {
 } as const
 
 export type ClientScalarFieldEnum = (typeof ClientScalarFieldEnum)[keyof typeof ClientScalarFieldEnum]
+
+
+export const SupplierScalarFieldEnum = {
+  id: 'id',
+  tenantId: 'tenantId',
+  name: 'name',
+  cuit: 'cuit',
+  phone: 'phone',
+  email: 'email',
+  active: 'active',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  version: 'version',
+  deleted: 'deleted'
+} as const
+
+export type SupplierScalarFieldEnum = (typeof SupplierScalarFieldEnum)[keyof typeof SupplierScalarFieldEnum]
 
 
 export const InputCategoryScalarFieldEnum = {
@@ -545,10 +570,26 @@ export const PaymentScalarFieldEnum = {
 export type PaymentScalarFieldEnum = (typeof PaymentScalarFieldEnum)[keyof typeof PaymentScalarFieldEnum]
 
 
+export const OutgoingPaymentScalarFieldEnum = {
+  id: 'id',
+  companyId: 'companyId',
+  supplierId: 'supplierId',
+  date: 'date',
+  amount: 'amount',
+  method: 'method',
+  notes: 'notes',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type OutgoingPaymentScalarFieldEnum = (typeof OutgoingPaymentScalarFieldEnum)[keyof typeof OutgoingPaymentScalarFieldEnum]
+
+
 export const ChequeScalarFieldEnum = {
   id: 'id',
   companyId: 'companyId',
   paymentId: 'paymentId',
+  invoiceId: 'invoiceId',
   number: 'number',
   issuer: 'issuer',
   bank: 'bank',
@@ -557,6 +598,10 @@ export const ChequeScalarFieldEnum = {
   status: 'status',
   receivedAt: 'receivedAt',
   notes: 'notes',
+  frontPhotoKey: 'frontPhotoKey',
+  frontPhotoMime: 'frontPhotoMime',
+  backPhotoKey: 'backPhotoKey',
+  backPhotoMime: 'backPhotoMime',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -568,6 +613,8 @@ export const EcheqScalarFieldEnum = {
   id: 'id',
   companyId: 'companyId',
   paymentId: 'paymentId',
+  outgoingPaymentId: 'outgoingPaymentId',
+  invoiceId: 'invoiceId',
   code: 'code',
   issuer: 'issuer',
   amount: 'amount',
@@ -576,11 +623,28 @@ export const EcheqScalarFieldEnum = {
   status: 'status',
   settlementDate: 'settlementDate',
   notes: 'notes',
+  receiptPhotoKey: 'receiptPhotoKey',
+  receiptPhotoMime: 'receiptPhotoMime',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
 
 export type EcheqScalarFieldEnum = (typeof EcheqScalarFieldEnum)[keyof typeof EcheqScalarFieldEnum]
+
+
+export const InstrumentStatusChangeScalarFieldEnum = {
+  id: 'id',
+  companyId: 'companyId',
+  instrument: 'instrument',
+  instrumentId: 'instrumentId',
+  fromStatus: 'fromStatus',
+  toStatus: 'toStatus',
+  reason: 'reason',
+  changedBy: 'changedBy',
+  changedAt: 'changedAt'
+} as const
+
+export type InstrumentStatusChangeScalarFieldEnum = (typeof InstrumentStatusChangeScalarFieldEnum)[keyof typeof InstrumentStatusChangeScalarFieldEnum]
 
 
 export const PhotoScalarFieldEnum = {
@@ -652,6 +716,126 @@ export const LivestockMovementScalarFieldEnum = {
 } as const
 
 export type LivestockMovementScalarFieldEnum = (typeof LivestockMovementScalarFieldEnum)[keyof typeof LivestockMovementScalarFieldEnum]
+
+
+export const TariffScalarFieldEnum = {
+  id: 'id',
+  companyId: 'companyId',
+  laborTypeId: 'laborTypeId',
+  priceAmount: 'priceAmount',
+  priceUnit: 'priceUnit',
+  priceGrain: 'priceGrain',
+  priceBasis: 'priceBasis',
+  costAmount: 'costAmount',
+  costUnit: 'costUnit',
+  costGrain: 'costGrain',
+  costBasis: 'costBasis',
+  updatedBy: 'updatedBy',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type TariffScalarFieldEnum = (typeof TariffScalarFieldEnum)[keyof typeof TariffScalarFieldEnum]
+
+
+export const DailyReportValuationScalarFieldEnum = {
+  id: 'id',
+  dailyReportId: 'dailyReportId',
+  companyId: 'companyId',
+  lotId: 'lotId',
+  tariffId: 'tariffId',
+  origin: 'origin',
+  priceAmount: 'priceAmount',
+  priceUnit: 'priceUnit',
+  priceGrain: 'priceGrain',
+  priceBasis: 'priceBasis',
+  costAmount: 'costAmount',
+  costUnit: 'costUnit',
+  costGrain: 'costGrain',
+  costBasis: 'costBasis',
+  hectares: 'hectares',
+  hours: 'hours',
+  incomeNative: 'incomeNative',
+  costNative: 'costNative',
+  incomeGrainArsPerTon: 'incomeGrainArsPerTon',
+  costGrainArsPerTon: 'costGrainArsPerTon',
+  usdRate: 'usdRate',
+  usdRateType: 'usdRateType',
+  grainSource: 'grainSource',
+  usdSource: 'usdSource',
+  priceFetchedAt: 'priceFetchedAt',
+  priceStale: 'priceStale',
+  incomeArs: 'incomeArs',
+  costArs: 'costArs',
+  valuedAt: 'valuedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type DailyReportValuationScalarFieldEnum = (typeof DailyReportValuationScalarFieldEnum)[keyof typeof DailyReportValuationScalarFieldEnum]
+
+
+export const ExpenseCategoryScalarFieldEnum = {
+  id: 'id',
+  tenantId: 'tenantId',
+  name: 'name',
+  active: 'active',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ExpenseCategoryScalarFieldEnum = (typeof ExpenseCategoryScalarFieldEnum)[keyof typeof ExpenseCategoryScalarFieldEnum]
+
+
+export const ExpenseScalarFieldEnum = {
+  id: 'id',
+  companyId: 'companyId',
+  lotId: 'lotId',
+  categoryId: 'categoryId',
+  date: 'date',
+  description: 'description',
+  amount: 'amount',
+  unit: 'unit',
+  grain: 'grain',
+  grainArsPerTon: 'grainArsPerTon',
+  usdRate: 'usdRate',
+  usdRateType: 'usdRateType',
+  priceSource: 'priceSource',
+  priceFetchedAt: 'priceFetchedAt',
+  priceStale: 'priceStale',
+  amountArs: 'amountArs',
+  valuedAt: 'valuedAt',
+  createdBy: 'createdBy',
+  updatedBy: 'updatedBy',
+  deletedAt: 'deletedAt',
+  deletedBy: 'deletedBy',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ExpenseScalarFieldEnum = (typeof ExpenseScalarFieldEnum)[keyof typeof ExpenseScalarFieldEnum]
+
+
+export const ExpenseSuggestionScalarFieldEnum = {
+  id: 'id',
+  expenseId: 'expenseId',
+  companyId: 'companyId',
+  kind: 'kind',
+  status: 'status',
+  proposedLotId: 'proposedLotId',
+  proposedCategoryId: 'proposedCategoryId',
+  proposedDate: 'proposedDate',
+  proposedDescription: 'proposedDescription',
+  proposedAmount: 'proposedAmount',
+  proposedUnit: 'proposedUnit',
+  proposedGrain: 'proposedGrain',
+  suggestedBy: 'suggestedBy',
+  rejectionReason: 'rejectionReason',
+  resolvedBy: 'resolvedBy',
+  resolvedAt: 'resolvedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type ExpenseSuggestionScalarFieldEnum = (typeof ExpenseSuggestionScalarFieldEnum)[keyof typeof ExpenseSuggestionScalarFieldEnum]
 
 
 export const SortOrder = {

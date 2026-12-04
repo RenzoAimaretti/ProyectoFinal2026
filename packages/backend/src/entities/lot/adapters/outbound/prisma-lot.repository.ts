@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '../../../../../prisma/generated/client';
 import { PrismaService } from '../../../../prisma/prisma.service';
 import { GeoJsonPolygon } from '../../domain/lot-polygon';
+import { LotBoundingBox } from '../../domain/lot-bounding-box';
 import { LotHasRelationsError } from '../../domain/errors';
 import { LotRepositoryPort } from '../../application/lot.ports';
 import {
@@ -41,6 +42,33 @@ export class PrismaLotRepository implements LotRepositoryPort {
       where: { farm: { clientId } },
     });
 
+    return lots.map((lot) => this.toRecord(lot));
+  }
+
+  async findAllInBounds(
+    scope: { tenantId: string } | { clientId: string },
+    bbox: LotBoundingBox,
+  ): Promise<LotRecord[]> {
+    const { minLng, minLat, maxLng, maxLat } = bbox;
+    const scopeFilter = 'tenantId' in scope
+      ? Prisma.sql`c."tenantId" = ${scope.tenantId}`
+      : Prisma.sql`f."clientId" = ${scope.clientId}`;
+    const ids = await this.prisma.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+      SELECT l."id" FROM "Lot" l
+      JOIN "Farm" f ON f."id" = l."farmId"
+      JOIN "Client" c ON c."id" = f."clientId"
+      WHERE l."polygonBBox" && box(point(${minLng}::float8, ${minLat}::float8), point(${maxLng}::float8, ${maxLat}::float8))
+        AND ${scopeFilter}
+    `);
+    if (ids.length === 0) return [];
+    const lots = await this.prisma.lot.findMany({
+      where: {
+        id: { in: ids.map(({ id }) => id) },
+        farm: 'tenantId' in scope
+          ? { client: { tenantId: scope.tenantId } }
+          : { clientId: scope.clientId },
+      },
+    });
     return lots.map((lot) => this.toRecord(lot));
   }
 

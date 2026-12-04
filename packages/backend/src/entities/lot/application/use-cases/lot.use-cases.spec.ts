@@ -36,6 +36,7 @@ function createPorts() {
   const repository: jest.Mocked<LotRepositoryPort> = {
     findAllByTenantId: jest.fn(),
     findAllByClientId: jest.fn(),
+    findAllInBounds: jest.fn(),
     findByIdForTenant: jest.fn(),
     findByNameAndFarmId: jest.fn(),
     create: jest.fn(),
@@ -102,6 +103,42 @@ describe('Lot use cases', () => {
   });
 
   describe('FindAllLotsUseCase', () => {
+    it('passes validated bounds with the tenant or client scope', async () => {
+      const { repository } = createPorts();
+      repository.findAllInBounds.mockResolvedValue([baseLot]);
+      const useCase = new FindAllLotsUseCase(repository);
+      await expect(useCase.execute('tenant-1', '-63,-34,-62,-33')).resolves.toEqual([baseLot]);
+      expect(repository.findAllInBounds).toHaveBeenCalledWith(
+        { tenantId: 'tenant-1' },
+        expect.objectContaining({ minLng: -63, minLat: -34, maxLng: -62, maxLat: -33 }),
+      );
+      await useCase.executeByClient('client-1', '-63,-34,-62,-33');
+      expect(repository.findAllInBounds).toHaveBeenLastCalledWith(
+        { clientId: 'client-1' }, expect.anything(),
+      );
+    });
+
+    it.each([
+      [null, 'bbox must contain four comma-separated numbers'],
+      [['0', '1', '2', '3'], 'bbox must contain four comma-separated numbers'],
+      ['1,2,3', 'bbox must contain four comma-separated numbers'],
+      ['1,2,3,4,5', 'bbox must contain four comma-separated numbers'],
+      ['1,,3,4', 'bbox must contain four finite numbers'],
+      ['1,NaN,3,4', 'bbox must contain four finite numbers'],
+      ['1,Infinity,3,4', 'bbox must contain four finite numbers'],
+      ['-181,0,1,1', 'bbox longitude must be between -180 and 180'],
+      ['0,0,181,1', 'bbox longitude must be between -180 and 180'],
+      ['0,-91,1,1', 'bbox latitude must be between -90 and 90'],
+      ['0,0,1,91', 'bbox latitude must be between -90 and 90'],
+      ['1,0,1,1', 'bbox minimum must be less than maximum'],
+      ['0,1,1,0', 'bbox minimum must be less than maximum'],
+    ])('rejects malformed bbox %p before reading', async (bbox, message) => {
+      const { repository } = createPorts();
+      const useCase = new FindAllLotsUseCase(repository);
+      await expect(useCase.execute('tenant-1', bbox)).rejects.toThrow(message);
+      await expect(useCase.executeByClient('client-1', bbox)).rejects.toThrow(message);
+      expect(Object.values(repository).every((mock) => mock.mock.calls.length === 0)).toBe(true);
+    });
     it('returns only lots for the provided company', async () => {
       const { repository } = createPorts();
       repository.findAllByTenantId.mockResolvedValue([baseLot]);
@@ -550,7 +587,7 @@ describe('Lot use cases', () => {
       expect(repository.create).not.toHaveBeenCalled();
     });
 
-    it('derives area from a saved polygon instead of trusting a supplied area', async () => {
+    it('keeps the area the user states instead of the one derived from the polygon', async () => {
       const { repository, farmReader } = createPorts();
       repository.findByIdForTenant.mockResolvedValue(baseLot);
       repository.updateForTenant.mockResolvedValue({
@@ -562,8 +599,24 @@ describe('Lot use cases', () => {
 
       await useCase.execute('lot-1', 'company-1', {
         polygon: square,
-        area: 1,
+        area: 42,
       });
+
+      const [, , update] = repository.updateForTenant.mock.calls[0];
+      expect(update.area).toBe(42);
+    });
+
+    it('falls back to the polygon area when the user states none', async () => {
+      const { repository, farmReader } = createPorts();
+      repository.findByIdForTenant.mockResolvedValue(baseLot);
+      repository.updateForTenant.mockResolvedValue({
+        ...baseLot,
+        polygon: square,
+      });
+
+      const useCase = new UpdateLotUseCase(repository, farmReader);
+
+      await useCase.execute('lot-1', 'company-1', { polygon: square });
 
       const radians = (degrees: number) => (degrees * Math.PI) / 180;
       const expectedHectares =
@@ -571,11 +624,6 @@ describe('Lot use cases', () => {
           radians(0.1) *
           (Math.sin(radians(-33.3)) - Math.sin(radians(-33.4)))) /
         10_000;
-      expect(repository.updateForTenant).toHaveBeenCalledWith(
-        'lot-1',
-        'company-1',
-        { polygon: square, area: expect.any(Number) },
-      );
       const [, , update] = repository.updateForTenant.mock.calls[0];
       expect(update.area).toBeCloseTo(expectedHectares, 6);
     });

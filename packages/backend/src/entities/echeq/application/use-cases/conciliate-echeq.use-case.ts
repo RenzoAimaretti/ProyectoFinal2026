@@ -15,6 +15,7 @@ export class ConciliateEcheqUseCase {
     id: string,
     target: EcheqStatus,
     settlementDate: string,
+    actorId: string,
   ): Promise<EcheqRecord> {
     const company = requiredString(companyId, 'companyId');
     const echeqId = requiredString(id, 'id');
@@ -36,6 +37,8 @@ export class ConciliateEcheqUseCase {
       row.status,
       status,
       date,
+      undefined,
+      requiredString(actorId, 'actorId'),
     );
     if (!updated)
       throw new EntityNotFoundError(`Echeq with id ${echeqId} not found`);

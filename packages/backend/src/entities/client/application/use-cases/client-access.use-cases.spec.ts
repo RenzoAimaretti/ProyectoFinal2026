@@ -129,9 +129,33 @@ describe('Client access use cases', () => {
 
       const useCase = new FindClientProfileUseCase(repository);
 
-      await expect(useCase.execute('user-1')).rejects.toBeInstanceOf(
+      await expect(useCase.execute({ userId: 'user-1', tenantId: 'tenant-1' })).rejects.toBeInstanceOf(
         EntityNotFoundError,
       );
+    });
+
+    it('keeps the unlinked error when the scoped profile is absent', async () => {
+      const repository = createRepository();
+      repository.findProfileByUserId.mockResolvedValue(null);
+      const useCase = new FindClientProfileUseCase(repository);
+
+      await expect(useCase.execute({ userId: 'user-1', tenantId: 'tenant-2' }))
+        .rejects.toThrow('The authenticated user is not linked to a client');
+      expect(repository.findProfileByUserId).toHaveBeenCalledWith({
+        userId: 'user-1', tenantId: 'tenant-2',
+      });
+    });
+
+    it('passes the authenticated user and tenant to the profile lookup', async () => {
+      const repository = createRepository();
+      repository.findProfileByUserId.mockResolvedValue(mockAccess);
+      const useCase = new FindClientProfileUseCase(repository);
+
+      await useCase.execute({ userId: 'user-1', tenantId: 'tenant-1' });
+
+      expect(repository.findProfileByUserId).toHaveBeenCalledWith({
+        userId: 'user-1', tenantId: 'tenant-1',
+      });
     });
   });
 
@@ -140,14 +164,27 @@ describe('Client access use cases', () => {
       const repository = createRepository();
       const useCase = new UpdateClientProfileUseCase(repository);
 
-      await expect(useCase.execute('user-1', {})).rejects.toBeInstanceOf(
+      await expect(useCase.execute({ userId: 'user-1', tenantId: 'tenant-1' }, {})).rejects.toBeInstanceOf(
         InvalidInputError,
       );
 
       repository.findByUserId.mockResolvedValue(null);
       await expect(
-        useCase.execute('user-1', { phone: '123' }),
+        useCase.execute({ userId: 'user-1', tenantId: 'tenant-1' }, { phone: '123' }),
       ).rejects.toBeInstanceOf(EntityNotFoundError);
+    });
+
+    it('keeps the unlinked error and does not write when the scoped client is absent', async () => {
+      const repository = createRepository();
+      repository.findByUserId.mockResolvedValue(null);
+      const useCase = new UpdateClientProfileUseCase(repository);
+
+      await expect(useCase.execute({ userId: 'user-1', tenantId: 'tenant-2' }, { phone: '999' }))
+        .rejects.toThrow('The authenticated user is not linked to a client');
+      expect(repository.findByUserId).toHaveBeenCalledWith({
+        userId: 'user-1', tenantId: 'tenant-2',
+      });
+      expect(repository.updateProfileForUserId).not.toHaveBeenCalled();
     });
 
     it('normalizes and updates the profile', async () => {
@@ -163,13 +200,26 @@ describe('Client access use cases', () => {
       const useCase = new UpdateClientProfileUseCase(repository);
 
       await expect(
-        useCase.execute('user-1', { phone: '999', address: '  ' }),
+        useCase.execute({ userId: 'user-1', tenantId: 'tenant-1' }, { phone: '999', address: '  ' }),
       ).resolves.toMatchObject({ phone: '999' });
 
-      expect(repository.updateProfileForUserId).toHaveBeenCalledWith('user-1', {
+      expect(repository.updateProfileForUserId).toHaveBeenCalledWith({ userId: 'user-1', tenantId: 'tenant-1' }, {
         phone: '999',
         address: null,
       });
+    });
+
+    it('passes the user and tenant to both the existence check and write', async () => {
+      const repository = createRepository();
+      repository.findByUserId.mockResolvedValue({ id: 'client-1' } as never);
+      repository.updateProfileForUserId.mockResolvedValue(mockAccess);
+      const useCase = new UpdateClientProfileUseCase(repository);
+      const scope = { userId: 'user-1', tenantId: 'tenant-1' };
+
+      await useCase.execute(scope, { phone: '999' });
+
+      expect(repository.findByUserId).toHaveBeenCalledWith(scope);
+      expect(repository.updateProfileForUserId).toHaveBeenCalledWith(scope, { phone: '999' });
     });
   });
 });

@@ -1,4 +1,7 @@
-import type { ClientUserReaderPort } from '../../../client/application/client.ports';
+import type {
+  ClientUserReaderPort,
+  ClientUserScope,
+} from '../../../client/application/client.ports';
 import { buildClientDashboard } from '../../domain/client-dashboard.rules';
 import type {
   ClientDashboardFilters,
@@ -20,16 +23,23 @@ export class GetClientDashboardUseCase {
   ) {}
 
   async execute(
-    userId: string,
+    scope: ClientUserScope,
     filters?: ClientDashboardFilters,
   ): Promise<ClientDashboardOutput> {
-    if (typeof userId !== 'string' || userId.trim().length === 0) {
+    if (typeof scope?.userId !== 'string' || scope.userId.trim().length === 0) {
       throw new InvalidInputError('userId is required');
     }
+    if (
+      typeof scope?.tenantId !== 'string' ||
+      scope.tenantId.trim().length === 0
+    ) {
+      throw new InvalidInputError('tenantId is required');
+    }
 
-    const clientId = await this.clientUserReader.findClientIdByUserId(
-      userId.trim(),
-    );
+    const clientId = await this.clientUserReader.findClientIdByUserId({
+      userId: scope.userId.trim(),
+      tenantId: scope.tenantId.trim(),
+    });
     if (!clientId) {
       throw new ClientNotLinkedError(
         'Authenticated user is not linked to a client',

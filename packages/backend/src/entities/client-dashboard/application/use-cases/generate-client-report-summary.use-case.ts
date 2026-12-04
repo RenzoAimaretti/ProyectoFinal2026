@@ -1,3 +1,4 @@
+import type { ClientUserScope } from '../../../client/application/client.ports';
 import type {
   ClientDashboardReportSummaryInput,
   ClientDashboardReportSummaryOutput,
@@ -26,10 +27,10 @@ export class GenerateClientReportSummaryUseCase {
   ) {}
 
   async execute(
-    userId: string,
+    scope: ClientUserScope,
     input?: ClientDashboardReportSummaryInput,
   ): Promise<ClientDashboardReportSummaryOutput> {
-    const dashboard = await this.getClientDashboard.execute(userId, {
+    const dashboard = await this.getClientDashboard.execute(scope, {
       farmId: input?.farmId,
       campaign: input?.campaign,
       from: input?.from,

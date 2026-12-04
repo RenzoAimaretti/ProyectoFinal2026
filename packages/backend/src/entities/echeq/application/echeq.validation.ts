@@ -1,4 +1,20 @@
-import { InvalidInputError } from '../domain/errors';
+import {
+  EntityNotFoundError,
+  InvalidInputError,
+  InvalidRelationError,
+} from '../domain/errors';
+import { EcheqPaymentReaderPort } from './echeq.ports';
+
+export async function validateEcheqPayment(
+  payments: EcheqPaymentReaderPort,
+  paymentId: string,
+  companyId: string,
+): Promise<void> {
+  const method = await payments.findMethodForCompany(paymentId, companyId);
+  if (method == null) throw new EntityNotFoundError('Payment not found');
+  if (method !== 'ECHEQ')
+    throw new InvalidRelationError('Payment method must be ECHEQ');
+}
 
 export function requiredString(value: unknown, field: string): string {
   if (typeof value !== 'string' || !value.trim())

@@ -8,6 +8,7 @@ import { ChangeChequeStatusUseCase } from './change-cheque-status.use-case';
 import { CreateChequeUseCase } from './create-cheque.use-case';
 import { FindChequeUseCase } from './find-cheque.use-case';
 import { ListChequesUseCase } from './list-cheques.use-case';
+import { SetChequePaymentUseCase } from './set-cheque-payment.use-case';
 import { ChequeStatus } from '../../domain/cheque-status';
 import {
   DuplicateEntityError,
@@ -27,7 +28,18 @@ const input: CreateChequeInput = {
 
 function fixture() {
   const rows: ChequeRecord[] = [];
-  const paymentRows: { id: string; companyId: string; method: string }[] = [];
+  const paymentRows: {
+    id: string;
+    companyId: string;
+    method: string;
+    clientId?: string;
+  }[] = [];
+  const invoiceRows: {
+    id: string;
+    companyId: string;
+    clientId: string;
+    status: string;
+  }[] = [];
   const payments: ChequePaymentReaderPort = {
     findMethodForCompany(id, companyId) {
       return Promise.resolve(
@@ -38,6 +50,17 @@ function fixture() {
   };
   let writes = 0;
   const repository: ChequeRepositoryPort = {
+    findInvoiceForCompany: (id, companyId) =>
+      Promise.resolve(
+        invoiceRows.find(
+          (row) => row.id === id && row.companyId === companyId,
+        ) ?? null,
+      ),
+    findPaymentClientForCompany: (id, companyId) =>
+      Promise.resolve(
+        paymentRows.find((row) => row.id === id && row.companyId === companyId)
+          ?.clientId ?? null,
+      ),
     create(data: CreateChequeData) {
       if (
         rows.some(
@@ -85,20 +108,81 @@ function fixture() {
       row.status = to;
       return Promise.resolve(row);
     },
+    setPayment(id, companyId, paymentId) {
+      const row = rows.find(
+        (item) => item.id === id && item.companyId === companyId,
+      );
+      if (!row) return Promise.resolve(null);
+      row.paymentId = paymentId;
+      return Promise.resolve(row);
+    },
+    history: () => Promise.resolve([]),
+    attachPhotoIfAbsent: () => Promise.resolve(false),
+    findPhotoForCompany: () => Promise.resolve(null),
   };
   return {
     rows,
     paymentRows,
+    invoiceRows,
     repository,
     create: new CreateChequeUseCase(repository, payments),
     find: new FindChequeUseCase(repository),
     list: new ListChequesUseCase(repository),
     change: new ChangeChequeStatusUseCase(repository),
+    setPayment: new SetChequePaymentUseCase(repository, payments),
     getWrites: () => writes,
   };
 }
 
 describe('Cheque use cases', () => {
+  it('records invoice intent independently of collection and refuses foreign, annulled or different-client invoices', async () => {
+    const { create, rows, invoiceRows, paymentRows } = fixture();
+    invoiceRows.push({
+      id: 'invoice',
+      companyId: 'firm',
+      clientId: 'client',
+      status: 'EMITIDA',
+    });
+    paymentRows.push({
+      id: 'collection',
+      companyId: 'firm',
+      clientId: 'other-client',
+      method: 'CHEQUE',
+    });
+    await expect(
+      create.execute('firm', { ...input, invoiceId: 'invoice' }),
+    ).resolves.toMatchObject({ invoiceId: 'invoice', paymentId: null });
+    await expect(
+      create.execute('firm', { ...input, invoiceId: 'missing' }),
+    ).rejects.toThrow(EntityNotFoundError);
+    invoiceRows[0].companyId = 'other';
+    await expect(
+      create.execute('firm', { ...input, invoiceId: 'invoice' }),
+    ).rejects.toThrow(EntityNotFoundError);
+    invoiceRows[0].companyId = 'firm';
+    invoiceRows[0].status = 'ANULADA';
+    await expect(
+      create.execute('firm', { ...input, invoiceId: 'invoice' }),
+    ).rejects.toThrow(InvalidRelationError);
+    invoiceRows[0].status = 'EMITIDA';
+    await expect(
+      create.execute('firm', {
+        ...input,
+        invoiceId: 'invoice',
+        paymentId: 'collection',
+      }),
+    ).rejects.toThrow(InvalidRelationError);
+    paymentRows[0].clientId = 'client';
+    await expect(
+      create.execute('firm', {
+        ...input,
+        number: '002',
+        invoiceId: 'invoice',
+        paymentId: 'collection',
+      }),
+    ).resolves.toMatchObject({ invoiceId: 'invoice', paymentId: 'collection' });
+    expect(rows).toHaveLength(2);
+  });
   it('creates in the caller firma with trimmed identifiers and initial status', async () => {
     const { create } = fixture();
     const row = await create.execute('firm', {
@@ -175,6 +259,92 @@ describe('Cheque use cases', () => {
     });
   });
 
+  it('sets and clears a collected cheque payment without changing status or history', async () => {
+    const { create, change, setPayment, paymentRows, rows, getWrites } =
+      fixture();
+    paymentRows.push({ id: 'paid', companyId: 'firm', method: 'CHEQUE' });
+    const row = await create.execute('firm', input);
+    await change.execute('firm', row.id, 'DEPOSITADO', 'actor');
+    await change.execute('firm', row.id, 'COBRADO', 'actor');
+    const writes = getWrites();
+    await expect(
+      setPayment.execute('firm', row.id, 'paid'),
+    ).resolves.toMatchObject({ paymentId: 'paid', status: 'COBRADO' });
+    await expect(
+      setPayment.execute('firm', row.id, null),
+    ).resolves.toMatchObject({ paymentId: null, status: 'COBRADO' });
+    expect(rows[0].paymentId).toBeNull();
+    expect(getWrites()).toBe(writes);
+  });
+
+  it('refuses a different-client collection for a cheque destination invoice, but links the matching client', async () => {
+    const { create, setPayment, paymentRows, invoiceRows, rows } = fixture();
+    invoiceRows.push({
+      id: 'invoice',
+      companyId: 'firm',
+      clientId: 'client',
+      status: 'EMITIDA',
+    });
+    paymentRows.push(
+      {
+        id: 'wrong-client',
+        companyId: 'firm',
+        clientId: 'other',
+        method: 'CHEQUE',
+      },
+      {
+        id: 'matching',
+        companyId: 'firm',
+        clientId: 'client',
+        method: 'CHEQUE',
+      },
+    );
+    const row = await create.execute('firm', {
+      ...input,
+      invoiceId: 'invoice',
+    });
+    await expect(
+      setPayment.execute('firm', row.id, 'wrong-client'),
+    ).rejects.toThrow(InvalidRelationError);
+    expect(rows[0].paymentId).toBeNull();
+    await expect(
+      setPayment.execute('firm', row.id, 'matching'),
+    ).resolves.toMatchObject({ paymentId: 'matching' });
+    invoiceRows[0].companyId = 'other';
+    await expect(
+      setPayment.execute('firm', row.id, 'wrong-client'),
+    ).rejects.toThrow(EntityNotFoundError);
+    expect(rows[0].paymentId).toBe('matching');
+  });
+
+  it('rejects foreign, missing, wrong-method and malformed payments without writing', async () => {
+    const { create, setPayment, paymentRows, rows } = fixture();
+    const row = await create.execute('firm', input);
+    paymentRows.push(
+      { id: 'foreign', companyId: 'other', method: 'CHEQUE' },
+      { id: 'wrong', companyId: 'firm', method: 'ECHEQ' },
+    );
+    await expect(setPayment.execute('firm', row.id, 'foreign')).rejects.toThrow(
+      EntityNotFoundError,
+    );
+    await expect(setPayment.execute('firm', row.id, 'missing')).rejects.toThrow(
+      EntityNotFoundError,
+    );
+    await expect(setPayment.execute('firm', row.id, 'wrong')).rejects.toThrow(
+      InvalidRelationError,
+    );
+    await expect(setPayment.execute('firm', row.id, undefined)).rejects.toThrow(
+      InvalidInputError,
+    );
+    await expect(setPayment.execute('firm', row.id, ' ')).rejects.toThrow(
+      InvalidInputError,
+    );
+    await expect(setPayment.execute('other', row.id, null)).rejects.toThrow(
+      EntityNotFoundError,
+    );
+    expect(rows[0].paymentId).toBeNull();
+  });
+
   it('reports duplicate number and issuer only in the same firma', async () => {
     const { create } = fixture();
     await create.execute('firm', input);
@@ -195,9 +365,16 @@ describe('Cheque use cases', () => {
   ])('allows %s -> %s', async (_from, target, steps) => {
     const { create, change } = fixture();
     const cheque = await create.execute('firm', input);
-    for (const status of steps) await change.execute('firm', cheque.id, status);
+    for (const status of steps)
+      await change.execute('firm', cheque.id, status, 'actor');
     await expect(
-      change.execute('firm', cheque.id, target),
+      change.execute(
+        'firm',
+        cheque.id,
+        target,
+        'actor',
+        target === 'RECHAZADO' ? 'rejected' : undefined,
+      ),
     ).resolves.toMatchObject({ status: target });
   });
 
@@ -207,11 +384,17 @@ describe('Cheque use cases', () => {
       const { create, change, getWrites } = fixture();
       const row = await create.execute('firm', input);
       if (terminal === 'COBRADO')
-        await change.execute('firm', row.id, 'DEPOSITADO');
-      await change.execute('firm', row.id, terminal);
+        await change.execute('firm', row.id, 'DEPOSITADO', 'actor');
+      await change.execute(
+        'firm',
+        row.id,
+        terminal,
+        'actor',
+        terminal === 'RECHAZADO' ? 'rejected' : undefined,
+      );
       const before = getWrites();
       await expect(
-        change.execute('firm', row.id, 'DEPOSITADO'),
+        change.execute('firm', row.id, 'DEPOSITADO', 'actor'),
       ).rejects.toThrow(InvalidStateTransitionError);
       expect(getWrites()).toBe(before);
     },
@@ -220,11 +403,11 @@ describe('Cheque use cases', () => {
   it('refuses skipping deposit and invalid targets before writing', async () => {
     const { create, change, getWrites } = fixture();
     const row = await create.execute('firm', input);
-    await expect(change.execute('firm', row.id, 'COBRADO')).rejects.toThrow(
-      InvalidStateTransitionError,
-    );
     await expect(
-      change.execute('firm', row.id, 'UNKNOWN' as ChequeStatus),
+      change.execute('firm', row.id, 'COBRADO', 'actor'),
+    ).rejects.toThrow(InvalidStateTransitionError);
+    await expect(
+      change.execute('firm', row.id, 'UNKNOWN' as ChequeStatus, 'actor'),
     ).rejects.toThrow(InvalidInputError);
     expect(getWrites()).toBe(0);
   });
@@ -235,9 +418,9 @@ describe('Cheque use cases', () => {
     await expect(find.execute(row.id, 'other')).rejects.toThrow(
       EntityNotFoundError,
     );
-    await expect(change.execute('other', row.id, 'DEPOSITADO')).rejects.toThrow(
-      EntityNotFoundError,
-    );
+    await expect(
+      change.execute('other', row.id, 'DEPOSITADO', 'actor'),
+    ).rejects.toThrow(EntityNotFoundError);
     expect(await list.execute('other')).toEqual([]);
     expect((await find.execute(row.id, 'firm')).status).toBe('EN_CARTERA');
   });
@@ -247,7 +430,7 @@ describe('Cheque use cases', () => {
     const row = await create.execute('firm', input);
     await create.execute('firm', { ...input, number: '002' });
     await create.execute('other', input);
-    await change.execute('firm', row.id, 'DEPOSITADO');
+    await change.execute('firm', row.id, 'DEPOSITADO', 'actor');
     expect(
       (await list.execute('firm', 'DEPOSITADO')).map((item) => item.id),
     ).toEqual([row.id]);

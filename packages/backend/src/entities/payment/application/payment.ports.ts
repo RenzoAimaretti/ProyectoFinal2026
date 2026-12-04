@@ -3,11 +3,18 @@ import {
   InvoiceScope,
   PaymentKind,
   PaymentRecord,
+  UpdatePaymentData,
 } from './payment.types';
 
 export const PAYMENT_REPOSITORY = Symbol('PAYMENT_REPOSITORY');
 export interface PaymentRepositoryPort {
   createAndSettle(data: CreatePaymentData): Promise<PaymentRecord>;
+  updateAndSettle(
+    id: string,
+    companyId: string,
+    actorId: string,
+    data: UpdatePaymentData,
+  ): Promise<PaymentRecord>;
   findByIdForCompany(
     id: string,
     companyId: string,

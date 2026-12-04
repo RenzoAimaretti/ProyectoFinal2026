@@ -140,7 +140,9 @@ describe('ReceptionController', () => {
         } as never),
       ).resolves.toEqual([mockReception]);
 
-      expect(clientUserReader.findClientIdByUserId).toHaveBeenCalledWith('admin-1');
+      expect(clientUserReader.findClientIdByUserId).toHaveBeenCalledWith({
+        userId: 'admin-1', tenantId: 'tenant-1',
+      });
       expect(findByClient.execute).toHaveBeenCalledWith('client-own');
       expect(findByTenant.execute).not.toHaveBeenCalled();
     });

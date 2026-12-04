@@ -60,7 +60,10 @@ describe('ClientDashboardModule', () => {
     const useCase = moduleRef.get(GetClientDashboardUseCase);
     expect(useCase).toBeInstanceOf(GetClientDashboardUseCase);
 
-    const output = await useCase.execute('user-1');
+    const output = await useCase.execute({
+      userId: 'user-1',
+      tenantId: 'tenant-1',
+    });
     expect(output.client).toEqual({
       id: 'client-1',
       name: 'Eliggi Producciones',

@@ -256,10 +256,14 @@ export type CompanyWhereInput = {
   dailyReports?: Prisma.DailyReportListRelationFilter
   livestock?: Prisma.LivestockListRelationFilter
   modules?: Prisma.ModuleListRelationFilter
+  tariffs?: Prisma.TariffListRelationFilter
+  expenses?: Prisma.ExpenseListRelationFilter
   invoices?: Prisma.InvoiceListRelationFilter
   payments?: Prisma.PaymentListRelationFilter
+  outgoingPayments?: Prisma.OutgoingPaymentListRelationFilter
   cheques?: Prisma.ChequeListRelationFilter
   echeqs?: Prisma.EcheqListRelationFilter
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeListRelationFilter
 }
 
 export type CompanyOrderByWithRelationInput = {
@@ -280,10 +284,14 @@ export type CompanyOrderByWithRelationInput = {
   dailyReports?: Prisma.DailyReportOrderByRelationAggregateInput
   livestock?: Prisma.LivestockOrderByRelationAggregateInput
   modules?: Prisma.ModuleOrderByRelationAggregateInput
+  tariffs?: Prisma.TariffOrderByRelationAggregateInput
+  expenses?: Prisma.ExpenseOrderByRelationAggregateInput
   invoices?: Prisma.InvoiceOrderByRelationAggregateInput
   payments?: Prisma.PaymentOrderByRelationAggregateInput
+  outgoingPayments?: Prisma.OutgoingPaymentOrderByRelationAggregateInput
   cheques?: Prisma.ChequeOrderByRelationAggregateInput
   echeqs?: Prisma.EcheqOrderByRelationAggregateInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeOrderByRelationAggregateInput
 }
 
 export type CompanyWhereUniqueInput = Prisma.AtLeast<{
@@ -307,10 +315,14 @@ export type CompanyWhereUniqueInput = Prisma.AtLeast<{
   dailyReports?: Prisma.DailyReportListRelationFilter
   livestock?: Prisma.LivestockListRelationFilter
   modules?: Prisma.ModuleListRelationFilter
+  tariffs?: Prisma.TariffListRelationFilter
+  expenses?: Prisma.ExpenseListRelationFilter
   invoices?: Prisma.InvoiceListRelationFilter
   payments?: Prisma.PaymentListRelationFilter
+  outgoingPayments?: Prisma.OutgoingPaymentListRelationFilter
   cheques?: Prisma.ChequeListRelationFilter
   echeqs?: Prisma.EcheqListRelationFilter
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeListRelationFilter
 }, "id" | "cuit">
 
 export type CompanyOrderByWithAggregationInput = {
@@ -362,10 +374,14 @@ export type CompanyCreateInput = {
   dailyReports?: Prisma.DailyReportCreateNestedManyWithoutCompanyInput
   livestock?: Prisma.LivestockCreateNestedManyWithoutCompanyInput
   modules?: Prisma.ModuleCreateNestedManyWithoutCompaniesInput
+  tariffs?: Prisma.TariffCreateNestedManyWithoutCompanyInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutCompanyInput
   invoices?: Prisma.InvoiceCreateNestedManyWithoutCompanyInput
   payments?: Prisma.PaymentCreateNestedManyWithoutCompanyInput
+  outgoingPayments?: Prisma.OutgoingPaymentCreateNestedManyWithoutCompanyInput
   cheques?: Prisma.ChequeCreateNestedManyWithoutCompanyInput
   echeqs?: Prisma.EcheqCreateNestedManyWithoutCompanyInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeCreateNestedManyWithoutCompanyInput
 }
 
 export type CompanyUncheckedCreateInput = {
@@ -385,10 +401,14 @@ export type CompanyUncheckedCreateInput = {
   dailyReports?: Prisma.DailyReportUncheckedCreateNestedManyWithoutCompanyInput
   livestock?: Prisma.LivestockUncheckedCreateNestedManyWithoutCompanyInput
   modules?: Prisma.ModuleUncheckedCreateNestedManyWithoutCompaniesInput
+  tariffs?: Prisma.TariffUncheckedCreateNestedManyWithoutCompanyInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutCompanyInput
   invoices?: Prisma.InvoiceUncheckedCreateNestedManyWithoutCompanyInput
   payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutCompanyInput
+  outgoingPayments?: Prisma.OutgoingPaymentUncheckedCreateNestedManyWithoutCompanyInput
   cheques?: Prisma.ChequeUncheckedCreateNestedManyWithoutCompanyInput
   echeqs?: Prisma.EcheqUncheckedCreateNestedManyWithoutCompanyInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUncheckedCreateNestedManyWithoutCompanyInput
 }
 
 export type CompanyUpdateInput = {
@@ -408,10 +428,14 @@ export type CompanyUpdateInput = {
   dailyReports?: Prisma.DailyReportUpdateManyWithoutCompanyNestedInput
   livestock?: Prisma.LivestockUpdateManyWithoutCompanyNestedInput
   modules?: Prisma.ModuleUpdateManyWithoutCompaniesNestedInput
+  tariffs?: Prisma.TariffUpdateManyWithoutCompanyNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutCompanyNestedInput
   invoices?: Prisma.InvoiceUpdateManyWithoutCompanyNestedInput
   payments?: Prisma.PaymentUpdateManyWithoutCompanyNestedInput
+  outgoingPayments?: Prisma.OutgoingPaymentUpdateManyWithoutCompanyNestedInput
   cheques?: Prisma.ChequeUpdateManyWithoutCompanyNestedInput
   echeqs?: Prisma.EcheqUpdateManyWithoutCompanyNestedInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUpdateManyWithoutCompanyNestedInput
 }
 
 export type CompanyUncheckedUpdateInput = {
@@ -431,10 +455,14 @@ export type CompanyUncheckedUpdateInput = {
   dailyReports?: Prisma.DailyReportUncheckedUpdateManyWithoutCompanyNestedInput
   livestock?: Prisma.LivestockUncheckedUpdateManyWithoutCompanyNestedInput
   modules?: Prisma.ModuleUncheckedUpdateManyWithoutCompaniesNestedInput
+  tariffs?: Prisma.TariffUncheckedUpdateManyWithoutCompanyNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutCompanyNestedInput
   invoices?: Prisma.InvoiceUncheckedUpdateManyWithoutCompanyNestedInput
   payments?: Prisma.PaymentUncheckedUpdateManyWithoutCompanyNestedInput
+  outgoingPayments?: Prisma.OutgoingPaymentUncheckedUpdateManyWithoutCompanyNestedInput
   cheques?: Prisma.ChequeUncheckedUpdateManyWithoutCompanyNestedInput
   echeqs?: Prisma.EcheqUncheckedUpdateManyWithoutCompanyNestedInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUncheckedUpdateManyWithoutCompanyNestedInput
 }
 
 export type CompanyCreateManyInput = {
@@ -709,6 +737,20 @@ export type CompanyUpdateOneRequiredWithoutPaymentsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.CompanyUpdateToOneWithWhereWithoutPaymentsInput, Prisma.CompanyUpdateWithoutPaymentsInput>, Prisma.CompanyUncheckedUpdateWithoutPaymentsInput>
 }
 
+export type CompanyCreateNestedOneWithoutOutgoingPaymentsInput = {
+  create?: Prisma.XOR<Prisma.CompanyCreateWithoutOutgoingPaymentsInput, Prisma.CompanyUncheckedCreateWithoutOutgoingPaymentsInput>
+  connectOrCreate?: Prisma.CompanyCreateOrConnectWithoutOutgoingPaymentsInput
+  connect?: Prisma.CompanyWhereUniqueInput
+}
+
+export type CompanyUpdateOneRequiredWithoutOutgoingPaymentsNestedInput = {
+  create?: Prisma.XOR<Prisma.CompanyCreateWithoutOutgoingPaymentsInput, Prisma.CompanyUncheckedCreateWithoutOutgoingPaymentsInput>
+  connectOrCreate?: Prisma.CompanyCreateOrConnectWithoutOutgoingPaymentsInput
+  upsert?: Prisma.CompanyUpsertWithoutOutgoingPaymentsInput
+  connect?: Prisma.CompanyWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.CompanyUpdateToOneWithWhereWithoutOutgoingPaymentsInput, Prisma.CompanyUpdateWithoutOutgoingPaymentsInput>, Prisma.CompanyUncheckedUpdateWithoutOutgoingPaymentsInput>
+}
+
 export type CompanyCreateNestedOneWithoutChequesInput = {
   create?: Prisma.XOR<Prisma.CompanyCreateWithoutChequesInput, Prisma.CompanyUncheckedCreateWithoutChequesInput>
   connectOrCreate?: Prisma.CompanyCreateOrConnectWithoutChequesInput
@@ -737,6 +779,20 @@ export type CompanyUpdateOneRequiredWithoutEcheqsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.CompanyUpdateToOneWithWhereWithoutEcheqsInput, Prisma.CompanyUpdateWithoutEcheqsInput>, Prisma.CompanyUncheckedUpdateWithoutEcheqsInput>
 }
 
+export type CompanyCreateNestedOneWithoutInstrumentStatusChangesInput = {
+  create?: Prisma.XOR<Prisma.CompanyCreateWithoutInstrumentStatusChangesInput, Prisma.CompanyUncheckedCreateWithoutInstrumentStatusChangesInput>
+  connectOrCreate?: Prisma.CompanyCreateOrConnectWithoutInstrumentStatusChangesInput
+  connect?: Prisma.CompanyWhereUniqueInput
+}
+
+export type CompanyUpdateOneRequiredWithoutInstrumentStatusChangesNestedInput = {
+  create?: Prisma.XOR<Prisma.CompanyCreateWithoutInstrumentStatusChangesInput, Prisma.CompanyUncheckedCreateWithoutInstrumentStatusChangesInput>
+  connectOrCreate?: Prisma.CompanyCreateOrConnectWithoutInstrumentStatusChangesInput
+  upsert?: Prisma.CompanyUpsertWithoutInstrumentStatusChangesInput
+  connect?: Prisma.CompanyWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.CompanyUpdateToOneWithWhereWithoutInstrumentStatusChangesInput, Prisma.CompanyUpdateWithoutInstrumentStatusChangesInput>, Prisma.CompanyUncheckedUpdateWithoutInstrumentStatusChangesInput>
+}
+
 export type CompanyCreateNestedOneWithoutLivestockInput = {
   create?: Prisma.XOR<Prisma.CompanyCreateWithoutLivestockInput, Prisma.CompanyUncheckedCreateWithoutLivestockInput>
   connectOrCreate?: Prisma.CompanyCreateOrConnectWithoutLivestockInput
@@ -749,6 +805,34 @@ export type CompanyUpdateOneRequiredWithoutLivestockNestedInput = {
   upsert?: Prisma.CompanyUpsertWithoutLivestockInput
   connect?: Prisma.CompanyWhereUniqueInput
   update?: Prisma.XOR<Prisma.XOR<Prisma.CompanyUpdateToOneWithWhereWithoutLivestockInput, Prisma.CompanyUpdateWithoutLivestockInput>, Prisma.CompanyUncheckedUpdateWithoutLivestockInput>
+}
+
+export type CompanyCreateNestedOneWithoutTariffsInput = {
+  create?: Prisma.XOR<Prisma.CompanyCreateWithoutTariffsInput, Prisma.CompanyUncheckedCreateWithoutTariffsInput>
+  connectOrCreate?: Prisma.CompanyCreateOrConnectWithoutTariffsInput
+  connect?: Prisma.CompanyWhereUniqueInput
+}
+
+export type CompanyUpdateOneRequiredWithoutTariffsNestedInput = {
+  create?: Prisma.XOR<Prisma.CompanyCreateWithoutTariffsInput, Prisma.CompanyUncheckedCreateWithoutTariffsInput>
+  connectOrCreate?: Prisma.CompanyCreateOrConnectWithoutTariffsInput
+  upsert?: Prisma.CompanyUpsertWithoutTariffsInput
+  connect?: Prisma.CompanyWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.CompanyUpdateToOneWithWhereWithoutTariffsInput, Prisma.CompanyUpdateWithoutTariffsInput>, Prisma.CompanyUncheckedUpdateWithoutTariffsInput>
+}
+
+export type CompanyCreateNestedOneWithoutExpensesInput = {
+  create?: Prisma.XOR<Prisma.CompanyCreateWithoutExpensesInput, Prisma.CompanyUncheckedCreateWithoutExpensesInput>
+  connectOrCreate?: Prisma.CompanyCreateOrConnectWithoutExpensesInput
+  connect?: Prisma.CompanyWhereUniqueInput
+}
+
+export type CompanyUpdateOneRequiredWithoutExpensesNestedInput = {
+  create?: Prisma.XOR<Prisma.CompanyCreateWithoutExpensesInput, Prisma.CompanyUncheckedCreateWithoutExpensesInput>
+  connectOrCreate?: Prisma.CompanyCreateOrConnectWithoutExpensesInput
+  upsert?: Prisma.CompanyUpsertWithoutExpensesInput
+  connect?: Prisma.CompanyWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.CompanyUpdateToOneWithWhereWithoutExpensesInput, Prisma.CompanyUpdateWithoutExpensesInput>, Prisma.CompanyUncheckedUpdateWithoutExpensesInput>
 }
 
 export type CompanyCreateWithoutTenantInput = {
@@ -767,10 +851,14 @@ export type CompanyCreateWithoutTenantInput = {
   dailyReports?: Prisma.DailyReportCreateNestedManyWithoutCompanyInput
   livestock?: Prisma.LivestockCreateNestedManyWithoutCompanyInput
   modules?: Prisma.ModuleCreateNestedManyWithoutCompaniesInput
+  tariffs?: Prisma.TariffCreateNestedManyWithoutCompanyInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutCompanyInput
   invoices?: Prisma.InvoiceCreateNestedManyWithoutCompanyInput
   payments?: Prisma.PaymentCreateNestedManyWithoutCompanyInput
+  outgoingPayments?: Prisma.OutgoingPaymentCreateNestedManyWithoutCompanyInput
   cheques?: Prisma.ChequeCreateNestedManyWithoutCompanyInput
   echeqs?: Prisma.EcheqCreateNestedManyWithoutCompanyInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeCreateNestedManyWithoutCompanyInput
 }
 
 export type CompanyUncheckedCreateWithoutTenantInput = {
@@ -789,10 +877,14 @@ export type CompanyUncheckedCreateWithoutTenantInput = {
   dailyReports?: Prisma.DailyReportUncheckedCreateNestedManyWithoutCompanyInput
   livestock?: Prisma.LivestockUncheckedCreateNestedManyWithoutCompanyInput
   modules?: Prisma.ModuleUncheckedCreateNestedManyWithoutCompaniesInput
+  tariffs?: Prisma.TariffUncheckedCreateNestedManyWithoutCompanyInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutCompanyInput
   invoices?: Prisma.InvoiceUncheckedCreateNestedManyWithoutCompanyInput
   payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutCompanyInput
+  outgoingPayments?: Prisma.OutgoingPaymentUncheckedCreateNestedManyWithoutCompanyInput
   cheques?: Prisma.ChequeUncheckedCreateNestedManyWithoutCompanyInput
   echeqs?: Prisma.EcheqUncheckedCreateNestedManyWithoutCompanyInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUncheckedCreateNestedManyWithoutCompanyInput
 }
 
 export type CompanyCreateOrConnectWithoutTenantInput = {
@@ -852,10 +944,14 @@ export type CompanyCreateWithoutUserCompaniesInput = {
   dailyReports?: Prisma.DailyReportCreateNestedManyWithoutCompanyInput
   livestock?: Prisma.LivestockCreateNestedManyWithoutCompanyInput
   modules?: Prisma.ModuleCreateNestedManyWithoutCompaniesInput
+  tariffs?: Prisma.TariffCreateNestedManyWithoutCompanyInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutCompanyInput
   invoices?: Prisma.InvoiceCreateNestedManyWithoutCompanyInput
   payments?: Prisma.PaymentCreateNestedManyWithoutCompanyInput
+  outgoingPayments?: Prisma.OutgoingPaymentCreateNestedManyWithoutCompanyInput
   cheques?: Prisma.ChequeCreateNestedManyWithoutCompanyInput
   echeqs?: Prisma.EcheqCreateNestedManyWithoutCompanyInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeCreateNestedManyWithoutCompanyInput
 }
 
 export type CompanyUncheckedCreateWithoutUserCompaniesInput = {
@@ -874,10 +970,14 @@ export type CompanyUncheckedCreateWithoutUserCompaniesInput = {
   dailyReports?: Prisma.DailyReportUncheckedCreateNestedManyWithoutCompanyInput
   livestock?: Prisma.LivestockUncheckedCreateNestedManyWithoutCompanyInput
   modules?: Prisma.ModuleUncheckedCreateNestedManyWithoutCompaniesInput
+  tariffs?: Prisma.TariffUncheckedCreateNestedManyWithoutCompanyInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutCompanyInput
   invoices?: Prisma.InvoiceUncheckedCreateNestedManyWithoutCompanyInput
   payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutCompanyInput
+  outgoingPayments?: Prisma.OutgoingPaymentUncheckedCreateNestedManyWithoutCompanyInput
   cheques?: Prisma.ChequeUncheckedCreateNestedManyWithoutCompanyInput
   echeqs?: Prisma.EcheqUncheckedCreateNestedManyWithoutCompanyInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUncheckedCreateNestedManyWithoutCompanyInput
 }
 
 export type CompanyCreateOrConnectWithoutUserCompaniesInput = {
@@ -912,10 +1012,14 @@ export type CompanyUpdateWithoutUserCompaniesInput = {
   dailyReports?: Prisma.DailyReportUpdateManyWithoutCompanyNestedInput
   livestock?: Prisma.LivestockUpdateManyWithoutCompanyNestedInput
   modules?: Prisma.ModuleUpdateManyWithoutCompaniesNestedInput
+  tariffs?: Prisma.TariffUpdateManyWithoutCompanyNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutCompanyNestedInput
   invoices?: Prisma.InvoiceUpdateManyWithoutCompanyNestedInput
   payments?: Prisma.PaymentUpdateManyWithoutCompanyNestedInput
+  outgoingPayments?: Prisma.OutgoingPaymentUpdateManyWithoutCompanyNestedInput
   cheques?: Prisma.ChequeUpdateManyWithoutCompanyNestedInput
   echeqs?: Prisma.EcheqUpdateManyWithoutCompanyNestedInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUpdateManyWithoutCompanyNestedInput
 }
 
 export type CompanyUncheckedUpdateWithoutUserCompaniesInput = {
@@ -934,10 +1038,14 @@ export type CompanyUncheckedUpdateWithoutUserCompaniesInput = {
   dailyReports?: Prisma.DailyReportUncheckedUpdateManyWithoutCompanyNestedInput
   livestock?: Prisma.LivestockUncheckedUpdateManyWithoutCompanyNestedInput
   modules?: Prisma.ModuleUncheckedUpdateManyWithoutCompaniesNestedInput
+  tariffs?: Prisma.TariffUncheckedUpdateManyWithoutCompanyNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutCompanyNestedInput
   invoices?: Prisma.InvoiceUncheckedUpdateManyWithoutCompanyNestedInput
   payments?: Prisma.PaymentUncheckedUpdateManyWithoutCompanyNestedInput
+  outgoingPayments?: Prisma.OutgoingPaymentUncheckedUpdateManyWithoutCompanyNestedInput
   cheques?: Prisma.ChequeUncheckedUpdateManyWithoutCompanyNestedInput
   echeqs?: Prisma.EcheqUncheckedUpdateManyWithoutCompanyNestedInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUncheckedUpdateManyWithoutCompanyNestedInput
 }
 
 export type CompanyCreateWithoutModulesInput = {
@@ -956,10 +1064,14 @@ export type CompanyCreateWithoutModulesInput = {
   machineActivities?: Prisma.MachineActivityCreateNestedManyWithoutCompanyInput
   dailyReports?: Prisma.DailyReportCreateNestedManyWithoutCompanyInput
   livestock?: Prisma.LivestockCreateNestedManyWithoutCompanyInput
+  tariffs?: Prisma.TariffCreateNestedManyWithoutCompanyInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutCompanyInput
   invoices?: Prisma.InvoiceCreateNestedManyWithoutCompanyInput
   payments?: Prisma.PaymentCreateNestedManyWithoutCompanyInput
+  outgoingPayments?: Prisma.OutgoingPaymentCreateNestedManyWithoutCompanyInput
   cheques?: Prisma.ChequeCreateNestedManyWithoutCompanyInput
   echeqs?: Prisma.EcheqCreateNestedManyWithoutCompanyInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeCreateNestedManyWithoutCompanyInput
 }
 
 export type CompanyUncheckedCreateWithoutModulesInput = {
@@ -978,10 +1090,14 @@ export type CompanyUncheckedCreateWithoutModulesInput = {
   machineActivities?: Prisma.MachineActivityUncheckedCreateNestedManyWithoutCompanyInput
   dailyReports?: Prisma.DailyReportUncheckedCreateNestedManyWithoutCompanyInput
   livestock?: Prisma.LivestockUncheckedCreateNestedManyWithoutCompanyInput
+  tariffs?: Prisma.TariffUncheckedCreateNestedManyWithoutCompanyInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutCompanyInput
   invoices?: Prisma.InvoiceUncheckedCreateNestedManyWithoutCompanyInput
   payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutCompanyInput
+  outgoingPayments?: Prisma.OutgoingPaymentUncheckedCreateNestedManyWithoutCompanyInput
   cheques?: Prisma.ChequeUncheckedCreateNestedManyWithoutCompanyInput
   echeqs?: Prisma.EcheqUncheckedCreateNestedManyWithoutCompanyInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUncheckedCreateNestedManyWithoutCompanyInput
 }
 
 export type CompanyCreateOrConnectWithoutModulesInput = {
@@ -1021,10 +1137,14 @@ export type CompanyCreateWithoutDailyReportsInput = {
   machineActivities?: Prisma.MachineActivityCreateNestedManyWithoutCompanyInput
   livestock?: Prisma.LivestockCreateNestedManyWithoutCompanyInput
   modules?: Prisma.ModuleCreateNestedManyWithoutCompaniesInput
+  tariffs?: Prisma.TariffCreateNestedManyWithoutCompanyInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutCompanyInput
   invoices?: Prisma.InvoiceCreateNestedManyWithoutCompanyInput
   payments?: Prisma.PaymentCreateNestedManyWithoutCompanyInput
+  outgoingPayments?: Prisma.OutgoingPaymentCreateNestedManyWithoutCompanyInput
   cheques?: Prisma.ChequeCreateNestedManyWithoutCompanyInput
   echeqs?: Prisma.EcheqCreateNestedManyWithoutCompanyInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeCreateNestedManyWithoutCompanyInput
 }
 
 export type CompanyUncheckedCreateWithoutDailyReportsInput = {
@@ -1043,10 +1163,14 @@ export type CompanyUncheckedCreateWithoutDailyReportsInput = {
   machineActivities?: Prisma.MachineActivityUncheckedCreateNestedManyWithoutCompanyInput
   livestock?: Prisma.LivestockUncheckedCreateNestedManyWithoutCompanyInput
   modules?: Prisma.ModuleUncheckedCreateNestedManyWithoutCompaniesInput
+  tariffs?: Prisma.TariffUncheckedCreateNestedManyWithoutCompanyInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutCompanyInput
   invoices?: Prisma.InvoiceUncheckedCreateNestedManyWithoutCompanyInput
   payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutCompanyInput
+  outgoingPayments?: Prisma.OutgoingPaymentUncheckedCreateNestedManyWithoutCompanyInput
   cheques?: Prisma.ChequeUncheckedCreateNestedManyWithoutCompanyInput
   echeqs?: Prisma.EcheqUncheckedCreateNestedManyWithoutCompanyInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUncheckedCreateNestedManyWithoutCompanyInput
 }
 
 export type CompanyCreateOrConnectWithoutDailyReportsInput = {
@@ -1081,10 +1205,14 @@ export type CompanyUpdateWithoutDailyReportsInput = {
   machineActivities?: Prisma.MachineActivityUpdateManyWithoutCompanyNestedInput
   livestock?: Prisma.LivestockUpdateManyWithoutCompanyNestedInput
   modules?: Prisma.ModuleUpdateManyWithoutCompaniesNestedInput
+  tariffs?: Prisma.TariffUpdateManyWithoutCompanyNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutCompanyNestedInput
   invoices?: Prisma.InvoiceUpdateManyWithoutCompanyNestedInput
   payments?: Prisma.PaymentUpdateManyWithoutCompanyNestedInput
+  outgoingPayments?: Prisma.OutgoingPaymentUpdateManyWithoutCompanyNestedInput
   cheques?: Prisma.ChequeUpdateManyWithoutCompanyNestedInput
   echeqs?: Prisma.EcheqUpdateManyWithoutCompanyNestedInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUpdateManyWithoutCompanyNestedInput
 }
 
 export type CompanyUncheckedUpdateWithoutDailyReportsInput = {
@@ -1103,10 +1231,14 @@ export type CompanyUncheckedUpdateWithoutDailyReportsInput = {
   machineActivities?: Prisma.MachineActivityUncheckedUpdateManyWithoutCompanyNestedInput
   livestock?: Prisma.LivestockUncheckedUpdateManyWithoutCompanyNestedInput
   modules?: Prisma.ModuleUncheckedUpdateManyWithoutCompaniesNestedInput
+  tariffs?: Prisma.TariffUncheckedUpdateManyWithoutCompanyNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutCompanyNestedInput
   invoices?: Prisma.InvoiceUncheckedUpdateManyWithoutCompanyNestedInput
   payments?: Prisma.PaymentUncheckedUpdateManyWithoutCompanyNestedInput
+  outgoingPayments?: Prisma.OutgoingPaymentUncheckedUpdateManyWithoutCompanyNestedInput
   cheques?: Prisma.ChequeUncheckedUpdateManyWithoutCompanyNestedInput
   echeqs?: Prisma.EcheqUncheckedUpdateManyWithoutCompanyNestedInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUncheckedUpdateManyWithoutCompanyNestedInput
 }
 
 export type CompanyCreateWithoutMachinesInput = {
@@ -1125,10 +1257,14 @@ export type CompanyCreateWithoutMachinesInput = {
   dailyReports?: Prisma.DailyReportCreateNestedManyWithoutCompanyInput
   livestock?: Prisma.LivestockCreateNestedManyWithoutCompanyInput
   modules?: Prisma.ModuleCreateNestedManyWithoutCompaniesInput
+  tariffs?: Prisma.TariffCreateNestedManyWithoutCompanyInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutCompanyInput
   invoices?: Prisma.InvoiceCreateNestedManyWithoutCompanyInput
   payments?: Prisma.PaymentCreateNestedManyWithoutCompanyInput
+  outgoingPayments?: Prisma.OutgoingPaymentCreateNestedManyWithoutCompanyInput
   cheques?: Prisma.ChequeCreateNestedManyWithoutCompanyInput
   echeqs?: Prisma.EcheqCreateNestedManyWithoutCompanyInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeCreateNestedManyWithoutCompanyInput
 }
 
 export type CompanyUncheckedCreateWithoutMachinesInput = {
@@ -1147,10 +1283,14 @@ export type CompanyUncheckedCreateWithoutMachinesInput = {
   dailyReports?: Prisma.DailyReportUncheckedCreateNestedManyWithoutCompanyInput
   livestock?: Prisma.LivestockUncheckedCreateNestedManyWithoutCompanyInput
   modules?: Prisma.ModuleUncheckedCreateNestedManyWithoutCompaniesInput
+  tariffs?: Prisma.TariffUncheckedCreateNestedManyWithoutCompanyInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutCompanyInput
   invoices?: Prisma.InvoiceUncheckedCreateNestedManyWithoutCompanyInput
   payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutCompanyInput
+  outgoingPayments?: Prisma.OutgoingPaymentUncheckedCreateNestedManyWithoutCompanyInput
   cheques?: Prisma.ChequeUncheckedCreateNestedManyWithoutCompanyInput
   echeqs?: Prisma.EcheqUncheckedCreateNestedManyWithoutCompanyInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUncheckedCreateNestedManyWithoutCompanyInput
 }
 
 export type CompanyCreateOrConnectWithoutMachinesInput = {
@@ -1185,10 +1325,14 @@ export type CompanyUpdateWithoutMachinesInput = {
   dailyReports?: Prisma.DailyReportUpdateManyWithoutCompanyNestedInput
   livestock?: Prisma.LivestockUpdateManyWithoutCompanyNestedInput
   modules?: Prisma.ModuleUpdateManyWithoutCompaniesNestedInput
+  tariffs?: Prisma.TariffUpdateManyWithoutCompanyNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutCompanyNestedInput
   invoices?: Prisma.InvoiceUpdateManyWithoutCompanyNestedInput
   payments?: Prisma.PaymentUpdateManyWithoutCompanyNestedInput
+  outgoingPayments?: Prisma.OutgoingPaymentUpdateManyWithoutCompanyNestedInput
   cheques?: Prisma.ChequeUpdateManyWithoutCompanyNestedInput
   echeqs?: Prisma.EcheqUpdateManyWithoutCompanyNestedInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUpdateManyWithoutCompanyNestedInput
 }
 
 export type CompanyUncheckedUpdateWithoutMachinesInput = {
@@ -1207,10 +1351,14 @@ export type CompanyUncheckedUpdateWithoutMachinesInput = {
   dailyReports?: Prisma.DailyReportUncheckedUpdateManyWithoutCompanyNestedInput
   livestock?: Prisma.LivestockUncheckedUpdateManyWithoutCompanyNestedInput
   modules?: Prisma.ModuleUncheckedUpdateManyWithoutCompaniesNestedInput
+  tariffs?: Prisma.TariffUncheckedUpdateManyWithoutCompanyNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutCompanyNestedInput
   invoices?: Prisma.InvoiceUncheckedUpdateManyWithoutCompanyNestedInput
   payments?: Prisma.PaymentUncheckedUpdateManyWithoutCompanyNestedInput
+  outgoingPayments?: Prisma.OutgoingPaymentUncheckedUpdateManyWithoutCompanyNestedInput
   cheques?: Prisma.ChequeUncheckedUpdateManyWithoutCompanyNestedInput
   echeqs?: Prisma.EcheqUncheckedUpdateManyWithoutCompanyNestedInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUncheckedUpdateManyWithoutCompanyNestedInput
 }
 
 export type CompanyCreateWithoutMaintenanceThresholdsInput = {
@@ -1229,10 +1377,14 @@ export type CompanyCreateWithoutMaintenanceThresholdsInput = {
   dailyReports?: Prisma.DailyReportCreateNestedManyWithoutCompanyInput
   livestock?: Prisma.LivestockCreateNestedManyWithoutCompanyInput
   modules?: Prisma.ModuleCreateNestedManyWithoutCompaniesInput
+  tariffs?: Prisma.TariffCreateNestedManyWithoutCompanyInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutCompanyInput
   invoices?: Prisma.InvoiceCreateNestedManyWithoutCompanyInput
   payments?: Prisma.PaymentCreateNestedManyWithoutCompanyInput
+  outgoingPayments?: Prisma.OutgoingPaymentCreateNestedManyWithoutCompanyInput
   cheques?: Prisma.ChequeCreateNestedManyWithoutCompanyInput
   echeqs?: Prisma.EcheqCreateNestedManyWithoutCompanyInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeCreateNestedManyWithoutCompanyInput
 }
 
 export type CompanyUncheckedCreateWithoutMaintenanceThresholdsInput = {
@@ -1251,10 +1403,14 @@ export type CompanyUncheckedCreateWithoutMaintenanceThresholdsInput = {
   dailyReports?: Prisma.DailyReportUncheckedCreateNestedManyWithoutCompanyInput
   livestock?: Prisma.LivestockUncheckedCreateNestedManyWithoutCompanyInput
   modules?: Prisma.ModuleUncheckedCreateNestedManyWithoutCompaniesInput
+  tariffs?: Prisma.TariffUncheckedCreateNestedManyWithoutCompanyInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutCompanyInput
   invoices?: Prisma.InvoiceUncheckedCreateNestedManyWithoutCompanyInput
   payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutCompanyInput
+  outgoingPayments?: Prisma.OutgoingPaymentUncheckedCreateNestedManyWithoutCompanyInput
   cheques?: Prisma.ChequeUncheckedCreateNestedManyWithoutCompanyInput
   echeqs?: Prisma.EcheqUncheckedCreateNestedManyWithoutCompanyInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUncheckedCreateNestedManyWithoutCompanyInput
 }
 
 export type CompanyCreateOrConnectWithoutMaintenanceThresholdsInput = {
@@ -1289,10 +1445,14 @@ export type CompanyUpdateWithoutMaintenanceThresholdsInput = {
   dailyReports?: Prisma.DailyReportUpdateManyWithoutCompanyNestedInput
   livestock?: Prisma.LivestockUpdateManyWithoutCompanyNestedInput
   modules?: Prisma.ModuleUpdateManyWithoutCompaniesNestedInput
+  tariffs?: Prisma.TariffUpdateManyWithoutCompanyNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutCompanyNestedInput
   invoices?: Prisma.InvoiceUpdateManyWithoutCompanyNestedInput
   payments?: Prisma.PaymentUpdateManyWithoutCompanyNestedInput
+  outgoingPayments?: Prisma.OutgoingPaymentUpdateManyWithoutCompanyNestedInput
   cheques?: Prisma.ChequeUpdateManyWithoutCompanyNestedInput
   echeqs?: Prisma.EcheqUpdateManyWithoutCompanyNestedInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUpdateManyWithoutCompanyNestedInput
 }
 
 export type CompanyUncheckedUpdateWithoutMaintenanceThresholdsInput = {
@@ -1311,10 +1471,14 @@ export type CompanyUncheckedUpdateWithoutMaintenanceThresholdsInput = {
   dailyReports?: Prisma.DailyReportUncheckedUpdateManyWithoutCompanyNestedInput
   livestock?: Prisma.LivestockUncheckedUpdateManyWithoutCompanyNestedInput
   modules?: Prisma.ModuleUncheckedUpdateManyWithoutCompaniesNestedInput
+  tariffs?: Prisma.TariffUncheckedUpdateManyWithoutCompanyNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutCompanyNestedInput
   invoices?: Prisma.InvoiceUncheckedUpdateManyWithoutCompanyNestedInput
   payments?: Prisma.PaymentUncheckedUpdateManyWithoutCompanyNestedInput
+  outgoingPayments?: Prisma.OutgoingPaymentUncheckedUpdateManyWithoutCompanyNestedInput
   cheques?: Prisma.ChequeUncheckedUpdateManyWithoutCompanyNestedInput
   echeqs?: Prisma.EcheqUncheckedUpdateManyWithoutCompanyNestedInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUncheckedUpdateManyWithoutCompanyNestedInput
 }
 
 export type CompanyCreateWithoutMachineActivitiesInput = {
@@ -1333,10 +1497,14 @@ export type CompanyCreateWithoutMachineActivitiesInput = {
   dailyReports?: Prisma.DailyReportCreateNestedManyWithoutCompanyInput
   livestock?: Prisma.LivestockCreateNestedManyWithoutCompanyInput
   modules?: Prisma.ModuleCreateNestedManyWithoutCompaniesInput
+  tariffs?: Prisma.TariffCreateNestedManyWithoutCompanyInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutCompanyInput
   invoices?: Prisma.InvoiceCreateNestedManyWithoutCompanyInput
   payments?: Prisma.PaymentCreateNestedManyWithoutCompanyInput
+  outgoingPayments?: Prisma.OutgoingPaymentCreateNestedManyWithoutCompanyInput
   cheques?: Prisma.ChequeCreateNestedManyWithoutCompanyInput
   echeqs?: Prisma.EcheqCreateNestedManyWithoutCompanyInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeCreateNestedManyWithoutCompanyInput
 }
 
 export type CompanyUncheckedCreateWithoutMachineActivitiesInput = {
@@ -1355,10 +1523,14 @@ export type CompanyUncheckedCreateWithoutMachineActivitiesInput = {
   dailyReports?: Prisma.DailyReportUncheckedCreateNestedManyWithoutCompanyInput
   livestock?: Prisma.LivestockUncheckedCreateNestedManyWithoutCompanyInput
   modules?: Prisma.ModuleUncheckedCreateNestedManyWithoutCompaniesInput
+  tariffs?: Prisma.TariffUncheckedCreateNestedManyWithoutCompanyInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutCompanyInput
   invoices?: Prisma.InvoiceUncheckedCreateNestedManyWithoutCompanyInput
   payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutCompanyInput
+  outgoingPayments?: Prisma.OutgoingPaymentUncheckedCreateNestedManyWithoutCompanyInput
   cheques?: Prisma.ChequeUncheckedCreateNestedManyWithoutCompanyInput
   echeqs?: Prisma.EcheqUncheckedCreateNestedManyWithoutCompanyInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUncheckedCreateNestedManyWithoutCompanyInput
 }
 
 export type CompanyCreateOrConnectWithoutMachineActivitiesInput = {
@@ -1393,10 +1565,14 @@ export type CompanyUpdateWithoutMachineActivitiesInput = {
   dailyReports?: Prisma.DailyReportUpdateManyWithoutCompanyNestedInput
   livestock?: Prisma.LivestockUpdateManyWithoutCompanyNestedInput
   modules?: Prisma.ModuleUpdateManyWithoutCompaniesNestedInput
+  tariffs?: Prisma.TariffUpdateManyWithoutCompanyNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutCompanyNestedInput
   invoices?: Prisma.InvoiceUpdateManyWithoutCompanyNestedInput
   payments?: Prisma.PaymentUpdateManyWithoutCompanyNestedInput
+  outgoingPayments?: Prisma.OutgoingPaymentUpdateManyWithoutCompanyNestedInput
   cheques?: Prisma.ChequeUpdateManyWithoutCompanyNestedInput
   echeqs?: Prisma.EcheqUpdateManyWithoutCompanyNestedInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUpdateManyWithoutCompanyNestedInput
 }
 
 export type CompanyUncheckedUpdateWithoutMachineActivitiesInput = {
@@ -1415,10 +1591,14 @@ export type CompanyUncheckedUpdateWithoutMachineActivitiesInput = {
   dailyReports?: Prisma.DailyReportUncheckedUpdateManyWithoutCompanyNestedInput
   livestock?: Prisma.LivestockUncheckedUpdateManyWithoutCompanyNestedInput
   modules?: Prisma.ModuleUncheckedUpdateManyWithoutCompaniesNestedInput
+  tariffs?: Prisma.TariffUncheckedUpdateManyWithoutCompanyNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutCompanyNestedInput
   invoices?: Prisma.InvoiceUncheckedUpdateManyWithoutCompanyNestedInput
   payments?: Prisma.PaymentUncheckedUpdateManyWithoutCompanyNestedInput
+  outgoingPayments?: Prisma.OutgoingPaymentUncheckedUpdateManyWithoutCompanyNestedInput
   cheques?: Prisma.ChequeUncheckedUpdateManyWithoutCompanyNestedInput
   echeqs?: Prisma.EcheqUncheckedUpdateManyWithoutCompanyNestedInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUncheckedUpdateManyWithoutCompanyNestedInput
 }
 
 export type CompanyCreateWithoutInvoicesInput = {
@@ -1438,9 +1618,13 @@ export type CompanyCreateWithoutInvoicesInput = {
   dailyReports?: Prisma.DailyReportCreateNestedManyWithoutCompanyInput
   livestock?: Prisma.LivestockCreateNestedManyWithoutCompanyInput
   modules?: Prisma.ModuleCreateNestedManyWithoutCompaniesInput
+  tariffs?: Prisma.TariffCreateNestedManyWithoutCompanyInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutCompanyInput
   payments?: Prisma.PaymentCreateNestedManyWithoutCompanyInput
+  outgoingPayments?: Prisma.OutgoingPaymentCreateNestedManyWithoutCompanyInput
   cheques?: Prisma.ChequeCreateNestedManyWithoutCompanyInput
   echeqs?: Prisma.EcheqCreateNestedManyWithoutCompanyInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeCreateNestedManyWithoutCompanyInput
 }
 
 export type CompanyUncheckedCreateWithoutInvoicesInput = {
@@ -1460,9 +1644,13 @@ export type CompanyUncheckedCreateWithoutInvoicesInput = {
   dailyReports?: Prisma.DailyReportUncheckedCreateNestedManyWithoutCompanyInput
   livestock?: Prisma.LivestockUncheckedCreateNestedManyWithoutCompanyInput
   modules?: Prisma.ModuleUncheckedCreateNestedManyWithoutCompaniesInput
+  tariffs?: Prisma.TariffUncheckedCreateNestedManyWithoutCompanyInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutCompanyInput
   payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutCompanyInput
+  outgoingPayments?: Prisma.OutgoingPaymentUncheckedCreateNestedManyWithoutCompanyInput
   cheques?: Prisma.ChequeUncheckedCreateNestedManyWithoutCompanyInput
   echeqs?: Prisma.EcheqUncheckedCreateNestedManyWithoutCompanyInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUncheckedCreateNestedManyWithoutCompanyInput
 }
 
 export type CompanyCreateOrConnectWithoutInvoicesInput = {
@@ -1498,9 +1686,13 @@ export type CompanyUpdateWithoutInvoicesInput = {
   dailyReports?: Prisma.DailyReportUpdateManyWithoutCompanyNestedInput
   livestock?: Prisma.LivestockUpdateManyWithoutCompanyNestedInput
   modules?: Prisma.ModuleUpdateManyWithoutCompaniesNestedInput
+  tariffs?: Prisma.TariffUpdateManyWithoutCompanyNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutCompanyNestedInput
   payments?: Prisma.PaymentUpdateManyWithoutCompanyNestedInput
+  outgoingPayments?: Prisma.OutgoingPaymentUpdateManyWithoutCompanyNestedInput
   cheques?: Prisma.ChequeUpdateManyWithoutCompanyNestedInput
   echeqs?: Prisma.EcheqUpdateManyWithoutCompanyNestedInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUpdateManyWithoutCompanyNestedInput
 }
 
 export type CompanyUncheckedUpdateWithoutInvoicesInput = {
@@ -1520,9 +1712,13 @@ export type CompanyUncheckedUpdateWithoutInvoicesInput = {
   dailyReports?: Prisma.DailyReportUncheckedUpdateManyWithoutCompanyNestedInput
   livestock?: Prisma.LivestockUncheckedUpdateManyWithoutCompanyNestedInput
   modules?: Prisma.ModuleUncheckedUpdateManyWithoutCompaniesNestedInput
+  tariffs?: Prisma.TariffUncheckedUpdateManyWithoutCompanyNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutCompanyNestedInput
   payments?: Prisma.PaymentUncheckedUpdateManyWithoutCompanyNestedInput
+  outgoingPayments?: Prisma.OutgoingPaymentUncheckedUpdateManyWithoutCompanyNestedInput
   cheques?: Prisma.ChequeUncheckedUpdateManyWithoutCompanyNestedInput
   echeqs?: Prisma.EcheqUncheckedUpdateManyWithoutCompanyNestedInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUncheckedUpdateManyWithoutCompanyNestedInput
 }
 
 export type CompanyCreateWithoutPaymentsInput = {
@@ -1542,9 +1738,13 @@ export type CompanyCreateWithoutPaymentsInput = {
   dailyReports?: Prisma.DailyReportCreateNestedManyWithoutCompanyInput
   livestock?: Prisma.LivestockCreateNestedManyWithoutCompanyInput
   modules?: Prisma.ModuleCreateNestedManyWithoutCompaniesInput
+  tariffs?: Prisma.TariffCreateNestedManyWithoutCompanyInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutCompanyInput
   invoices?: Prisma.InvoiceCreateNestedManyWithoutCompanyInput
+  outgoingPayments?: Prisma.OutgoingPaymentCreateNestedManyWithoutCompanyInput
   cheques?: Prisma.ChequeCreateNestedManyWithoutCompanyInput
   echeqs?: Prisma.EcheqCreateNestedManyWithoutCompanyInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeCreateNestedManyWithoutCompanyInput
 }
 
 export type CompanyUncheckedCreateWithoutPaymentsInput = {
@@ -1564,9 +1764,13 @@ export type CompanyUncheckedCreateWithoutPaymentsInput = {
   dailyReports?: Prisma.DailyReportUncheckedCreateNestedManyWithoutCompanyInput
   livestock?: Prisma.LivestockUncheckedCreateNestedManyWithoutCompanyInput
   modules?: Prisma.ModuleUncheckedCreateNestedManyWithoutCompaniesInput
+  tariffs?: Prisma.TariffUncheckedCreateNestedManyWithoutCompanyInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutCompanyInput
   invoices?: Prisma.InvoiceUncheckedCreateNestedManyWithoutCompanyInput
+  outgoingPayments?: Prisma.OutgoingPaymentUncheckedCreateNestedManyWithoutCompanyInput
   cheques?: Prisma.ChequeUncheckedCreateNestedManyWithoutCompanyInput
   echeqs?: Prisma.EcheqUncheckedCreateNestedManyWithoutCompanyInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUncheckedCreateNestedManyWithoutCompanyInput
 }
 
 export type CompanyCreateOrConnectWithoutPaymentsInput = {
@@ -1602,9 +1806,13 @@ export type CompanyUpdateWithoutPaymentsInput = {
   dailyReports?: Prisma.DailyReportUpdateManyWithoutCompanyNestedInput
   livestock?: Prisma.LivestockUpdateManyWithoutCompanyNestedInput
   modules?: Prisma.ModuleUpdateManyWithoutCompaniesNestedInput
+  tariffs?: Prisma.TariffUpdateManyWithoutCompanyNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutCompanyNestedInput
   invoices?: Prisma.InvoiceUpdateManyWithoutCompanyNestedInput
+  outgoingPayments?: Prisma.OutgoingPaymentUpdateManyWithoutCompanyNestedInput
   cheques?: Prisma.ChequeUpdateManyWithoutCompanyNestedInput
   echeqs?: Prisma.EcheqUpdateManyWithoutCompanyNestedInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUpdateManyWithoutCompanyNestedInput
 }
 
 export type CompanyUncheckedUpdateWithoutPaymentsInput = {
@@ -1624,9 +1832,133 @@ export type CompanyUncheckedUpdateWithoutPaymentsInput = {
   dailyReports?: Prisma.DailyReportUncheckedUpdateManyWithoutCompanyNestedInput
   livestock?: Prisma.LivestockUncheckedUpdateManyWithoutCompanyNestedInput
   modules?: Prisma.ModuleUncheckedUpdateManyWithoutCompaniesNestedInput
+  tariffs?: Prisma.TariffUncheckedUpdateManyWithoutCompanyNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutCompanyNestedInput
   invoices?: Prisma.InvoiceUncheckedUpdateManyWithoutCompanyNestedInput
+  outgoingPayments?: Prisma.OutgoingPaymentUncheckedUpdateManyWithoutCompanyNestedInput
   cheques?: Prisma.ChequeUncheckedUpdateManyWithoutCompanyNestedInput
   echeqs?: Prisma.EcheqUncheckedUpdateManyWithoutCompanyNestedInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUncheckedUpdateManyWithoutCompanyNestedInput
+}
+
+export type CompanyCreateWithoutOutgoingPaymentsInput = {
+  id?: string
+  name: string
+  cuit: string
+  active?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  version?: number
+  deleted?: boolean
+  tenant: Prisma.TenantCreateNestedOneWithoutCompaniesInput
+  userCompanies?: Prisma.UserCompanyCreateNestedManyWithoutCompanyInput
+  machines?: Prisma.MachineCreateNestedManyWithoutCompanyInput
+  maintenanceThresholds?: Prisma.MaintenanceThresholdCreateNestedManyWithoutCompanyInput
+  machineActivities?: Prisma.MachineActivityCreateNestedManyWithoutCompanyInput
+  dailyReports?: Prisma.DailyReportCreateNestedManyWithoutCompanyInput
+  livestock?: Prisma.LivestockCreateNestedManyWithoutCompanyInput
+  modules?: Prisma.ModuleCreateNestedManyWithoutCompaniesInput
+  tariffs?: Prisma.TariffCreateNestedManyWithoutCompanyInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutCompanyInput
+  invoices?: Prisma.InvoiceCreateNestedManyWithoutCompanyInput
+  payments?: Prisma.PaymentCreateNestedManyWithoutCompanyInput
+  cheques?: Prisma.ChequeCreateNestedManyWithoutCompanyInput
+  echeqs?: Prisma.EcheqCreateNestedManyWithoutCompanyInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeCreateNestedManyWithoutCompanyInput
+}
+
+export type CompanyUncheckedCreateWithoutOutgoingPaymentsInput = {
+  id?: string
+  tenantId: string
+  name: string
+  cuit: string
+  active?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  version?: number
+  deleted?: boolean
+  userCompanies?: Prisma.UserCompanyUncheckedCreateNestedManyWithoutCompanyInput
+  machines?: Prisma.MachineUncheckedCreateNestedManyWithoutCompanyInput
+  maintenanceThresholds?: Prisma.MaintenanceThresholdUncheckedCreateNestedManyWithoutCompanyInput
+  machineActivities?: Prisma.MachineActivityUncheckedCreateNestedManyWithoutCompanyInput
+  dailyReports?: Prisma.DailyReportUncheckedCreateNestedManyWithoutCompanyInput
+  livestock?: Prisma.LivestockUncheckedCreateNestedManyWithoutCompanyInput
+  modules?: Prisma.ModuleUncheckedCreateNestedManyWithoutCompaniesInput
+  tariffs?: Prisma.TariffUncheckedCreateNestedManyWithoutCompanyInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutCompanyInput
+  invoices?: Prisma.InvoiceUncheckedCreateNestedManyWithoutCompanyInput
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutCompanyInput
+  cheques?: Prisma.ChequeUncheckedCreateNestedManyWithoutCompanyInput
+  echeqs?: Prisma.EcheqUncheckedCreateNestedManyWithoutCompanyInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUncheckedCreateNestedManyWithoutCompanyInput
+}
+
+export type CompanyCreateOrConnectWithoutOutgoingPaymentsInput = {
+  where: Prisma.CompanyWhereUniqueInput
+  create: Prisma.XOR<Prisma.CompanyCreateWithoutOutgoingPaymentsInput, Prisma.CompanyUncheckedCreateWithoutOutgoingPaymentsInput>
+}
+
+export type CompanyUpsertWithoutOutgoingPaymentsInput = {
+  update: Prisma.XOR<Prisma.CompanyUpdateWithoutOutgoingPaymentsInput, Prisma.CompanyUncheckedUpdateWithoutOutgoingPaymentsInput>
+  create: Prisma.XOR<Prisma.CompanyCreateWithoutOutgoingPaymentsInput, Prisma.CompanyUncheckedCreateWithoutOutgoingPaymentsInput>
+  where?: Prisma.CompanyWhereInput
+}
+
+export type CompanyUpdateToOneWithWhereWithoutOutgoingPaymentsInput = {
+  where?: Prisma.CompanyWhereInput
+  data: Prisma.XOR<Prisma.CompanyUpdateWithoutOutgoingPaymentsInput, Prisma.CompanyUncheckedUpdateWithoutOutgoingPaymentsInput>
+}
+
+export type CompanyUpdateWithoutOutgoingPaymentsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  cuit?: Prisma.StringFieldUpdateOperationsInput | string
+  active?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  deleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  tenant?: Prisma.TenantUpdateOneRequiredWithoutCompaniesNestedInput
+  userCompanies?: Prisma.UserCompanyUpdateManyWithoutCompanyNestedInput
+  machines?: Prisma.MachineUpdateManyWithoutCompanyNestedInput
+  maintenanceThresholds?: Prisma.MaintenanceThresholdUpdateManyWithoutCompanyNestedInput
+  machineActivities?: Prisma.MachineActivityUpdateManyWithoutCompanyNestedInput
+  dailyReports?: Prisma.DailyReportUpdateManyWithoutCompanyNestedInput
+  livestock?: Prisma.LivestockUpdateManyWithoutCompanyNestedInput
+  modules?: Prisma.ModuleUpdateManyWithoutCompaniesNestedInput
+  tariffs?: Prisma.TariffUpdateManyWithoutCompanyNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutCompanyNestedInput
+  invoices?: Prisma.InvoiceUpdateManyWithoutCompanyNestedInput
+  payments?: Prisma.PaymentUpdateManyWithoutCompanyNestedInput
+  cheques?: Prisma.ChequeUpdateManyWithoutCompanyNestedInput
+  echeqs?: Prisma.EcheqUpdateManyWithoutCompanyNestedInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUpdateManyWithoutCompanyNestedInput
+}
+
+export type CompanyUncheckedUpdateWithoutOutgoingPaymentsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  tenantId?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  cuit?: Prisma.StringFieldUpdateOperationsInput | string
+  active?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  deleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  userCompanies?: Prisma.UserCompanyUncheckedUpdateManyWithoutCompanyNestedInput
+  machines?: Prisma.MachineUncheckedUpdateManyWithoutCompanyNestedInput
+  maintenanceThresholds?: Prisma.MaintenanceThresholdUncheckedUpdateManyWithoutCompanyNestedInput
+  machineActivities?: Prisma.MachineActivityUncheckedUpdateManyWithoutCompanyNestedInput
+  dailyReports?: Prisma.DailyReportUncheckedUpdateManyWithoutCompanyNestedInput
+  livestock?: Prisma.LivestockUncheckedUpdateManyWithoutCompanyNestedInput
+  modules?: Prisma.ModuleUncheckedUpdateManyWithoutCompaniesNestedInput
+  tariffs?: Prisma.TariffUncheckedUpdateManyWithoutCompanyNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutCompanyNestedInput
+  invoices?: Prisma.InvoiceUncheckedUpdateManyWithoutCompanyNestedInput
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutCompanyNestedInput
+  cheques?: Prisma.ChequeUncheckedUpdateManyWithoutCompanyNestedInput
+  echeqs?: Prisma.EcheqUncheckedUpdateManyWithoutCompanyNestedInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUncheckedUpdateManyWithoutCompanyNestedInput
 }
 
 export type CompanyCreateWithoutChequesInput = {
@@ -1646,9 +1978,13 @@ export type CompanyCreateWithoutChequesInput = {
   dailyReports?: Prisma.DailyReportCreateNestedManyWithoutCompanyInput
   livestock?: Prisma.LivestockCreateNestedManyWithoutCompanyInput
   modules?: Prisma.ModuleCreateNestedManyWithoutCompaniesInput
+  tariffs?: Prisma.TariffCreateNestedManyWithoutCompanyInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutCompanyInput
   invoices?: Prisma.InvoiceCreateNestedManyWithoutCompanyInput
   payments?: Prisma.PaymentCreateNestedManyWithoutCompanyInput
+  outgoingPayments?: Prisma.OutgoingPaymentCreateNestedManyWithoutCompanyInput
   echeqs?: Prisma.EcheqCreateNestedManyWithoutCompanyInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeCreateNestedManyWithoutCompanyInput
 }
 
 export type CompanyUncheckedCreateWithoutChequesInput = {
@@ -1668,9 +2004,13 @@ export type CompanyUncheckedCreateWithoutChequesInput = {
   dailyReports?: Prisma.DailyReportUncheckedCreateNestedManyWithoutCompanyInput
   livestock?: Prisma.LivestockUncheckedCreateNestedManyWithoutCompanyInput
   modules?: Prisma.ModuleUncheckedCreateNestedManyWithoutCompaniesInput
+  tariffs?: Prisma.TariffUncheckedCreateNestedManyWithoutCompanyInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutCompanyInput
   invoices?: Prisma.InvoiceUncheckedCreateNestedManyWithoutCompanyInput
   payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutCompanyInput
+  outgoingPayments?: Prisma.OutgoingPaymentUncheckedCreateNestedManyWithoutCompanyInput
   echeqs?: Prisma.EcheqUncheckedCreateNestedManyWithoutCompanyInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUncheckedCreateNestedManyWithoutCompanyInput
 }
 
 export type CompanyCreateOrConnectWithoutChequesInput = {
@@ -1706,9 +2046,13 @@ export type CompanyUpdateWithoutChequesInput = {
   dailyReports?: Prisma.DailyReportUpdateManyWithoutCompanyNestedInput
   livestock?: Prisma.LivestockUpdateManyWithoutCompanyNestedInput
   modules?: Prisma.ModuleUpdateManyWithoutCompaniesNestedInput
+  tariffs?: Prisma.TariffUpdateManyWithoutCompanyNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutCompanyNestedInput
   invoices?: Prisma.InvoiceUpdateManyWithoutCompanyNestedInput
   payments?: Prisma.PaymentUpdateManyWithoutCompanyNestedInput
+  outgoingPayments?: Prisma.OutgoingPaymentUpdateManyWithoutCompanyNestedInput
   echeqs?: Prisma.EcheqUpdateManyWithoutCompanyNestedInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUpdateManyWithoutCompanyNestedInput
 }
 
 export type CompanyUncheckedUpdateWithoutChequesInput = {
@@ -1728,9 +2072,13 @@ export type CompanyUncheckedUpdateWithoutChequesInput = {
   dailyReports?: Prisma.DailyReportUncheckedUpdateManyWithoutCompanyNestedInput
   livestock?: Prisma.LivestockUncheckedUpdateManyWithoutCompanyNestedInput
   modules?: Prisma.ModuleUncheckedUpdateManyWithoutCompaniesNestedInput
+  tariffs?: Prisma.TariffUncheckedUpdateManyWithoutCompanyNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutCompanyNestedInput
   invoices?: Prisma.InvoiceUncheckedUpdateManyWithoutCompanyNestedInput
   payments?: Prisma.PaymentUncheckedUpdateManyWithoutCompanyNestedInput
+  outgoingPayments?: Prisma.OutgoingPaymentUncheckedUpdateManyWithoutCompanyNestedInput
   echeqs?: Prisma.EcheqUncheckedUpdateManyWithoutCompanyNestedInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUncheckedUpdateManyWithoutCompanyNestedInput
 }
 
 export type CompanyCreateWithoutEcheqsInput = {
@@ -1750,9 +2098,13 @@ export type CompanyCreateWithoutEcheqsInput = {
   dailyReports?: Prisma.DailyReportCreateNestedManyWithoutCompanyInput
   livestock?: Prisma.LivestockCreateNestedManyWithoutCompanyInput
   modules?: Prisma.ModuleCreateNestedManyWithoutCompaniesInput
+  tariffs?: Prisma.TariffCreateNestedManyWithoutCompanyInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutCompanyInput
   invoices?: Prisma.InvoiceCreateNestedManyWithoutCompanyInput
   payments?: Prisma.PaymentCreateNestedManyWithoutCompanyInput
+  outgoingPayments?: Prisma.OutgoingPaymentCreateNestedManyWithoutCompanyInput
   cheques?: Prisma.ChequeCreateNestedManyWithoutCompanyInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeCreateNestedManyWithoutCompanyInput
 }
 
 export type CompanyUncheckedCreateWithoutEcheqsInput = {
@@ -1772,9 +2124,13 @@ export type CompanyUncheckedCreateWithoutEcheqsInput = {
   dailyReports?: Prisma.DailyReportUncheckedCreateNestedManyWithoutCompanyInput
   livestock?: Prisma.LivestockUncheckedCreateNestedManyWithoutCompanyInput
   modules?: Prisma.ModuleUncheckedCreateNestedManyWithoutCompaniesInput
+  tariffs?: Prisma.TariffUncheckedCreateNestedManyWithoutCompanyInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutCompanyInput
   invoices?: Prisma.InvoiceUncheckedCreateNestedManyWithoutCompanyInput
   payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutCompanyInput
+  outgoingPayments?: Prisma.OutgoingPaymentUncheckedCreateNestedManyWithoutCompanyInput
   cheques?: Prisma.ChequeUncheckedCreateNestedManyWithoutCompanyInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUncheckedCreateNestedManyWithoutCompanyInput
 }
 
 export type CompanyCreateOrConnectWithoutEcheqsInput = {
@@ -1810,9 +2166,13 @@ export type CompanyUpdateWithoutEcheqsInput = {
   dailyReports?: Prisma.DailyReportUpdateManyWithoutCompanyNestedInput
   livestock?: Prisma.LivestockUpdateManyWithoutCompanyNestedInput
   modules?: Prisma.ModuleUpdateManyWithoutCompaniesNestedInput
+  tariffs?: Prisma.TariffUpdateManyWithoutCompanyNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutCompanyNestedInput
   invoices?: Prisma.InvoiceUpdateManyWithoutCompanyNestedInput
   payments?: Prisma.PaymentUpdateManyWithoutCompanyNestedInput
+  outgoingPayments?: Prisma.OutgoingPaymentUpdateManyWithoutCompanyNestedInput
   cheques?: Prisma.ChequeUpdateManyWithoutCompanyNestedInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUpdateManyWithoutCompanyNestedInput
 }
 
 export type CompanyUncheckedUpdateWithoutEcheqsInput = {
@@ -1832,9 +2192,133 @@ export type CompanyUncheckedUpdateWithoutEcheqsInput = {
   dailyReports?: Prisma.DailyReportUncheckedUpdateManyWithoutCompanyNestedInput
   livestock?: Prisma.LivestockUncheckedUpdateManyWithoutCompanyNestedInput
   modules?: Prisma.ModuleUncheckedUpdateManyWithoutCompaniesNestedInput
+  tariffs?: Prisma.TariffUncheckedUpdateManyWithoutCompanyNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutCompanyNestedInput
   invoices?: Prisma.InvoiceUncheckedUpdateManyWithoutCompanyNestedInput
   payments?: Prisma.PaymentUncheckedUpdateManyWithoutCompanyNestedInput
+  outgoingPayments?: Prisma.OutgoingPaymentUncheckedUpdateManyWithoutCompanyNestedInput
   cheques?: Prisma.ChequeUncheckedUpdateManyWithoutCompanyNestedInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUncheckedUpdateManyWithoutCompanyNestedInput
+}
+
+export type CompanyCreateWithoutInstrumentStatusChangesInput = {
+  id?: string
+  name: string
+  cuit: string
+  active?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  version?: number
+  deleted?: boolean
+  tenant: Prisma.TenantCreateNestedOneWithoutCompaniesInput
+  userCompanies?: Prisma.UserCompanyCreateNestedManyWithoutCompanyInput
+  machines?: Prisma.MachineCreateNestedManyWithoutCompanyInput
+  maintenanceThresholds?: Prisma.MaintenanceThresholdCreateNestedManyWithoutCompanyInput
+  machineActivities?: Prisma.MachineActivityCreateNestedManyWithoutCompanyInput
+  dailyReports?: Prisma.DailyReportCreateNestedManyWithoutCompanyInput
+  livestock?: Prisma.LivestockCreateNestedManyWithoutCompanyInput
+  modules?: Prisma.ModuleCreateNestedManyWithoutCompaniesInput
+  tariffs?: Prisma.TariffCreateNestedManyWithoutCompanyInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutCompanyInput
+  invoices?: Prisma.InvoiceCreateNestedManyWithoutCompanyInput
+  payments?: Prisma.PaymentCreateNestedManyWithoutCompanyInput
+  outgoingPayments?: Prisma.OutgoingPaymentCreateNestedManyWithoutCompanyInput
+  cheques?: Prisma.ChequeCreateNestedManyWithoutCompanyInput
+  echeqs?: Prisma.EcheqCreateNestedManyWithoutCompanyInput
+}
+
+export type CompanyUncheckedCreateWithoutInstrumentStatusChangesInput = {
+  id?: string
+  tenantId: string
+  name: string
+  cuit: string
+  active?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  version?: number
+  deleted?: boolean
+  userCompanies?: Prisma.UserCompanyUncheckedCreateNestedManyWithoutCompanyInput
+  machines?: Prisma.MachineUncheckedCreateNestedManyWithoutCompanyInput
+  maintenanceThresholds?: Prisma.MaintenanceThresholdUncheckedCreateNestedManyWithoutCompanyInput
+  machineActivities?: Prisma.MachineActivityUncheckedCreateNestedManyWithoutCompanyInput
+  dailyReports?: Prisma.DailyReportUncheckedCreateNestedManyWithoutCompanyInput
+  livestock?: Prisma.LivestockUncheckedCreateNestedManyWithoutCompanyInput
+  modules?: Prisma.ModuleUncheckedCreateNestedManyWithoutCompaniesInput
+  tariffs?: Prisma.TariffUncheckedCreateNestedManyWithoutCompanyInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutCompanyInput
+  invoices?: Prisma.InvoiceUncheckedCreateNestedManyWithoutCompanyInput
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutCompanyInput
+  outgoingPayments?: Prisma.OutgoingPaymentUncheckedCreateNestedManyWithoutCompanyInput
+  cheques?: Prisma.ChequeUncheckedCreateNestedManyWithoutCompanyInput
+  echeqs?: Prisma.EcheqUncheckedCreateNestedManyWithoutCompanyInput
+}
+
+export type CompanyCreateOrConnectWithoutInstrumentStatusChangesInput = {
+  where: Prisma.CompanyWhereUniqueInput
+  create: Prisma.XOR<Prisma.CompanyCreateWithoutInstrumentStatusChangesInput, Prisma.CompanyUncheckedCreateWithoutInstrumentStatusChangesInput>
+}
+
+export type CompanyUpsertWithoutInstrumentStatusChangesInput = {
+  update: Prisma.XOR<Prisma.CompanyUpdateWithoutInstrumentStatusChangesInput, Prisma.CompanyUncheckedUpdateWithoutInstrumentStatusChangesInput>
+  create: Prisma.XOR<Prisma.CompanyCreateWithoutInstrumentStatusChangesInput, Prisma.CompanyUncheckedCreateWithoutInstrumentStatusChangesInput>
+  where?: Prisma.CompanyWhereInput
+}
+
+export type CompanyUpdateToOneWithWhereWithoutInstrumentStatusChangesInput = {
+  where?: Prisma.CompanyWhereInput
+  data: Prisma.XOR<Prisma.CompanyUpdateWithoutInstrumentStatusChangesInput, Prisma.CompanyUncheckedUpdateWithoutInstrumentStatusChangesInput>
+}
+
+export type CompanyUpdateWithoutInstrumentStatusChangesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  cuit?: Prisma.StringFieldUpdateOperationsInput | string
+  active?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  deleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  tenant?: Prisma.TenantUpdateOneRequiredWithoutCompaniesNestedInput
+  userCompanies?: Prisma.UserCompanyUpdateManyWithoutCompanyNestedInput
+  machines?: Prisma.MachineUpdateManyWithoutCompanyNestedInput
+  maintenanceThresholds?: Prisma.MaintenanceThresholdUpdateManyWithoutCompanyNestedInput
+  machineActivities?: Prisma.MachineActivityUpdateManyWithoutCompanyNestedInput
+  dailyReports?: Prisma.DailyReportUpdateManyWithoutCompanyNestedInput
+  livestock?: Prisma.LivestockUpdateManyWithoutCompanyNestedInput
+  modules?: Prisma.ModuleUpdateManyWithoutCompaniesNestedInput
+  tariffs?: Prisma.TariffUpdateManyWithoutCompanyNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutCompanyNestedInput
+  invoices?: Prisma.InvoiceUpdateManyWithoutCompanyNestedInput
+  payments?: Prisma.PaymentUpdateManyWithoutCompanyNestedInput
+  outgoingPayments?: Prisma.OutgoingPaymentUpdateManyWithoutCompanyNestedInput
+  cheques?: Prisma.ChequeUpdateManyWithoutCompanyNestedInput
+  echeqs?: Prisma.EcheqUpdateManyWithoutCompanyNestedInput
+}
+
+export type CompanyUncheckedUpdateWithoutInstrumentStatusChangesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  tenantId?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  cuit?: Prisma.StringFieldUpdateOperationsInput | string
+  active?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  deleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  userCompanies?: Prisma.UserCompanyUncheckedUpdateManyWithoutCompanyNestedInput
+  machines?: Prisma.MachineUncheckedUpdateManyWithoutCompanyNestedInput
+  maintenanceThresholds?: Prisma.MaintenanceThresholdUncheckedUpdateManyWithoutCompanyNestedInput
+  machineActivities?: Prisma.MachineActivityUncheckedUpdateManyWithoutCompanyNestedInput
+  dailyReports?: Prisma.DailyReportUncheckedUpdateManyWithoutCompanyNestedInput
+  livestock?: Prisma.LivestockUncheckedUpdateManyWithoutCompanyNestedInput
+  modules?: Prisma.ModuleUncheckedUpdateManyWithoutCompaniesNestedInput
+  tariffs?: Prisma.TariffUncheckedUpdateManyWithoutCompanyNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutCompanyNestedInput
+  invoices?: Prisma.InvoiceUncheckedUpdateManyWithoutCompanyNestedInput
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutCompanyNestedInput
+  outgoingPayments?: Prisma.OutgoingPaymentUncheckedUpdateManyWithoutCompanyNestedInput
+  cheques?: Prisma.ChequeUncheckedUpdateManyWithoutCompanyNestedInput
+  echeqs?: Prisma.EcheqUncheckedUpdateManyWithoutCompanyNestedInput
 }
 
 export type CompanyCreateWithoutLivestockInput = {
@@ -1853,10 +2337,14 @@ export type CompanyCreateWithoutLivestockInput = {
   machineActivities?: Prisma.MachineActivityCreateNestedManyWithoutCompanyInput
   dailyReports?: Prisma.DailyReportCreateNestedManyWithoutCompanyInput
   modules?: Prisma.ModuleCreateNestedManyWithoutCompaniesInput
+  tariffs?: Prisma.TariffCreateNestedManyWithoutCompanyInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutCompanyInput
   invoices?: Prisma.InvoiceCreateNestedManyWithoutCompanyInput
   payments?: Prisma.PaymentCreateNestedManyWithoutCompanyInput
+  outgoingPayments?: Prisma.OutgoingPaymentCreateNestedManyWithoutCompanyInput
   cheques?: Prisma.ChequeCreateNestedManyWithoutCompanyInput
   echeqs?: Prisma.EcheqCreateNestedManyWithoutCompanyInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeCreateNestedManyWithoutCompanyInput
 }
 
 export type CompanyUncheckedCreateWithoutLivestockInput = {
@@ -1875,10 +2363,14 @@ export type CompanyUncheckedCreateWithoutLivestockInput = {
   machineActivities?: Prisma.MachineActivityUncheckedCreateNestedManyWithoutCompanyInput
   dailyReports?: Prisma.DailyReportUncheckedCreateNestedManyWithoutCompanyInput
   modules?: Prisma.ModuleUncheckedCreateNestedManyWithoutCompaniesInput
+  tariffs?: Prisma.TariffUncheckedCreateNestedManyWithoutCompanyInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutCompanyInput
   invoices?: Prisma.InvoiceUncheckedCreateNestedManyWithoutCompanyInput
   payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutCompanyInput
+  outgoingPayments?: Prisma.OutgoingPaymentUncheckedCreateNestedManyWithoutCompanyInput
   cheques?: Prisma.ChequeUncheckedCreateNestedManyWithoutCompanyInput
   echeqs?: Prisma.EcheqUncheckedCreateNestedManyWithoutCompanyInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUncheckedCreateNestedManyWithoutCompanyInput
 }
 
 export type CompanyCreateOrConnectWithoutLivestockInput = {
@@ -1913,10 +2405,14 @@ export type CompanyUpdateWithoutLivestockInput = {
   machineActivities?: Prisma.MachineActivityUpdateManyWithoutCompanyNestedInput
   dailyReports?: Prisma.DailyReportUpdateManyWithoutCompanyNestedInput
   modules?: Prisma.ModuleUpdateManyWithoutCompaniesNestedInput
+  tariffs?: Prisma.TariffUpdateManyWithoutCompanyNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutCompanyNestedInput
   invoices?: Prisma.InvoiceUpdateManyWithoutCompanyNestedInput
   payments?: Prisma.PaymentUpdateManyWithoutCompanyNestedInput
+  outgoingPayments?: Prisma.OutgoingPaymentUpdateManyWithoutCompanyNestedInput
   cheques?: Prisma.ChequeUpdateManyWithoutCompanyNestedInput
   echeqs?: Prisma.EcheqUpdateManyWithoutCompanyNestedInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUpdateManyWithoutCompanyNestedInput
 }
 
 export type CompanyUncheckedUpdateWithoutLivestockInput = {
@@ -1935,10 +2431,254 @@ export type CompanyUncheckedUpdateWithoutLivestockInput = {
   machineActivities?: Prisma.MachineActivityUncheckedUpdateManyWithoutCompanyNestedInput
   dailyReports?: Prisma.DailyReportUncheckedUpdateManyWithoutCompanyNestedInput
   modules?: Prisma.ModuleUncheckedUpdateManyWithoutCompaniesNestedInput
+  tariffs?: Prisma.TariffUncheckedUpdateManyWithoutCompanyNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutCompanyNestedInput
   invoices?: Prisma.InvoiceUncheckedUpdateManyWithoutCompanyNestedInput
   payments?: Prisma.PaymentUncheckedUpdateManyWithoutCompanyNestedInput
+  outgoingPayments?: Prisma.OutgoingPaymentUncheckedUpdateManyWithoutCompanyNestedInput
   cheques?: Prisma.ChequeUncheckedUpdateManyWithoutCompanyNestedInput
   echeqs?: Prisma.EcheqUncheckedUpdateManyWithoutCompanyNestedInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUncheckedUpdateManyWithoutCompanyNestedInput
+}
+
+export type CompanyCreateWithoutTariffsInput = {
+  id?: string
+  name: string
+  cuit: string
+  active?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  version?: number
+  deleted?: boolean
+  tenant: Prisma.TenantCreateNestedOneWithoutCompaniesInput
+  userCompanies?: Prisma.UserCompanyCreateNestedManyWithoutCompanyInput
+  machines?: Prisma.MachineCreateNestedManyWithoutCompanyInput
+  maintenanceThresholds?: Prisma.MaintenanceThresholdCreateNestedManyWithoutCompanyInput
+  machineActivities?: Prisma.MachineActivityCreateNestedManyWithoutCompanyInput
+  dailyReports?: Prisma.DailyReportCreateNestedManyWithoutCompanyInput
+  livestock?: Prisma.LivestockCreateNestedManyWithoutCompanyInput
+  modules?: Prisma.ModuleCreateNestedManyWithoutCompaniesInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutCompanyInput
+  invoices?: Prisma.InvoiceCreateNestedManyWithoutCompanyInput
+  payments?: Prisma.PaymentCreateNestedManyWithoutCompanyInput
+  outgoingPayments?: Prisma.OutgoingPaymentCreateNestedManyWithoutCompanyInput
+  cheques?: Prisma.ChequeCreateNestedManyWithoutCompanyInput
+  echeqs?: Prisma.EcheqCreateNestedManyWithoutCompanyInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeCreateNestedManyWithoutCompanyInput
+}
+
+export type CompanyUncheckedCreateWithoutTariffsInput = {
+  id?: string
+  tenantId: string
+  name: string
+  cuit: string
+  active?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  version?: number
+  deleted?: boolean
+  userCompanies?: Prisma.UserCompanyUncheckedCreateNestedManyWithoutCompanyInput
+  machines?: Prisma.MachineUncheckedCreateNestedManyWithoutCompanyInput
+  maintenanceThresholds?: Prisma.MaintenanceThresholdUncheckedCreateNestedManyWithoutCompanyInput
+  machineActivities?: Prisma.MachineActivityUncheckedCreateNestedManyWithoutCompanyInput
+  dailyReports?: Prisma.DailyReportUncheckedCreateNestedManyWithoutCompanyInput
+  livestock?: Prisma.LivestockUncheckedCreateNestedManyWithoutCompanyInput
+  modules?: Prisma.ModuleUncheckedCreateNestedManyWithoutCompaniesInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutCompanyInput
+  invoices?: Prisma.InvoiceUncheckedCreateNestedManyWithoutCompanyInput
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutCompanyInput
+  outgoingPayments?: Prisma.OutgoingPaymentUncheckedCreateNestedManyWithoutCompanyInput
+  cheques?: Prisma.ChequeUncheckedCreateNestedManyWithoutCompanyInput
+  echeqs?: Prisma.EcheqUncheckedCreateNestedManyWithoutCompanyInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUncheckedCreateNestedManyWithoutCompanyInput
+}
+
+export type CompanyCreateOrConnectWithoutTariffsInput = {
+  where: Prisma.CompanyWhereUniqueInput
+  create: Prisma.XOR<Prisma.CompanyCreateWithoutTariffsInput, Prisma.CompanyUncheckedCreateWithoutTariffsInput>
+}
+
+export type CompanyUpsertWithoutTariffsInput = {
+  update: Prisma.XOR<Prisma.CompanyUpdateWithoutTariffsInput, Prisma.CompanyUncheckedUpdateWithoutTariffsInput>
+  create: Prisma.XOR<Prisma.CompanyCreateWithoutTariffsInput, Prisma.CompanyUncheckedCreateWithoutTariffsInput>
+  where?: Prisma.CompanyWhereInput
+}
+
+export type CompanyUpdateToOneWithWhereWithoutTariffsInput = {
+  where?: Prisma.CompanyWhereInput
+  data: Prisma.XOR<Prisma.CompanyUpdateWithoutTariffsInput, Prisma.CompanyUncheckedUpdateWithoutTariffsInput>
+}
+
+export type CompanyUpdateWithoutTariffsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  cuit?: Prisma.StringFieldUpdateOperationsInput | string
+  active?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  deleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  tenant?: Prisma.TenantUpdateOneRequiredWithoutCompaniesNestedInput
+  userCompanies?: Prisma.UserCompanyUpdateManyWithoutCompanyNestedInput
+  machines?: Prisma.MachineUpdateManyWithoutCompanyNestedInput
+  maintenanceThresholds?: Prisma.MaintenanceThresholdUpdateManyWithoutCompanyNestedInput
+  machineActivities?: Prisma.MachineActivityUpdateManyWithoutCompanyNestedInput
+  dailyReports?: Prisma.DailyReportUpdateManyWithoutCompanyNestedInput
+  livestock?: Prisma.LivestockUpdateManyWithoutCompanyNestedInput
+  modules?: Prisma.ModuleUpdateManyWithoutCompaniesNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutCompanyNestedInput
+  invoices?: Prisma.InvoiceUpdateManyWithoutCompanyNestedInput
+  payments?: Prisma.PaymentUpdateManyWithoutCompanyNestedInput
+  outgoingPayments?: Prisma.OutgoingPaymentUpdateManyWithoutCompanyNestedInput
+  cheques?: Prisma.ChequeUpdateManyWithoutCompanyNestedInput
+  echeqs?: Prisma.EcheqUpdateManyWithoutCompanyNestedInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUpdateManyWithoutCompanyNestedInput
+}
+
+export type CompanyUncheckedUpdateWithoutTariffsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  tenantId?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  cuit?: Prisma.StringFieldUpdateOperationsInput | string
+  active?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  deleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  userCompanies?: Prisma.UserCompanyUncheckedUpdateManyWithoutCompanyNestedInput
+  machines?: Prisma.MachineUncheckedUpdateManyWithoutCompanyNestedInput
+  maintenanceThresholds?: Prisma.MaintenanceThresholdUncheckedUpdateManyWithoutCompanyNestedInput
+  machineActivities?: Prisma.MachineActivityUncheckedUpdateManyWithoutCompanyNestedInput
+  dailyReports?: Prisma.DailyReportUncheckedUpdateManyWithoutCompanyNestedInput
+  livestock?: Prisma.LivestockUncheckedUpdateManyWithoutCompanyNestedInput
+  modules?: Prisma.ModuleUncheckedUpdateManyWithoutCompaniesNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutCompanyNestedInput
+  invoices?: Prisma.InvoiceUncheckedUpdateManyWithoutCompanyNestedInput
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutCompanyNestedInput
+  outgoingPayments?: Prisma.OutgoingPaymentUncheckedUpdateManyWithoutCompanyNestedInput
+  cheques?: Prisma.ChequeUncheckedUpdateManyWithoutCompanyNestedInput
+  echeqs?: Prisma.EcheqUncheckedUpdateManyWithoutCompanyNestedInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUncheckedUpdateManyWithoutCompanyNestedInput
+}
+
+export type CompanyCreateWithoutExpensesInput = {
+  id?: string
+  name: string
+  cuit: string
+  active?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  version?: number
+  deleted?: boolean
+  tenant: Prisma.TenantCreateNestedOneWithoutCompaniesInput
+  userCompanies?: Prisma.UserCompanyCreateNestedManyWithoutCompanyInput
+  machines?: Prisma.MachineCreateNestedManyWithoutCompanyInput
+  maintenanceThresholds?: Prisma.MaintenanceThresholdCreateNestedManyWithoutCompanyInput
+  machineActivities?: Prisma.MachineActivityCreateNestedManyWithoutCompanyInput
+  dailyReports?: Prisma.DailyReportCreateNestedManyWithoutCompanyInput
+  livestock?: Prisma.LivestockCreateNestedManyWithoutCompanyInput
+  modules?: Prisma.ModuleCreateNestedManyWithoutCompaniesInput
+  tariffs?: Prisma.TariffCreateNestedManyWithoutCompanyInput
+  invoices?: Prisma.InvoiceCreateNestedManyWithoutCompanyInput
+  payments?: Prisma.PaymentCreateNestedManyWithoutCompanyInput
+  outgoingPayments?: Prisma.OutgoingPaymentCreateNestedManyWithoutCompanyInput
+  cheques?: Prisma.ChequeCreateNestedManyWithoutCompanyInput
+  echeqs?: Prisma.EcheqCreateNestedManyWithoutCompanyInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeCreateNestedManyWithoutCompanyInput
+}
+
+export type CompanyUncheckedCreateWithoutExpensesInput = {
+  id?: string
+  tenantId: string
+  name: string
+  cuit: string
+  active?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  version?: number
+  deleted?: boolean
+  userCompanies?: Prisma.UserCompanyUncheckedCreateNestedManyWithoutCompanyInput
+  machines?: Prisma.MachineUncheckedCreateNestedManyWithoutCompanyInput
+  maintenanceThresholds?: Prisma.MaintenanceThresholdUncheckedCreateNestedManyWithoutCompanyInput
+  machineActivities?: Prisma.MachineActivityUncheckedCreateNestedManyWithoutCompanyInput
+  dailyReports?: Prisma.DailyReportUncheckedCreateNestedManyWithoutCompanyInput
+  livestock?: Prisma.LivestockUncheckedCreateNestedManyWithoutCompanyInput
+  modules?: Prisma.ModuleUncheckedCreateNestedManyWithoutCompaniesInput
+  tariffs?: Prisma.TariffUncheckedCreateNestedManyWithoutCompanyInput
+  invoices?: Prisma.InvoiceUncheckedCreateNestedManyWithoutCompanyInput
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutCompanyInput
+  outgoingPayments?: Prisma.OutgoingPaymentUncheckedCreateNestedManyWithoutCompanyInput
+  cheques?: Prisma.ChequeUncheckedCreateNestedManyWithoutCompanyInput
+  echeqs?: Prisma.EcheqUncheckedCreateNestedManyWithoutCompanyInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUncheckedCreateNestedManyWithoutCompanyInput
+}
+
+export type CompanyCreateOrConnectWithoutExpensesInput = {
+  where: Prisma.CompanyWhereUniqueInput
+  create: Prisma.XOR<Prisma.CompanyCreateWithoutExpensesInput, Prisma.CompanyUncheckedCreateWithoutExpensesInput>
+}
+
+export type CompanyUpsertWithoutExpensesInput = {
+  update: Prisma.XOR<Prisma.CompanyUpdateWithoutExpensesInput, Prisma.CompanyUncheckedUpdateWithoutExpensesInput>
+  create: Prisma.XOR<Prisma.CompanyCreateWithoutExpensesInput, Prisma.CompanyUncheckedCreateWithoutExpensesInput>
+  where?: Prisma.CompanyWhereInput
+}
+
+export type CompanyUpdateToOneWithWhereWithoutExpensesInput = {
+  where?: Prisma.CompanyWhereInput
+  data: Prisma.XOR<Prisma.CompanyUpdateWithoutExpensesInput, Prisma.CompanyUncheckedUpdateWithoutExpensesInput>
+}
+
+export type CompanyUpdateWithoutExpensesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  cuit?: Prisma.StringFieldUpdateOperationsInput | string
+  active?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  deleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  tenant?: Prisma.TenantUpdateOneRequiredWithoutCompaniesNestedInput
+  userCompanies?: Prisma.UserCompanyUpdateManyWithoutCompanyNestedInput
+  machines?: Prisma.MachineUpdateManyWithoutCompanyNestedInput
+  maintenanceThresholds?: Prisma.MaintenanceThresholdUpdateManyWithoutCompanyNestedInput
+  machineActivities?: Prisma.MachineActivityUpdateManyWithoutCompanyNestedInput
+  dailyReports?: Prisma.DailyReportUpdateManyWithoutCompanyNestedInput
+  livestock?: Prisma.LivestockUpdateManyWithoutCompanyNestedInput
+  modules?: Prisma.ModuleUpdateManyWithoutCompaniesNestedInput
+  tariffs?: Prisma.TariffUpdateManyWithoutCompanyNestedInput
+  invoices?: Prisma.InvoiceUpdateManyWithoutCompanyNestedInput
+  payments?: Prisma.PaymentUpdateManyWithoutCompanyNestedInput
+  outgoingPayments?: Prisma.OutgoingPaymentUpdateManyWithoutCompanyNestedInput
+  cheques?: Prisma.ChequeUpdateManyWithoutCompanyNestedInput
+  echeqs?: Prisma.EcheqUpdateManyWithoutCompanyNestedInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUpdateManyWithoutCompanyNestedInput
+}
+
+export type CompanyUncheckedUpdateWithoutExpensesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  tenantId?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  cuit?: Prisma.StringFieldUpdateOperationsInput | string
+  active?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  deleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  userCompanies?: Prisma.UserCompanyUncheckedUpdateManyWithoutCompanyNestedInput
+  machines?: Prisma.MachineUncheckedUpdateManyWithoutCompanyNestedInput
+  maintenanceThresholds?: Prisma.MaintenanceThresholdUncheckedUpdateManyWithoutCompanyNestedInput
+  machineActivities?: Prisma.MachineActivityUncheckedUpdateManyWithoutCompanyNestedInput
+  dailyReports?: Prisma.DailyReportUncheckedUpdateManyWithoutCompanyNestedInput
+  livestock?: Prisma.LivestockUncheckedUpdateManyWithoutCompanyNestedInput
+  modules?: Prisma.ModuleUncheckedUpdateManyWithoutCompaniesNestedInput
+  tariffs?: Prisma.TariffUncheckedUpdateManyWithoutCompanyNestedInput
+  invoices?: Prisma.InvoiceUncheckedUpdateManyWithoutCompanyNestedInput
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutCompanyNestedInput
+  outgoingPayments?: Prisma.OutgoingPaymentUncheckedUpdateManyWithoutCompanyNestedInput
+  cheques?: Prisma.ChequeUncheckedUpdateManyWithoutCompanyNestedInput
+  echeqs?: Prisma.EcheqUncheckedUpdateManyWithoutCompanyNestedInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUncheckedUpdateManyWithoutCompanyNestedInput
 }
 
 export type CompanyCreateManyTenantInput = {
@@ -1968,10 +2708,14 @@ export type CompanyUpdateWithoutTenantInput = {
   dailyReports?: Prisma.DailyReportUpdateManyWithoutCompanyNestedInput
   livestock?: Prisma.LivestockUpdateManyWithoutCompanyNestedInput
   modules?: Prisma.ModuleUpdateManyWithoutCompaniesNestedInput
+  tariffs?: Prisma.TariffUpdateManyWithoutCompanyNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutCompanyNestedInput
   invoices?: Prisma.InvoiceUpdateManyWithoutCompanyNestedInput
   payments?: Prisma.PaymentUpdateManyWithoutCompanyNestedInput
+  outgoingPayments?: Prisma.OutgoingPaymentUpdateManyWithoutCompanyNestedInput
   cheques?: Prisma.ChequeUpdateManyWithoutCompanyNestedInput
   echeqs?: Prisma.EcheqUpdateManyWithoutCompanyNestedInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUpdateManyWithoutCompanyNestedInput
 }
 
 export type CompanyUncheckedUpdateWithoutTenantInput = {
@@ -1990,10 +2734,14 @@ export type CompanyUncheckedUpdateWithoutTenantInput = {
   dailyReports?: Prisma.DailyReportUncheckedUpdateManyWithoutCompanyNestedInput
   livestock?: Prisma.LivestockUncheckedUpdateManyWithoutCompanyNestedInput
   modules?: Prisma.ModuleUncheckedUpdateManyWithoutCompaniesNestedInput
+  tariffs?: Prisma.TariffUncheckedUpdateManyWithoutCompanyNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutCompanyNestedInput
   invoices?: Prisma.InvoiceUncheckedUpdateManyWithoutCompanyNestedInput
   payments?: Prisma.PaymentUncheckedUpdateManyWithoutCompanyNestedInput
+  outgoingPayments?: Prisma.OutgoingPaymentUncheckedUpdateManyWithoutCompanyNestedInput
   cheques?: Prisma.ChequeUncheckedUpdateManyWithoutCompanyNestedInput
   echeqs?: Prisma.EcheqUncheckedUpdateManyWithoutCompanyNestedInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUncheckedUpdateManyWithoutCompanyNestedInput
 }
 
 export type CompanyUncheckedUpdateManyWithoutTenantInput = {
@@ -2023,10 +2771,14 @@ export type CompanyUpdateWithoutModulesInput = {
   machineActivities?: Prisma.MachineActivityUpdateManyWithoutCompanyNestedInput
   dailyReports?: Prisma.DailyReportUpdateManyWithoutCompanyNestedInput
   livestock?: Prisma.LivestockUpdateManyWithoutCompanyNestedInput
+  tariffs?: Prisma.TariffUpdateManyWithoutCompanyNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutCompanyNestedInput
   invoices?: Prisma.InvoiceUpdateManyWithoutCompanyNestedInput
   payments?: Prisma.PaymentUpdateManyWithoutCompanyNestedInput
+  outgoingPayments?: Prisma.OutgoingPaymentUpdateManyWithoutCompanyNestedInput
   cheques?: Prisma.ChequeUpdateManyWithoutCompanyNestedInput
   echeqs?: Prisma.EcheqUpdateManyWithoutCompanyNestedInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUpdateManyWithoutCompanyNestedInput
 }
 
 export type CompanyUncheckedUpdateWithoutModulesInput = {
@@ -2045,10 +2797,14 @@ export type CompanyUncheckedUpdateWithoutModulesInput = {
   machineActivities?: Prisma.MachineActivityUncheckedUpdateManyWithoutCompanyNestedInput
   dailyReports?: Prisma.DailyReportUncheckedUpdateManyWithoutCompanyNestedInput
   livestock?: Prisma.LivestockUncheckedUpdateManyWithoutCompanyNestedInput
+  tariffs?: Prisma.TariffUncheckedUpdateManyWithoutCompanyNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutCompanyNestedInput
   invoices?: Prisma.InvoiceUncheckedUpdateManyWithoutCompanyNestedInput
   payments?: Prisma.PaymentUncheckedUpdateManyWithoutCompanyNestedInput
+  outgoingPayments?: Prisma.OutgoingPaymentUncheckedUpdateManyWithoutCompanyNestedInput
   cheques?: Prisma.ChequeUncheckedUpdateManyWithoutCompanyNestedInput
   echeqs?: Prisma.EcheqUncheckedUpdateManyWithoutCompanyNestedInput
+  instrumentStatusChanges?: Prisma.InstrumentStatusChangeUncheckedUpdateManyWithoutCompanyNestedInput
 }
 
 export type CompanyUncheckedUpdateManyWithoutModulesInput = {
@@ -2076,10 +2832,14 @@ export type CompanyCountOutputType = {
   dailyReports: number
   livestock: number
   modules: number
+  tariffs: number
+  expenses: number
   invoices: number
   payments: number
+  outgoingPayments: number
   cheques: number
   echeqs: number
+  instrumentStatusChanges: number
 }
 
 export type CompanyCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -2090,10 +2850,14 @@ export type CompanyCountOutputTypeSelect<ExtArgs extends runtime.Types.Extension
   dailyReports?: boolean | CompanyCountOutputTypeCountDailyReportsArgs
   livestock?: boolean | CompanyCountOutputTypeCountLivestockArgs
   modules?: boolean | CompanyCountOutputTypeCountModulesArgs
+  tariffs?: boolean | CompanyCountOutputTypeCountTariffsArgs
+  expenses?: boolean | CompanyCountOutputTypeCountExpensesArgs
   invoices?: boolean | CompanyCountOutputTypeCountInvoicesArgs
   payments?: boolean | CompanyCountOutputTypeCountPaymentsArgs
+  outgoingPayments?: boolean | CompanyCountOutputTypeCountOutgoingPaymentsArgs
   cheques?: boolean | CompanyCountOutputTypeCountChequesArgs
   echeqs?: boolean | CompanyCountOutputTypeCountEcheqsArgs
+  instrumentStatusChanges?: boolean | CompanyCountOutputTypeCountInstrumentStatusChangesArgs
 }
 
 /**
@@ -2158,6 +2922,20 @@ export type CompanyCountOutputTypeCountModulesArgs<ExtArgs extends runtime.Types
 /**
  * CompanyCountOutputType without action
  */
+export type CompanyCountOutputTypeCountTariffsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.TariffWhereInput
+}
+
+/**
+ * CompanyCountOutputType without action
+ */
+export type CompanyCountOutputTypeCountExpensesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ExpenseWhereInput
+}
+
+/**
+ * CompanyCountOutputType without action
+ */
 export type CompanyCountOutputTypeCountInvoicesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.InvoiceWhereInput
 }
@@ -2172,6 +2950,13 @@ export type CompanyCountOutputTypeCountPaymentsArgs<ExtArgs extends runtime.Type
 /**
  * CompanyCountOutputType without action
  */
+export type CompanyCountOutputTypeCountOutgoingPaymentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.OutgoingPaymentWhereInput
+}
+
+/**
+ * CompanyCountOutputType without action
+ */
 export type CompanyCountOutputTypeCountChequesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.ChequeWhereInput
 }
@@ -2181,6 +2966,13 @@ export type CompanyCountOutputTypeCountChequesArgs<ExtArgs extends runtime.Types
  */
 export type CompanyCountOutputTypeCountEcheqsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.EcheqWhereInput
+}
+
+/**
+ * CompanyCountOutputType without action
+ */
+export type CompanyCountOutputTypeCountInstrumentStatusChangesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.InstrumentStatusChangeWhereInput
 }
 
 
@@ -2202,10 +2994,14 @@ export type CompanySelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   dailyReports?: boolean | Prisma.Company$dailyReportsArgs<ExtArgs>
   livestock?: boolean | Prisma.Company$livestockArgs<ExtArgs>
   modules?: boolean | Prisma.Company$modulesArgs<ExtArgs>
+  tariffs?: boolean | Prisma.Company$tariffsArgs<ExtArgs>
+  expenses?: boolean | Prisma.Company$expensesArgs<ExtArgs>
   invoices?: boolean | Prisma.Company$invoicesArgs<ExtArgs>
   payments?: boolean | Prisma.Company$paymentsArgs<ExtArgs>
+  outgoingPayments?: boolean | Prisma.Company$outgoingPaymentsArgs<ExtArgs>
   cheques?: boolean | Prisma.Company$chequesArgs<ExtArgs>
   echeqs?: boolean | Prisma.Company$echeqsArgs<ExtArgs>
+  instrumentStatusChanges?: boolean | Prisma.Company$instrumentStatusChangesArgs<ExtArgs>
   _count?: boolean | Prisma.CompanyCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["company"]>
 
@@ -2257,10 +3053,14 @@ export type CompanyInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs
   dailyReports?: boolean | Prisma.Company$dailyReportsArgs<ExtArgs>
   livestock?: boolean | Prisma.Company$livestockArgs<ExtArgs>
   modules?: boolean | Prisma.Company$modulesArgs<ExtArgs>
+  tariffs?: boolean | Prisma.Company$tariffsArgs<ExtArgs>
+  expenses?: boolean | Prisma.Company$expensesArgs<ExtArgs>
   invoices?: boolean | Prisma.Company$invoicesArgs<ExtArgs>
   payments?: boolean | Prisma.Company$paymentsArgs<ExtArgs>
+  outgoingPayments?: boolean | Prisma.Company$outgoingPaymentsArgs<ExtArgs>
   cheques?: boolean | Prisma.Company$chequesArgs<ExtArgs>
   echeqs?: boolean | Prisma.Company$echeqsArgs<ExtArgs>
+  instrumentStatusChanges?: boolean | Prisma.Company$instrumentStatusChangesArgs<ExtArgs>
   _count?: boolean | Prisma.CompanyCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type CompanyIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -2281,10 +3081,14 @@ export type $CompanyPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     dailyReports: Prisma.$DailyReportPayload<ExtArgs>[]
     livestock: Prisma.$LivestockPayload<ExtArgs>[]
     modules: Prisma.$ModulePayload<ExtArgs>[]
+    tariffs: Prisma.$TariffPayload<ExtArgs>[]
+    expenses: Prisma.$ExpensePayload<ExtArgs>[]
     invoices: Prisma.$InvoicePayload<ExtArgs>[]
     payments: Prisma.$PaymentPayload<ExtArgs>[]
+    outgoingPayments: Prisma.$OutgoingPaymentPayload<ExtArgs>[]
     cheques: Prisma.$ChequePayload<ExtArgs>[]
     echeqs: Prisma.$EcheqPayload<ExtArgs>[]
+    instrumentStatusChanges: Prisma.$InstrumentStatusChangePayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -2698,10 +3502,14 @@ export interface Prisma__CompanyClient<T, Null = never, ExtArgs extends runtime.
   dailyReports<T extends Prisma.Company$dailyReportsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Company$dailyReportsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DailyReportPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   livestock<T extends Prisma.Company$livestockArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Company$livestockArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$LivestockPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   modules<T extends Prisma.Company$modulesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Company$modulesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ModulePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  tariffs<T extends Prisma.Company$tariffsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Company$tariffsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TariffPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  expenses<T extends Prisma.Company$expensesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Company$expensesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ExpensePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   invoices<T extends Prisma.Company$invoicesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Company$invoicesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$InvoicePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   payments<T extends Prisma.Company$paymentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Company$paymentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PaymentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  outgoingPayments<T extends Prisma.Company$outgoingPaymentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Company$outgoingPaymentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$OutgoingPaymentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   cheques<T extends Prisma.Company$chequesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Company$chequesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ChequePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   echeqs<T extends Prisma.Company$echeqsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Company$echeqsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$EcheqPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  instrumentStatusChanges<T extends Prisma.Company$instrumentStatusChangesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Company$instrumentStatusChangesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$InstrumentStatusChangePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -3309,6 +4117,54 @@ export type Company$modulesArgs<ExtArgs extends runtime.Types.Extensions.Interna
 }
 
 /**
+ * Company.tariffs
+ */
+export type Company$tariffsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Tariff
+   */
+  select?: Prisma.TariffSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Tariff
+   */
+  omit?: Prisma.TariffOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.TariffInclude<ExtArgs> | null
+  where?: Prisma.TariffWhereInput
+  orderBy?: Prisma.TariffOrderByWithRelationInput | Prisma.TariffOrderByWithRelationInput[]
+  cursor?: Prisma.TariffWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.TariffScalarFieldEnum | Prisma.TariffScalarFieldEnum[]
+}
+
+/**
+ * Company.expenses
+ */
+export type Company$expensesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Expense
+   */
+  select?: Prisma.ExpenseSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Expense
+   */
+  omit?: Prisma.ExpenseOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ExpenseInclude<ExtArgs> | null
+  where?: Prisma.ExpenseWhereInput
+  orderBy?: Prisma.ExpenseOrderByWithRelationInput | Prisma.ExpenseOrderByWithRelationInput[]
+  cursor?: Prisma.ExpenseWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ExpenseScalarFieldEnum | Prisma.ExpenseScalarFieldEnum[]
+}
+
+/**
  * Company.invoices
  */
 export type Company$invoicesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -3357,6 +4213,30 @@ export type Company$paymentsArgs<ExtArgs extends runtime.Types.Extensions.Intern
 }
 
 /**
+ * Company.outgoingPayments
+ */
+export type Company$outgoingPaymentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the OutgoingPayment
+   */
+  select?: Prisma.OutgoingPaymentSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the OutgoingPayment
+   */
+  omit?: Prisma.OutgoingPaymentOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.OutgoingPaymentInclude<ExtArgs> | null
+  where?: Prisma.OutgoingPaymentWhereInput
+  orderBy?: Prisma.OutgoingPaymentOrderByWithRelationInput | Prisma.OutgoingPaymentOrderByWithRelationInput[]
+  cursor?: Prisma.OutgoingPaymentWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.OutgoingPaymentScalarFieldEnum | Prisma.OutgoingPaymentScalarFieldEnum[]
+}
+
+/**
  * Company.cheques
  */
 export type Company$chequesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -3402,6 +4282,30 @@ export type Company$echeqsArgs<ExtArgs extends runtime.Types.Extensions.Internal
   take?: number
   skip?: number
   distinct?: Prisma.EcheqScalarFieldEnum | Prisma.EcheqScalarFieldEnum[]
+}
+
+/**
+ * Company.instrumentStatusChanges
+ */
+export type Company$instrumentStatusChangesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the InstrumentStatusChange
+   */
+  select?: Prisma.InstrumentStatusChangeSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the InstrumentStatusChange
+   */
+  omit?: Prisma.InstrumentStatusChangeOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.InstrumentStatusChangeInclude<ExtArgs> | null
+  where?: Prisma.InstrumentStatusChangeWhereInput
+  orderBy?: Prisma.InstrumentStatusChangeOrderByWithRelationInput | Prisma.InstrumentStatusChangeOrderByWithRelationInput[]
+  cursor?: Prisma.InstrumentStatusChangeWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.InstrumentStatusChangeScalarFieldEnum | Prisma.InstrumentStatusChangeScalarFieldEnum[]
 }
 
 /**

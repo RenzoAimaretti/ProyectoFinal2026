@@ -24,6 +24,7 @@ type RequestWithUser = {
   user: {
     id: string;
     role: string;
+    tenantId: string;
   };
 };
 
@@ -100,7 +101,7 @@ export class StockController {
   ): Promise<string> {
     if (req?.user?.role === 'PRODUCTOR') {
       const ownClientId = await this.clientUserReader.findClientIdByUserId(
-        req.user.id,
+        { userId: req.user.id, tenantId: req.user.tenantId },
       );
 
       if (!ownClientId) {
