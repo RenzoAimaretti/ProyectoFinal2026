@@ -306,6 +306,9 @@ model Lot {
   polygon   Json?
   polygonBBox Unsupported("box")?
   area      Float
+  // Active crop and campaign on the lot (e.g. "Soja", "2025/2026").
+  crop      String?
+  campaign  String?
   active    Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -410,6 +413,11 @@ model DailyReport {
   date            DateTime
   hectares        Float
   hours           Float
+  // Optional production metadata: sown/harvested crop & campaign, and
+  // total kilograms harvested (only valid for COSECHA labor types).
+  crop            String?
+  campaign        String?
+  harvestedKg     Float?
   status          DailyReportStatus @default(PENDIENTE_APROBACION)
   rejectionReason String?
   approvedAt      DateTime?

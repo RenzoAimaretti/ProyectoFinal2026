@@ -23,6 +23,8 @@ const baseLot = {
   coords: '0,0',
   polygon: null,
   area: 12.5,
+  crop: null,
+  campaign: null,
   active: true,
   createdAt: new Date('2026-01-01T00:00:00.000Z'),
   updatedAt: new Date('2026-01-02T00:00:00.000Z'),
@@ -288,6 +290,52 @@ describe('Lot use cases', () => {
         }),
       ).rejects.toBeInstanceOf(InvalidRelationError);
     });
+
+    it('creates a lot with trimmed crop and campaign and rejects invalid crop/campaign', async () => {
+      farmReader.findByIdForTenant.mockResolvedValue({ id: 'farm-1' });
+      repository.findByNameAndFarmId.mockResolvedValue(null);
+      repository.create.mockResolvedValue({
+        ...baseLot,
+        crop: 'Soja',
+        campaign: '2025/2026',
+      });
+
+      await expect(
+        useCase.execute('company-1', {
+          name: 'North pasture',
+          farmId: 'farm-1',
+          area: 12.5,
+          crop: '  Soja  ',
+          campaign: ' 2025/2026 ',
+        }),
+      ).resolves.toEqual({ ...baseLot, crop: 'Soja', campaign: '2025/2026' });
+
+      expect(repository.create).toHaveBeenCalledWith({
+        name: 'North pasture',
+        farmId: 'farm-1',
+        area: 12.5,
+        crop: 'Soja',
+        campaign: '2025/2026',
+      });
+
+      await expect(
+        useCase.execute('company-1', {
+          name: 'North pasture',
+          farmId: 'farm-1',
+          area: 12.5,
+          crop: 123 as unknown as string,
+        }),
+      ).rejects.toBeInstanceOf(InvalidInputError);
+
+      await expect(
+        useCase.execute('company-1', {
+          name: 'North pasture',
+          farmId: 'farm-1',
+          area: 12.5,
+          campaign: 'x'.repeat(81),
+        }),
+      ).rejects.toBeInstanceOf(InvalidInputError);
+    });
   });
 
   describe('UpdateLotUseCase', () => {
@@ -368,6 +416,31 @@ describe('Lot use cases', () => {
           farmId: 'farm-2',
         }),
       ).rejects.toBeInstanceOf(InvalidRelationError);
+    });
+
+    it('updates crop and campaign and clears them when null or whitespace', async () => {
+      repository.findByIdForTenant.mockResolvedValue(baseLot);
+      repository.updateForTenant.mockResolvedValue({
+        ...baseLot,
+        crop: 'Maíz',
+        campaign: null,
+      });
+
+      await useCase.execute('lot-1', 'company-1', {
+        crop: '  Maíz ',
+        campaign: '   ',
+      });
+
+      expect(repository.updateForTenant).toHaveBeenCalledWith('lot-1', 'company-1', {
+        crop: 'Maíz',
+        campaign: null,
+      });
+
+      await expect(
+        useCase.execute('lot-1', 'company-1', {
+          crop: 'x'.repeat(81),
+        }),
+      ).rejects.toBeInstanceOf(InvalidInputError);
     });
   });
 

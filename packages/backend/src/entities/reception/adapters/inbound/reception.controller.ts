@@ -80,6 +80,7 @@ export class ReceptionController {
   ) {}
 
   @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN', 'SUPERVISOR', 'OPERARIO', 'PRODUCTOR')
   @Get()
   async findAll(@Req() req: RequestWithUser) {
     try {
@@ -106,6 +107,7 @@ export class ReceptionController {
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN', 'SUPERVISOR', 'OPERARIO', 'PRODUCTOR')
   @Post()
   async create(@Req() req: RequestWithUser, @Body() body: CreateReceptionBody) {
     try {

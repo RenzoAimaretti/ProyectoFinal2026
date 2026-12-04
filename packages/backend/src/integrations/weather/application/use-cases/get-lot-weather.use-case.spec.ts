@@ -154,4 +154,43 @@ describe('GetLotWeatherUseCase', () => {
       useCase.execute({ lotId: 'lot-1', tenantId: 'tenant-1' }),
     ).rejects.toBeInstanceOf(WeatherLocationUnresolvedError);
   });
+
+  it('forwards optional clientId to both location lookups and rejects foreign lots', async () => {
+    const { useCase, locationReader } = createHarness();
+    locationReader.findByLotAndTenant.mockResolvedValueOnce({
+      ...polygonalLot,
+      coords: null,
+    });
+    locationReader.centroidByFarmAndTenant.mockResolvedValueOnce({
+      lat: -33.2,
+      lon: -64.4,
+    });
+
+    const output = await useCase.execute({
+      lotId: 'lot-1',
+      tenantId: 'tenant-1',
+      clientId: 'client-1',
+    });
+
+    expect(locationReader.findByLotAndTenant).toHaveBeenCalledWith(
+      'lot-1',
+      'tenant-1',
+      'client-1',
+    );
+    expect(locationReader.centroidByFarmAndTenant).toHaveBeenCalledWith(
+      'farm-1',
+      'tenant-1',
+      'client-1',
+    );
+    expect(output.location.usedFarmFallback).toBe(true);
+
+    locationReader.findByLotAndTenant.mockResolvedValueOnce(null);
+    await expect(
+      useCase.execute({
+        lotId: 'lot-other',
+        tenantId: 'tenant-1',
+        clientId: 'client-1',
+      }),
+    ).rejects.toBeInstanceOf(EntityNotFoundError);
+  });
 });

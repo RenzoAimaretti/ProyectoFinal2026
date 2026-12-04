@@ -3,6 +3,7 @@ import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { Test, TestingModule } from '@nestjs/testing';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../../auth/guards/roles.guard';
+import { ROLES_KEY } from '../../auth/decorators/roles.decorator';
 import { FarmController } from './farm.controller';
 import { FarmService } from './farm.service';
 
@@ -45,6 +46,22 @@ describe('FarmController', () => {
       expect(guards).toContain(JwtAuthGuard);
       expect(guards).toContain(RolesGuard);
     }
+  });
+
+  it('excludes INGENIERO from listing farms', () => {
+    const roles = Reflect.getMetadata(
+      ROLES_KEY,
+      FarmController.prototype.findAll,
+    ) as string[] | undefined;
+
+    expect(roles).toEqual([
+      'ADMIN',
+      'SUPERVISOR',
+      'OPERARIO',
+      'PRODUCTOR',
+      'VETERINARIO',
+    ]);
+    expect(roles).not.toContain('INGENIERO');
   });
 
   it('delegates tenant-scoped requests using req.user.tenantId', async () => {

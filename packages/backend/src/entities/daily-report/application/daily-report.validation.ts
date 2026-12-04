@@ -34,18 +34,51 @@ function toDate(value: unknown): Date | null {
   return typeof value === 'string' ? new Date(value) : null;
 }
 
+export function normalizeOptionalText(
+  value: unknown,
+  fieldName: string,
+): string | null {
+  if (value === undefined || value === null) {
+    return null;
+  }
+
+  if (typeof value !== 'string') {
+    throw new InvalidInputError(`${fieldName} must be a string`);
+  }
+
+  const trimmed = value.trim();
+  if (trimmed.length === 0) {
+    return null;
+  }
+
+  if (trimmed.length > 80) {
+    throw new InvalidInputError(`${fieldName} must be at most 80 characters`);
+  }
+
+  return trimmed;
+}
+
+export function normalizeOptionalHarvestedKg(value: unknown): number | null {
+  if (value === undefined || value === null) {
+    return null;
+  }
+
+  return assertPositiveNumber(value, 'harvestedKg');
+}
+
 /**
  * Validates the consumption items of the report and resolves them to the
  * persisted shape before the aggregate write.
  */
 export function normalizeDailyReportItems(
   items: unknown,
+  options?: { allowEmpty?: boolean },
 ): CreateDailyReportItemData[] {
   if (!Array.isArray(items)) {
     throw new InvalidInputError('items must be an array of daily report items');
   }
 
-  if (items.length === 0) {
+  if (!options?.allowEmpty && items.length === 0) {
     throw new InvalidInputError('items must contain at least one input');
   }
 

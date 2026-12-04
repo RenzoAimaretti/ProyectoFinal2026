@@ -32,6 +32,9 @@ const ADMIN_PASSWORD = requireSeedAdminPassword();
 const INGENIERO_EMAIL = process.env.SEED_INGENIERO_EMAIL ?? 'ingeniero@agrolify.local';
 const INGENIERO_USERNAME = process.env.SEED_INGENIERO_USERNAME ?? 'ingeniero';
 const INGENIERO_PASSWORD = requireSeedIngenieroPassword();
+const PRODUCTOR_EMAIL = process.env.SEED_PRODUCTOR_EMAIL ?? 'productor@agrolify.local';
+const PRODUCTOR_USERNAME = process.env.SEED_PRODUCTOR_USERNAME ?? 'productor';
+const PRODUCTOR_PASSWORD = process.env.SEED_PRODUCTOR_PASSWORD?.trim() || ADMIN_PASSWORD;
 
 function requireSeedAdminPassword(): string {
   const value = process.env.SEED_ADMIN_PASSWORD;
@@ -83,10 +86,32 @@ const lotSquare = (
 };
 
 // The bootstrap rows occupy ids 1..4 (tenant, firma, admin user, admin
-// membership) and demo rows start at 100, so 6 and 7 are free for the
-// agronomist bootstrap.
+// membership) and demo rows start at 100, so 6..9 are free for the
+// agronomist and productor bootstraps.
 const INGENIERO_USER_ID = did(6);
 const INGENIERO_USER_COMPANY_ID = did(7);
+const PRODUCTOR_USER_ID = did(8);
+const PRODUCTOR_USER_COMPANY_ID = did(9);
+
+const lotPolygon = (
+  latDeg: number,
+  latMin: number,
+  lonDeg: number,
+  lonMin: number,
+) => {
+  const lat = -(latDeg + latMin / 60);
+  const lon = -(lonDeg + lonMin / 60);
+  const d = LOT_HALF_SIDE_DEG;
+  const round = (v: number): number => Math.round(v * 1e6) / 1e6;
+  const ring: [number, number][] = [
+    [round(lon - d), round(lat + d)],
+    [round(lon + d), round(lat + d)],
+    [round(lon + d), round(lat - d)],
+    [round(lon - d), round(lat - d)],
+    [round(lon - d), round(lat + d)],
+  ];
+  return { type: 'Polygon', coordinates: [ring] };
+};
 
 async function main(): Promise<void> {
   const prisma = new PrismaClient({
@@ -204,13 +229,42 @@ async function main(): Promise<void> {
       },
     });
 
+    const productorPasswordHash = await argon2.hash(PRODUCTOR_PASSWORD);
+
+    await prisma.user.upsert({
+      where: { id: PRODUCTOR_USER_ID },
+      update: { tenantId: TENANT_ID, passwordHash: productorPasswordHash, active: true },
+      create: {
+        id: PRODUCTOR_USER_ID,
+        tenantId: TENANT_ID,
+        email: PRODUCTOR_EMAIL,
+        username: PRODUCTOR_USERNAME,
+        passwordHash: productorPasswordHash,
+        role: 'PRODUCTOR',
+      },
+    });
+
+    await prisma.userCompany.upsert({
+      where: { userId_companyId: { userId: PRODUCTOR_USER_ID, companyId: COMPANY_ID } },
+      update: { role: 'PRODUCTOR', active: true },
+      create: {
+        id: PRODUCTOR_USER_COMPANY_ID,
+        userId: PRODUCTOR_USER_ID,
+        companyId: COMPANY_ID,
+        role: 'PRODUCTOR',
+      },
+    });
+
     // --- Catalogos (tenant-owned) ------------------------------------------
     const clientEliggi = await prisma.client.create({
       data: {
         id: did(101),
         tenantId: TENANT_ID,
         name: 'Eliggi Producciones',
+        firstName: 'Juan',
+        lastName: 'Eliggi',
         cuit: '30-71234567-8',
+        userId: PRODUCTOR_USER_ID,
       },
     });
     const clientSur = await prisma.client.create({
@@ -250,6 +304,12 @@ async function main(): Promise<void> {
     });
     const inputNpk = await prisma.input.create({
       data: { id: did(114), tenantId: TENANT_ID, name: 'Fertilizante NPK', unit: 'KG', categoryId: categoryId('Fertilizante') },
+    });
+    const inputFungicida = await prisma.input.create({
+      data: { id: did(115), tenantId: TENANT_ID, name: 'Azoxistrobina + Ciproconazol', unit: 'L', categoryId: categoryId('Fungicida') },
+    });
+    const inputInsecticida = await prisma.input.create({
+      data: { id: did(116), tenantId: TENANT_ID, name: 'Clorantraniliprol', unit: 'L', categoryId: categoryId('Insecticida') },
     });
 
     const laborTypePulverizacion = await prisma.laborType.create({
@@ -308,6 +368,15 @@ async function main(): Promise<void> {
         name: 'Pesaje',
         description: 'Registro de peso',
         kind: 'OTRO',
+      },
+    });
+    const laborTypeCosecha = await prisma.laborType.create({
+      data: {
+        id: did(126),
+        tenantId: TENANT_ID,
+        name: 'Cosecha',
+        description: 'Recolección de grano',
+        kind: 'COSECHA',
       },
     });
 
@@ -386,41 +455,174 @@ async function main(): Promise<void> {
       data: {
         id: did(130),
         clientId: clientEliggi.id,
-        name: 'Agro-Sur',
+        name: 'Estancia Eliggi',
         location: "33° 23' S · 62° 18' O",
-        surface: 308,
+        surface: 378,
       },
     });
     const farmVerde = await prisma.farm.create({
       data: {
         id: did(131),
-        clientId: clientEliggi.id,
-        name: 'Campo Verde',
+        clientId: clientSur.id,
+        name: 'Agro-Sur',
         location: "33° 41' S · 61° 55' O",
-        surface: 262,
+        surface: 322,
+      },
+    });
+    const farmEsperanza = await prisma.farm.create({
+      data: {
+        id: did(132),
+        clientId: clientEliggi.id,
+        name: 'Campo La Esperanza',
+        location: "33° 19' S · 62° 12' O",
+        surface: 420,
       },
     });
 
     const lotAgro1 = await prisma.lot.create({
-      data: { id: did(140), farmId: farmAgro.id, name: 'Lote N°1', area: 96, coords: lotSquare(33, 23, 62, 18) },
+      data: {
+        id: did(140),
+        farmId: farmAgro.id,
+        name: 'Lote N°1',
+        area: 96,
+        crop: 'Soja',
+        campaign: '2025/2026',
+        coords: lotSquare(33, 23, 62, 18),
+        polygon: lotPolygon(33, 23, 62, 18),
+      },
     });
     const lotAgro2 = await prisma.lot.create({
-      data: { id: did(141), farmId: farmAgro.id, name: 'Lote N°2', area: 124, coords: lotSquare(33, 24, 62, 17) },
+      data: {
+        id: did(141),
+        farmId: farmAgro.id,
+        name: 'Lote N°2',
+        area: 124,
+        crop: 'Maíz',
+        campaign: '2025/2026',
+        coords: lotSquare(33, 24, 62, 17),
+        polygon: lotPolygon(33, 24, 62, 17),
+      },
     });
     const lotAgro3 = await prisma.lot.create({
-      data: { id: did(142), farmId: farmAgro.id, name: 'Lote N°3', area: 88, coords: lotSquare(33, 22, 62, 19) },
+      data: {
+        id: did(142),
+        farmId: farmAgro.id,
+        name: 'Lote N°3',
+        area: 88,
+        crop: 'Soja',
+        campaign: '2025/2026',
+        coords: lotSquare(33, 22, 62, 19),
+        polygon: lotPolygon(33, 22, 62, 19),
+      },
     });
     const lotAgro4 = await prisma.lot.create({
-      data: { id: did(143), farmId: farmAgro.id, name: 'Lote N°4', area: 70, coords: lotSquare(33, 25, 62, 16) },
+      data: {
+        id: did(143),
+        farmId: farmAgro.id,
+        name: 'Lote N°4',
+        area: 70,
+        crop: 'Soja',
+        campaign: '2025/2026',
+        coords: lotSquare(33, 25, 62, 16),
+        polygon: lotPolygon(33, 25, 62, 16),
+      },
     });
     const lotVerdeA = await prisma.lot.create({
-      data: { id: did(144), farmId: farmVerde.id, name: 'Lote A', area: 150, coords: lotSquare(33, 41, 61, 55) },
+      data: {
+        id: did(144),
+        farmId: farmVerde.id,
+        name: 'Lote A',
+        area: 150,
+        crop: 'Trigo',
+        campaign: '2025/2026',
+        coords: lotSquare(33, 41, 61, 55),
+        polygon: lotPolygon(33, 41, 61, 55),
+      },
     });
     const lotVerdeB = await prisma.lot.create({
-      data: { id: did(145), farmId: farmVerde.id, name: 'Lote B', area: 112, coords: lotSquare(33, 40, 61, 54) },
+      data: {
+        id: did(145),
+        farmId: farmVerde.id,
+        name: 'Lote B',
+        area: 112,
+        crop: 'Maíz',
+        campaign: '2025/2026',
+        coords: lotSquare(33, 40, 61, 54),
+        polygon: lotPolygon(33, 40, 61, 54),
+      },
     });
     const lotVerdeC = await prisma.lot.create({
-      data: { id: did(146), farmId: farmVerde.id, name: 'Lote C', area: 60, coords: lotSquare(33, 42, 61, 56) },
+      data: {
+        id: did(146),
+        farmId: farmVerde.id,
+        name: 'Lote C',
+        area: 60,
+        crop: 'Girasol',
+        campaign: '2025/2026',
+        coords: lotSquare(33, 42, 61, 56),
+        polygon: lotPolygon(33, 42, 61, 56),
+      },
+    });
+    const lotEsperanzaNorte = await prisma.lot.create({
+      data: {
+        id: did(147),
+        farmId: farmEsperanza.id,
+        name: 'Lote Norte',
+        area: 110,
+        crop: 'Trigo',
+        campaign: '2025/2026',
+        coords: lotSquare(33, 18, 62, 12),
+        polygon: lotPolygon(33, 18, 62, 12),
+      },
+    });
+    const lotEsperanzaSur = await prisma.lot.create({
+      data: {
+        id: did(148),
+        farmId: farmEsperanza.id,
+        name: 'Lote Sur',
+        area: 95,
+        crop: 'Girasol',
+        campaign: '2025/2026',
+        coords: lotSquare(33, 19, 62, 11),
+        polygon: lotPolygon(33, 19, 62, 11),
+      },
+    });
+    const lotEsperanzaEste = await prisma.lot.create({
+      data: {
+        id: did(149),
+        farmId: farmEsperanza.id,
+        name: 'Lote Este',
+        area: 75,
+        crop: 'Maíz',
+        campaign: '2025/2026',
+        coords: lotSquare(33, 20, 62, 10),
+        polygon: lotPolygon(33, 20, 62, 10),
+      },
+    });
+    await prisma.lot.create({
+      data: {
+        id: did(500),
+        farmId: farmEsperanza.id,
+        name: 'Lote Reserva',
+        area: 60,
+        crop: null,
+        campaign: '2025/2026',
+        coords: lotSquare(33, 21, 62, 13),
+        polygon: lotPolygon(33, 21, 62, 13),
+      },
+    });
+    const lotEsperanzaOeste = await prisma.lot.create({
+      data: {
+        id: did(501),
+        farmId: farmEsperanza.id,
+        name: 'Lote Oeste',
+        area: 80,
+        crop: 'Trigo',
+        campaign: '2024/2025',
+        active: false,
+        coords: lotSquare(33, 17, 62, 14),
+        polygon: lotPolygon(33, 17, 62, 14),
+      },
     });
 
     // --- Tareas (pre-Sprint 2) --------------------------------------------
@@ -504,6 +706,229 @@ async function main(): Promise<void> {
         operators: { connect: [{ id: USER_ID }] },
       },
     });
+    const daysAgo = (days: number, hours = 8): Date => {
+      const date = new Date();
+      date.setDate(date.getDate() - days);
+      date.setHours(hours, 0, 0, 0);
+      return date;
+    };
+    const daysFromNow = (days: number, hours = 8): Date => {
+      const date = new Date();
+      date.setDate(date.getDate() + days);
+      date.setHours(hours, 0, 0, 0);
+      return date;
+    };
+    const taskSiembraVerdeA = await prisma.task.create({
+      data: {
+        id: did(157),
+        lotId: lotVerdeA.id,
+        laborTypeId: laborTypeSiembra.id,
+        status: 'FINALIZADA',
+        startedAt: daysAgo(28, 7),
+        finishedAt: daysAgo(28, 16),
+        operators: { connect: [{ id: USER_ID }] },
+      },
+    });
+    const taskCosechaAgro3 = await prisma.task.create({
+      data: {
+        id: did(158),
+        lotId: lotAgro3.id,
+        laborTypeId: laborTypeCosecha.id,
+        status: 'FINALIZADA',
+        startedAt: daysAgo(5, 8),
+        finishedAt: daysAgo(5, 17),
+        operators: { connect: [{ id: USER_ID }] },
+      },
+    });
+    const taskCosechaVerdeC = await prisma.task.create({
+      data: {
+        id: did(159),
+        lotId: lotVerdeC.id,
+        laborTypeId: laborTypeCosecha.id,
+        status: 'FINALIZADA',
+        startedAt: daysAgo(2, 9),
+        finishedAt: daysAgo(2, 16),
+        operators: { connect: [{ id: USER_ID }] },
+      },
+    });
+    const taskSiembraAgro1 = await prisma.task.create({
+      data: {
+        id: did(510),
+        lotId: lotAgro1.id,
+        laborTypeId: laborTypeSiembra.id,
+        status: 'FINALIZADA',
+        startedAt: daysAgo(49, 7),
+        finishedAt: daysAgo(49, 15),
+        operators: { connect: [{ id: USER_ID }] },
+      },
+    });
+    const taskSiembraAgro2 = await prisma.task.create({
+      data: {
+        id: did(511),
+        lotId: lotAgro2.id,
+        laborTypeId: laborTypeSiembra.id,
+        status: 'FINALIZADA',
+        startedAt: daysAgo(41, 7),
+        finishedAt: daysAgo(41, 17),
+        operators: { connect: [{ id: USER_ID }] },
+      },
+    });
+    const taskSiembraAgro4 = await prisma.task.create({
+      data: {
+        id: did(512),
+        lotId: lotAgro4.id,
+        laborTypeId: laborTypeSiembra.id,
+        status: 'FINALIZADA',
+        startedAt: daysAgo(27, 7),
+        finishedAt: daysAgo(27, 14),
+        operators: { connect: [{ id: USER_ID }] },
+      },
+    });
+    const taskPulvAgro1Recent = await prisma.task.create({
+      data: {
+        id: did(513),
+        lotId: lotAgro1.id,
+        laborTypeId: laborTypePulverizacion.id,
+        status: 'FINALIZADA',
+        prescriptionStatus: 'CON_RECETA',
+        startedAt: daysAgo(8, 7),
+        finishedAt: daysAgo(8, 12),
+        operators: { connect: [{ id: USER_ID }] },
+      },
+    });
+    const taskFertAgro1 = await prisma.task.create({
+      data: {
+        id: did(514),
+        lotId: lotAgro1.id,
+        laborTypeId: laborTypeFertilizacion.id,
+        status: 'FINALIZADA',
+        startedAt: daysAgo(1, 7),
+        finishedAt: daysAgo(1, 13),
+        operators: { connect: [{ id: USER_ID }] },
+      },
+    });
+    const taskPulvAgro2 = await prisma.task.create({
+      data: {
+        id: did(515),
+        lotId: lotAgro2.id,
+        laborTypeId: laborTypePulverizacion.id,
+        status: 'FINALIZADA',
+        prescriptionStatus: 'CON_RECETA',
+        startedAt: daysAgo(1, 8),
+        finishedAt: daysAgo(1, 14),
+        operators: { connect: [{ id: USER_ID }] },
+      },
+    });
+    const taskCosechaAgro2 = await prisma.task.create({
+      data: {
+        id: did(516),
+        lotId: lotAgro2.id,
+        laborTypeId: laborTypeCosecha.id,
+        status: 'FINALIZADA',
+        startedAt: daysAgo(1, 9),
+        finishedAt: daysAgo(1, 18),
+        operators: { connect: [{ id: USER_ID }] },
+      },
+    });
+    const taskSiembraEspNorte = await prisma.task.create({
+      data: {
+        id: did(517),
+        lotId: lotEsperanzaNorte.id,
+        laborTypeId: laborTypeSiembra.id,
+        status: 'FINALIZADA',
+        startedAt: daysAgo(44, 7),
+        finishedAt: daysAgo(44, 16),
+        operators: { connect: [{ id: USER_ID }] },
+      },
+    });
+    const taskFertEspNorte = await prisma.task.create({
+      data: {
+        id: did(518),
+        lotId: lotEsperanzaNorte.id,
+        laborTypeId: laborTypeFertilizacion.id,
+        status: 'FINALIZADA',
+        startedAt: daysAgo(16, 7),
+        finishedAt: daysAgo(16, 13),
+        operators: { connect: [{ id: USER_ID }] },
+      },
+    });
+    const taskCosechaEspNorte = await prisma.task.create({
+      data: {
+        id: did(519),
+        lotId: lotEsperanzaNorte.id,
+        laborTypeId: laborTypeCosecha.id,
+        status: 'FINALIZADA',
+        startedAt: daysAgo(2, 8),
+        finishedAt: daysAgo(2, 17),
+        operators: { connect: [{ id: USER_ID }] },
+      },
+    });
+    const taskSiembraEspSur = await prisma.task.create({
+      data: {
+        id: did(520),
+        lotId: lotEsperanzaSur.id,
+        laborTypeId: laborTypeSiembra.id,
+        status: 'FINALIZADA',
+        startedAt: daysAgo(30, 7),
+        finishedAt: daysAgo(30, 15),
+        operators: { connect: [{ id: USER_ID }] },
+      },
+    });
+    const taskCosechaEspSur = await prisma.task.create({
+      data: {
+        id: did(521),
+        lotId: lotEsperanzaSur.id,
+        laborTypeId: laborTypeCosecha.id,
+        status: 'FINALIZADA',
+        startedAt: daysAgo(0, 6),
+        finishedAt: daysAgo(0, 14),
+        operators: { connect: [{ id: USER_ID }] },
+      },
+    });
+    const taskSiembraEspEste = await prisma.task.create({
+      data: {
+        id: did(522),
+        lotId: lotEsperanzaEste.id,
+        laborTypeId: laborTypeSiembra.id,
+        status: 'FINALIZADA',
+        startedAt: daysAgo(2, 7),
+        finishedAt: daysAgo(2, 14),
+        operators: { connect: [{ id: USER_ID }] },
+      },
+    });
+    const taskSiembraEspOeste = await prisma.task.create({
+      data: {
+        id: did(523),
+        lotId: lotEsperanzaOeste.id,
+        laborTypeId: laborTypeSiembra.id,
+        status: 'FINALIZADA',
+        startedAt: daysAgo(58, 7),
+        finishedAt: daysAgo(58, 15),
+        operators: { connect: [{ id: USER_ID }] },
+      },
+    });
+    const taskCosechaEspOeste = await prisma.task.create({
+      data: {
+        id: did(524),
+        lotId: lotEsperanzaOeste.id,
+        laborTypeId: laborTypeCosecha.id,
+        status: 'FINALIZADA',
+        startedAt: daysAgo(55, 8),
+        finishedAt: daysAgo(55, 16),
+        operators: { connect: [{ id: USER_ID }] },
+      },
+    });
+    const taskPulvAgro1Plan = await prisma.task.create({
+      data: {
+        id: did(530),
+        lotId: lotAgro1.id,
+        laborTypeId: laborTypePulverizacion.id,
+        status: 'PENDIENTE',
+        prescriptionStatus: 'CON_RECETA',
+        startedAt: daysFromNow(2, 8),
+        operators: { connect: [{ id: USER_ID }] },
+      },
+    });
 
     // --- Tareas de hoy (tablero en vivo) ----------------------------------
     // Dates are computed at seed time so the board always shows current-day
@@ -569,6 +994,38 @@ async function main(): Promise<void> {
         operators: { connect: [{ id: USER_ID }] },
       },
     });
+    await prisma.task.create({
+      data: {
+        id: did(525),
+        lotId: lotAgro3.id,
+        laborTypeId: laborTypeCosecha.id,
+        status: 'FINALIZADA',
+        startedAt: todayAt(6, 30),
+        finishedAt: todayAt(11, 15),
+        operators: { connect: [{ id: USER_ID }] },
+      },
+    });
+    const taskPulvEspNorteToday = await prisma.task.create({
+      data: {
+        id: did(531),
+        lotId: lotEsperanzaNorte.id,
+        laborTypeId: laborTypePulverizacion.id,
+        status: 'EN_PROGRESO',
+        prescriptionStatus: 'CON_RECETA',
+        startedAt: todayAt(9, 45),
+        operators: { connect: [{ id: USER_ID }] },
+      },
+    });
+    await prisma.task.create({
+      data: {
+        id: did(526),
+        lotId: lotEsperanzaSur.id,
+        laborTypeId: laborTypeCosecha.id,
+        status: 'PENDIENTE',
+        startedAt: todayAt(14, 30),
+        operators: { connect: [{ id: USER_ID }] },
+      },
+    });
 
     // --- Receta fitosanitaria de ejemplo (feature de recetas) -------------
     // Demo intent: every task whose type requires a prescription gets its
@@ -582,13 +1039,13 @@ async function main(): Promise<void> {
         id: did(280),
         lotId: lotAgro4.id,
         taskId: taskPulvAgro4.id,
-        date: new Date('2026-09-05T07:30:00'),
+        date: daysAgo(11, 7),
         status: 'ACTIVA',
         observations: 'Aplicacion de barbecho corto previo a la siembra',
         pest: 'Malezas de hoja ancha',
         crop: 'Soja',
         reapplicationIntervalDays: 15,
-        reapplicationDate: new Date('2026-09-20T07:00:00'),
+        reapplicationDate: daysFromNow(4, 7),
         sprayVolume: 120,
         sprayVolumeUnit: 'L/ha',
         items: {
@@ -616,6 +1073,86 @@ async function main(): Promise<void> {
               dosageBasis: 'CONCENTRACION',
               unit: inputUrea.unit,
               loadOrder: 3,
+            },
+          ],
+        },
+      },
+    });
+    await prisma.recipe.create({
+      data: {
+        id: did(580),
+        lotId: lotAgro1.id,
+        taskId: taskPulvAgro1Plan.id,
+        date: daysAgo(2, 8),
+        status: 'ACTIVA',
+        observations: 'Control preventivo de malezas y chinche en estadio vegetativo',
+        pest: 'Yuyo colorado y chinche',
+        crop: 'Soja',
+        reapplicationIntervalDays: 14,
+        reapplicationDate: daysFromNow(12, 8),
+        sprayVolume: 100,
+        sprayVolumeUnit: 'L/ha',
+        items: {
+          create: [
+            {
+              id: did(581),
+              inputId: inputGlifosato.id,
+              dose: 2.5,
+              dosageBasis: 'POR_HECTAREA',
+              unit: inputGlifosato.unit,
+              loadOrder: 1,
+            },
+            {
+              id: did(582),
+              inputId: input24D.id,
+              dose: 1,
+              dosageBasis: 'POR_HECTAREA',
+              unit: input24D.unit,
+              loadOrder: 2,
+            },
+            {
+              id: did(583),
+              inputId: inputInsecticida.id,
+              dose: 0.15,
+              dosageBasis: 'POR_HECTAREA',
+              unit: inputInsecticida.unit,
+              loadOrder: 3,
+            },
+          ],
+        },
+      },
+    });
+    await prisma.recipe.create({
+      data: {
+        id: did(585),
+        lotId: lotEsperanzaNorte.id,
+        taskId: taskPulvEspNorteToday.id,
+        date: daysAgo(6, 7),
+        status: 'ACTIVA',
+        observations: 'Control foliar y refuerzo nutricional previo a llenado',
+        pest: 'Mancha amarilla y roya',
+        crop: 'Trigo',
+        reapplicationIntervalDays: 5,
+        reapplicationDate: daysAgo(1, 9),
+        sprayVolume: 150,
+        sprayVolumeUnit: 'L/ha',
+        items: {
+          create: [
+            {
+              id: did(586),
+              inputId: inputFungicida.id,
+              dose: 0.5,
+              dosageBasis: 'POR_HECTAREA',
+              unit: inputFungicida.unit,
+              loadOrder: 1,
+            },
+            {
+              id: did(587),
+              inputId: inputUrea.id,
+              dose: 2,
+              dosageBasis: 'CONCENTRACION',
+              unit: inputUrea.unit,
+              loadOrder: 2,
             },
           ],
         },
@@ -730,12 +1267,518 @@ async function main(): Promise<void> {
       },
     });
 
-    // --- Recepciones de insumos (pendientes de validacion) ----------------
+    // --- Partes aprobados de campaña (siembra, fertilización y cosecha) ---
+    await prisma.dailyReport.create({
+      data: {
+        id: did(300),
+        operatorId: USER_ID,
+        companyId: COMPANY_ID,
+        taskId: taskSiembraAgro3.id,
+        lotId: lotAgro3.id,
+        laborTypeId: laborTypeSiembra.id,
+        date: daysAgo(32, 0),
+        hectares: 88,
+        hours: 7.5,
+        crop: 'Soja',
+        campaign: '2025/2026',
+        status: 'APROBADO',
+        approvedAt: daysAgo(31, 10),
+        approvedBy: USER_ID,
+        items: {
+          create: [
+            { id: did(310), inputId: inputAtrazina.id, quantity: 88, unit: inputAtrazina.unit },
+          ],
+        },
+      },
+    });
+
+    await prisma.dailyReport.create({
+      data: {
+        id: did(301),
+        operatorId: USER_ID,
+        companyId: COMPANY_ID,
+        taskId: taskSiembraVerdeA.id,
+        lotId: lotVerdeA.id,
+        laborTypeId: laborTypeSiembra.id,
+        date: daysAgo(28, 0),
+        hectares: 150,
+        hours: 11,
+        crop: 'Trigo',
+        campaign: '2025/2026',
+        status: 'APROBADO',
+        approvedAt: daysAgo(27, 9),
+        approvedBy: USER_ID,
+        items: {
+          create: [
+            { id: did(311), inputId: inputUrea.id, quantity: 450, unit: inputUrea.unit },
+          ],
+        },
+      },
+    });
+
+    await prisma.dailyReport.create({
+      data: {
+        id: did(302),
+        operatorId: USER_ID,
+        companyId: COMPANY_ID,
+        taskId: taskFertAgro2.id,
+        lotId: lotAgro2.id,
+        laborTypeId: laborTypeFertilizacion.id,
+        date: daysAgo(18, 0),
+        hectares: 124,
+        hours: 6,
+        crop: 'Maíz',
+        campaign: '2025/2026',
+        status: 'APROBADO',
+        approvedAt: daysAgo(17, 11),
+        approvedBy: USER_ID,
+        items: {
+          create: [
+            { id: did(312), inputId: inputUrea.id, quantity: 620, unit: inputUrea.unit },
+            { id: did(313), inputId: inputNpk.id, quantity: 310, unit: inputNpk.unit },
+          ],
+        },
+      },
+    });
+
+    await prisma.dailyReport.create({
+      data: {
+        id: did(303),
+        operatorId: USER_ID,
+        companyId: COMPANY_ID,
+        taskId: taskPulvAgro4.id,
+        lotId: lotAgro4.id,
+        laborTypeId: laborTypePulverizacion.id,
+        date: daysAgo(11, 0),
+        hectares: 70,
+        hours: 4.5,
+        crop: 'Soja',
+        campaign: '2025/2026',
+        status: 'APROBADO',
+        approvedAt: daysAgo(10, 9),
+        approvedBy: USER_ID,
+        items: {
+          create: [
+            { id: did(314), inputId: inputGlifosato.id, quantity: 140, unit: inputGlifosato.unit },
+          ],
+        },
+      },
+    });
+
+    await prisma.dailyReport.create({
+      data: {
+        id: did(304),
+        operatorId: USER_ID,
+        companyId: COMPANY_ID,
+        taskId: taskCosechaAgro3.id,
+        lotId: lotAgro3.id,
+        laborTypeId: laborTypeCosecha.id,
+        date: daysAgo(5, 0),
+        hectares: 88,
+        hours: 9,
+        crop: 'Soja',
+        campaign: '2025/2026',
+        harvestedKg: 345000,
+        status: 'APROBADO',
+        approvedAt: daysAgo(4, 10),
+        approvedBy: USER_ID,
+      },
+    });
+
+    await prisma.dailyReport.create({
+      data: {
+        id: did(305),
+        operatorId: USER_ID,
+        companyId: COMPANY_ID,
+        taskId: taskCosechaVerdeC.id,
+        lotId: lotVerdeC.id,
+        laborTypeId: laborTypeCosecha.id,
+        date: daysAgo(2, 0),
+        hectares: 60,
+        hours: 7,
+        crop: 'Girasol',
+        campaign: '2025/2026',
+        harvestedKg: 162000,
+        status: 'APROBADO',
+        approvedAt: daysAgo(1, 11),
+        approvedBy: USER_ID,
+      },
+    });
+
+    // --- Campaña completa para Eliggi Producciones (últimas 8 semanas + mes actual) ---
+    await prisma.dailyReport.create({
+      data: {
+        id: did(600),
+        operatorId: USER_ID,
+        companyId: COMPANY_ID,
+        taskId: taskSiembraAgro1.id,
+        lotId: lotAgro1.id,
+        laborTypeId: laborTypeSiembra.id,
+        date: daysAgo(49, 0),
+        hectares: 96,
+        hours: 7.5,
+        crop: 'Soja',
+        campaign: '2025/2026',
+        status: 'APROBADO',
+        approvedAt: daysAgo(48, 10),
+        approvedBy: USER_ID,
+        items: {
+          create: [
+            { id: did(640), inputId: inputAtrazina.id, quantity: 96, unit: inputAtrazina.unit },
+          ],
+        },
+      },
+    });
+    await prisma.dailyReport.create({
+      data: {
+        id: did(601),
+        operatorId: USER_ID,
+        companyId: COMPANY_ID,
+        taskId: taskSiembraEspNorte.id,
+        lotId: lotEsperanzaNorte.id,
+        laborTypeId: laborTypeSiembra.id,
+        date: daysAgo(44, 0),
+        hectares: 110,
+        hours: 8.5,
+        crop: 'Trigo',
+        campaign: '2025/2026',
+        status: 'APROBADO',
+        approvedAt: daysAgo(43, 9),
+        approvedBy: USER_ID,
+        items: {
+          create: [
+            { id: did(641), inputId: inputUrea.id, quantity: 350, unit: inputUrea.unit },
+          ],
+        },
+      },
+    });
+    await prisma.dailyReport.create({
+      data: {
+        id: did(602),
+        operatorId: USER_ID,
+        companyId: COMPANY_ID,
+        taskId: taskSiembraAgro2.id,
+        lotId: lotAgro2.id,
+        laborTypeId: laborTypeSiembra.id,
+        date: daysAgo(41, 0),
+        hectares: 124,
+        hours: 9.5,
+        crop: 'Maíz',
+        campaign: '2025/2026',
+        status: 'APROBADO',
+        approvedAt: daysAgo(40, 10),
+        approvedBy: USER_ID,
+        items: {
+          create: [
+            { id: did(642), inputId: inputNpk.id, quantity: 420, unit: inputNpk.unit },
+          ],
+        },
+      },
+    });
+    await prisma.dailyReport.create({
+      data: {
+        id: did(603),
+        operatorId: USER_ID,
+        companyId: COMPANY_ID,
+        taskId: taskSiembraEspSur.id,
+        lotId: lotEsperanzaSur.id,
+        laborTypeId: laborTypeSiembra.id,
+        date: daysAgo(30, 0),
+        hectares: 95,
+        hours: 7.5,
+        crop: 'Girasol',
+        campaign: '2025/2026',
+        status: 'APROBADO',
+        approvedAt: daysAgo(29, 10),
+        approvedBy: USER_ID,
+      },
+    });
+    await prisma.dailyReport.create({
+      data: {
+        id: did(604),
+        operatorId: USER_ID,
+        companyId: COMPANY_ID,
+        taskId: taskSiembraAgro4.id,
+        lotId: lotAgro4.id,
+        laborTypeId: laborTypeSiembra.id,
+        date: daysAgo(27, 0),
+        hectares: 70,
+        hours: 6,
+        crop: 'Soja',
+        campaign: '2025/2026',
+        status: 'APROBADO',
+        approvedAt: daysAgo(26, 9),
+        approvedBy: USER_ID,
+      },
+    });
+    await prisma.dailyReport.create({
+      data: {
+        id: did(605),
+        operatorId: USER_ID,
+        companyId: COMPANY_ID,
+        taskId: taskFertEspNorte.id,
+        lotId: lotEsperanzaNorte.id,
+        laborTypeId: laborTypeFertilizacion.id,
+        date: daysAgo(16, 0),
+        hectares: 110,
+        hours: 5.5,
+        crop: 'Trigo',
+        campaign: '2025/2026',
+        status: 'APROBADO',
+        approvedAt: daysAgo(15, 11),
+        approvedBy: USER_ID,
+        items: {
+          create: [
+            { id: did(643), inputId: inputUrea.id, quantity: 550, unit: inputUrea.unit },
+          ],
+        },
+      },
+    });
+    await prisma.dailyReport.create({
+      data: {
+        id: did(606),
+        operatorId: USER_ID,
+        companyId: COMPANY_ID,
+        taskId: taskPulvAgro1Recent.id,
+        lotId: lotAgro1.id,
+        laborTypeId: laborTypePulverizacion.id,
+        date: daysAgo(8, 0),
+        hectares: 96,
+        hours: 4.5,
+        crop: 'Soja',
+        campaign: '2025/2026',
+        status: 'APROBADO',
+        approvedAt: daysAgo(7, 10),
+        approvedBy: USER_ID,
+        items: {
+          create: [
+            { id: did(644), inputId: inputGlifosato.id, quantity: 192, unit: inputGlifosato.unit },
+            { id: did(645), inputId: input24D.id, quantity: 72, unit: input24D.unit },
+          ],
+        },
+      },
+    });
+    await prisma.dailyReport.create({
+      data: {
+        id: did(607),
+        operatorId: USER_ID,
+        companyId: COMPANY_ID,
+        taskId: taskSiembraEspEste.id,
+        lotId: lotEsperanzaEste.id,
+        laborTypeId: laborTypeSiembra.id,
+        date: daysAgo(2, 0),
+        hectares: 75,
+        hours: 6.5,
+        crop: 'Maíz',
+        campaign: '2025/2026',
+        status: 'APROBADO',
+        approvedAt: daysAgo(1, 14),
+        approvedBy: USER_ID,
+        items: {
+          create: [
+            { id: did(646), inputId: inputNpk.id, quantity: 260, unit: inputNpk.unit },
+          ],
+        },
+      },
+    });
+    await prisma.dailyReport.create({
+      data: {
+        id: did(608),
+        operatorId: USER_ID,
+        companyId: COMPANY_ID,
+        taskId: taskCosechaEspNorte.id,
+        lotId: lotEsperanzaNorte.id,
+        laborTypeId: laborTypeCosecha.id,
+        date: daysAgo(2, 0),
+        hectares: 110,
+        hours: 9,
+        crop: 'Trigo',
+        campaign: '2025/2026',
+        harvestedKg: 473000,
+        status: 'APROBADO',
+        approvedAt: daysAgo(1, 16),
+        approvedBy: USER_ID,
+      },
+    });
+    await prisma.dailyReport.create({
+      data: {
+        id: did(609),
+        operatorId: USER_ID,
+        companyId: COMPANY_ID,
+        taskId: taskFertAgro1.id,
+        lotId: lotAgro1.id,
+        laborTypeId: laborTypeFertilizacion.id,
+        date: daysAgo(1, 0),
+        hectares: 96,
+        hours: 5,
+        crop: 'Soja',
+        campaign: '2025/2026',
+        status: 'APROBADO',
+        approvedAt: daysAgo(1, 18),
+        approvedBy: USER_ID,
+        items: {
+          create: [
+            { id: did(647), inputId: inputNpk.id, quantity: 380, unit: inputNpk.unit },
+          ],
+        },
+      },
+    });
+    await prisma.dailyReport.create({
+      data: {
+        id: did(610),
+        operatorId: USER_ID,
+        companyId: COMPANY_ID,
+        taskId: taskPulvAgro2.id,
+        lotId: lotAgro2.id,
+        laborTypeId: laborTypePulverizacion.id,
+        date: daysAgo(1, 0),
+        hectares: 124,
+        hours: 5.5,
+        crop: 'Maíz',
+        campaign: '2025/2026',
+        status: 'APROBADO',
+        approvedAt: daysAgo(0, 9),
+        approvedBy: USER_ID,
+        items: {
+          create: [
+            { id: did(648), inputId: inputAtrazina.id, quantity: 186, unit: inputAtrazina.unit },
+            { id: did(649), inputId: inputInsecticida.id, quantity: 18.6, unit: inputInsecticida.unit },
+          ],
+        },
+      },
+    });
+    await prisma.dailyReport.create({
+      data: {
+        id: did(611),
+        operatorId: USER_ID,
+        companyId: COMPANY_ID,
+        taskId: taskCosechaAgro2.id,
+        lotId: lotAgro2.id,
+        laborTypeId: laborTypeCosecha.id,
+        date: daysAgo(1, 0),
+        hectares: 80,
+        hours: 8.5,
+        crop: 'Maíz',
+        campaign: '2025/2026',
+        harvestedKg: 768000,
+        status: 'APROBADO',
+        approvedAt: daysAgo(0, 10),
+        approvedBy: USER_ID,
+      },
+    });
+    await prisma.dailyReport.create({
+      data: {
+        id: did(612),
+        operatorId: USER_ID,
+        companyId: COMPANY_ID,
+        taskId: taskCosechaEspSur.id,
+        lotId: lotEsperanzaSur.id,
+        laborTypeId: laborTypeCosecha.id,
+        date: daysAgo(0, 0),
+        hectares: 95,
+        hours: 8,
+        crop: 'Girasol',
+        campaign: '2025/2026',
+        harvestedKg: 237500,
+        status: 'APROBADO',
+        approvedAt: daysAgo(0, 16),
+        approvedBy: USER_ID,
+      },
+    });
+    await prisma.dailyReport.create({
+      data: {
+        id: did(613),
+        operatorId: USER_ID,
+        companyId: COMPANY_ID,
+        taskId: taskSiembraEspOeste.id,
+        lotId: lotEsperanzaOeste.id,
+        laborTypeId: laborTypeSiembra.id,
+        date: daysAgo(58, 0),
+        hectares: 80,
+        hours: 6.5,
+        crop: 'Trigo',
+        campaign: '2024/2025',
+        status: 'APROBADO',
+        approvedAt: daysAgo(57, 9),
+        approvedBy: USER_ID,
+      },
+    });
+    await prisma.dailyReport.create({
+      data: {
+        id: did(614),
+        operatorId: USER_ID,
+        companyId: COMPANY_ID,
+        taskId: taskCosechaEspOeste.id,
+        lotId: lotEsperanzaOeste.id,
+        laborTypeId: laborTypeCosecha.id,
+        date: daysAgo(55, 0),
+        hectares: 80,
+        hours: 7,
+        crop: 'Trigo',
+        campaign: '2024/2025',
+        harvestedKg: 312000,
+        status: 'APROBADO',
+        approvedAt: daysAgo(54, 11),
+        approvedBy: USER_ID,
+      },
+    });
+
+    // --- Recepciones de insumos (pendientes y validadas) -------------------
+    await prisma.reception.create({
+      data: {
+        id: did(400),
+        clientId: clientEliggi.id,
+        date: daysAgo(35, 0),
+        status: 'VALIDADA',
+        validatedBy: USER_ID,
+        validatedAt: daysAgo(34, 15),
+        items: {
+          create: [
+            { id: did(401), inputId: inputGlifosato.id, quantity: 800, validatedQuantity: 800, unit: inputGlifosato.unit },
+            { id: did(402), inputId: inputUrea.id, quantity: 1500, validatedQuantity: 1500, unit: inputUrea.unit },
+            { id: did(403), inputId: input24D.id, quantity: 300, validatedQuantity: 300, unit: input24D.unit },
+            { id: did(404), inputId: inputAtrazina.id, quantity: 400, validatedQuantity: 400, unit: inputAtrazina.unit },
+          ],
+        },
+      },
+    });
+    await prisma.reception.create({
+      data: {
+        id: did(700),
+        clientId: clientEliggi.id,
+        date: daysAgo(18, 0),
+        status: 'VALIDADA',
+        validatedBy: USER_ID,
+        validatedAt: daysAgo(17, 14),
+        items: {
+          create: [
+            { id: did(720), inputId: inputNpk.id, quantity: 1500, validatedQuantity: 1500, unit: inputNpk.unit },
+            { id: did(721), inputId: inputFungicida.id, quantity: 40, validatedQuantity: 35, unit: inputFungicida.unit },
+          ],
+        },
+      },
+    });
+    await prisma.reception.create({
+      data: {
+        id: did(701),
+        clientId: clientEliggi.id,
+        date: daysAgo(1, 0),
+        status: 'VALIDADA',
+        validatedBy: USER_ID,
+        validatedAt: daysAgo(1, 15),
+        items: {
+          create: [
+            { id: did(722), inputId: inputInsecticida.id, quantity: 35, validatedQuantity: 33, unit: inputInsecticida.unit },
+            { id: did(723), inputId: inputUrea.id, quantity: 900, validatedQuantity: 900, unit: inputUrea.unit },
+          ],
+        },
+      },
+    });
     await prisma.reception.create({
       data: {
         id: did(180),
         clientId: clientEliggi.id,
-        date: new Date('2026-09-01T00:00:00'),
+        date: daysAgo(3, 0),
         status: 'PENDIENTE_VALIDACION',
         items: {
           create: [
@@ -747,9 +1790,22 @@ async function main(): Promise<void> {
     });
     await prisma.reception.create({
       data: {
+        id: did(702),
+        clientId: clientEliggi.id,
+        date: daysAgo(0, 0),
+        status: 'PENDIENTE_VALIDACION',
+        items: {
+          create: [
+            { id: did(724), inputId: inputFungicida.id, quantity: 45, unit: inputFungicida.unit },
+          ],
+        },
+      },
+    });
+    await prisma.reception.create({
+      data: {
         id: did(181),
         clientId: clientSur.id,
-        date: new Date('2026-09-02T00:00:00'),
+        date: daysAgo(2, 0),
         status: 'PENDIENTE_VALIDACION',
         items: {
           create: [
@@ -760,13 +1816,16 @@ async function main(): Promise<void> {
     });
 
     // --- Stock por cliente -------------------------------------------------
+    // Stock de Eliggi calibrado vs recetas activas para mostrar FALTANTE, OK y SOBRANTE.
     await prisma.stock.createMany({
       data: [
-        { id: did(190), clientId: clientEliggi.id, inputId: inputGlifosato.id, quantity: 5000, unit: 'L' },
-        { id: did(191), clientId: clientEliggi.id, inputId: input24D.id, quantity: 5000, unit: 'L' },
-        { id: did(192), clientId: clientEliggi.id, inputId: inputUrea.id, quantity: 5000, unit: 'KG' },
-        { id: did(193), clientId: clientEliggi.id, inputId: inputAtrazina.id, quantity: 5000, unit: 'L' },
-        { id: did(194), clientId: clientEliggi.id, inputId: inputNpk.id, quantity: 5000, unit: 'KG' },
+        { id: did(190), clientId: clientEliggi.id, inputId: inputGlifosato.id, quantity: 280, unit: 'L' },
+        { id: did(191), clientId: clientEliggi.id, inputId: input24D.id, quantity: 152, unit: 'L' },
+        { id: did(192), clientId: clientEliggi.id, inputId: inputUrea.id, quantity: 1450, unit: 'KG' },
+        { id: did(193), clientId: clientEliggi.id, inputId: inputAtrazina.id, quantity: 620, unit: 'L' },
+        { id: did(194), clientId: clientEliggi.id, inputId: inputNpk.id, quantity: 840, unit: 'KG' },
+        { id: did(730), clientId: clientEliggi.id, inputId: inputFungicida.id, quantity: 25, unit: 'L' },
+        { id: did(731), clientId: clientEliggi.id, inputId: inputInsecticida.id, quantity: 14.4, unit: 'L' },
         { id: did(195), clientId: clientSur.id, inputId: inputGlifosato.id, quantity: 5000, unit: 'L' },
         { id: did(196), clientId: clientSur.id, inputId: input24D.id, quantity: 5000, unit: 'L' },
         { id: did(197), clientId: clientSur.id, inputId: inputUrea.id, quantity: 5000, unit: 'KG' },
@@ -970,6 +2029,7 @@ async function main(): Promise<void> {
     console.log(`[seed] tenant : ${TENANT_NAME} (${TENANT_ID})`);
     console.log(`[seed] firma  : ${COMPANY_NAME} (${COMPANY_ID})`);
     console.log(`[seed] login  : ${ADMIN_EMAIL} / ${ADMIN_PASSWORD}`);
+    console.log(`[seed] cliente: ${PRODUCTOR_EMAIL} / ${PRODUCTOR_PASSWORD}`);
     console.log(
       `[seed] demo   : clients=${clientCount} inputs=${inputCount} laborTypes=${laborTypeCount} ` +
         `farms=${farmCount} lots=${lotCount} tasks=${taskCount} dailyReports=${reportCount} stocks=${stockCount}`,

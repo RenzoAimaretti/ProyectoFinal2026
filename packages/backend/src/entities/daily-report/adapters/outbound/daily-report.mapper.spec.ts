@@ -44,9 +44,12 @@ describe('toDailyReportRecord', () => {
   it('maps the joined display names of the report and its items', () => {
     const record = toDailyReportRecord({
       ...baseRow,
+      crop: 'Soja',
+      campaign: '2025/2026',
+      harvestedKg: 42000,
       company: { name: 'Firma SA' },
       operator: { username: 'operador', email: 'operador@agro.com' },
-      laborType: { name: 'Pulverizacion' },
+      laborType: { name: 'Cosecha', kind: 'COSECHA' },
       task: {
         lot: {
           name: 'Lote 1',
@@ -57,9 +60,13 @@ describe('toDailyReportRecord', () => {
     });
 
     expect(record).toMatchObject({
+      crop: 'Soja',
+      campaign: '2025/2026',
+      harvestedKg: 42000,
       companyName: 'Firma SA',
       operatorName: 'operador',
-      laborTypeName: 'Pulverizacion',
+      laborTypeName: 'Cosecha',
+      laborKind: 'COSECHA',
       lotName: 'Lote 1',
       farmName: 'Campo Norte',
       clientName: 'Cliente X',
@@ -93,6 +100,9 @@ describe('toDailyReportRecord', () => {
       date: new Date('2026-05-03T00:00:00.000Z'),
       hectares: 12.5,
       hours: 6,
+      crop: null,
+      campaign: null,
+      harvestedKg: null,
       status: 'PENDIENTE_APROBACION',
       rejectionReason: null,
       approvedAt: null,
@@ -131,7 +141,7 @@ describe('buildDailyReportInclude', () => {
       },
       company: { select: { name: true } },
       operator: { select: { username: true, email: true } },
-      laborType: { select: { name: true } },
+      laborType: { select: { name: true, kind: true } },
       task: {
         select: {
           lot: {

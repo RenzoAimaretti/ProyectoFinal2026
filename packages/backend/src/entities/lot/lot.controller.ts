@@ -31,6 +31,7 @@ export class LotController {
   constructor(private readonly service: LotService) {}
 
   @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN', 'SUPERVISOR', 'OPERARIO', 'PRODUCTOR', 'VETERINARIO')
   @Get()
   findAll(@Req() req: RequestWithUser, @Query('bbox') bbox?: string) {
     if (bbox === undefined) return this.service.findAllForUser(req.user.tenantId, req.user.id, req.user.role);
@@ -58,6 +59,8 @@ export class LotController {
       farmId: data.farmId,
       ...(data.coords !== undefined ? { coords: data.coords } : {}),
       ...(data.polygon !== undefined ? { polygon: data.polygon } : {}),
+      ...(data.crop !== undefined ? { crop: data.crop } : {}),
+      ...(data.campaign !== undefined ? { campaign: data.campaign } : {}),
       area: data.area,
     });
   }
@@ -84,6 +87,8 @@ export class LotController {
       ...(data.coords !== undefined ? { coords: data.coords } : {}),
       ...(data.polygon !== undefined ? { polygon: data.polygon } : {}),
       ...(data.area !== undefined ? { area: data.area } : {}),
+      ...(data.crop !== undefined ? { crop: data.crop } : {}),
+      ...(data.campaign !== undefined ? { campaign: data.campaign } : {}),
       ...(data.active !== undefined ? { active: data.active } : {}),
     });
   }

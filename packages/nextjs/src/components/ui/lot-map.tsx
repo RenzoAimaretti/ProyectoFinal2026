@@ -127,7 +127,7 @@ export function LotMap({
       })}
     </MapContainer>
     {drawable.length === 0 && !editing && (
-      <div className="pointer-events-none absolute left-3 top-3 z-[400] max-w-xs rounded-lg bg-white/90 px-3 py-2 text-xs text-ink-soft shadow-sm">
+      <div className="pointer-events-none absolute left-3 top-3 z-[400] max-w-xs rounded-lg border border-agro-border bg-card/90 px-3 py-2 text-xs text-ink-soft shadow-sm">
         {emptyLabel}
       </div>
     )}

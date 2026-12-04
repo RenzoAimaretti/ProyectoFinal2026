@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../../../../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../../../../auth/guards/roles.guard';
+import { Roles } from '../../../../auth/decorators/roles.decorator';
 import { FindStockBalanceUseCase } from '../../application/use-cases/find-stock-balance.use-case';
 import { FindStockBalanceSummaryUseCase } from '../../application/use-cases/find-stock-balance-summary.use-case';
 import { FindStockByClientUseCase } from '../../application/use-cases/find-stock-by-client.use-case';
@@ -46,6 +47,7 @@ export class StockController {
   ) {}
 
   @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN', 'SUPERVISOR', 'OPERARIO', 'PRODUCTOR')
   @Get()
   async findAll(
     @Req() req: RequestWithUser,
@@ -61,6 +63,7 @@ export class StockController {
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN', 'SUPERVISOR', 'OPERARIO', 'PRODUCTOR')
   @Get('balance')
   async findBalance(
     @Req() req: RequestWithUser,
@@ -77,6 +80,7 @@ export class StockController {
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN', 'SUPERVISOR', 'OPERARIO', 'PRODUCTOR')
   @Get('summary')
   async findSummary(
     @Req() req: RequestWithUser,

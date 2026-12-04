@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../../../../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../../../../auth/guards/roles.guard';
+import { ROLES_KEY } from '../../../../auth/decorators/roles.decorator';
 import {
   ReceptionItemValidation,
   ReceptionRecord,
@@ -102,6 +103,18 @@ describe('ReceptionController', () => {
 
       expect(guards).toContain(JwtAuthGuard);
       expect(guards).toContain(RolesGuard);
+    }
+  });
+
+  it('excludes INGENIERO from listing and creating receptions', () => {
+    for (const method of ['findAll', 'create'] as const) {
+      const roles = Reflect.getMetadata(
+        ROLES_KEY,
+        ReceptionController.prototype[method],
+      ) as string[] | undefined;
+
+      expect(roles).toEqual(['ADMIN', 'SUPERVISOR', 'OPERARIO', 'PRODUCTOR']);
+      expect(roles).not.toContain('INGENIERO');
     }
   });
 

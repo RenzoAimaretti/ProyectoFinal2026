@@ -272,6 +272,7 @@ export type DailyReportDTO = {
   taskId: string;
   laborTypeId: string;
   laborTypeName: string;
+  laborKind?: LaborKind;
   lotId: string;
   lotName: string;
   farmName: string;
@@ -279,6 +280,9 @@ export type DailyReportDTO = {
   date: string;
   hectares: number;
   hours: number;
+  crop?: string | null;
+  campaign?: string | null;
+  harvestedKg?: number | null;
   status: DailyReportStatus;
   rejectionReason: string | null;
   approvedAt: string | null;
@@ -342,6 +346,8 @@ export type LotDTO = {
   /** GeoJSON polygon, or null until the lot has been delimited. */
   polygon: GeoJsonPolygon | null;
   area: number;
+  crop?: string | null;
+  campaign?: string | null;
   active: boolean;
   state: LotState;
 };
@@ -1279,6 +1285,9 @@ export type CreateDailyReportBody = {
   date: string;
   hectares: number;
   hours: number;
+  crop?: string | null;
+  campaign?: string | null;
+  harvestedKg?: number | null;
   items: { inputId: string; quantity: number; unit?: string }[];
   id?: string;
 };
@@ -1402,6 +1411,222 @@ export function getUsdOfficial(): Promise<UsdRateResponse> {
 /** BCR grain board: Trigo, Maíz, Girasol, Soja and Sorgo in $/Tn and US$/Tn. */
 export function getGrainPrices(): Promise<GrainPricesResponse> {
   return apiGet<GrainPricesResponse>("/grain-prices");
+}
+
+/* ------------------------------------------------------------------ */
+/* Client portal dashboard (GET /clients/me/dashboard)                 */
+/* ------------------------------------------------------------------ */
+
+export type ClientDashboardFarmDTO = {
+  id: string;
+  name: string;
+  location: string | null;
+  surface: number;
+  lotsCount: number;
+  totalAreaHa: number;
+};
+
+export type ClientDashboardLotRecipeDTO = {
+  id: string;
+  date: string;
+  crop: string | null;
+  pest: string | null;
+  sprayVolume: number;
+  sprayVolumeUnit: string;
+  reapplicationDate: string | null;
+  items: Array<{
+    id: string;
+    inputName: string;
+    dose: number;
+    dosageBasis: DosageBasis;
+    unit: string | null;
+  }>;
+};
+
+export type ClientDashboardLotDTO = {
+  id: string;
+  farmId: string;
+  farmName: string;
+  name: string;
+  coords: string | null;
+  polygon: GeoJsonPolygon | null;
+  area: number;
+  active: boolean;
+  state: LotState;
+  crop: string | null;
+  campaign: string | null;
+  sownHectares: number;
+  harvestedHectares: number;
+  harvestedKg: number;
+  yieldKgPerHa: number | null;
+  reportsCount: number;
+  lastActivityDate: string | null;
+  lastLaborName: string | null;
+  activeRecipe: ClientDashboardLotRecipeDTO | null;
+};
+
+export type ClientDashboardCropBreakdownDTO = {
+  crop: string;
+  lotsCount: number;
+  totalAreaHa: number;
+  sownHectares: number;
+  harvestedHectares: number;
+  harvestedKg: number;
+  avgYieldKgPerHa: number | null;
+};
+
+export type ClientDashboardLaborProgressDTO = {
+  kind: "SIEMBRA" | "PULVERIZACION" | "FERTILIZACION" | "COSECHA";
+  label: string;
+  workedHectares: number;
+  coveredHectares: number;
+  coveragePct: number;
+  reportsCount: number;
+};
+
+export type ClientDashboardWeeklyPointDTO = {
+  weekStart: string;
+  label: string;
+  hectares: number;
+  harvestedKg: number;
+  reportsCount: number;
+};
+
+export type ClientDashboardTodayTaskDTO = {
+  id: string;
+  lotId: string;
+  lotName: string;
+  farmName: string;
+  laborTypeName: string;
+  laborKind: LaborKind;
+  status: "PENDIENTE" | "EN_PROGRESO" | "FINALIZADA";
+  prescriptionStatus: "NO_REQUIERE" | "SIN_RECETA" | "CON_RECETA";
+  startedAt: string | null;
+  finishedAt: string | null;
+};
+
+export type ClientDashboardActivityItemDTO = {
+  id: string;
+  lotId: string;
+  lotName: string;
+  farmId: string;
+  farmName: string;
+  companyName: string;
+  laborTypeName: string;
+  laborKind: LaborKind;
+  date: string;
+  hectares: number;
+  hours: number;
+  crop: string | null;
+  campaign: string | null;
+  harvestedKg: number | null;
+  yieldKgPerHa: number | null;
+  items: Array<{
+    id: string;
+    inputId: string;
+    inputName: string;
+    quantity: number;
+    unit: string;
+  }>;
+  photos: Array<{
+    id: string;
+    url: string;
+    orderIndex: number;
+  }>;
+};
+
+export type ClientDashboardDTO = {
+  client: { id: string; name: string };
+  appliedFilters: {
+    farmId: string | null;
+    campaign: string | null;
+    from: string | null;
+    to: string | null;
+  };
+  farms: ClientDashboardFarmDTO[];
+  campaigns: string[];
+  summary: {
+    totalFarms: number;
+    totalLots: number;
+    activeLots: number;
+    totalSurfaceHa: number;
+    sownHectares: number;
+    appliedHectares: number;
+    harvestedHectares: number;
+    totalHarvestedKg: number;
+    avgYieldKgPerHa: number | null;
+    approvedReportsCount: number;
+    todayTasksCount: number;
+    inProgressTasksCount: number;
+    lowOrMissingInputsCount: number;
+    pendingReceptionsCount: number;
+  };
+  lotStateCounts: Record<LotState, number>;
+  lots: ClientDashboardLotDTO[];
+  cropBreakdown: ClientDashboardCropBreakdownDTO[];
+  laborProgress: ClientDashboardLaborProgressDTO[];
+  weeklyActivity: ClientDashboardWeeklyPointDTO[];
+  todayTasks: ClientDashboardTodayTaskDTO[];
+  recentActivities: ClientDashboardActivityItemDTO[];
+  stockBalance: StockBalanceSummaryItemDTO[];
+  receptions: {
+    pendingCount: number;
+    validatedCount: number;
+    recent: Array<{
+      id: string;
+      date: string;
+      status: ReceptionStatus;
+      itemsCount: number;
+    }>;
+  };
+};
+
+export function getClientDashboard(params?: {
+  farmId?: string;
+  campaign?: string;
+  from?: string;
+  to?: string;
+}): Promise<ClientDashboardDTO> {
+  const qs = new URLSearchParams();
+  if (params?.farmId) qs.set("farmId", params.farmId);
+  if (params?.campaign) qs.set("campaign", params.campaign);
+  if (params?.from) qs.set("from", params.from);
+  if (params?.to) qs.set("to", params.to);
+  const query = qs.toString();
+  return apiGet<ClientDashboardDTO>(
+    `/clients/me/dashboard${query ? `?${query}` : ""}`,
+  );
+}
+
+export type ClientReportSummaryDTO = {
+  source: "ai" | "fallback";
+  model: string | null;
+  summaryParagraph: string;
+  keyHighlights: string[];
+  attentionItems: string[];
+};
+
+export function getClientReportSummary(params?: {
+  farmId?: string;
+  campaign?: string;
+  from?: string;
+  to?: string;
+  periodLabel?: string;
+  metrics?: string[];
+}): Promise<ClientReportSummaryDTO> {
+  const qs = new URLSearchParams();
+  if (params?.farmId) qs.set("farmId", params.farmId);
+  if (params?.campaign) qs.set("campaign", params.campaign);
+  if (params?.from) qs.set("from", params.from);
+  if (params?.to) qs.set("to", params.to);
+  if (params?.periodLabel) qs.set("periodLabel", params.periodLabel);
+  if (params?.metrics && params.metrics.length > 0) {
+    qs.set("metrics", params.metrics.join(","));
+  }
+  const query = qs.toString();
+  return apiGet<ClientReportSummaryDTO>(
+    `/clients/me/dashboard/report-summary${query ? `?${query}` : ""}`,
+  );
 }
 
 /* ------------------------------------------------------------------ */

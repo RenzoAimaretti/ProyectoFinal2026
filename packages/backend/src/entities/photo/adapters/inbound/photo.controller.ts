@@ -12,6 +12,8 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../../../../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../../../../auth/guards/roles.guard';
+import { Roles } from '../../../../auth/decorators/roles.decorator';
 import {
   CLIENT_USER_READER,
   ClientUserReaderPort,
@@ -62,7 +64,8 @@ export class PhotoController {
     private readonly clientUserReader: ClientUserReaderPort,
   ) {}
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN', 'SUPERVISOR', 'OPERARIO', 'PRODUCTOR')
   @Post(':id/photos')
   async attach(
     @Param('id') id: string,
@@ -84,7 +87,8 @@ export class PhotoController {
     }
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN', 'SUPERVISOR', 'OPERARIO', 'PRODUCTOR')
   @Get(':id/photos')
   async list(@Param('id') id: string, @Req() req: RequestWithUser) {
     try {

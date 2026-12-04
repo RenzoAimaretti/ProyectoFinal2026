@@ -6,6 +6,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../../../../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../../../../auth/guards/roles.guard';
+import { ROLES_KEY } from '../../../../auth/decorators/roles.decorator';
 import { FindReceptionByTenantUseCase } from '../../../reception/application/use-cases/find-reception-by-tenant.use-case';
 import { FindReceptionUseCase } from '../../../reception/application/use-cases/find-reception.use-case';
 import { AttachPhotoFromDataUrlUseCase } from '../../application/use-cases/attach-photo-from-data-url.use-case';
@@ -75,7 +77,7 @@ describe('PhotoController', () => {
     );
   });
 
-  it('protects every route with JwtAuthGuard', () => {
+  it('protects every route with JwtAuthGuard and RolesGuard and excludes INGENIERO', () => {
     for (const method of ['attach', 'list'] as const) {
       const guards = Reflect.getMetadata(
         GUARDS_METADATA,
@@ -83,6 +85,15 @@ describe('PhotoController', () => {
       ) as Array<new (...args: never[]) => unknown> | undefined;
 
       expect(guards).toContain(JwtAuthGuard);
+      expect(guards).toContain(RolesGuard);
+
+      const roles = Reflect.getMetadata(
+        ROLES_KEY,
+        PhotoController.prototype[method],
+      ) as string[] | undefined;
+
+      expect(roles).toEqual(['ADMIN', 'SUPERVISOR', 'OPERARIO', 'PRODUCTOR']);
+      expect(roles).not.toContain('INGENIERO');
     }
   });
 

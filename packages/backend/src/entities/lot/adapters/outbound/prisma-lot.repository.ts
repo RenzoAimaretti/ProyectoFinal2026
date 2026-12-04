@@ -19,7 +19,11 @@ import {
  * also creates lots with `tx.lot.create`, and a direct SQL write can bypass
  * validation entirely. Those writers must not put a polygon in this column.
  */
-type LotRow = Omit<LotRecord, 'polygon'> & { polygon: unknown };
+type LotRow = Omit<LotRecord, 'polygon' | 'crop' | 'campaign'> & {
+  polygon: unknown;
+  crop?: string | null;
+  campaign?: string | null;
+};
 
 @Injectable()
 export class PrismaLotRepository implements LotRepositoryPort {
@@ -150,6 +154,8 @@ export class PrismaLotRepository implements LotRepositoryPort {
         ...(data.polygon !== undefined
           ? { polygon: data.polygon as Prisma.InputJsonValue }
           : {}),
+        ...(data.crop !== undefined ? { crop: data.crop } : {}),
+        ...(data.campaign !== undefined ? { campaign: data.campaign } : {}),
         area: data.area,
       },
     });
@@ -181,6 +187,8 @@ export class PrismaLotRepository implements LotRepositoryPort {
           ? { polygon: data.polygon as Prisma.InputJsonValue }
           : {}),
         ...(data.area !== undefined ? { area: data.area } : {}),
+        ...(data.crop !== undefined ? { crop: data.crop } : {}),
+        ...(data.campaign !== undefined ? { campaign: data.campaign } : {}),
         ...(data.active !== undefined ? { active: data.active } : {}),
       },
     });
@@ -189,6 +197,11 @@ export class PrismaLotRepository implements LotRepositoryPort {
   }
 
   private toRecord(lot: LotRow): LotRecord {
-    return { ...lot, polygon: lot.polygon as GeoJsonPolygon | null };
+    return {
+      ...lot,
+      crop: lot.crop ?? null,
+      campaign: lot.campaign ?? null,
+      polygon: lot.polygon as GeoJsonPolygon | null,
+    };
   }
 }

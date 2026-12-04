@@ -39,17 +39,24 @@ const weatherOutput = {
   fetchedAt: '2026-10-15T15:00:00.000Z',
 };
 
-const req = { user: { tenantId: 'tenant-1' } };
+const req = { user: { id: 'user-1', role: 'ADMIN', tenantId: 'tenant-1' } };
 
 describe('LotWeatherController', () => {
   let controller: LotWeatherController;
   let getLotWeather: jest.Mocked<GetLotWeatherUseCase>;
+  let clientUserReader: { findClientIdByUserId: jest.Mock };
 
   beforeEach(() => {
     getLotWeather = {
       execute: jest.fn(),
     } as unknown as jest.Mocked<GetLotWeatherUseCase>;
-    controller = new LotWeatherController(getLotWeather);
+    clientUserReader = {
+      findClientIdByUserId: jest.fn(),
+    };
+    controller = new LotWeatherController(
+      getLotWeather,
+      clientUserReader as never,
+    );
   });
 
   it('protects the route with JwtAuthGuard', () => {
@@ -71,6 +78,39 @@ describe('LotWeatherController', () => {
       lotId: 'lot-1',
       tenantId: 'tenant-1',
     });
+    expect(clientUserReader.findClientIdByUserId).not.toHaveBeenCalled();
+  });
+
+  it('scopes PRODUCTOR callers to their own linked client id', async () => {
+    clientUserReader.findClientIdByUserId.mockResolvedValue('client-1');
+    getLotWeather.execute.mockResolvedValue(weatherOutput);
+
+    const output = await controller.findByLot('lot-1', {
+      user: { id: 'user-prod', role: 'PRODUCTOR', tenantId: 'tenant-1' },
+    } as never);
+
+    expect(output).toEqual(weatherOutput);
+    expect(clientUserReader.findClientIdByUserId).toHaveBeenCalledWith({
+      userId: 'user-prod',
+      tenantId: 'tenant-1',
+    });
+    expect(getLotWeather.execute).toHaveBeenCalledWith({
+      lotId: 'lot-1',
+      tenantId: 'tenant-1',
+      clientId: 'client-1',
+    });
+  });
+
+  it('returns 404 without resolving weather when PRODUCTOR has no linked client', async () => {
+    clientUserReader.findClientIdByUserId.mockResolvedValue(null);
+
+    await expect(
+      controller.findByLot('lot-foreign', {
+        user: { id: 'user-unlinked', role: 'PRODUCTOR', tenantId: 'tenant-1' },
+      } as never),
+    ).rejects.toThrow(NotFoundException);
+
+    expect(getLotWeather.execute).not.toHaveBeenCalled();
   });
 
   it('maps a lot from another tenant to 404 without leaking its existence', async () => {
