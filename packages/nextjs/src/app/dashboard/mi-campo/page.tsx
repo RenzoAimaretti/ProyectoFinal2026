@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { DashboardLayout } from "@/components/ui/layout";
+import { Pager, usePagination } from "@/components/ui/pagination";
 import {
   Badge,
   Button,
@@ -60,10 +61,12 @@ const SORT_OPTIONS: { value: SortKey; label: string }[] = [
 ];
 
 const ROADMAP_ITEMS = [
-  "Cultivos y rotaciones",
+  "Rotaciones históricas",
   "Índice NDVI",
   "Humedad de suelo",
 ];
+
+const CROP_SUGGESTIONS = ["Soja", "Maíz", "Trigo", "Girasol", "Cebada", "Sorgo"];
 
 function lotError(cause: unknown, fallback: string): string {
   const body = cause instanceof ApiError ? cause.body : null;
@@ -176,10 +179,22 @@ export default function MiCampoPage() {
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState("");
   const [newArea, setNewArea] = useState("");
+  const [newCrop, setNewCrop] = useState("");
+  const [newCampaign, setNewCampaign] = useState("");
+  const [editingMeta, setEditingMeta] = useState(false);
+  const [draftCrop, setDraftCrop] = useState("");
+  const [draftCampaign, setDraftCampaign] = useState("");
+  const [metaBusy, setMetaBusy] = useState(false);
+  const [metaError, setMetaError] = useState<string | null>(null);
   const [lotToDelete, setLotToDelete] = useState<LotDTO | null>(null);
   const [lotBusy, setLotBusy] = useState(false);
   const [lotErrorMessage, setLotErrorMessage] = useState<string | null>(null);
   const [lotNotice, setLotNotice] = useState<string | null>(null);
+  const [lotToEdit, setLotToEdit] = useState<LotDTO | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editArea, setEditArea] = useState("");
+  const [editActive, setEditActive] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
 
   const reload = useCallback(() => {
     setLoading(true);
@@ -278,6 +293,9 @@ export default function MiCampoPage() {
     return ordered;
   }, [lotesActuales, query, sortKey]);
 
+  const lotPagination = usePagination(lotesVisibles);
+  const setLotPage = lotPagination.setPage;
+
   const sinDelimitar = useMemo(
     () => countUndelimited(lotesActuales),
     [lotesActuales],
@@ -297,14 +315,17 @@ export default function MiCampoPage() {
       setSaveNotice(null);
       setCliente(id);
       setQuery("");
+      setLotPage(1);
       setSelected(lotesByFarm[id]?.[0]?.id ?? "");
     },
-    [lotesByFarm],
+    [lotesByFarm, setLotPage],
   );
 
   const selectLot = (id: string) => {
     cancelDrawing();
     setSaveNotice(null);
+    setEditingMeta(false);
+    setMetaError(null);
     setSelected(id);
   };
 
@@ -328,7 +349,13 @@ export default function MiCampoPage() {
     setLotErrorMessage(null);
     setLotNotice(null);
     try {
-      const created = await apiPost<LotDTO>("/lots", { name, area, farmId: currentFarm.id });
+      const created = await apiPost<LotDTO>("/lots", {
+        name,
+        area,
+        farmId: currentFarm.id,
+        ...(newCrop.trim() ? { crop: newCrop.trim() } : {}),
+        ...(newCampaign.trim() ? { campaign: newCampaign.trim() } : {}),
+      });
       setLotesByFarm((previous) => ({
         ...previous,
         [currentFarm.id]: [...(previous[currentFarm.id] ?? []), created],
@@ -337,6 +364,8 @@ export default function MiCampoPage() {
       setAdding(false);
       setNewName("");
       setNewArea("");
+      setNewCrop("");
+      setNewCampaign("");
       cancelDrawing();
       try {
         await refreshLots();
@@ -345,6 +374,43 @@ export default function MiCampoPage() {
       }
     } catch (cause) {
       setLotErrorMessage(lotError(cause, "No se pudo crear el lote. Intentá de nuevo."));
+    } finally {
+      setLotBusy(false);
+    }
+  };
+
+  const saveLot = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!canDraw || !lotToEdit || lotBusy) return;
+    const name = editName.trim();
+    const area = Number(editArea);
+    if (!name || !editArea.trim() || !Number.isFinite(area) || area <= 0) {
+      setEditError("Ingresá un nombre y una superficie declarada mayor a cero.");
+      return;
+    }
+    const target = lotToEdit;
+    setLotBusy(true);
+    setEditError(null);
+    setLotNotice(null);
+    try {
+      const updated = await apiPut<LotDTO>(`/lots/${encodeURIComponent(target.id)}`, {
+        name, area, active: editActive,
+      });
+      setLotesByFarm((previous) => ({
+        ...previous,
+        [target.farmId]: (previous[target.farmId] ?? []).map((lot) =>
+          lot.id === target.id ? { ...lot, ...updated } : lot,
+        ),
+      }));
+      setSelected(target.id);
+      setLotToEdit(null);
+      try {
+        await refreshLots();
+      } catch {
+        setLotNotice("El lote se guardó, pero no se pudo actualizar la lista. Recargá la página para sincronizar los datos.");
+      }
+    } catch (cause) {
+      setEditError(lotError(cause, "No se pudo guardar el lote. Intentá de nuevo."));
     } finally {
       setLotBusy(false);
     }
@@ -412,6 +478,30 @@ export default function MiCampoPage() {
       setSaveError(lotError(cause, "No se pudo guardar el polígono. Intentá de nuevo."));
     } finally {
       setSaving(false);
+    }
+  };
+
+  const saveCropMeta = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!sel || !canDraw || metaBusy) return;
+    setMetaBusy(true);
+    setMetaError(null);
+    try {
+      const updated = await apiPut<LotDTO>(`/lots/${encodeURIComponent(sel.id)}`, {
+        crop: draftCrop.trim() || null,
+        campaign: draftCampaign.trim() || null,
+      });
+      setLotesByFarm((previous) => ({
+        ...previous,
+        [sel.farmId]: (previous[sel.farmId] ?? []).map((lot) =>
+          lot.id === sel.id ? { ...lot, ...updated } : lot,
+        ),
+      }));
+      setEditingMeta(false);
+    } catch (cause) {
+      setMetaError(lotError(cause, "No se pudo actualizar el cultivo y la campaña."));
+    } finally {
+      setMetaBusy(false);
     }
   };
 
@@ -711,7 +801,10 @@ export default function MiCampoPage() {
               <input
                 type="search"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  lotPagination.setPage(1);
+                }}
                 placeholder="Buscar por nombre…"
                 className="op-input w-full pl-9"
               />
@@ -720,7 +813,10 @@ export default function MiCampoPage() {
               <span className="op-label whitespace-nowrap">Ordenar por</span>
               <select
                 value={sortKey}
-                onChange={(e) => setSortKey(e.target.value as SortKey)}
+                onChange={(e) => {
+                  setSortKey(e.target.value as SortKey);
+                  lotPagination.setPage(1);
+                }}
                 className="op-input"
               >
                 {SORT_OPTIONS.map((o) => (
@@ -746,7 +842,7 @@ export default function MiCampoPage() {
             />
           ) : (
             <ul className="max-h-[28rem] overflow-y-auto">
-              {lotesVisibles.map((l) => {
+              {lotPagination.rows.map((l) => {
                 const isSel = sel?.id === l.id;
                 const geo = hasPolygon(l);
                 return (
@@ -779,6 +875,12 @@ export default function MiCampoPage() {
                         </span>
                         <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink-soft">
                           <span className="op-num">{haFmt.format(l.area ?? 0)} ha</span>
+                          {l.crop ? (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span className="font-medium text-ink">{l.crop}</span>
+                            </>
+                          ) : null}
                           <span aria-hidden="true">·</span>
                           <span className={geo ? "op-field-text" : ""}>
                             {geo ? "Delimitado" : "Sin delimitar"}
@@ -800,6 +902,7 @@ export default function MiCampoPage() {
             {lotesVisibles.length} de {lotesActuales.length}{" "}
             {lotesActuales.length === 1 ? "lote" : "lotes"}
           </p>
+          <Pager {...lotPagination} loading={false} />
         </Card>
 
         {/* RIGHT — selected lot detail */}
@@ -818,11 +921,90 @@ export default function MiCampoPage() {
               <StatRow label="Establecimiento" value={currentFarm.name} />
               <StatRow label="Superficie" value={`${haFmt.format(sel.area ?? 0)} ha`} />
               <StatRow label="Estado agronómico" value={LOT_STATE_LABELS[sel.state]} />
+              <StatRow label="Cultivo" value={sel.crop ?? "Sin asignar"} />
+              <StatRow label="Campaña" value={sel.campaign ?? "Sin asignar"} />
               <StatRow label="Activo" value={sel.active ? "Sí" : "No"} />
               <StatRow
                 label="Geometría"
                 value={sel.polygon ? "Polígono delimitado" : "Sin delimitar"}
               />
+              {canDraw ? (
+                <div className="space-y-3 border-t border-agro-border pt-3">
+                  {!editingMeta ? (
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        variant="secondary"
+                        disabled={lotBusy || saving || editing}
+                        onClick={() => {
+                          setLotToEdit(sel);
+                          setEditName(sel.name);
+                          setEditArea(String(sel.area));
+                          setEditActive(sel.active);
+                          setEditError(null);
+                        }}
+                      >
+                        Editar
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        disabled={lotBusy || saving || editing}
+                        onClick={() => {
+                          setDraftCrop(sel.crop ?? "");
+                          setDraftCampaign(sel.campaign ?? "");
+                          setMetaError(null);
+                          setEditingMeta(true);
+                        }}
+                      >
+                        Editar cultivo y campaña
+                      </Button>
+                    </div>
+                  ) : (
+                    <form onSubmit={(e) => void saveCropMeta(e)} className="space-y-3">
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <label className="block text-xs font-medium text-ink">
+                          Cultivo
+                          <input
+                            list="lot-crop-suggestions"
+                            value={draftCrop}
+                            onChange={(e) => setDraftCrop(e.target.value)}
+                            disabled={metaBusy}
+                            placeholder="Ej. Soja"
+                            className="mt-1 w-full rounded-lg border border-agro-border bg-card px-3 py-1.5 text-sm"
+                          />
+                        </label>
+                        <label className="block text-xs font-medium text-ink">
+                          Campaña
+                          <input
+                            value={draftCampaign}
+                            onChange={(e) => setDraftCampaign(e.target.value)}
+                            disabled={metaBusy}
+                            placeholder="Ej. 2025/2026"
+                            className="mt-1 w-full rounded-lg border border-agro-border bg-card px-3 py-1.5 text-sm"
+                          />
+                        </label>
+                      </div>
+                      {metaError ? (
+                        <Alert tone="error" title="No se pudo guardar">{metaError}</Alert>
+                      ) : null}
+                      <div className="flex flex-wrap gap-2">
+                        <Button type="submit" disabled={metaBusy}>
+                          {metaBusy ? "Guardando…" : "Guardar"}
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          disabled={metaBusy}
+                          onClick={() => {
+                            setEditingMeta(false);
+                            setMetaError(null);
+                          }}
+                        >
+                          Cancelar
+                        </Button>
+                      </div>
+                    </form>
+                  )}
+                </div>
+              ) : null}
             </div>
           ) : (
             <EmptyState
@@ -912,6 +1094,34 @@ export default function MiCampoPage() {
               className="mt-1 w-full rounded-lg border border-agro-border bg-card px-3 py-2"
             />
           </label>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <label className="block text-sm font-medium text-ink">
+              Cultivo (opcional)
+              <input
+                list="lot-crop-suggestions"
+                value={newCrop}
+                onChange={(event) => setNewCrop(event.target.value)}
+                disabled={lotBusy}
+                placeholder="Ej. Soja"
+                className="mt-1 w-full rounded-lg border border-agro-border bg-card px-3 py-2"
+              />
+            </label>
+            <label className="block text-sm font-medium text-ink">
+              Campaña (opcional)
+              <input
+                value={newCampaign}
+                onChange={(event) => setNewCampaign(event.target.value)}
+                disabled={lotBusy}
+                placeholder="Ej. 2025/2026"
+                className="mt-1 w-full rounded-lg border border-agro-border bg-card px-3 py-2"
+              />
+            </label>
+          </div>
+          <datalist id="lot-crop-suggestions">
+            {CROP_SUGGESTIONS.map((item) => (
+              <option key={item} value={item} />
+            ))}
+          </datalist>
           {lotErrorMessage ? (
             <Alert tone="error" title="No se pudo agregar el lote">{lotErrorMessage}</Alert>
           ) : null}
@@ -925,6 +1135,72 @@ export default function MiCampoPage() {
               onClick={() => {
                 setAdding(false);
                 setLotErrorMessage(null);
+              }}
+            >
+              Cancelar
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Edit lot attributes (independent of the polygon editor) */}
+      <Modal
+        open={lotToEdit !== null}
+        onClose={() => {
+          if (!lotBusy) {
+            setLotToEdit(null);
+            setEditError(null);
+          }
+        }}
+        title="Editar lote"
+        subtitle={`Establecimiento: ${currentFarm.name}`}
+      >
+        <form onSubmit={(event) => void saveLot(event)} className="space-y-4">
+          <label className="block text-sm font-medium text-ink">
+            Nombre del lote
+            <input
+              required
+              value={editName}
+              onChange={(event) => setEditName(event.target.value)}
+              disabled={lotBusy}
+              className="mt-1 w-full rounded-lg border border-agro-border bg-card px-3 py-2"
+            />
+          </label>
+          <label className="block text-sm font-medium text-ink">
+            Superficie declarada (ha)
+            <input
+              required
+              type="number"
+              min="0.000001"
+              step="any"
+              value={editArea}
+              onChange={(event) => setEditArea(event.target.value)}
+              disabled={lotBusy}
+              className="mt-1 w-full rounded-lg border border-agro-border bg-card px-3 py-2"
+            />
+          </label>
+          <label className="flex items-center gap-2 text-sm font-medium text-ink">
+            <input
+              type="checkbox"
+              checked={editActive}
+              onChange={(event) => setEditActive(event.target.checked)}
+              disabled={lotBusy}
+            />
+            Activo
+          </label>
+          {editError ? (
+            <Alert tone="error" title="No se pudo editar el lote">{editError}</Alert>
+          ) : null}
+          <div className="flex gap-2">
+            <Button type="submit" disabled={lotBusy}>
+              {lotBusy ? "Guardando…" : "Guardar cambios"}
+            </Button>
+            <Button
+              variant="secondary"
+              disabled={lotBusy}
+              onClick={() => {
+                setLotToEdit(null);
+                setEditError(null);
               }}
             >
               Cancelar

@@ -130,8 +130,12 @@
   --grain-url: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='180'%20height='180'%3E%3Cfilter%20id='g'%3E%3CfeTurbulence%20type='fractalNoise'%20baseFrequency='0.85'%20numOctaves='3'%20stitchTiles='stitch'/%3E%3CfeColorMatrix%20type='saturate'%20values='0'/%3E%3C/filter%3E%3Crect%20width='180'%20height='180'%20filter='url(%23g)'%20opacity='0.5'/%3E%3C/svg%3E");
 }
 
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg-base: #0d1117;
     --bg-subtle: #141a22;
     --bg-card: #1a222c;
@@ -172,7 +176,52 @@
       0 12px 28px -12px rgb(0 0 0 / 0.55);
     --shadow-pop-1: var(--edge-highlight), 0 2px 6px rgb(0 0 0 / 0.5),
       0 22px 48px -18px rgb(0 0 0 / 0.7);
+    color-scheme: dark;
   }
+}
+
+:root[data-theme="dark"] {
+  --bg-base: #0d1117;
+  --bg-subtle: #141a22;
+  --bg-card: #1a222c;
+  --bg-card-hover: #202a36;
+
+  --text: #e8ebee;
+  --text-secondary: #9aa4b0;
+  --text-muted: #8b95a0;      /* ≥4.5:1 sobre card y base oscuras */
+
+  /* Acento como texto (dark) */
+  --accent-green-text: #7cc48d;
+  --accent-wheat-text: #e0b24d;
+  --accent-earth-text: #e08a63;
+
+  /* Anillo de foco: acento claro, ≥3:1 sobre el canvas oscuro */
+  --focus-ring: color-mix(in srgb, var(--accent-green-text) 90%, transparent);
+
+  --border: #28313d;
+  --border-strong: #38424f;
+
+  /* Semánticos dark */
+  --semantic-success: #62b477;
+  --semantic-success-soft: color-mix(in srgb, #62b477 18%, transparent);
+  --semantic-warning: #e0b24d;
+  --semantic-warning-soft: color-mix(in srgb, #e0b24d 18%, transparent);
+  --semantic-danger: #e08363;
+  --semantic-danger-soft: color-mix(in srgb, #e08363 18%, transparent);
+  --semantic-info: #6fb0d4;
+  --semantic-info-soft: color-mix(in srgb, #6fb0d4 18%, transparent);
+
+  --edge-highlight: inset 0 1px 0 0 rgb(255 255 255 / 0.06);
+  --shadow-card-1: var(--edge-highlight), 0 1px 2px rgb(0 0 0 / 0.45),
+    0 4px 16px -6px rgb(0 0 0 / 0.5);
+  --shadow-card-hover-1: var(--edge-highlight), 0 20px 44px -16px rgb(0 0 0 / 0.65),
+    0 6px 16px -8px rgb(0 0 0 / 0.5);
+  --shadow-nav-1: 0 1px 2px rgb(0 0 0 / 0.5);
+  --shadow-float-1: 0 32px 72px -24px rgb(0 0 0 / 0.75),
+    0 12px 28px -12px rgb(0 0 0 / 0.55);
+  --shadow-pop-1: var(--edge-highlight), 0 2px 6px rgb(0 0 0 / 0.5),
+    0 22px 48px -18px rgb(0 0 0 / 0.7);
+  color-scheme: dark;
 }
 
 html {
@@ -308,7 +357,7 @@ body {
 }
 
 @media (prefers-color-scheme: dark) {
-  .app-canvas {
+  :root:not([data-theme="light"]) .app-canvas {
     background-image:
       var(--grain-url),
       radial-gradient(60rem 40rem at -10% -10%, color-mix(in srgb, var(--color-agro-green) 16%, transparent), transparent 55%),
@@ -316,6 +365,15 @@ body {
       radial-gradient(45rem 30rem at 50% 120%, color-mix(in srgb, var(--color-agro-olive) 12%, transparent), transparent 60%);
     background-blend-mode: overlay, normal, normal, normal;
   }
+}
+
+:root[data-theme="dark"] .app-canvas {
+  background-image:
+    var(--grain-url),
+    radial-gradient(60rem 40rem at -10% -10%, color-mix(in srgb, var(--color-agro-green) 16%, transparent), transparent 55%),
+    radial-gradient(50rem 35rem at 110% 5%, color-mix(in srgb, var(--color-agro-earth) 12%, transparent), transparent 55%),
+    radial-gradient(45rem 30rem at 50% 120%, color-mix(in srgb, var(--color-agro-olive) 12%, transparent), transparent 60%);
+  background-blend-mode: overlay, normal, normal, normal;
 }
 
 /* Banda de bienvenida: hero del modulo con bloque de color de marca.
@@ -682,7 +740,7 @@ body {
 }
 
 @media (prefers-color-scheme: dark) {
-  .operate-world {
+  :root:not([data-theme="light"]) .operate-world {
     --op-ground: #15140f;
     --op-paper: #1d1b15;
     --op-paper-2: #262320;
@@ -700,10 +758,41 @@ body {
     --op-clay-soft: #2f211a;
     --op-rail: #100f0c;
     --op-rail-2: #191712;
+    --semantic-info: #89b4d4;
+    --semantic-info-soft: color-mix(in srgb, #89b4d4 18%, transparent);
+    --color-info: #89b4d4;
+    --color-info-soft: color-mix(in srgb, #89b4d4 18%, transparent);
     --bg-card-hover: #24211a;
     --color-card-hover: #24211a;
     color-scheme: dark;
   }
+}
+
+:root[data-theme="dark"] .operate-world {
+  --op-ground: #15140f;
+  --op-paper: #1d1b15;
+  --op-paper-2: #262320;
+  --op-ink: #ece6d8;
+  --op-ink-soft: #b3ac9c;
+  --op-ink-faint: #948c7c;
+  --op-line: #322f28;
+  --op-line-strong: #474336;
+  --op-signal: #e5765c;
+  --op-signal-strong: #f0856b;
+  --op-signal-soft: #35221a;
+  --op-field: #8cc09f;
+  --op-field-soft: #17281d;
+  --op-clay: #d99a76;
+  --op-clay-soft: #2f211a;
+  --op-rail: #100f0c;
+  --op-rail-2: #191712;
+  --semantic-info: #89b4d4;
+  --semantic-info-soft: color-mix(in srgb, #89b4d4 18%, transparent);
+  --color-info: #89b4d4;
+  --color-info-soft: color-mix(in srgb, #89b4d4 18%, transparent);
+  --bg-card-hover: #24211a;
+  --color-card-hover: #24211a;
+  color-scheme: dark;
 }
 
 /* Type: the world's grotesk replaces Fraunces inside the plate. */
@@ -861,70 +950,72 @@ body {
 }
 
 /* --- Standard controls, restyled from the palette (still web components) --- */
-.op-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  min-height: 44px;
-  padding: 0 0.9rem;
-  font-family: var(--op-sans);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  border: 1px solid var(--op-line-strong);
-  background: var(--op-paper);
-  color: var(--op-ink);
-  transition:
-    background-color 160ms var(--ease-out-soft),
-    border-color 160ms var(--ease-out-soft);
-}
-.op-btn:hover:not(:disabled) {
-  background: var(--op-paper-2);
-}
-.op-btn:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-.op-btn--primary {
-  background: var(--op-ink);
-  color: var(--op-ground);
-  border-color: var(--op-ink);
-}
-.op-btn--primary:hover:not(:disabled) {
-  background: #000;
-}
-.op-btn--reject {
-  background: transparent;
-  color: var(--op-signal-strong);
-  border-color: color-mix(in srgb, var(--op-signal) 42%, transparent);
-}
-.op-btn--reject:hover:not(:disabled) {
-  background: var(--op-signal-soft);
-}
-.op-btn--quiet {
-  background: transparent;
-  border-color: transparent;
-  color: var(--op-ink-soft);
-}
-.op-btn--quiet:hover:not(:disabled) {
-  background: var(--op-paper-2);
-  color: var(--op-ink);
-}
-.op-input {
-  min-height: 44px;
-  padding: 0.45rem 0.65rem;
-  font-family: var(--op-sans);
-  font-size: 0.8125rem;
-  color: var(--op-ink);
-  background: var(--op-paper);
-  border: 1px solid var(--op-line-strong);
-}
-.op-input::placeholder {
-  color: var(--op-ink-faint);
-}
-.op-input:focus-visible {
-  outline: 2px solid var(--op-signal);
-  outline-offset: 1px;
+@layer components {
+  .op-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-height: 44px;
+    padding: 0 0.9rem;
+    font-family: var(--op-sans);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    border: 1px solid var(--op-line-strong);
+    background: var(--op-paper);
+    color: var(--op-ink);
+    transition:
+      background-color 160ms var(--ease-out-soft),
+      border-color 160ms var(--ease-out-soft);
+  }
+  .op-btn:hover:not(:disabled) {
+    background: var(--op-paper-2);
+  }
+  .op-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  .op-btn--primary {
+    background: var(--op-ink);
+    color: var(--op-ground);
+    border-color: var(--op-ink);
+  }
+  .op-btn--primary:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--op-ink) 84%, var(--op-rail));
+  }
+  .op-btn--reject {
+    background: transparent;
+    color: var(--op-signal-strong);
+    border-color: color-mix(in srgb, var(--op-signal) 42%, transparent);
+  }
+  .op-btn--reject:hover:not(:disabled) {
+    background: var(--op-signal-soft);
+  }
+  .op-btn--quiet {
+    background: transparent;
+    border-color: transparent;
+    color: var(--op-ink-soft);
+  }
+  .op-btn--quiet:hover:not(:disabled) {
+    background: var(--op-paper-2);
+    color: var(--op-ink);
+  }
+  .op-input {
+    min-height: 44px;
+    padding: 0.45rem 0.65rem;
+    font-family: var(--op-sans);
+    font-size: 0.8125rem;
+    color: var(--op-ink);
+    background: var(--op-paper);
+    border: 1px solid var(--op-line-strong);
+  }
+  .op-input::placeholder {
+    color: var(--op-ink-faint);
+  }
+  .op-input:focus-visible {
+    outline: 2px solid var(--op-signal);
+    outline-offset: 1px;
+  }
 }
 
 /* --- Signature move: the cadastral parcel plan + status legend --- */
@@ -1048,6 +1139,29 @@ body {
   .operate-world .op-nav-link,
   .operate-world .op-btn {
     transition: none !important;
+  }
+}
+
+/* Theme toggle icon swap (shared across non-landing views) */
+.theme-icon--moon {
+  display: none;
+}
+
+:root[data-theme="dark"] .theme-icon--sun {
+  display: none;
+}
+
+:root[data-theme="dark"] .theme-icon--moon {
+  display: block;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .theme-icon--sun {
+    display: none;
+  }
+
+  :root:not([data-theme="light"]) .theme-icon--moon {
+    display: block;
   }
 }
 

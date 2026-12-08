@@ -6,19 +6,21 @@ import {
   Badge,
   Button,
   Card,
+  CardHeader,
+  Drawer,
   EmptyState,
-  IconTile,
   Modal,
   StatRow,
+  TabButton,
   type Tone,
 } from "@/components/ui/primitives";
 import { Alert, useToast } from "@/components/ui/feedback";
 import { SelectField, TextField } from "@/components/ui/form";
 import { MachineTypeSelect } from "./MachineTypeSelect";
-import { TableSkeleton } from "@/components/ui/skeleton";
+import { DataTable, type DataTableColumn } from "@/components/ui/table";
 import { MachineIcon, PlusIcon } from "@/components/ui/icons";
-import { isAdminRole, navItems } from "@/components/ui/nav";
-import { canManageFleet, legacyFieldHistory, machineTypeOptions, summarizeUsage } from "./metrics";
+import { navItems } from "@/components/ui/nav";
+import { canManageFleet, machineTypeOptions, summarizeUsage } from "./metrics";
 import {
   ApiError,
   apiGet,
@@ -34,6 +36,7 @@ import {
   saveMaintenanceThreshold,
   updateMachine,
   MACHINE_STATUS_LABELS,
+  MACHINE_ACTIVITY_TYPE_LABELS,
   type MachineActivityDTO,
   type MachineAlertDTO,
   type MachineUsageDTO,
@@ -43,6 +46,16 @@ import {
   type MachineDTO,
   type MachineStatus,
 } from "@/api/client";
+
+type FleetTab = "maquinas" | "uso" | "historial" | "consolidacion";
+
+const FLEET_TABS: { id: FleetTab; label: string }[] = [
+  { id: "maquinas", label: "Máquinas" },
+  { id: "uso", label: "Uso" },
+  { id: "historial", label: "Historial" },
+  { id: "consolidacion", label: "Consolidación" },
+];
+const PAGE_SIZE = 10;
 
 const STATUS_TONE: Record<MachineStatus, Tone> = {
   ACTIVA: "green",
@@ -81,7 +94,6 @@ function describeError(err: unknown): string {
 
 type MachineSummary = {
   machine: MachineDTO;
-  fuelLiters: number;
   usageHours: number;
   hectares: number;
   activityCount: number;
@@ -94,11 +106,21 @@ function latestDate(dates: string[]): string | null {
   return dates.reduce((a, b) => (+new Date(a) >= +new Date(b) ? a : b));
 }
 
+type HistoryRow =
+  | { kind: "usage"; record: MachineUsageDTO; machineId: string; date: string }
+  | { kind: "activity"; record: MachineActivityDTO; machineId: string; date: string };
+
+// A limit within 10% of its value is actionable even before it is reached.
+function alertLimits(alert: MachineAlertDTO) {
+  return ([
+    { label: "Horas", used: alert.usageHours, limit: alert.hoursLimit, unit: "h" },
+    { label: "Hectáreas", used: alert.hectares, limit: alert.hectaresLimit, unit: "ha" },
+  ]).flatMap(({ label, used, limit, unit }) =>
+    limit !== null && limit > 0 && used >= limit * 0.9 ? [{ label, used, limit, unit }] : []);
+}
+
 function summarize(machine: MachineDTO, activities: MachineActivityDTO[], usages: MachineUsageDTO[]): MachineSummary {
   const own = activities.filter((a) => a.machineId === machine.id);
-  const fuelLiters = own
-    .filter((a) => a.type === "COMBUSTIBLE" && a.fuelMovement !== "CONSUMPTION" && typeof a.liters === "number")
-    .reduce((sum, a) => sum + (a.liters as number), 0);
   const { usageHours, hectares } = summarizeUsage(machine.id, usages);
   const lastActivityAt = latestDate(own.map((a) => a.date));
   const lastServiceAt = latestDate(
@@ -109,7 +131,6 @@ function summarize(machine: MachineDTO, activities: MachineActivityDTO[], usages
 
   return {
     machine,
-    fuelLiters,
     usageHours,
     hectares,
     activityCount: own.length,
@@ -128,8 +149,27 @@ export default function MaquinariaPage() {
   const [alerts, setAlerts] = useState<MachineAlertDTO[]>([]);
   const [thresholds, setThresholds] = useState<MaintenanceThresholdDTO[]>([]);
   const [report, setReport] = useState<ConsolidatedMachineReportDTO | null>(null);
-  const [isAdmin, setIsAdmin] = useState(false);
-  const adminVisible = isAdmin && canManageFleet(getStoredUser()?.role);
+  const [reportError, setReportError] = useState<string | null>(null);
+  const [role, setRole] = useState<string | null | undefined>(undefined);
+  const [selected, setSelected] = useState<FleetTab>("maquinas");
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [usagePage, setUsagePage] = useState(1);
+  const [taskFilter, setTaskFilter] = useState("");
+  const [machineFilter, setMachineFilter] = useState("");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+  const [historyMachine, setHistoryMachine] = useState("");
+  const [historyFrom, setHistoryFrom] = useState("");
+  const [historyTo, setHistoryTo] = useState("");
+  const [historyPage, setHistoryPage] = useState(1);
+  const [historyError, setHistoryError] = useState<string | null>(null);
+  const [alertError, setAlertError] = useState<string | null>(null);
+  const [thresholdError, setThresholdError] = useState<string | null>(null);
+  const [selectedMachineId, setSelectedMachineId] = useState<string | null>(null);
+  const adminVisible = role === "ADMIN" && canManageFleet(role);
+  const tabs = role === "ADMIN" || role === "SUPERVISOR" ? FLEET_TABS : FLEET_TABS.slice(0, 3);
+  const active = tabs.some(tab => tab.id === selected) ? selected : "maquinas";
   const typeOptions = useMemo(
     () => machineTypeOptions([...machines.map((m) => m.type), ...thresholds.map((t) => t.machineType)]),
     [machines, thresholds],
@@ -150,26 +190,41 @@ export default function MaquinariaPage() {
   const load = useCallback(async () => {
     setLoading(true);
     setLoadError(null);
+    setHistoryError(null);
+    setAlertError(null);
+    setThresholdError(null);
+    setReportError(null);
     try {
       // Read the persisted session (as on the dashboard) before issuing privileged requests.
-      const admin = isAdminRole(getStoredUser()?.role);
-      setIsAdmin(admin);
-      const [machineData, activityData, usageData, taskData, alertData, thresholdData, reportData] = await Promise.all([
+      const currentRole = getStoredUser()?.role ?? null;
+      const canViewReport = currentRole === "ADMIN" || currentRole === "SUPERVISOR";
+      setRole(currentRole);
+      const [machineResult, activityResult, usageResult, taskResult, alertResult, thresholdResult, reportResult] = await Promise.allSettled([
         apiGet<MachineDTO[]>("/machines"),
         listMachineActivities(),
         listMachineUsages(),
         listTasks(),
         listMachineAlerts(),
-        admin ? listMaintenanceThresholds() : Promise.resolve([]),
-        admin ? getConsolidatedMachineReport() : Promise.resolve(null),
+        currentRole === "ADMIN" || currentRole === "SUPERVISOR" ? listMaintenanceThresholds() : Promise.resolve([]),
+        canViewReport ? getConsolidatedMachineReport() : Promise.resolve(null),
       ]);
-      setMachines(machineData);
-      setActivities(activityData);
-      setUsages(usageData);
-      setTasks(taskData);
-      setAlerts(alertData);
-      setThresholds(thresholdData);
-      setReport(reportData);
+      if (machineResult.status === "fulfilled") setMachines(machineResult.value);
+      if (activityResult.status === "fulfilled") setActivities(activityResult.value);
+      if (usageResult.status === "fulfilled") setUsages(usageResult.value);
+      if (taskResult.status === "fulfilled") setTasks(taskResult.value);
+      if (alertResult.status === "fulfilled") setAlerts(alertResult.value);
+      else setAlertError(describeError(alertResult.reason));
+      if (thresholdResult.status === "fulfilled") setThresholds(thresholdResult.value);
+      else setThresholdError(describeError(thresholdResult.reason));
+      if (reportResult.status === "fulfilled") setReport(reportResult.value);
+      else {
+        setReport(null);
+        setReportError(describeError(reportResult.reason));
+      }
+      const coreFailure = [machineResult, activityResult, usageResult, taskResult].find(result => result.status === "rejected");
+      if (coreFailure?.status === "rejected") setLoadError(describeError(coreFailure.reason));
+      const historyFailure = [machineResult, activityResult, usageResult, taskResult].find(result => result.status === "rejected");
+      if (historyFailure?.status === "rejected") setHistoryError(describeError(historyFailure.reason));
     } catch (err) {
       setLoadError(describeError(err));
     } finally {
@@ -189,22 +244,88 @@ export default function MaquinariaPage() {
     [machines, activities, usages],
   );
 
-  const totalFuel = useMemo(
-    () =>
-      activities
-        .filter((a) => a.type === "COMBUSTIBLE" && a.fuelMovement !== "CONSUMPTION" && typeof a.liters === "number")
-        .reduce((sum, a) => sum + (a.liters as number), 0),
-    [activities],
-  );
+  const filtered = useMemo(() => {
+    const query = search.trim().toLocaleLowerCase("es");
+    return query ? summaries.filter(({ machine }) =>
+      `${machine.name} ${machine.type ?? ""}`.toLocaleLowerCase("es").includes(query)) : summaries;
+  }, [summaries, search]);
+  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount);
+  const visibleRows = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  const selectedSummary = summaries.find(({ machine }) => machine.id === selectedMachineId);
+  const selectedAlert = alerts.find(alert => alert.id === selectedMachineId && alert.due);
+  const columns: DataTableColumn<MachineSummary>[] = [
+    { key: "name", header: "Nombre", render: ({ machine }) => <span className="font-semibold text-ink">{machine.name}</span> },
+    { key: "type", header: "Tipo", render: ({ machine }) => machine.type || "Sin tipo" },
+    { key: "status", header: "Estado", render: ({ machine }) => <Badge tone={STATUS_TONE[machine.status]}>{MACHINE_STATUS_LABELS[machine.status]}</Badge> },
+    { key: "hours", header: "Horas acumuladas", align: "right", render: ({ usageHours }) => `${fmtNumber(usageHours)} h` },
+    { key: "hectares", header: "Hectáreas", align: "right", render: ({ hectares }) => `${fmtNumber(hectares)} ha` },
+    { key: "lastUse", header: "Último uso", render: ({ machine }) => fmtDate(latestDate(usages.filter(usage => usage.machineId === machine.id && usage.workDate).map(usage => usage.workDate!))) },
+    { key: "alert", header: "Mantenimiento", render: ({ machine }) => alerts.some(alert => alert.id === machine.id && alert.due)
+      ? <Badge tone="wheat">Alerta</Badge> : "—" },
+  ];
 
-  const openModal = useCallback(() => {
+  const filteredUsages = usages.filter(usage =>
+    (!taskFilter || usage.taskId === taskFilter) &&
+    (!machineFilter || usage.machineId === machineFilter) &&
+    (!dateFrom || (usage.workDate !== null && usage.workDate.slice(0, 10) >= dateFrom)) &&
+    (!dateTo || (usage.workDate !== null && usage.workDate.slice(0, 10) <= dateTo)),
+  );
+  const usagePageCount = Math.max(1, Math.ceil(filteredUsages.length / PAGE_SIZE));
+  const currentUsagePage = Math.min(usagePage, usagePageCount);
+  const visibleUsages = filteredUsages.slice((currentUsagePage - 1) * PAGE_SIZE, currentUsagePage * PAGE_SIZE);
+  const historyRows: HistoryRow[] = [
+    ...usages.map(record => ({ kind: "usage" as const, record, machineId: record.machineId, date: record.workDate || record.createdAt })),
+    ...activities.map(record => ({ kind: "activity" as const, record, machineId: record.machineId, date: record.date })),
+  ].sort((a, b) => b.date.localeCompare(a.date));
+  const filteredHistory = historyRows.filter(row =>
+    (!historyMachine || row.machineId === historyMachine) &&
+    (!historyFrom || row.date.slice(0, 10) >= historyFrom) &&
+    (!historyTo || row.date.slice(0, 10) <= historyTo));
+  const historyPageCount = Math.max(1, Math.ceil(filteredHistory.length / PAGE_SIZE));
+  const currentHistoryPage = Math.min(historyPage, historyPageCount);
+  const visibleHistory = filteredHistory.slice((currentHistoryPage - 1) * PAGE_SIZE, currentHistoryPage * PAGE_SIZE);
+  const hasHistoryFilters = !!(historyMachine || historyFrom || historyTo);
+  const resetHistoryFilters = () => {
+    setHistoryMachine("");
+    setHistoryFrom("");
+    setHistoryTo("");
+    setHistoryPage(1);
+  };
+  const actionableAlerts = alerts.filter(alert => alertLimits(alert).length > 0);
+  const hasUsageFilters = !!(taskFilter || machineFilter || dateFrom || dateTo);
+  const resetUsageFilters = () => {
+    setTaskFilter("");
+    setMachineFilter("");
+    setDateFrom("");
+    setDateTo("");
+    setUsagePage(1);
+  };
+
+  // Legacy fuel movements without a direction are income, as in the old total.
+  const fuelActivities = activities.filter(activity => activity.type === "COMBUSTIBLE" && typeof activity.liters === "number");
+  const fuelMachineIds = [...new Set([...machines.map(machine => machine.id), ...fuelActivities.map(activity => activity.machineId)])];
+  const fuelRows = fuelMachineIds.map(machineId => {
+    const own = fuelActivities.filter(activity => activity.machineId === machineId);
+    return {
+      machineId,
+      name: machines.find(machine => machine.id === machineId)?.name || machineId,
+      income: own.filter(activity => activity.fuelMovement !== "CONSUMPTION").reduce((sum, activity) => sum + activity.liters!, 0),
+      consumption: own.filter(activity => activity.fuelMovement === "CONSUMPTION").reduce((sum, activity) => sum + activity.liters!, 0),
+    };
+  });
+  const fuelTotals = fuelRows.reduce((total, row) => ({
+    income: total.income + row.income,
+    consumption: total.consumption + row.consumption,
+  }), { income: 0, consumption: 0 });
+
+  const openModal = () => {
     setForm({ name: "", brand: "", type: "", entryDate: today() });
     setFormError(null);
     setModalOpen(true);
-  }, []);
+  };
 
-  const submitMachine = useCallback(
-    async (e: React.FormEvent<HTMLFormElement>) => {
+  const submitMachine = async (e: React.FormEvent<HTMLFormElement>) => {
       e.preventDefault();
       if (submitting) return;
 
@@ -240,9 +361,7 @@ export default function MaquinariaPage() {
       } finally {
         setSubmitting(false);
       }
-    },
-    [form, load, submitting, success, toastError],
-  );
+  };
 
   const saveThreshold = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -292,6 +411,48 @@ export default function MaquinariaPage() {
     const task = tasks.find(t => t.id === taskId);
     return task ? `${task.laborTypeName || "Tarea"} · ${task.lotName || task.lotId} (${taskId.slice(0, 8)})` : `Tarea ${taskId}`;
   };
+  const usageColumns: DataTableColumn<MachineUsageDTO>[] = [
+    { key: "task", header: "Tarea", render: usage => <>
+      <span className="font-semibold text-ink">{taskLabel(usage.taskId)}</span>
+      <span className="block text-xs text-ink-soft">Observaciones: {usage.observations || "Sin observaciones"}</span>
+    </> },
+    { key: "machine", header: "Máquina", render: usage => machines.find(machine => machine.id === usage.machineId)?.name || usage.machineId },
+    { key: "operator", header: "Operario", render: usage => {
+      const operators = tasks.find(task => task.id === usage.taskId)?.operators;
+      return operators?.length ? operators.map(operator => operator.name || "Sin nombre").join(", ") : "No asignado";
+    } },
+    { key: "hours", header: "Horas", align: "right", render: usage => `${fmtNumber(usage.usageHours ?? 0)} h` },
+    { key: "hectares", header: "Hectáreas", align: "right", render: usage => `${fmtNumber(usage.hectares ?? 0)} ha` },
+    { key: "date", header: "Fecha", render: usage => usage.workDate ? fmtDate(usage.workDate) : "Sin fecha registrada" },
+  ];
+  const alertColumns: DataTableColumn<MachineAlertDTO>[] = [
+    { key: "machine", header: "Máquina", render: alert => <span className="font-semibold text-ink">{alert.name}</span> },
+    { key: "type", header: "Tipo", render: alert => alert.type || "Sin tipo" },
+    { key: "limits", header: "Límite y margen restante", render: alert => <div className="space-y-1">
+      {alertLimits(alert).map(({ label, used, limit, unit }) => <p key={label}>
+        <Badge tone={used >= limit ? "earth" : "wheat"}>{used >= limit ? "Alcanzado" : "Próximo"}</Badge>
+        {` ${label}: ${fmtNumber(used)} / ${fmtNumber(limit)} ${unit} · ${used >= limit ? `excedido por ${fmtNumber(used - limit)} ${unit}` : `restan ${fmtNumber(limit - used)} ${unit}`}`}
+      </p>)}
+    </div> },
+  ];
+  const historyColumns: DataTableColumn<HistoryRow>[] = [
+    { key: "date", header: "Fecha", render: row => fmtDate(row.date) },
+    { key: "machine", header: "Máquina", render: row => machines.find(machine => machine.id === row.machineId)?.name || row.machineId },
+    { key: "event", header: "Registro", render: row => row.kind === "usage" ? "Uso por tarea" : MACHINE_ACTIVITY_TYPE_LABELS[row.record.type] },
+    { key: "detail", header: "Detalle", render: row => <>
+      <span>{row.kind === "usage" ? taskLabel(row.record.taskId) : [
+        row.record.usageHours != null ? `${fmtNumber(row.record.usageHours)} h` : null,
+        row.record.hectares != null ? `${fmtNumber(row.record.hectares)} ha` : null,
+        row.record.liters != null ? fmtLiters(row.record.liters) : null,
+      ].filter(Boolean).join(" · ") || "—"}</span>
+      {row.record.observations && <span className="block text-xs text-ink-soft">{row.record.observations}</span>}
+    </> },
+  ];
+  const fuelColumns: DataTableColumn<(typeof fuelRows)[number]>[] = [
+    { key: "machine", header: "Máquina", render: row => row.name },
+    { key: "income", header: "Ingresos", align: "right", render: row => fmtLiters(row.income) },
+    { key: "consumption", header: "Consumo", align: "right", render: row => fmtLiters(row.consumption) },
+  ];
 
   return (
     <DashboardLayout
@@ -326,180 +487,248 @@ export default function MaquinariaPage() {
         </div>
       </section>
 
-      {loadError && (
-        <Alert tone="error" title="No se pudo cargar la flota" className="mb-5">
-          {loadError}
-        </Alert>
-      )}
-
-      {loading ? (
-        <Card className="overflow-hidden">
-          <TableSkeleton rows={4} columns={3} />
-        </Card>
-      ) : summaries.length === 0 ? (
-        <Card>
-          <EmptyState
-            icon={<MachineIcon />}
-            title="Todavía no hay máquinas"
-            subtitle="Registrá la primera máquina para empezar a seguir combustible y mantenimiento."
-          />
-        </Card>
-      ) : (
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-          {summaries.map(({ machine, fuelLiters, usageHours, hectares, activityCount, lastActivityAt, lastServiceAt }) => (
-            <Card key={machine.id} className="stagger-item overflow-hidden">
-              <div className="flex items-start justify-between gap-3 p-5">
-                <div className="flex items-center gap-3">
-                  <IconTile tone={STATUS_TONE[machine.status]}>
-                    <MachineIcon />
-                  </IconTile>
-                  <div>
-                    <h3 className="font-semibold text-ink">{machine.name}</h3>
-                    <p className="text-sm text-ink-soft">{machine.brand ?? "Sin marca"} · {machine.type || "Sin tipo"}</p>
-                    {typeEditing === machine.id ? (
-                      <div className="flex flex-wrap items-end gap-2 pt-2">
-                        <MachineTypeSelect
-                          key={machine.id}
-                          ariaLabel={`Tipo de ${machine.name}`}
-                          value={typeValue}
-                          onChange={setTypeValue}
-                          options={typeOptions}
-                          allowEmpty
-                        />
-                        <Button onClick={() => void saveType(machine.id)}>Guardar tipo</Button>
-                        <Button variant="secondary" onClick={() => setTypeEditing(null)}>Cancelar</Button>
-                      </div>
-                    ) : (["ADMIN", "SUPERVISOR"].includes(getStoredUser()?.role || "") && <Button variant="secondary" onClick={() => { setTypeEditing(machine.id); setTypeValue(machine.type || ""); }}>Editar tipo</Button>)}
-                  </div>
-                </div>
-                <Badge tone={STATUS_TONE[machine.status]}>
-                  {MACHINE_STATUS_LABELS[machine.status]}
-                </Badge>
-              </div>
-
-              <div className="border-t border-agro-border px-5 py-4">
-                <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-ink-faint">
-                  Actividad registrada
-                </p>
-                {activityCount === 0 ? (
-                  <p className="text-sm text-ink-soft">
-                    Sin actividades cargadas para esta máquina.
-                  </p>
-                ) : (
-                  <StatRow
-                    label={`${activityCount} ${activityCount === 1 ? "actividad" : "actividades"}`}
-                    value={`Última: ${fmtDate(lastActivityAt)}`}
-                  />
-                )}
-              </div>
-
-              <div className="grid grid-cols-2 gap-px border-t border-agro-border bg-agro-border lg:grid-cols-4">
-                {[
-                  {
-                    k: "Combustible",
-                    v: fuelLiters > 0 ? fmtLiters(fuelLiters) : "Sin registros",
-                  },
-                  {
-                    k: "Horas de uso",
-                    v: usageHours > 0 ? `${fmtNumber(usageHours)} h` : "Sin registros",
-                  },
-                  { k: "Hectáreas de uso", v: hectares > 0 ? `${fmtNumber(hectares)} ha` : "Sin registros" },
-                  { k: "Último service", v: fmtDate(lastServiceAt) },
-                ].map((d) => (
-                  <div key={d.k} className="bg-card px-4 py-3">
-                    <p className="op-label">{d.k}</p>
-                    <p className="op-num text-sm font-semibold text-ink">{d.v}</p>
-                  </div>
-                ))}
-              </div>
-            </Card>
+      {tabs.length > 0 && (
+        <div className="mb-4 flex flex-wrap gap-1" role="tablist" aria-label="Secciones de Maquinaria">
+          {tabs.map(tab => (
+            <TabButton key={tab.id} active={tab.id === active} onClick={() => setSelected(tab.id)}>
+              {tab.label}
+            </TabButton>
           ))}
         </div>
       )}
 
-      {!loading && !loadError && <div className="mt-5 grid gap-5 lg:grid-cols-2">
-        <Card className="p-5">
-          <h2 className="font-display text-lg font-semibold">Uso por tarea</h2>
-          <p className="mb-4 text-sm text-ink-soft">Cada registro aporta a las horas y hectáreas acumuladas de su máquina.</p>
-          {usages.length === 0 ? <p className="text-sm text-ink-soft">Todavía no hay usos vinculados a tareas.</p> :
-            <ul className="space-y-3">{usages.map(usage => <li key={usage.id} className="rounded-lg border border-agro-border p-3 text-sm">
-              <p className="font-semibold">{machines.find(m => m.id === usage.machineId)?.name || usage.machineId} · {taskLabel(usage.taskId)}</p>
-              <p className="text-ink-soft">Fecha de trabajo: {usage.workDate ? fmtDate(usage.workDate) : "Sin fecha registrada"} · {fmtNumber(usage.usageHours ?? 0)} h · {fmtNumber(usage.hectares ?? 0)} ha</p>
-              <p className="text-ink-soft">Observaciones: {usage.observations || "Sin observaciones"}</p>
-            </li>)}</ul>}
-        </Card>
-        <Card className="p-5">
-          <h2 className="font-display text-lg font-semibold">Historial de uso anterior</h2>
-          <p className="mb-4 text-sm text-ink-soft">Actividades USO_CAMPO heredadas: solo historial, no se suman al uso acumulado por tarea.</p>
-          {legacyFieldHistory(activities).length === 0 ? <p className="text-sm text-ink-soft">Sin registros históricos de uso en campo.</p> :
-            <ul className="space-y-2">{legacyFieldHistory(activities).map(activity => <li key={activity.id} className="border-b border-agro-border pb-2 text-sm">
-              <strong>{machines.find(m => m.id === activity.machineId)?.name || activity.machineId}</strong> · {fmtDate(activity.date)} · {fmtNumber(activity.usageHours ?? 0)} h · {fmtNumber(activity.hectares ?? 0)} ha
-              {activity.observations && <p>{activity.observations}</p>}
-            </li>)}</ul>}
-        </Card>
-      </div>}
-
-      {!loading && !loadError && <Card className="mt-5 p-5">
-        <h2 className="font-display text-lg font-semibold">Alertas de mantenimiento</h2>
-        {alerts.length === 0 || alerts.every(alert => alert.hoursLimit === null && alert.hectaresLimit === null) ?
-          <p className="mt-3 text-sm text-ink-soft">No hay umbrales configurados para las máquinas de esta firma. No se generan alertas sin límites.</p> :
-          alerts.filter(alert => alert.due).length === 0 ?
-            <p className="mt-3 text-sm text-ink-soft">Ninguna máquina alcanzó sus límites configurados.</p> :
-            <ul className="mt-3 space-y-2">{alerts.filter(alert => alert.due).map(alert => <li key={alert.id} className="rounded-lg border border-agro-border p-3 text-sm">
-              <strong>{alert.name}</strong> ({alert.type || "Sin tipo"}) · {alert.reasons.map(reason => reason === "HOURS" ? "HORAS" : "HECTÁREAS").join(" y ")}
-              <p>Horas: {fmtNumber(alert.usageHours)} h / límite {alert.hoursLimit === null ? "no configurado" : `${fmtNumber(alert.hoursLimit)} h`}</p>
-              <p>Hectáreas: {fmtNumber(alert.hectares)} ha / límite {alert.hectaresLimit === null ? "no configurado" : `${fmtNumber(alert.hectaresLimit)} ha`}</p>
-            </li>)}</ul>}
-      </Card>}
-
-      {!loading && !loadError && adminVisible && <Card className="mt-5 p-5">
-        <h2 className="font-display text-lg font-semibold">Configurar umbrales por tipo de máquina</h2>
-        <p className="text-sm text-ink-soft">Solo ADMIN. Indicá al menos un límite positivo; cada tipo tiene su propia configuración.</p>
-        <form onSubmit={saveThreshold} className="mt-4 flex flex-wrap items-end gap-3">
-          <MachineTypeSelect key={thresholdFormKey} required label="Tipo de máquina" value={thresholdForm.machineType} onChange={value => setThresholdForm(f => ({ ...f, machineType: value }))} options={typeOptions} disabled={savingThreshold} />
-          <TextField label="Límite de horas" type="number" value={thresholdForm.hoursLimit} onChange={e => setThresholdForm(f => ({ ...f, hoursLimit: e.target.value }))} disabled={savingThreshold} />
-          <TextField label="Límite de hectáreas" type="number" value={thresholdForm.hectaresLimit} onChange={e => setThresholdForm(f => ({ ...f, hectaresLimit: e.target.value }))} disabled={savingThreshold} />
-          <Button type="submit" disabled={savingThreshold}>{savingThreshold ? "Guardando…" : "Guardar umbral"}</Button>
-        </form>
-        {thresholds.length === 0 ? <p className="mt-4 text-sm text-ink-soft">No hay umbrales configurados.</p> :
-          <ul className="mt-4 space-y-2">{thresholds.map(threshold => <li key={threshold.machineType} className="flex flex-wrap items-center justify-between gap-2 border-b border-agro-border pb-2 text-sm">
-            <span><strong>{threshold.machineType}</strong> · {threshold.hoursLimit === null ? "Sin límite de horas" : `${fmtNumber(threshold.hoursLimit)} h`} · {threshold.hectaresLimit === null ? "Sin límite de hectáreas" : `${fmtNumber(threshold.hectaresLimit)} ha`}</span>
-            <span className="flex gap-2"><Button variant="secondary" onClick={() => { setThresholdForm({ machineType: threshold.machineType, hoursLimit: threshold.hoursLimit?.toString() || "", hectaresLimit: threshold.hectaresLimit?.toString() || "" }); setThresholdFormKey((k) => k + 1); }}>Editar</Button>
-            <Button variant="secondary" onClick={() => void removeThreshold(threshold.machineType)}>Eliminar</Button></span>
-          </li>)}</ul>}
-      </Card>}
-
-      {!loading && !loadError && adminVisible && report && <Card className="mt-5 overflow-hidden p-5">
-        <h2 className="font-display text-lg font-semibold">Consolidado por firma</h2>
-        {report.rows.length === 0 ? <p className="mt-3 text-sm text-ink-soft">No hay firmas asociadas para mostrar.</p> :
-          <div className="mt-4 overflow-x-auto"><table className="w-full text-left text-sm">
-            <thead><tr className="border-b border-agro-border"><th className="p-2">Firma</th><th className="p-2">Comprado</th><th className="p-2">Consumido</th><th className="p-2">Saldo</th><th className="p-2">Horas</th><th className="p-2">Hectáreas</th><th className="p-2">Mantenimiento</th><th className="p-2">Reparación</th></tr></thead>
-            <tbody>{report.rows.map(row => <tr key={row.companyId} className="border-b border-agro-border"><th className="p-2">{row.companyName}</th>{metricCells(row)}</tr>)}</tbody>
-            <tfoot><tr className="font-semibold"><th className="p-2">Total</th>{metricCells(report.totals)}</tr></tfoot>
-          </table></div>}
-      </Card>}
-
-      {/* Pie: resumen real de combustible */}
-      <Card className="mt-5 overflow-hidden">
-        <div className="flex flex-wrap items-center gap-6 p-5">
-          <div className="flex items-center gap-3">
-            <IconTile tone="wheat">
-              <MachineIcon />
-            </IconTile>
-            <div>
-              <p className="op-num text-base font-bold text-ink">
-                {totalFuel > 0 ? fmtLiters(totalFuel) : "Sin registros"}
-              </p>
-              <p className="op-caption">Combustible total cargado</p>
-            </div>
+      {loadError && active !== "historial" && active !== "consolidacion" && (
+        <Alert tone="error" title="No se pudieron cargar los datos de maquinaria y uso" className="mb-5">
+          <div className="flex flex-wrap items-center gap-3">
+            <span>{loadError}</span>
+            <Button variant="secondary" onClick={() => void load()}>Reintentar</Button>
           </div>
-          <div className="h-10 w-px bg-agro-border" />
-          <p className="max-w-md text-sm text-ink-soft">
-            Suma de las actividades de tipo combustible registradas por la firma. El detalle
-            por comprobante y costo se consulta en el módulo de Insumos.
-          </p>
+        </Alert>
+      )}
+
+      {active === "maquinas" && !loadError && (
+        <Card className="overflow-hidden p-5">
+          {!loading && summaries.length > 0 && (
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <TextField
+                label="Buscar por nombre o tipo"
+                value={search}
+                onChange={event => { setSearch(event.target.value); setPage(1); }}
+                placeholder="Buscar máquinas…"
+              />
+              <span className="text-sm text-ink-soft">{filtered.length} {filtered.length === 1 ? "máquina" : "máquinas"}</span>
+            </div>
+          )}
+          <DataTable
+            columns={columns}
+            data={visibleRows}
+            rowKey={row => row.machine.id}
+            onRowClick={row => setSelectedMachineId(row.machine.id)}
+            loading={loading}
+            emptyState={<EmptyState
+              icon={<MachineIcon />}
+              title={summaries.length === 0 ? "Todavía no hay máquinas" : "Sin resultados para la búsqueda"}
+              subtitle={summaries.length === 0
+                ? "Registrá la primera máquina para empezar a seguir combustible y mantenimiento."
+                : "Probá con otro nombre o tipo de máquina."}
+            />}
+          />
+          {!loading && filtered.length > PAGE_SIZE && (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm text-ink-soft">
+              <span>Mostrando {(currentPage - 1) * PAGE_SIZE + 1}–{Math.min(currentPage * PAGE_SIZE, filtered.length)} de {filtered.length}</span>
+              <div className="flex items-center gap-3">
+                <Button variant="secondary" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}>Anterior</Button>
+                <span>Página {currentPage} de {pageCount}</span>
+                <Button variant="secondary" disabled={currentPage === pageCount} onClick={() => setPage(currentPage + 1)}>Siguiente</Button>
+              </div>
+            </div>
+          )}
+        </Card>
+      )}
+      {active === "uso" && !loadError && (
+        <div className="space-y-5">
+          <Card className="overflow-hidden p-5">
+            <h2 className="font-display text-lg font-semibold">Uso por tarea</h2>
+            <p className="mb-4 text-sm text-ink-soft">Cada registro aporta a las horas y hectáreas acumuladas de su máquina. Los operarios corresponden a la tarea.</p>
+            {!loading && usages.length > 0 && <div className="mb-4 flex flex-wrap items-end gap-3">
+              <SelectField label="Tarea" value={taskFilter} options={[
+                { value: "", label: "Todas las tareas" },
+                ...[...new Set(usages.map(usage => usage.taskId))].map(id => ({ value: id, label: taskLabel(id) })),
+              ]} onChange={event => { setTaskFilter(event.target.value); setUsagePage(1); }} />
+              <SelectField label="Máquina" value={machineFilter} options={[
+                { value: "", label: "Todas las máquinas" },
+                ...[...new Set(usages.map(usage => usage.machineId))].map(id => ({ value: id, label: machines.find(machine => machine.id === id)?.name || id })),
+              ]} onChange={event => { setMachineFilter(event.target.value); setUsagePage(1); }} />
+              <TextField label="Desde" type="date" value={dateFrom} max={dateTo || undefined} onChange={event => { setDateFrom(event.target.value); setUsagePage(1); }} />
+              <TextField label="Hasta" type="date" value={dateTo} min={dateFrom || undefined} onChange={event => { setDateTo(event.target.value); setUsagePage(1); }} />
+              {hasUsageFilters && <Button variant="secondary" onClick={resetUsageFilters}>Limpiar filtros</Button>}
+            </div>}
+            <DataTable
+              columns={usageColumns}
+              data={visibleUsages}
+              rowKey={usage => usage.id}
+              loading={loading}
+              emptyState={<EmptyState icon={<MachineIcon />}
+                title={usages.length === 0 ? "No hay uso registrado" : "Sin resultados para los filtros"}
+                subtitle={usages.length === 0
+                  ? "Todavía no hay usos vinculados a tareas."
+                  : "Probá con otra tarea, máquina o rango de fechas, o limpiá los filtros."} />}
+            />
+            {!loading && filteredUsages.length > PAGE_SIZE && (
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm text-ink-soft">
+                <span>Mostrando {(currentUsagePage - 1) * PAGE_SIZE + 1}–{Math.min(currentUsagePage * PAGE_SIZE, filteredUsages.length)} de {filteredUsages.length}</span>
+                <div className="flex items-center gap-3">
+                  <Button variant="secondary" disabled={currentUsagePage === 1} onClick={() => setUsagePage(currentUsagePage - 1)}>Anterior</Button>
+                  <span>Página {currentUsagePage} de {usagePageCount}</span>
+                  <Button variant="secondary" disabled={currentUsagePage === usagePageCount} onClick={() => setUsagePage(currentUsagePage + 1)}>Siguiente</Button>
+                </div>
+              </div>
+            )}
+          </Card>
+          <Card className="overflow-hidden p-5">
+            <h2 className="font-display text-lg font-semibold">Combustible</h2>
+            <p className="mb-4 text-sm text-ink-soft">Ingresos y consumo registrados por máquina. El detalle por comprobante y costo se consulta en Insumos.</p>
+            {!loading && fuelActivities.length === 0
+              ? <EmptyState icon={<MachineIcon />} title="No hay combustible registrado" subtitle="Todavía no hay movimientos de combustible para esta firma." />
+              : <DataTable columns={fuelColumns} data={fuelRows} rowKey={row => row.machineId} loading={loading} />}
+            {!loading && fuelActivities.length > 0 && <div className="mt-4 flex flex-wrap justify-end gap-5 border-t border-agro-border pt-4 text-sm font-semibold text-ink">
+              <span>Total ingresos: {fmtLiters(fuelTotals.income)}</span>
+              <span>Total consumo: {fmtLiters(fuelTotals.consumption)}</span>
+            </div>}
+          </Card>
         </div>
-      </Card>
+      )}
+      {active === "historial" && (
+        <div className="space-y-5">
+          <Card className="overflow-hidden">
+            <CardHeader title="Alertas de mantenimiento" subtitle="Límites alcanzados o a menos del 10 % de su valor." />
+            <div className="p-5">
+              {alertError ? <Alert tone="error" title="No se pudieron cargar las alertas">
+                <div className="flex flex-wrap items-center gap-3"><span>{alertError}</span><Button variant="secondary" onClick={() => void load()}>Reintentar</Button></div>
+              </Alert> : <DataTable columns={alertColumns} data={actionableAlerts} rowKey={alert => alert.id} loading={loading}
+                emptyState={<EmptyState icon={<MachineIcon />} title="Sin alertas de mantenimiento" subtitle={alerts.every(alert => alert.hoursLimit === null && alert.hectaresLimit === null)
+                  ? "No hay límites configurados para las máquinas de esta firma."
+                  : "Ninguna máquina alcanzó ni está próxima a sus límites configurados."} />} />}
+            </div>
+          </Card>
+          <Card className="overflow-hidden">
+            <CardHeader title="Historial de uso" subtitle="Registros de uso por tarea y actividad de máquinas, en orden cronológico." />
+            <div className="p-5">
+              {historyError ? <Alert tone="error" title="No se pudo cargar el historial">
+                <div className="flex flex-wrap items-center gap-3"><span>{historyError}</span><Button variant="secondary" onClick={() => void load()}>Reintentar</Button></div>
+              </Alert> : <>
+                {!loading && historyRows.length > 0 && <div className="mb-4 flex flex-wrap items-end gap-3">
+                  <SelectField label="Máquina" value={historyMachine} options={[
+                    { value: "", label: "Todas las máquinas" },
+                    ...[...new Set(historyRows.map(row => row.machineId))].map(id => ({ value: id, label: machines.find(machine => machine.id === id)?.name || id })),
+                  ]} onChange={event => { setHistoryMachine(event.target.value); setHistoryPage(1); }} />
+                  <TextField label="Desde" type="date" value={historyFrom} max={historyTo || undefined} onChange={event => { setHistoryFrom(event.target.value); setHistoryPage(1); }} />
+                  <TextField label="Hasta" type="date" value={historyTo} min={historyFrom || undefined} onChange={event => { setHistoryTo(event.target.value); setHistoryPage(1); }} />
+                  {hasHistoryFilters && <Button variant="secondary" onClick={resetHistoryFilters}>Limpiar filtros</Button>}
+                </div>}
+                <DataTable columns={historyColumns} data={visibleHistory} rowKey={row => `${row.kind}-${row.record.id}`} loading={loading}
+                  emptyState={<EmptyState icon={<MachineIcon />} title={historyRows.length === 0 ? "No hay historial registrado" : "Sin resultados para los filtros"}
+                    subtitle={historyRows.length === 0 ? "Todavía no hay usos ni actividades registrados." : "Probá con otra máquina o rango de fechas, o limpiá los filtros."} />} />
+                {!loading && filteredHistory.length > PAGE_SIZE && <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm text-ink-soft">
+                  <span>Mostrando {(currentHistoryPage - 1) * PAGE_SIZE + 1}–{Math.min(currentHistoryPage * PAGE_SIZE, filteredHistory.length)} de {filteredHistory.length}</span>
+                  <div className="flex items-center gap-3">
+                    <Button variant="secondary" disabled={currentHistoryPage === 1} onClick={() => setHistoryPage(currentHistoryPage - 1)}>Anterior</Button>
+                    <span>Página {currentHistoryPage} de {historyPageCount}</span>
+                    <Button variant="secondary" disabled={currentHistoryPage === historyPageCount} onClick={() => setHistoryPage(currentHistoryPage + 1)}>Siguiente</Button>
+                  </div>
+                </div>}
+              </>}
+            </div>
+          </Card>
+          {(role === "ADMIN" || role === "SUPERVISOR") && <Card className="overflow-hidden">
+            <CardHeader title="Configuración · Umbrales por tipo de máquina" subtitle={adminVisible
+              ? "Indicá al menos un límite positivo; cada tipo tiene su propia configuración."
+              : "Consulta de umbrales. Solo ADMIN puede crear, editar o eliminar límites."} />
+            <div className="p-5">
+              {thresholdError ? <Alert tone="error" title="No se pudieron cargar los umbrales">
+                <div className="flex flex-wrap items-center gap-3"><span>{thresholdError}</span><Button variant="secondary" onClick={() => void load()}>Reintentar</Button></div>
+              </Alert> : loading ? <p className="text-sm text-ink-soft" role="status">Cargando umbrales…</p> : <>
+                {adminVisible && <form onSubmit={saveThreshold} className="flex flex-wrap items-end gap-3">
+                  <MachineTypeSelect key={thresholdFormKey} required label="Tipo de máquina" value={thresholdForm.machineType} onChange={value => setThresholdForm(f => ({ ...f, machineType: value }))} options={typeOptions} disabled={savingThreshold} />
+                  <TextField label="Límite de horas" type="number" value={thresholdForm.hoursLimit} onChange={e => setThresholdForm(f => ({ ...f, hoursLimit: e.target.value }))} disabled={savingThreshold} />
+                  <TextField label="Límite de hectáreas" type="number" value={thresholdForm.hectaresLimit} onChange={e => setThresholdForm(f => ({ ...f, hectaresLimit: e.target.value }))} disabled={savingThreshold} />
+                  <Button type="submit" disabled={savingThreshold}>{savingThreshold ? "Guardando…" : "Guardar umbral"}</Button>
+                </form>}
+                {thresholds.length === 0 ? <EmptyState icon={<MachineIcon />} title="Sin umbrales configurados" subtitle="Todavía no hay límites de mantenimiento para esta firma." /> :
+                  <ul className="mt-4 space-y-2">{thresholds.map(threshold => <li key={threshold.machineType} className="flex flex-wrap items-center justify-between gap-2 border-b border-agro-border pb-2 text-sm">
+                    <span><strong>{threshold.machineType}</strong> · {threshold.hoursLimit === null ? "Sin límite de horas" : `${fmtNumber(threshold.hoursLimit)} h`} · {threshold.hectaresLimit === null ? "Sin límite de hectáreas" : `${fmtNumber(threshold.hectaresLimit)} ha`}</span>
+                    {adminVisible && <span className="flex gap-2"><Button variant="secondary" onClick={() => { setThresholdForm({ machineType: threshold.machineType, hoursLimit: threshold.hoursLimit?.toString() || "", hectaresLimit: threshold.hectaresLimit?.toString() || "" }); setThresholdFormKey((k) => k + 1); }}>Editar</Button>
+                      <Button variant="secondary" onClick={() => void removeThreshold(threshold.machineType)}>Eliminar</Button></span>}
+                  </li>)}</ul>}
+              </>}
+            </div>
+          </Card>}
+        </div>
+      )}
+      {active === "consolidacion" && (role === "ADMIN" || role === "SUPERVISOR") && (
+        <Card className="overflow-hidden p-5">
+          <h2 className="font-display text-lg font-semibold">Consolidado por firma</h2>
+          {reportError ? <Alert tone="error" title="No se pudo cargar el consolidado" className="mt-4">
+            <div className="flex flex-wrap items-center gap-3"><span>{reportError}</span><Button variant="secondary" onClick={() => void load()}>Reintentar</Button></div>
+          </Alert> : loading ? <p className="mt-3 text-sm text-ink-soft" role="status">Cargando consolidado…</p> : report && (
+            report.rows.length === 0 ? <p className="mt-3 text-sm text-ink-soft">No hay registros para el período.</p> :
+              <div className="mt-4 overflow-x-auto"><table className="w-full text-left text-sm">
+                <thead><tr className="border-b border-agro-border"><th className="p-2">Firma</th><th className="p-2">Comprado</th><th className="p-2">Consumido</th><th className="p-2">Saldo</th><th className="p-2">Horas</th><th className="p-2">Hectáreas</th><th className="p-2">Mantenimiento</th><th className="p-2">Reparación</th></tr></thead>
+                <tbody>{report.rows.map(row => <tr key={row.companyId} className="border-b border-agro-border"><th className="p-2">{row.companyName}</th>{metricCells(row)}</tr>)}</tbody>
+                <tfoot><tr className="font-semibold"><th className="p-2">Total</th>{metricCells(report.totals)}</tr></tfoot>
+              </table></div>
+          )}
+        </Card>
+      )}
+
+      <Drawer
+        open={!!selectedSummary}
+        onClose={() => { setSelectedMachineId(null); setTypeEditing(null); }}
+        title={selectedSummary?.machine.name ?? "Detalle de máquina"}
+        subtitle={selectedSummary ? `${selectedSummary.machine.brand ?? "Sin marca"} · ${selectedSummary.machine.type || "Sin tipo"}` : undefined}
+      >
+        {selectedSummary && (
+          <div className="space-y-5 p-5">
+            <Badge tone={STATUS_TONE[selectedSummary.machine.status]}>{MACHINE_STATUS_LABELS[selectedSummary.machine.status]}</Badge>
+            <div>
+              <p className="op-label mb-2">Actividad registrada</p>
+              {selectedSummary.activityCount === 0
+                ? <p className="text-sm text-ink-soft">Sin actividades cargadas para esta máquina.</p>
+                : <StatRow label={`${selectedSummary.activityCount} ${selectedSummary.activityCount === 1 ? "actividad" : "actividades"}`} value={`Última: ${fmtDate(selectedSummary.lastActivityAt)}`} />}
+            </div>
+            <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-agro-border bg-agro-border">
+              {[
+                { k: "Horas de uso", v: selectedSummary.usageHours > 0 ? `${fmtNumber(selectedSummary.usageHours)} h` : "Sin registros" },
+                { k: "Hectáreas de uso", v: selectedSummary.hectares > 0 ? `${fmtNumber(selectedSummary.hectares)} ha` : "Sin registros" },
+                { k: "Último service", v: fmtDate(selectedSummary.lastServiceAt) },
+              ].map(detail => (
+                <div key={detail.k} className="bg-card p-4">
+                  <p className="op-label">{detail.k}</p>
+                  <p className="op-num text-sm font-semibold text-ink">{detail.v}</p>
+                </div>
+              ))}
+            </div>
+            {selectedAlert && (
+              <Alert tone="warning" title="Alerta de mantenimiento">
+                {selectedAlert.reasons.map(reason => reason === "HOURS" ? "Horas" : "Hectáreas").join(" y ")} ·
+                {` ${fmtNumber(selectedAlert.usageHours)} h / ${selectedAlert.hoursLimit === null ? "sin límite" : `${fmtNumber(selectedAlert.hoursLimit)} h`} · ${fmtNumber(selectedAlert.hectares)} ha / ${selectedAlert.hectaresLimit === null ? "sin límite" : `${fmtNumber(selectedAlert.hectaresLimit)} ha`}`}
+              </Alert>
+            )}
+            {(["ADMIN", "SUPERVISOR"].includes(role ?? "")) && (
+              <div className="border-t border-agro-border pt-4">
+                <p className="op-label mb-2">Tipo de máquina</p>
+                {typeEditing === selectedSummary.machine.id ? (
+                  <div className="flex flex-wrap items-end gap-2">
+                    <MachineTypeSelect key={selectedSummary.machine.id} ariaLabel={`Tipo de ${selectedSummary.machine.name}`} value={typeValue} onChange={setTypeValue} options={typeOptions} allowEmpty />
+                    <Button onClick={() => void saveType(selectedSummary.machine.id)}>Guardar tipo</Button>
+                    <Button variant="secondary" onClick={() => setTypeEditing(null)}>Cancelar</Button>
+                  </div>
+                ) : <Button variant="secondary" onClick={() => { setTypeEditing(selectedSummary.machine.id); setTypeValue(selectedSummary.machine.type || ""); }}>Editar tipo</Button>}
+              </div>
+            )}
+          </div>
+        )}
+      </Drawer>
 
       <Modal
         open={modalOpen}

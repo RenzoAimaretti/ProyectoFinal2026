@@ -6,10 +6,10 @@
 // its `stale` flag together with the `fetchedAt` timestamp (spec A8), so a
 // cached value is never presented as a current one.
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Badge, Card, CardHeader } from "@/components/ui/primitives";
 import { AreaLine, WindRose } from "@/components/ui/charts";
-import { AlertIcon } from "@/components/ui/icons";
+import { AlertIcon, ChevronDownIcon } from "@/components/ui/icons";
 import type {
   GrainPricesResponse,
   UsdRateResponse,
@@ -191,7 +191,8 @@ function StatMini({ label, value }: { label: string; value: string }) {
 /* Weather                                                             */
 /* ------------------------------------------------------------------ */
 
-export type WeatherLotOption = { id: string; name: string };
+export type WeatherFarmOption = { id: string; name: string };
+export type WeatherLotOption = { id: string; name: string; farmId?: string };
 
 export type WeatherWidgetProps = {
   data: WeatherResponse | null;
@@ -206,25 +207,29 @@ export type WeatherWidgetProps = {
   className?: string;
 };
 
-function LotSelect({
-  lots,
+type SelectOption = { id: string; name: string };
+
+function OptionSelect({
+  ariaLabel,
+  options,
   value,
   onChange,
 }: {
-  lots: WeatherLotOption[];
+  ariaLabel: string;
+  options: SelectOption[];
   value: string;
-  onChange: (lotId: string) => void;
+  onChange: (id: string) => void;
 }) {
   return (
     <select
-      aria-label="Lote para el clima"
+      aria-label={ariaLabel}
       value={value}
       onChange={(e) => onChange(e.target.value)}
       className="max-w-[11rem] truncate rounded-lg border border-agro-border bg-card px-2 py-1 text-xs text-ink transition-colors focus:outline-none focus:ring-2 focus:ring-agro-green/40"
     >
-      {lots.map((lot) => (
-        <option key={lot.id} value={lot.id}>
-          {lot.name}
+      {options.map((opt) => (
+        <option key={opt.id} value={opt.id}>
+          {opt.name}
         </option>
       ))}
     </select>
@@ -239,6 +244,128 @@ function locationLabel(weather: WeatherResponse): string {
         ? "Campo"
         : "Coordenadas";
   return `${from} · ${weather.location.lat.toFixed(2)}, ${weather.location.lon.toFixed(2)}`;
+}
+
+function LocalWeatherContent({
+  data,
+  locationText,
+}: {
+  data: WeatherResponse;
+  locationText?: string;
+}) {
+  const current = data.current;
+  if (!current) {
+    return <p className="text-sm text-ink-soft">Sin datos actuales disponibles.</p>;
+  }
+  return (
+    <>
+      <div className="flex flex-wrap items-end gap-x-2">
+        <p className="op-num font-display text-kpi leading-none text-ink">
+          {num1.format(current.temperatureC)}
+          <span className="align-top text-kpi">°</span>
+        </p>
+        <p className="op-label mb-1">C</p>
+        <p className="op-caption mb-1.5 ml-auto text-right">
+          {locationText ?? locationLabel(data)}
+        </p>
+      </div>
+
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
+        <StatMini label="Precipitación" value={`${num1.format(current.precipitationMm)} mm`} />
+        <StatMini label="Viento" value={`${num1.format(current.windSpeedKnots)} kn`} />
+      </dl>
+
+      <div>
+        <p className="op-label mb-1">Precipitación · próximas 48 h</p>
+        <AreaLine
+          data={data.hourly.map((h) => h.precipitationMm)}
+          color="var(--semantic-info)"
+          height={44}
+          className="h-11 w-full"
+        />
+      </div>
+
+      {data.daily.length > 0 ? (
+        <p className="op-caption">
+          Pronóstico de {data.daily.length} días · máx.{" "}
+          <span className="op-num">
+            {num0.format(
+              Math.max(...data.daily.map((d) => d.precipitationProbabilityMax ?? 0)),
+            )}
+            %
+          </span>{" "}
+          de probabilidad
+        </p>
+      ) : null}
+    </>
+  );
+}
+
+function WindContent({ data, roseSize = 104 }: { data: WeatherResponse; roseSize?: number }) {
+  const current = data.current;
+  if (!current) {
+    return <p className="text-sm text-ink-soft">Sin datos de viento disponibles.</p>;
+  }
+  return (
+    <>
+      <div className="flex items-center gap-4">
+        <WindRose values={windRoseValues(data.hourly)} size={roseSize} />
+        <div className="min-w-0">
+          <p className="op-num font-display text-kpi leading-none text-ink">
+            {num1.format(current.windSpeedKnots)}
+            <span className="ml-1 text-sm font-semibold text-ink-soft">kn</span>
+          </p>
+          <p className="mt-1.5 text-sm text-ink-soft">
+            del <span className="font-semibold text-ink">{compassPoint(current.windDirectionDeg)}</span>{" "}
+            <span className="op-num">{Math.round(current.windDirectionDeg)}°</span>
+          </p>
+          <p className="op-caption mt-2">Rosa de los vientos · 48 h</p>
+        </div>
+      </div>
+      <p className="text-xs text-ink-faint">
+        Velocidad en nudos y dirección en grados, sin conversión en el cliente.
+      </p>
+    </>
+  );
+}
+
+function RadarContent({ data, map }: { data: WeatherResponse; map?: ReactNode }) {
+  const radar = data.radar ?? null;
+  const lastFrame = radar && radar.frames.length > 0 ? radar.frames[radar.frames.length - 1] : null;
+  return (
+    <>
+      {map ? (
+        <div className="overflow-hidden rounded-lg border border-agro-border">{map}</div>
+      ) : null}
+
+      {radar ? (
+        <>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-soft">
+            <span>
+              <span className="op-num font-semibold text-ink">{radar.frames.length}</span>{" "}
+              {radar.frames.length === 1 ? "cuadro" : "cuadros"}
+            </span>
+            {lastFrame ? (
+              <span>
+                Último: <span className="op-num">{fmtFetchedAt(lastFrame.time)}</span>
+              </span>
+            ) : null}
+          </div>
+          {radar.coverageWarning ? (
+            <p className="text-xs text-ink-soft">
+              La cobertura del radar es imperfecta sobre la zona. La precipitación de Open-Meteo
+              queda como información de reemplazo en Clima local.
+            </p>
+          ) : null}
+        </>
+      ) : (
+        <p className="text-sm text-ink-soft">
+          El radar no está disponible en este momento; la precipitación de Open-Meteo sigue
+          accesible en Clima local.
+        </p>
+      )}
+    </>
+  );
 }
 
 /** Clima local: current temperature, precipitation and the 48 h series. */
@@ -256,7 +383,12 @@ export function WeatherWidget({
   // Only worth a control when there is an actual choice to make.
   const selector =
     onLotChange && selectedLotId && lots.length > 1 ? (
-      <LotSelect lots={lots} value={selectedLotId} onChange={onLotChange} />
+      <OptionSelect
+        ariaLabel="Lote para el clima"
+        options={lots}
+        value={selectedLotId}
+        onChange={onLotChange}
+      />
     ) : null;
   return (
     <WidgetShell
@@ -266,46 +398,7 @@ export function WeatherWidget({
       className={className}
     >
       {data && current ? (
-        <>
-          <div className="flex flex-wrap items-end gap-x-2">
-            <p className="op-num font-display text-kpi leading-none text-ink">
-              {num1.format(current.temperatureC)}
-              <span className="align-top text-kpi">°</span>
-            </p>
-            <p className="op-label mb-1">C</p>
-            <p className="op-caption mb-1.5 ml-auto text-right">
-              {locationName ?? locationLabel(data)}
-            </p>
-          </div>
-
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
-            <StatMini label="Precipitación" value={`${num1.format(current.precipitationMm)} mm`} />
-            <StatMini label="Viento" value={`${num1.format(current.windSpeedKnots)} kn`} />
-          </dl>
-
-          <div>
-            <p className="op-label mb-1">Precipitación · próximas 48 h</p>
-            <AreaLine
-              data={data.hourly.map((h) => h.precipitationMm)}
-              color="var(--semantic-info)"
-              height={44}
-              className="h-11 w-full"
-            />
-          </div>
-
-          {data.daily.length > 0 ? (
-            <p className="op-caption">
-              Pronóstico de {data.daily.length} días · máx.{" "}
-              <span className="op-num">
-                {num0.format(
-                  Math.max(...data.daily.map((d) => d.precipitationProbabilityMax ?? 0)),
-                )}
-                %
-              </span>{" "}
-              de probabilidad
-            </p>
-          ) : null}
-        </>
+        <LocalWeatherContent data={data} locationText={locationName} />
       ) : (
         <WidgetState loading={loading} error={error} />
       )}
@@ -323,25 +416,7 @@ export function WindWidget({ data, loading, error, className = "" }: WeatherWidg
       className={className}
     >
       {data && current ? (
-        <>
-          <div className="flex items-center gap-4">
-            <WindRose values={windRoseValues(data.hourly)} size={104} />
-            <div className="min-w-0">
-              <p className="op-num font-display text-kpi leading-none text-ink">
-                {num1.format(current.windSpeedKnots)}
-                <span className="ml-1 text-sm font-semibold text-ink-soft">kn</span>
-              </p>
-              <p className="mt-1.5 text-sm text-ink-soft">
-                del <span className="font-semibold text-ink">{compassPoint(current.windDirectionDeg)}</span>{" "}
-                <span className="op-num">{Math.round(current.windDirectionDeg)}°</span>
-              </p>
-              <p className="op-caption mt-2">Rosa de los vientos · 48 h</p>
-            </div>
-          </div>
-          <p className="text-xs text-ink-faint">
-            Velocidad en nudos y dirección en grados, sin conversión en el cliente.
-          </p>
-        </>
+        <WindContent data={data} />
       ) : (
         <WidgetState loading={loading} error={error} />
       )}
@@ -363,7 +438,6 @@ export function RadarWidget({
   className = "",
 }: RadarWidgetProps) {
   const radar = data?.radar ?? null;
-  const lastFrame = radar && radar.frames.length > 0 ? radar.frames[radar.frames.length - 1] : null;
   return (
     <WidgetShell
       title="Radar de lluvia"
@@ -372,42 +446,126 @@ export function RadarWidget({
       className={className}
     >
       {data ? (
-        <>
-          {map ? (
-            <div className="overflow-hidden rounded-lg border border-agro-border">{map}</div>
-          ) : null}
-
-          {radar ? (
-            <>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-soft">
-                <span>
-                  <span className="op-num font-semibold text-ink">{radar.frames.length}</span>{" "}
-                  {radar.frames.length === 1 ? "cuadro" : "cuadros"}
-                </span>
-                {lastFrame ? (
-                  <span>
-                    Último: <span className="op-num">{fmtFetchedAt(lastFrame.time)}</span>
-                  </span>
-                ) : null}
-              </div>
-              {radar.coverageWarning ? (
-                <p className="text-xs text-ink-soft">
-                  La cobertura del radar es imperfecta sobre la zona. La precipitación de Open-Meteo
-                  queda como información de reemplazo en Clima local.
-                </p>
-              ) : null}
-            </>
-          ) : (
-            <p className="text-sm text-ink-soft">
-              El radar no está disponible en este momento; la precipitación de Open-Meteo sigue
-              accesible en Clima local.
-            </p>
-          )}
-        </>
+        <RadarContent data={data} map={map} />
       ) : (
         <WidgetState loading={loading} error={error} />
       )}
     </WidgetShell>
+  );
+}
+
+export type LotWeatherPanelProps = {
+  data: WeatherResponse | null;
+  loading?: boolean;
+  error?: string | null;
+  locationName?: string | null;
+  farms?: WeatherFarmOption[];
+  selectedFarmId?: string | null;
+  onFarmChange?: (farmId: string) => void;
+  lots?: WeatherLotOption[];
+  selectedLotId?: string | null;
+  onLotChange?: (lotId: string) => void;
+  map?: ReactNode;
+  className?: string;
+};
+
+/** Unified weather card: rain radar on the left with local weather and wind on the right. */
+export function LotWeatherPanel({
+  data,
+  loading,
+  error,
+  locationName,
+  farms = [],
+  selectedFarmId,
+  onFarmChange,
+  lots = [],
+  selectedLotId,
+  onLotChange,
+  map,
+  className = "",
+}: LotWeatherPanelProps) {
+  const radar = data?.radar ?? null;
+  const showUpdating = Boolean(loading && data);
+  const showFarmSelect = Boolean(onFarmChange && farms.length > 0);
+  const showLotSelect = Boolean(onLotChange && lots.length > 0);
+  const hasControls = showUpdating || showFarmSelect || showLotSelect;
+
+  const controls = hasControls ? (
+    <div className="flex flex-wrap items-center justify-end gap-2">
+      {showUpdating ? (
+        <span className="text-xs font-medium text-ink-faint">Actualizando…</span>
+      ) : null}
+      {showFarmSelect && onFarmChange ? (
+        <label className="flex items-center gap-1.5 text-xs text-ink-soft">
+          <span className="op-label">Campo</span>
+          <OptionSelect
+            ariaLabel="Campo para el clima"
+            options={farms}
+            value={selectedFarmId ?? farms[0]?.id ?? ""}
+            onChange={onFarmChange}
+          />
+        </label>
+      ) : null}
+      {showLotSelect && onLotChange ? (
+        <label className="flex items-center gap-1.5 text-xs text-ink-soft">
+          <span className="op-label">Lote</span>
+          <OptionSelect
+            ariaLabel="Lote para el clima"
+            options={lots}
+            value={selectedLotId ?? lots[0]?.id ?? ""}
+            onChange={onLotChange}
+          />
+        </label>
+      ) : null}
+    </div>
+  ) : undefined;
+
+  const subtitle = locationName ?? (data ? locationLabel(data) : "Seleccioná un campo y un lote");
+
+  return (
+    <Card className={`flex flex-col overflow-hidden ${className}`}>
+      <CardHeader title="Clima, viento y radar por lote" subtitle={subtitle} action={controls} />
+      {data ? (
+        <>
+          <div className="grid grid-cols-1 gap-5 px-5 py-4 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
+            <div className="flex flex-col gap-3">
+              <div className="flex items-center justify-between gap-2">
+                <p className="op-label">Radar de lluvia</p>
+                {radar?.coverageWarning ? <Badge tone="wheat">Cobertura limitada</Badge> : null}
+              </div>
+              <RadarContent data={data} map={map} />
+            </div>
+
+            <div className="flex flex-col gap-4 border-t border-agro-border pt-4 xl:border-l xl:border-t-0 xl:pl-5 xl:pt-0">
+              <section className="flex flex-col gap-3" aria-label="Clima local">
+                <p className="op-label">Clima local</p>
+                <LocalWeatherContent data={data} />
+              </section>
+
+              <section
+                className="flex flex-col gap-3 border-t border-agro-border pt-4"
+                aria-label="Viento"
+              >
+                <p className="op-label">Viento</p>
+                <WindContent data={data} roseSize={96} />
+              </section>
+            </div>
+          </div>
+
+          <div className="mt-auto border-t border-agro-border px-5 py-2.5">
+            <SourceNote
+              stale={data.stale}
+              fetchedAt={data.fetchedAt}
+              label="Open-Meteo · RainViewer"
+            />
+          </div>
+        </>
+      ) : (
+        <div className="px-5 py-4">
+          <WidgetState loading={loading} error={error} />
+        </div>
+      )}
+    </Card>
   );
 }
 
@@ -461,6 +619,8 @@ export type GrainPricesWidgetProps = {
   data: GrainPricesResponse | null;
   loading?: boolean;
   error?: string | null;
+  collapsible?: boolean;
+  defaultOpen?: boolean;
   className?: string;
 };
 
@@ -469,45 +629,93 @@ export function GrainPricesWidget({
   data,
   loading,
   error,
+  collapsible = false,
+  defaultOpen,
   className = "",
 }: GrainPricesWidgetProps) {
+  const [open, setOpen] = useState(defaultOpen ?? !collapsible);
+  const isExpanded = !collapsible || open;
+
+  const toggleAction = collapsible ? (
+    <button
+      type="button"
+      onClick={() => setOpen((prev) => !prev)}
+      aria-expanded={open}
+      className="inline-flex items-center gap-1.5 rounded-lg border border-agro-border bg-base-subtle px-2.5 py-1 text-xs font-semibold text-ink transition-colors hover:bg-card focus:outline-none focus:ring-2 focus:ring-agro-green/40"
+    >
+      <span>{open ? "Ocultar" : "Ver detalle"}</span>
+      <ChevronDownIcon
+        className={`h-3.5 w-3.5 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+      />
+    </button>
+  ) : undefined;
+
+  const boardMeta = data ? (
+    <p className="op-caption">
+      Pizarra del <span className="op-num">{fmtBoardDate(data.date)}</span>
+      {data.bnaRate !== null
+        ? ` · Dólar BCR ${num0.format(data.bnaRate)}`
+        : " · sin cotización de conversión"}
+    </p>
+  ) : null;
+
   return (
     <WidgetShell
       title="Pizarra de cereales"
+      action={toggleAction}
       source={data ? { stale: data.stale, fetchedAt: data.fetchedAt, label: data.source } : null}
       className={className}
     >
       {data && data.prices.length > 0 ? (
-        <>
-          <div className="flex items-center justify-between gap-3 text-xs">
-            <span className="op-label">Grano</span>
-            <span className="flex gap-6">
-              <span className="op-label">$/Tn</span>
-              <span className="op-label w-16 text-right">US$/Tn</span>
-            </span>
-          </div>
-          <ul className="divide-y divide-agro-border">
-            {data.prices.map((row) => (
-              <li key={row.grain} className="flex items-center justify-between gap-3 py-2">
-                <span className="text-sm font-medium text-ink">{row.label}</span>
-                <span className="flex items-baseline gap-6">
-                  <span className="op-num text-sm text-ink">
+        isExpanded ? (
+          <>
+            <div className="flex items-center justify-between gap-3 text-xs">
+              <span className="op-label">Grano</span>
+              <span className="flex gap-6">
+                <span className="op-label">$/Tn</span>
+                <span className="op-label w-16 text-right">US$/Tn</span>
+              </span>
+            </div>
+            <ul className="divide-y divide-agro-border">
+              {data.prices.map((row) => (
+                <li key={row.grain} className="flex items-center justify-between gap-3 py-2">
+                  <span className="text-sm font-medium text-ink">{row.label}</span>
+                  <span className="flex items-baseline gap-6">
+                    <span className="op-num text-sm text-ink">
+                      {row.pricePerTonArs === null ? "S/C" : arsFmt.format(row.pricePerTonArs)}
+                    </span>
+                    <span className="op-num w-16 text-right text-xs text-ink-soft">
+                      {row.pricePerTonUsd === null ? "S/C" : `US$ ${num0.format(row.pricePerTonUsd)}`}
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+            {boardMeta}
+          </>
+        ) : (
+          <div className="space-y-2.5">
+            <div className="flex flex-wrap gap-2">
+              {data.prices.slice(0, 3).map((row) => (
+                <div
+                  key={row.grain}
+                  className="flex items-baseline gap-2 rounded-lg border border-agro-border bg-base-subtle px-2.5 py-1.5 text-xs"
+                >
+                  <span className="font-medium text-ink">{row.label}</span>
+                  <span className="op-num font-semibold text-ink">
                     {row.pricePerTonArs === null ? "S/C" : arsFmt.format(row.pricePerTonArs)}
                   </span>
-                  <span className="op-num w-16 text-right text-xs text-ink-soft">
-                    {row.pricePerTonUsd === null ? "S/C" : `US$ ${num0.format(row.pricePerTonUsd)}`}
-                  </span>
+                </div>
+              ))}
+              {data.prices.length > 3 ? (
+                <span className="inline-flex items-center px-1.5 text-xs text-ink-faint">
+                  +{data.prices.length - 3} más
                 </span>
-              </li>
-            ))}
-          </ul>
-          <p className="op-caption">
-            Pizarra del <span className="op-num">{fmtBoardDate(data.date)}</span>
-            {data.bnaRate !== null
-              ? ` · Dólar BCR ${num0.format(data.bnaRate)}`
-              : " · sin cotización de conversión"}
-          </p>
-        </>
+              ) : null}
+            </div>
+            {boardMeta}
+          </div>
+        )
       ) : (
         <WidgetState
           loading={loading}

@@ -475,14 +475,6 @@ export type ReceptionItemUncheckedUpdateManyWithoutReceptionNestedInput = {
   deleteMany?: Prisma.ReceptionItemScalarWhereInput | Prisma.ReceptionItemScalarWhereInput[]
 }
 
-export type NullableFloatFieldUpdateOperationsInput = {
-  set?: number | null
-  increment?: number
-  decrement?: number
-  multiply?: number
-  divide?: number
-}
-
 export type ReceptionItemCreateWithoutInputInput = {
   id?: string
   quantity: number

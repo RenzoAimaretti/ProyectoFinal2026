@@ -1,4 +1,20 @@
-import { InvalidInputError } from '../domain/errors';
+import {
+  EntityNotFoundError,
+  InvalidInputError,
+  InvalidRelationError,
+} from '../domain/errors';
+import { ChequePaymentReaderPort } from './cheque.ports';
+
+export async function validateChequePayment(
+  payments: ChequePaymentReaderPort,
+  paymentId: string,
+  companyId: string,
+): Promise<void> {
+  const method = await payments.findMethodForCompany(paymentId, companyId);
+  if (method == null) throw new EntityNotFoundError('Payment not found');
+  if (method !== 'CHEQUE')
+    throw new InvalidRelationError('Payment method must be CHEQUE');
+}
 
 export function requiredString(value: unknown, field: string): string {
   if (typeof value !== 'string' || !value.trim())

@@ -36,6 +36,7 @@ model Tenant {
   companies  Company[]
   users      User[]
   clients    Client[]
+  suppliers  Supplier[]
   inputs     Input[]
   inputCategories InputCategory[]
   laborTypes LaborType[]
@@ -65,8 +66,10 @@ model Company {
   expenses          Expense[]
   invoices          Invoice[]
   payments          Payment[]
+  outgoingPayments  OutgoingPayment[]
   cheques           Cheque[]
   echeqs            Echeq[]
+  instrumentStatusChanges InstrumentStatusChange[]
 
   @@index([tenantId])
 }
@@ -114,6 +117,7 @@ model User {
   approvedReports     DailyReport[]    @relation("DailyReportApprover")
   validatedReceptions Reception[]      @relation("ReceptionValidator")
   client              Client?
+  instrumentStatusChanges InstrumentStatusChange[]
 
   @@index([tenantId])
 }
@@ -167,6 +171,26 @@ model Client {
   invoices   Invoice[]
   payments   Payment[]
 
+  @@index([tenantId])
+}
+
+model Supplier {
+  id        String   @id @default(uuid())
+  tenantId  String
+  name      String
+  cuit      String?
+  phone     String?
+  email     String?
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  version   Int      @default(1)
+  deleted   Boolean  @default(false)
+
+  tenant           Tenant            @relation(fields: [tenantId], references: [id])
+  outgoingPayments OutgoingPayment[]
+
+  @@unique([tenantId, cuit])
   @@index([tenantId])
 }
 
@@ -280,7 +304,11 @@ model Lot {
   // Poligono GeoJSON (RFC 7946) validado en dominio. Nullable a proposito: CUU02
   // dice que crear el lote y delimitar su poligono son momentos distintos.
   polygon   Json?
+  polygonBBox Unsupported("box")?
   area      Float
+  // Active crop and campaign on the lot (e.g. "Soja", "2025/2026").
+  crop      String?
+  campaign  String?
   active    Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -296,6 +324,7 @@ model Lot {
   expenses     Expense[]
 
   @@index([farmId])
+  @@index([polygonBBox], type: Gist)
 }
 
 // ============================================================================
@@ -384,6 +413,11 @@ model DailyReport {
   date            DateTime
   hectares        Float
   hours           Float
+  // Optional production metadata: sown/harvested crop & campaign, and
+  // total kilograms harvested (only valid for COSECHA labor types).
+  crop            String?
+  campaign        String?
+  harvestedKg     Float?
   status          DailyReportStatus @default(PENDIENTE_APROBACION)
   rejectionReason String?
   approvedAt      DateTime?
@@ -440,7 +474,7 @@ model Reception {
   validator User?           @relation("ReceptionValidator", fields: [validatedBy], references: [id])
   items     ReceptionItem[]
 
-  @@index([clientId])
+  @@index([clientId, date])
   @@index([status])
 }
 
@@ -568,7 +602,7 @@ model MachineActivity {
   company Company @relation(fields: [companyId], references: [id])
 
   @@index([machineId, date])
-  @@index([companyId])
+  @@index([companyId, date])
   @@index([type, date])
 }
 
@@ -607,6 +641,8 @@ model Invoice {
   client   Client        @relation(fields: [clientId], references: [id])
   items    InvoiceItem[]
   payments Payment[]
+  cheques  Cheque[]
+  echeqs   Echeq[]
 
   @@unique([companyId, number])
   @@index([companyId, issueDate])
@@ -661,12 +697,32 @@ model Payment {
   @@index([kind])
 }
 
+model OutgoingPayment {
+  id         String        @id @default(uuid())
+  companyId  String
+  supplierId String
+  date       DateTime
+  amount     Float
+  method     PaymentMethod
+  notes      String?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  company  Company  @relation(fields: [companyId], references: [id])
+  supplier Supplier @relation(fields: [supplierId], references: [id])
+  echeqs   Echeq[]
+
+  @@index([companyId, date])
+  @@index([supplierId])
+}
+
 // R028: cheque fisico. El flujo de estados vive en el dominio del modulo;
 // aca solo se persiste el estado actual.
 model Cheque {
   id         String       @id @default(uuid())
   companyId  String
   paymentId  String?
+  invoiceId  String?
   number     String
   issuer     String
   bank       String?
@@ -675,13 +731,20 @@ model Cheque {
   status     ChequeStatus @default(EN_CARTERA)
   receivedAt DateTime     @default(now())
   notes      String?
+  // Fixed private slots: a physical cheque has exactly one front and one back.
+  frontPhotoKey String?
+  frontPhotoMime String?
+  backPhotoKey  String?
+  backPhotoMime String?
   createdAt  DateTime     @default(now())
   updatedAt  DateTime     @updatedAt
 
   company Company  @relation(fields: [companyId], references: [id])
   payment Payment? @relation(fields: [paymentId], references: [id])
+  invoice Invoice? @relation(fields: [invoiceId], references: [id])
 
   @@unique([companyId, number, issuer])
+  @@index([invoiceId])
   @@index([companyId, dueDate])
   @@index([status, dueDate])
 }
@@ -693,6 +756,8 @@ model Echeq {
   id             String         @id @default(uuid())
   companyId      String
   paymentId      String?
+  outgoingPaymentId String?
+  invoiceId      String?
   code           String
   issuer         String
   amount         Float
@@ -701,15 +766,42 @@ model Echeq {
   status         EcheqStatus    @default(PENDIENTE)
   settlementDate DateTime?
   notes          String?
+  // One fixed private receipt slot; no public Photo rows or replacement semantics.
+  receiptPhotoKey  String?
+  receiptPhotoMime String?
   createdAt      DateTime       @default(now())
   updatedAt      DateTime       @updatedAt
 
   company Company  @relation(fields: [companyId], references: [id])
   payment Payment? @relation(fields: [paymentId], references: [id])
+  outgoingPayment OutgoingPayment? @relation(fields: [outgoingPaymentId], references: [id])
+  invoice Invoice? @relation(fields: [invoiceId], references: [id])
 
   @@unique([companyId, code])
+  @@index([outgoingPaymentId])
+  @@index([invoiceId])
   @@index([companyId, dueDate])
   @@index([status, settlementDate])
+}
+
+// Status history is firma-scoped; instrumentId is polymorphic, while company and actor have FKs.
+// The audit reason is authoritative for cheque rejection: do not overload general-purpose notes.
+model InstrumentStatusChange {
+  id           String   @id @default(uuid())
+  companyId    String
+  instrument   String
+  instrumentId String
+  fromStatus   String
+  toStatus     String
+  reason       String?
+  changedBy    String
+  changedAt    DateTime @default(now())
+
+  company Company @relation(fields: [companyId], references: [id])
+  actor   User    @relation(fields: [changedBy], references: [id])
+
+  @@index([companyId, instrument, instrumentId, changedAt, id])
+  @@index([companyId, changedAt])
 }
 
 // ============================================================================
@@ -1079,6 +1171,7 @@ model Expense {
   suggestions ExpenseSuggestion[]
 
   @@index([companyId, lotId, date])
+  @@index([companyId, date])
   @@index([categoryId])
 }
 

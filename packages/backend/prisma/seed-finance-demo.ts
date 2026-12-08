@@ -12,7 +12,7 @@
 // Special cases, each on purpose:
 //   - one report valuation with a stale price and an older quote date
 //   - one late valuation (origin REINTENTO) made days after the approval
-//   - a labor "Cosecha" with no tariff and one approved report with no valuation
+//   - one approved report of the seed labor "Cosecha" (no tariff) with no valuation
 //   - one lot with expenses only (negative margin)
 //   - one lot whose only activity is Pesaje (cost 0, so profitability is "—")
 //   - one expense with a stale price
@@ -37,22 +37,21 @@ import {
 export const did = (n: number): string =>
   `00000000-0000-4000-8000-${n.toString().padStart(12, '0')}`;
 
-// Id ranges used by this module. They start at 500, above every number seed.ts
-// hands out (bootstrap 1..7, demo rows 100..315).
+// Id ranges used by this module. They start at 1500, above every number seed.ts
+// hands out (bootstrap 1..7, demo rows 100..731).
 const ID = {
-  client: 500,
-  farm: 510,
-  lot: 520,
-  laborType: 530,
-  task: 600,
-  report: 700,
-  valuation: 800,
-  expense: 900,
-  invoice: 1000,
-  invoiceItem: 1100,
-  payment: 1200,
-  cheque: 1300,
-  echeq: 1400,
+  client: 1500,
+  farm: 1510,
+  lot: 1520,
+  task: 1600,
+  report: 1700,
+  valuation: 1800,
+  expense: 1900,
+  invoice: 2000,
+  invoiceItem: 2100,
+  payment: 2200,
+  cheque: 2300,
+  echeq: 2400,
 } as const;
 
 export type TariffSide = readonly [
@@ -102,6 +101,8 @@ export interface FinanceDemoInput {
   farms: { agro: string; verde: string };
   lots: Record<ExistingLotKey, { id: string; area: number }>;
   laborTypes: Record<TariffedLaborKey, string>;
+  /** The seed labor "Cosecha"; it has no tariff, so its reports stay pending. */
+  cosechaLaborTypeId: string;
   expenseCategories: Record<ExpenseCategoryName, string>;
   /** The seed tariffs (one per tariffed labor). */
   tariffs: readonly {
@@ -140,14 +141,6 @@ export interface LotRecord {
   name: string;
   area: number;
   coords: string;
-}
-export interface LaborTypeRecord {
-  id: string;
-  tenantId: string;
-  name: string;
-  description: string;
-  kind: 'COSECHA';
-  requiresPrescription: false;
 }
 export interface TaskRecord {
   id: string;
@@ -291,7 +284,6 @@ export interface FinanceDemoData {
   clients: ClientRecord[];
   farms: FarmRecord[];
   lots: LotRecord[];
-  laborTypes: LaborTypeRecord[];
   tasks: TaskRecord[];
   dailyReports: DailyReportRecord[];
   valuations: ValuationRecord[];
@@ -687,17 +679,7 @@ export function buildFinanceDemoData(input: FinanceDemoInput): FinanceDemoData {
     },
   ];
 
-  const cosechaLaborId = did(ID.laborType);
-  const laborTypes: LaborTypeRecord[] = [
-    {
-      id: cosechaLaborId,
-      tenantId: input.tenantId,
-      name: 'Cosecha',
-      description: 'Recolección del cultivo',
-      kind: 'COSECHA',
-      requiresPrescription: false,
-    },
-  ];
+  const cosechaLaborId = input.cosechaLaborTypeId;
 
   const lotId = (key: LotKey): string =>
     key in input.lots
@@ -1215,7 +1197,6 @@ export function buildFinanceDemoData(input: FinanceDemoInput): FinanceDemoData {
       area: lot.area,
       coords: lot.coords,
     })),
-    laborTypes,
     tasks,
     dailyReports,
     valuations,

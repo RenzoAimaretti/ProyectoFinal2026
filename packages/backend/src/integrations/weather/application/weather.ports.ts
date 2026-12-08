@@ -19,14 +19,16 @@ export interface LotLocationRecord {
 }
 
 export interface LotLocationReaderPort {
-  /** Resuelve el lote DENTRO del tenant del caller (spec A9). */
+  /** Resuelve el lote DENTRO del tenant (y opcionalmente del cliente) del caller (spec A9). */
   findByLotAndTenant(
     lotId: string,
     tenantId: string,
+    clientId?: string,
   ): Promise<LotLocationRecord | null>;
   /** Centroide de los lotes con polígono del campo, para el fallback. */
   centroidByFarmAndTenant(
     farmId: string,
     tenantId: string,
+    clientId?: string,
   ): Promise<{ lat: number; lon: number } | null>;
 }

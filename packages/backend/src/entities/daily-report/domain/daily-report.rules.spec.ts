@@ -1,6 +1,8 @@
 import { InvalidInputError, InvalidStateTransitionError } from './errors';
 import {
   assertDistinctItemInputs,
+  assertHarvestedKgForLaborKind,
+  assertItemsPresentOrHarvest,
   assertPendingApproval,
   assertPositiveNumber,
   assertRejectionReason,
@@ -74,6 +76,34 @@ describe('daily report domain rules', () => {
     it('returns the trimmed reason', () => {
       expect(assertRejectionReason('  fuera de fecha  ')).toBe(
         'fuera de fecha',
+      );
+    });
+  });
+
+  describe('assertHarvestedKgForLaborKind', () => {
+    it('allows harvestedKg when labor kind is COSECHA or absent', () => {
+      expect(() =>
+        assertHarvestedKgForLaborKind(12000, 'COSECHA'),
+      ).not.toThrow();
+      expect(() => assertHarvestedKgForLaborKind(null, 'SIEMBRA')).not.toThrow();
+    });
+
+    it('rejects harvestedKg on non-COSECHA labor types', () => {
+      expect(() =>
+        assertHarvestedKgForLaborKind(1500, 'SIEMBRA'),
+      ).toThrow(InvalidInputError);
+      expect(() =>
+        assertHarvestedKgForLaborKind(1500, 'PULVERIZACION'),
+      ).toThrow(InvalidInputError);
+    });
+  });
+
+  describe('assertItemsPresentOrHarvest', () => {
+    it('allows zero items only for COSECHA', () => {
+      expect(() => assertItemsPresentOrHarvest(0, 'COSECHA')).not.toThrow();
+      expect(() => assertItemsPresentOrHarvest(1, 'SIEMBRA')).not.toThrow();
+      expect(() => assertItemsPresentOrHarvest(0, 'SIEMBRA')).toThrow(
+        InvalidInputError,
       );
     });
   });

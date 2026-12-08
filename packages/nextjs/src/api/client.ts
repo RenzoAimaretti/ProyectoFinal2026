@@ -191,9 +191,32 @@ export async function apiPatch<T>(path: string, body?: unknown): Promise<T> {
   return request<T>("PATCH", path, body ?? {});
 }
 
+export function updatePayment<T>(id: string, body: { amount?: number; date?: string; method?: string; notes?: string | null; invoiceId?: string | null }): Promise<T> {
+  return apiPatch<T>(`/payments/${encodeURIComponent(id)}`, body);
+}
+
+export function setInstrumentPayment<T>(kind: "cheques" | "echeqs", id: string, paymentId: string | null): Promise<T> {
+  return apiPatch<T>(`/${kind}/${encodeURIComponent(id)}/payment`, { paymentId });
+}
+
 export async function apiDelete<T>(path: string): Promise<T> {
   return request<T>("DELETE", path);
 }
+
+/* Suppliers belong to the tenant; outgoing payments belong to the current firma. */
+export type SupplierDTO = { id: string; name: string; cuit: string | null; phone: string | null; email: string | null; active: boolean };
+export type SupplierInput = { name: string; cuit?: string | null; phone?: string | null; email?: string | null };
+export type OutgoingPaymentMethod = "EFECTIVO" | "TRANSFERENCIA" | "CHEQUE" | "ECHEQ";
+export type OutgoingPaymentDTO = { id: string; supplierId: string; date: string; amount: number; method: OutgoingPaymentMethod; notes: string | null };
+export type OutgoingPaymentInput = { supplierId: string; date: string; amount: number; method: OutgoingPaymentMethod; notes?: string | null };
+export const listSuppliers = (): Promise<SupplierDTO[]> => apiGet("/suppliers");
+export const createSupplier = (body: SupplierInput): Promise<SupplierDTO> => apiPost("/suppliers", body);
+export const updateSupplier = (id: string, body: SupplierInput): Promise<SupplierDTO> => apiPatch(`/suppliers/${encodeURIComponent(id)}`, body);
+export const deactivateSupplier = (id: string): Promise<SupplierDTO> => apiPatch(`/suppliers/${encodeURIComponent(id)}/deactivate`);
+export const listOutgoingPayments = (): Promise<OutgoingPaymentDTO[]> => apiGet("/outgoing-payments");
+export const createOutgoingPayment = (body: OutgoingPaymentInput): Promise<OutgoingPaymentDTO> => apiPost("/outgoing-payments", body);
+export const setEcheqOutgoingPayment = (id: string, outgoingPaymentId: string): Promise<unknown> =>
+  apiPatch(`/echeqs/${encodeURIComponent(id)}/outgoing-payment`, { outgoingPaymentId });
 
 /* ------------------------------------------------------------------ */
 /* Auth endpoints                                                      */
@@ -249,6 +272,7 @@ export type DailyReportDTO = {
   taskId: string;
   laborTypeId: string;
   laborTypeName: string;
+  laborKind?: LaborKind;
   lotId: string;
   lotName: string;
   farmName: string;
@@ -256,6 +280,9 @@ export type DailyReportDTO = {
   date: string;
   hectares: number;
   hours: number;
+  crop?: string | null;
+  campaign?: string | null;
+  harvestedKg?: number | null;
   status: DailyReportStatus;
   rejectionReason: string | null;
   approvedAt: string | null;
@@ -319,6 +346,8 @@ export type LotDTO = {
   /** GeoJSON polygon, or null until the lot has been delimited. */
   polygon: GeoJsonPolygon | null;
   area: number;
+  crop?: string | null;
+  campaign?: string | null;
   active: boolean;
   state: LotState;
 };
@@ -1117,6 +1146,41 @@ export async function downloadFuelReceipt(activityId: string): Promise<Blob> {
   return res.blob();
 }
 
+/** History and private attachments of financial instruments. */
+export type InstrumentStatusChange = {
+  id: string; fromStatus: string; toStatus: string; changedBy: string;
+  changedAt: string; reason: string | null;
+};
+
+export function listChequeHistory(id: string): Promise<InstrumentStatusChange[]> {
+  return apiGet(`/cheques/${encodeURIComponent(id)}/history`);
+}
+export function listEcheqHistory(id: string): Promise<InstrumentStatusChange[]> {
+  return apiGet(`/echeqs/${encodeURIComponent(id)}/history`);
+}
+export function uploadChequePhoto(id: string, slot: "front" | "back", dataUrl: string): Promise<{ attached: true }> {
+  return apiPost(`/cheques/${encodeURIComponent(id)}/photos/${slot}`, { dataUrl });
+}
+export function uploadEcheqPhoto(id: string, dataUrl: string): Promise<{ attached: true }> {
+  return apiPost(`/echeqs/${encodeURIComponent(id)}/photo`, { dataUrl });
+}
+async function downloadInstrumentPhoto(path: string): Promise<Blob> {
+  const token = getToken();
+  const res = await fetch(`${API_BASE}${path}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    cache: "no-store",
+  });
+  if (res.status === 401) handleUnauthorized();
+  if (!res.ok) throw new ApiError(res.status, `GET ${path} -> ${res.status}`, await parseBody(res));
+  return res.blob();
+}
+export function downloadChequePhoto(id: string, slot: "front" | "back"): Promise<Blob> {
+  return downloadInstrumentPhoto(`/cheques/${encodeURIComponent(id)}/photos/${slot}`);
+}
+export function downloadEcheqPhoto(id: string): Promise<Blob> {
+  return downloadInstrumentPhoto(`/echeqs/${encodeURIComponent(id)}/photo`);
+}
+
 /* ------------------------------------------------------------------ */
 /* Livestock events and weight records                                 */
 /* ------------------------------------------------------------------ */
@@ -1221,6 +1285,9 @@ export type CreateDailyReportBody = {
   date: string;
   hectares: number;
   hours: number;
+  crop?: string | null;
+  campaign?: string | null;
+  harvestedKg?: number | null;
   items: { inputId: string; quantity: number; unit?: string }[];
   id?: string;
 };
@@ -1344,6 +1411,222 @@ export function getUsdOfficial(): Promise<UsdRateResponse> {
 /** BCR grain board: Trigo, Maíz, Girasol, Soja and Sorgo in $/Tn and US$/Tn. */
 export function getGrainPrices(): Promise<GrainPricesResponse> {
   return apiGet<GrainPricesResponse>("/grain-prices");
+}
+
+/* ------------------------------------------------------------------ */
+/* Client portal dashboard (GET /clients/me/dashboard)                 */
+/* ------------------------------------------------------------------ */
+
+export type ClientDashboardFarmDTO = {
+  id: string;
+  name: string;
+  location: string | null;
+  surface: number;
+  lotsCount: number;
+  totalAreaHa: number;
+};
+
+export type ClientDashboardLotRecipeDTO = {
+  id: string;
+  date: string;
+  crop: string | null;
+  pest: string | null;
+  sprayVolume: number;
+  sprayVolumeUnit: string;
+  reapplicationDate: string | null;
+  items: Array<{
+    id: string;
+    inputName: string;
+    dose: number;
+    dosageBasis: DosageBasis;
+    unit: string | null;
+  }>;
+};
+
+export type ClientDashboardLotDTO = {
+  id: string;
+  farmId: string;
+  farmName: string;
+  name: string;
+  coords: string | null;
+  polygon: GeoJsonPolygon | null;
+  area: number;
+  active: boolean;
+  state: LotState;
+  crop: string | null;
+  campaign: string | null;
+  sownHectares: number;
+  harvestedHectares: number;
+  harvestedKg: number;
+  yieldKgPerHa: number | null;
+  reportsCount: number;
+  lastActivityDate: string | null;
+  lastLaborName: string | null;
+  activeRecipe: ClientDashboardLotRecipeDTO | null;
+};
+
+export type ClientDashboardCropBreakdownDTO = {
+  crop: string;
+  lotsCount: number;
+  totalAreaHa: number;
+  sownHectares: number;
+  harvestedHectares: number;
+  harvestedKg: number;
+  avgYieldKgPerHa: number | null;
+};
+
+export type ClientDashboardLaborProgressDTO = {
+  kind: "SIEMBRA" | "PULVERIZACION" | "FERTILIZACION" | "COSECHA";
+  label: string;
+  workedHectares: number;
+  coveredHectares: number;
+  coveragePct: number;
+  reportsCount: number;
+};
+
+export type ClientDashboardWeeklyPointDTO = {
+  weekStart: string;
+  label: string;
+  hectares: number;
+  harvestedKg: number;
+  reportsCount: number;
+};
+
+export type ClientDashboardTodayTaskDTO = {
+  id: string;
+  lotId: string;
+  lotName: string;
+  farmName: string;
+  laborTypeName: string;
+  laborKind: LaborKind;
+  status: "PENDIENTE" | "EN_PROGRESO" | "FINALIZADA";
+  prescriptionStatus: "NO_REQUIERE" | "SIN_RECETA" | "CON_RECETA";
+  startedAt: string | null;
+  finishedAt: string | null;
+};
+
+export type ClientDashboardActivityItemDTO = {
+  id: string;
+  lotId: string;
+  lotName: string;
+  farmId: string;
+  farmName: string;
+  companyName: string;
+  laborTypeName: string;
+  laborKind: LaborKind;
+  date: string;
+  hectares: number;
+  hours: number;
+  crop: string | null;
+  campaign: string | null;
+  harvestedKg: number | null;
+  yieldKgPerHa: number | null;
+  items: Array<{
+    id: string;
+    inputId: string;
+    inputName: string;
+    quantity: number;
+    unit: string;
+  }>;
+  photos: Array<{
+    id: string;
+    url: string;
+    orderIndex: number;
+  }>;
+};
+
+export type ClientDashboardDTO = {
+  client: { id: string; name: string };
+  appliedFilters: {
+    farmId: string | null;
+    campaign: string | null;
+    from: string | null;
+    to: string | null;
+  };
+  farms: ClientDashboardFarmDTO[];
+  campaigns: string[];
+  summary: {
+    totalFarms: number;
+    totalLots: number;
+    activeLots: number;
+    totalSurfaceHa: number;
+    sownHectares: number;
+    appliedHectares: number;
+    harvestedHectares: number;
+    totalHarvestedKg: number;
+    avgYieldKgPerHa: number | null;
+    approvedReportsCount: number;
+    todayTasksCount: number;
+    inProgressTasksCount: number;
+    lowOrMissingInputsCount: number;
+    pendingReceptionsCount: number;
+  };
+  lotStateCounts: Record<LotState, number>;
+  lots: ClientDashboardLotDTO[];
+  cropBreakdown: ClientDashboardCropBreakdownDTO[];
+  laborProgress: ClientDashboardLaborProgressDTO[];
+  weeklyActivity: ClientDashboardWeeklyPointDTO[];
+  todayTasks: ClientDashboardTodayTaskDTO[];
+  recentActivities: ClientDashboardActivityItemDTO[];
+  stockBalance: StockBalanceSummaryItemDTO[];
+  receptions: {
+    pendingCount: number;
+    validatedCount: number;
+    recent: Array<{
+      id: string;
+      date: string;
+      status: ReceptionStatus;
+      itemsCount: number;
+    }>;
+  };
+};
+
+export function getClientDashboard(params?: {
+  farmId?: string;
+  campaign?: string;
+  from?: string;
+  to?: string;
+}): Promise<ClientDashboardDTO> {
+  const qs = new URLSearchParams();
+  if (params?.farmId) qs.set("farmId", params.farmId);
+  if (params?.campaign) qs.set("campaign", params.campaign);
+  if (params?.from) qs.set("from", params.from);
+  if (params?.to) qs.set("to", params.to);
+  const query = qs.toString();
+  return apiGet<ClientDashboardDTO>(
+    `/clients/me/dashboard${query ? `?${query}` : ""}`,
+  );
+}
+
+export type ClientReportSummaryDTO = {
+  source: "ai" | "fallback";
+  model: string | null;
+  summaryParagraph: string;
+  keyHighlights: string[];
+  attentionItems: string[];
+};
+
+export function getClientReportSummary(params?: {
+  farmId?: string;
+  campaign?: string;
+  from?: string;
+  to?: string;
+  periodLabel?: string;
+  metrics?: string[];
+}): Promise<ClientReportSummaryDTO> {
+  const qs = new URLSearchParams();
+  if (params?.farmId) qs.set("farmId", params.farmId);
+  if (params?.campaign) qs.set("campaign", params.campaign);
+  if (params?.from) qs.set("from", params.from);
+  if (params?.to) qs.set("to", params.to);
+  if (params?.periodLabel) qs.set("periodLabel", params.periodLabel);
+  if (params?.metrics && params.metrics.length > 0) {
+    qs.set("metrics", params.metrics.join(","));
+  }
+  const query = qs.toString();
+  return apiGet<ClientReportSummaryDTO>(
+    `/clients/me/dashboard/report-summary${query ? `?${query}` : ""}`,
+  );
 }
 
 /* ------------------------------------------------------------------ */

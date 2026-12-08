@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ClientModule } from '../../entities/client/client.module';
 import { PrismaModule } from '../../prisma/prisma.module';
 import { IntegrationsSharedModule } from '../shared/integrations-shared.module';
 import { GetLotWeatherUseCase } from './application/use-cases/get-lot-weather.use-case';
@@ -20,7 +21,7 @@ import { PrismaLotLocationReader } from './adapters/outbound/prisma-lot-location
 import { RainViewerRadarProvider } from './adapters/outbound/rainviewer.radar.provider';
 
 @Module({
-  imports: [IntegrationsSharedModule, PrismaModule],
+  imports: [IntegrationsSharedModule, PrismaModule, ClientModule],
   controllers: [WeatherController, LotWeatherController],
   providers: [
     OpenMeteoWeatherProvider,

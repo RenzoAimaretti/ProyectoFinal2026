@@ -4,6 +4,7 @@ allowBuilds:
   '@nestjs/core': set this to true or false
   '@swc/core': set this to true or false
   argon2: set this to true or false
+  core-js: false
   prisma: set this to true or false
   unrs-resolver: set this to true or false
 onlyBuiltDependencies:

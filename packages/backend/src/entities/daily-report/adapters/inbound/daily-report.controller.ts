@@ -45,6 +45,9 @@ type DailyReportBody = {
   date: string;
   hectares: number;
   hours: number;
+  crop?: string | null;
+  campaign?: string | null;
+  harvestedKg?: number | null;
   items: CreateDailyReportItemInput[];
 };
 
@@ -78,6 +81,11 @@ export class DailyReportController {
       date: body.date,
       hectares: body.hectares,
       hours: body.hours,
+      ...(body.crop !== undefined ? { crop: body.crop } : {}),
+      ...(body.campaign !== undefined ? { campaign: body.campaign } : {}),
+      ...(body.harvestedKg !== undefined
+        ? { harvestedKg: body.harvestedKg }
+        : {}),
       items: body.items,
     };
 

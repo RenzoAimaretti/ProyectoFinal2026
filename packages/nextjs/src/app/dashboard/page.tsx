@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { DashboardLayout } from "@/components/ui/layout";
 import {
   Badge,
@@ -13,19 +12,21 @@ import {
   EmptyState,
   type KpiDeltaDirection,
 } from "@/components/ui/primitives";
-import { Alert, useToast } from "@/components/ui/feedback";
+import { Alert } from "@/components/ui/feedback";
 import { isApproverRole, isClientRole, navItems } from "@/components/ui/nav";
 import { useAuth } from "@/components/ui/auth";
-import { Spinner } from "@/components/ui/spinner";
+import { ClientPortalDashboard } from "@/components/dashboard/client-portal-dashboard";
 import {
   AlertIcon,
   ArrowRightIcon,
+  ChevronRightIcon,
   FieldIcon,
   InboxIcon,
   InputsIcon,
   PlusIcon,
-  RefreshIcon,
 } from "@/components/ui/icons";
+import { DailyReportReviewDrawer } from "@/components/reviews/daily-report-review-drawer";
+import { ReceptionReviewDrawer } from "@/components/reviews/reception-review-drawer";
 import {
   TrendChart,
   type ChartSeries,
@@ -34,25 +35,20 @@ import {
   DailyTasksTimeline,
   hasFollowUpTaskForAlert,
 } from "@/components/dashboard/daily-tasks-timeline";
-import { FieldTelemetryStrip } from "@/components/dashboard/field-telemetry-strip";
 import { CreateTaskFromAlertModal } from "@/components/recetas/create-task-from-alert-modal";
 import {
-  ApiError,
-  approveDailyReport,
   getGrainPrices,
   getLotWeather,
   getStoredUser,
   getUsdOfficial,
   listDailyReports,
+  listFarms,
   listLaborTypes,
   listLots,
   listReapplicationAlerts,
   listReceptions,
   listTasks,
   listUsers,
-  rejectDailyReport,
-  rejectReception,
-  validateReception,
   type DailyReportDTO,
   type GrainPricesResponse,
   type LaborTypeDTO,
@@ -65,10 +61,9 @@ import {
 } from "@/api/client";
 import {
   GrainPricesWidget,
-  RadarWidget,
+  LotWeatherPanel,
   UsdWidget,
-  WeatherWidget,
-  WindWidget,
+  type WeatherFarmOption,
   type WeatherLotOption,
 } from "@/components/weather/weather-widgets";
 
@@ -144,43 +139,6 @@ function deltaMeta(current: number, previous: number): { text: string; direction
   return { text: `${pct > 0 ? "+" : ""}${pct}% vs semana anterior`, direction };
 }
 
-/* ------------------------------------------------------------------ */
-/* Action error copy (mirrors the approval inbox)                      */
-/* ------------------------------------------------------------------ */
-
-type ActionFeedback = { message: string; refresh: boolean };
-
-function describeError(err: unknown, subject: string): ActionFeedback {
-  if (err instanceof ApiError) {
-    if (err.code === "INSUFFICIENT_STOCK") {
-      const body = (err.body ?? null) as {
-        message?: string;
-        required?: number;
-        available?: number;
-      } | null;
-      const detail =
-        body && typeof body.required === "number" && typeof body.available === "number"
-          ? `se requieren ${numberFmt.format(body.required)} y hay ${numberFmt.format(body.available)} disponibles.`
-          : body?.message ?? "el stock del cliente no alcanza para aprobar este parte.";
-      return { message: `Stock insuficiente: ${detail}`, refresh: false };
-    }
-    if (err.status === 409) {
-      return { message: `El ${subject} ya fue resuelto por otra persona.`, refresh: true };
-    }
-    if (err.status === 404) {
-      return { message: `El ${subject} ya no existe o fue eliminado.`, refresh: true };
-    }
-    if (err.status === 401) {
-      return { message: "Tu sesión expiró. Volvé a iniciar sesión.", refresh: false };
-    }
-    if (err.status === 403) {
-      return { message: "Tu rol no tiene permiso para resolver esta acción.", refresh: false };
-    }
-    return { message: `No se pudo completar la acción (código ${err.status}).`, refresh: false };
-  }
-  return { message: "Ocurrió un error inesperado. Intentá nuevamente.", refresh: false };
-}
-
 const DELTA_TONE: Record<KpiDeltaDirection, string> = {
   up: "op-field-text",
   down: "op-signal-text",
@@ -247,10 +205,8 @@ function QueueSkeleton() {
 /* Page                                                                */
 /* ------------------------------------------------------------------ */
 
-export default function Dashboard() {
+function AdminOperationsDashboard() {
   const { user } = useAuth();
-  const router = useRouter();
-  const toast = useToast();
 
   const effectiveRole = user?.role ?? getStoredUser()?.role;
   const isApprover = isApproverRole(effectiveRole);
@@ -259,7 +215,6 @@ export default function Dashboard() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [version, setVersion] = useState(0);
 
   const [reports, setReports] = useState<DailyReportDTO[]>([]);
   const [receptions, setReceptions] = useState<ReceptionDTO[]>([]);
@@ -271,6 +226,7 @@ export default function Dashboard() {
 
   // External integrations block (weather, radar, USD, grain board).
   const [weather, setWeather] = useState<WeatherResponse | null>(null);
+  const [weatherFarms, setWeatherFarms] = useState<WeatherFarmOption[]>([]);
   const [weatherLots, setWeatherLots] = useState<WeatherLotOption[]>([]);
   const [selectedLotId, setSelectedLotId] = useState<string | null>(null);
   const [usdRate, setUsdRate] = useState<UsdRateResponse | null>(null);
@@ -278,21 +234,9 @@ export default function Dashboard() {
   const [marketLoading, setMarketLoading] = useState(true);
   const [weatherLoading, setWeatherLoading] = useState(true);
   const [weatherError, setWeatherError] = useState<string | null>(null);
-  const [weatherVersion, setWeatherVersion] = useState(0);
 
-  const [pendingKey, setPendingKey] = useState<string | null>(null);
-  const [rejectingKey, setRejectingKey] = useState<string | null>(null);
-  const [rejectReason, setRejectReason] = useState("");
-
-  const refresh = useCallback(() => {
-    setLoading(true);
-    setError(null);
-    setVersion((v) => v + 1);
-    setMarketLoading(true);
-    setWeatherLoading(true);
-    setWeatherError(null);
-    setWeatherVersion((v) => v + 1);
-  }, []);
+  const [reviewReportId, setReviewReportId] = useState<string | null>(null);
+  const [reviewReception, setReviewReception] = useState<ReceptionDTO | null>(null);
 
   const reloadTasksAndAlerts = useCallback(async () => {
     try {
@@ -309,23 +253,30 @@ export default function Dashboard() {
 
   // Loading is flagged here, in the event handler, so the weather effect below
   // only writes state after its await.
-  const handleWeatherLotChange = useCallback((lotId: string) => {
-    setWeatherLoading(true);
-    setWeatherError(null);
-    setSelectedLotId(lotId);
-  }, []);
+  const handleWeatherLotChange = useCallback(
+    (lotId: string) => {
+      if (!lotId || lotId === selectedLotId) return;
+      setWeatherLoading(true);
+      setWeatherError(null);
+      setSelectedLotId(lotId);
+    },
+    [selectedLotId],
+  );
+
+  const handleWeatherFarmChange = useCallback(
+    (farmId: string) => {
+      const nextLot = weatherLots.find((lot) => lot.farmId === farmId);
+      if (!nextLot || nextLot.id === selectedLotId) return;
+      setWeatherLoading(true);
+      setWeatherError(null);
+      setSelectedLotId(nextLot.id);
+    },
+    [weatherLots, selectedLotId],
+  );
 
   useEffect(() => {
     let alive = true;
     (async () => {
-      // A PRODUCTOR cannot read this admin index: send them to their own home
-      // instead of firing the admin-only requests below.
-      const stored = getStoredUser();
-      if (stored && isClientRole(stored.role)) {
-        router.replace("/dashboard/mi-campo");
-        return;
-      }
-
       try {
         const [
           reportsRes,
@@ -378,16 +329,17 @@ export default function Dashboard() {
     return () => {
       alive = false;
     };
-  }, [version, router, canCreateTask]);
+  }, [canCreateTask]);
 
   // Integrations block. USD and grain prices are global market data; the
-  // weather is resolved server-side from a lot with a polygon or coordinates.
+  // weather is resolved server-side from a lot with a polygon or coordinates
+  // (or via its farm centroid when another lot on that farm is geocoded).
   useEffect(() => {
-    if (isClientRole(user?.role)) return;
     let alive = true;
 
     (async () => {
-      const [lotsRes, usdRes, grainsRes] = await Promise.allSettled([
+      const [farmsRes, lotsRes, usdRes, grainsRes] = await Promise.allSettled([
+        listFarms(),
         listLots(),
         getUsdOfficial(),
         getGrainPrices(),
@@ -399,6 +351,7 @@ export default function Dashboard() {
       setMarketLoading(false);
 
       if (lotsRes.status === "rejected") {
+        setWeatherFarms([]);
         setWeatherLots([]);
         setSelectedLotId(null);
         setWeather(null);
@@ -407,9 +360,25 @@ export default function Dashboard() {
         return;
       }
 
-      const options: WeatherLotOption[] = lotsRes.value
-        .filter((l) => Boolean(l.polygon || (l.coords && l.coords.trim())))
-        .map((l) => ({ id: l.id, name: l.name }));
+      const allLots = lotsRes.value;
+      const hasGeometry = (l: (typeof allLots)[number]) =>
+        Boolean(l.polygon || (l.coords && l.coords.trim()));
+      const farmsWithGeometry = new Set(allLots.filter(hasGeometry).map((l) => l.farmId));
+      const options: WeatherLotOption[] = allLots
+        .filter((l) => hasGeometry(l) || farmsWithGeometry.has(l.farmId))
+        .map((l) => ({ id: l.id, name: l.name, farmId: l.farmId }));
+
+      const farmIdsInOptions = new Set(
+        options.map((o) => o.farmId).filter((id): id is string => Boolean(id)),
+      );
+      const farmOptions: WeatherFarmOption[] =
+        farmsRes.status === "fulfilled"
+          ? farmsRes.value
+              .filter((f) => farmIdsInOptions.has(f.id))
+              .map((f) => ({ id: f.id, name: f.name }))
+          : [];
+
+      setWeatherFarms(farmOptions);
       setWeatherLots(options);
 
       if (options.length === 0) {
@@ -428,9 +397,9 @@ export default function Dashboard() {
     return () => {
       alive = false;
     };
-  }, [weatherVersion, user?.role]);
+  }, [user?.role]);
 
-  // Weather for the selected lot. Re-runs on a lot change and on refresh.
+  // Weather for the selected lot. Re-runs on a lot change.
   useEffect(() => {
     if (!selectedLotId) return;
     let alive = true;
@@ -454,10 +423,25 @@ export default function Dashboard() {
     return () => {
       alive = false;
     };
-  }, [selectedLotId, weatherVersion]);
+  }, [selectedLotId]);
 
+  const selectedFarmId =
+    weatherLots.find((lot) => lot.id === selectedLotId)?.farmId ??
+    weatherFarms[0]?.id ??
+    null;
+
+  const lotsForSelectedFarm =
+    selectedFarmId && weatherFarms.length > 0
+      ? weatherLots.filter((lot) => lot.farmId === selectedFarmId)
+      : weatherLots;
+
+  const farmNameById = new Map(weatherFarms.map((f) => [f.id, f.name]));
+  const selectedFarmName = selectedFarmId ? farmNameById.get(selectedFarmId) ?? null : null;
+  const selectedLotName = weatherLots.find((lot) => lot.id === selectedLotId)?.name ?? null;
   const weatherLocationName =
-    weatherLots.find((lot) => lot.id === selectedLotId)?.name ?? null;
+    selectedFarmName && selectedLotName
+      ? `${selectedFarmName} · ${selectedLotName}`
+      : selectedLotName;
 
   /* ----- Queues (the actionable work) ----- */
   const pendingReports = useMemo(
@@ -468,7 +452,6 @@ export default function Dashboard() {
     () => receptions.filter((r) => r.status === "PENDIENTE_VALIDACION"),
     [receptions],
   );
-  const decisionCount = pendingReports.length + pendingReceptions.length;
 
   /* ----- Due double-hit alerts without a follow-up task ----- */
   const unassignedDueAlerts = useMemo(
@@ -555,199 +538,12 @@ export default function Dashboard() {
     }
   }, []);
 
-  const resolveReport = useCallback(
-    async (report: DailyReportDTO, action: "approve" | "reject") => {
-      const key = `report:${report.id}`;
-      if (pendingKey) return;
-      setPendingKey(key);
-      const previous = reports;
-      setReports((prev) =>
-        prev.map((r) =>
-          r.id === report.id
-            ? { ...r, status: action === "approve" ? "APROBADO" : "RECHAZADO" }
-            : r,
-        ),
-      );
-      try {
-        if (action === "approve") await approveDailyReport(report.id);
-        else await rejectDailyReport(report.id, rejectReason.trim());
-        toast.success(
-          action === "approve" ? "Parte aprobado" : "Parte rechazado",
-          `${report.farmName} · ${report.lotName}`,
-        );
-        setRejectingKey(null);
-        setRejectReason("");
-        await reloadReports();
-      } catch (err) {
-        const feedback = describeError(err, "parte");
-        setReports(previous);
-        toast.error(feedback.message);
-        if (feedback.refresh) await reloadReports();
-      } finally {
-        setPendingKey(null);
-      }
-    },
-    [pendingKey, reports, rejectReason, reloadReports, toast],
-  );
-
-  const resolveReception = useCallback(
-    async (reception: ReceptionDTO, action: "validate" | "reject") => {
-      const key = `reception:${reception.id}`;
-      if (pendingKey) return;
-      setPendingKey(key);
-      const previous = receptions;
-      setReceptions((prev) =>
-        prev.map((r) =>
-          r.id === reception.id
-            ? { ...r, status: action === "validate" ? "VALIDADA" : "RECHAZADA" }
-            : r,
-        ),
-      );
-      try {
-        if (action === "validate") {
-          const items = reception.items.map((item) => ({
-            inputId: item.inputId,
-            validatedQuantity: item.quantity,
-          }));
-          await validateReception(reception.id, items);
-        } else {
-          await rejectReception(reception.id, rejectReason.trim());
-        }
-        toast.success(
-          action === "validate" ? "Recepción validada" : "Recepción rechazada",
-          reception.clientName,
-        );
-        setRejectingKey(null);
-        setRejectReason("");
-        await reloadReceptions();
-      } catch (err) {
-        const feedback = describeError(err, "recepción");
-        setReceptions(previous);
-        toast.error(feedback.message);
-        if (feedback.refresh) await reloadReceptions();
-      } finally {
-        setPendingKey(null);
-      }
-    },
-    [pendingKey, receptions, rejectReason, reloadReceptions, toast],
-  );
-
-  const startReject = useCallback((key: string) => {
-    setRejectingKey(key);
-    setRejectReason("");
-  }, []);
-
-  const cancelReject = useCallback(() => {
-    setRejectingKey(null);
-    setRejectReason("");
-  }, []);
-
-  const confirmRejectReport = useCallback(
-    (report: DailyReportDTO) => {
-      if (!rejectReason.trim()) {
-        toast.error("Ingresá un motivo para rechazar el parte.");
-        return;
-      }
-      void resolveReport(report, "reject");
-    },
-    [rejectReason, resolveReport, toast],
-  );
-
-  const confirmRejectReception = useCallback(
-    (reception: ReceptionDTO) => {
-      if (!rejectReason.trim()) {
-        toast.error("Ingresá un motivo para rechazar la recepción.");
-        return;
-      }
-      void resolveReception(reception, "reject");
-    },
-    [rejectReason, resolveReception, toast],
-  );
-
-  const onReasonKeyDown = useCallback(
-    (confirm: () => void) => (e: React.KeyboardEvent<HTMLInputElement>) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        confirm();
-      }
-      if (e.key === "Escape") {
-        e.preventDefault();
-        cancelReject();
-      }
-    },
-    [cancelReject],
-  );
-
   const marketError = marketLoading
     ? null
     : "No se pudo cargar la información de mercado. Reintentá en unos minutos.";
 
-  // A PRODUCTOR only sees Mi Campo e Insumos; the admin index is not theirs.
-  if (isClientRole(user?.role)) {
-    return (
-      <DashboardLayout title="Vista general" sidebarItems={navItems} breadcrumb="Panel principal">
-        <Card className="flex items-center justify-center p-10">
-          <Spinner label="Redirigiendo a Mi Campo…" />
-        </Card>
-      </DashboardLayout>
-    );
-  }
-
   return (
     <DashboardLayout title="Vista general" sidebarItems={navItems} breadcrumb="Panel principal">
-      {/* 1. Command header + Integrated telemetry strip */}
-      <section className="op-plate mb-4 flex flex-wrap items-end justify-between gap-4 px-5 py-4">
-        <div className="min-w-0">
-          <p className="op-label">Mesa de decisiones</p>
-          <h2 className="mt-1 text-xl font-semibold tracking-tight text-ink">
-            Centro de operaciones
-          </h2>
-          <p className="mt-1 max-w-2xl text-sm text-ink-soft">
-            {isApprover
-              ? "Seguí la jornada en campo, las alertas por vencer y las aprobaciones pendientes."
-              : "Seguí la jornada en campo y el resumen de partes y recepciones."}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="mr-1 text-right">
-            {loading ? (
-              <div className="skeleton ml-auto h-8 w-14" aria-hidden="true" />
-            ) : (
-              <p className="op-num text-3xl font-bold leading-none op-signal-text">{decisionCount}</p>
-            )}
-            <p className="op-label mt-1">Decisiones pendientes</p>
-          </div>
-          <button
-            type="button"
-            onClick={refresh}
-            disabled={loading}
-            className="op-btn"
-            aria-busy={loading}
-          >
-            <RefreshIcon className="h-4 w-4" />
-            {loading ? "Actualizando…" : "Actualizar"}
-          </button>
-          {canCreateTask && (
-            <Link href="/dashboard/produccion" className="op-btn op-btn--primary">
-              <PlusIcon className="h-4 w-4" />
-              Nueva tarea
-            </Link>
-          )}
-        </div>
-      </section>
-
-      <FieldTelemetryStrip
-        weather={weather}
-        weatherLoading={weatherLoading}
-        weatherError={weatherError}
-        lots={weatherLots}
-        selectedLotId={selectedLotId}
-        onLotChange={handleWeatherLotChange}
-        usdRate={usdRate}
-        grainPrices={grainPrices}
-        marketLoading={marketLoading}
-      />
-
       {error && (
         <Alert tone="warning" title="Datos incompletos" className="mb-5" onDismiss={() => setError(null)}>
           {error}
@@ -846,12 +642,13 @@ export default function Dashboard() {
             />
           ) : (
             <ul>
-              {pendingReports.slice(0, 6).map((report) => {
-                const key = `report:${report.id}`;
-                const busy = pendingKey === key;
-                const isRejecting = rejectingKey === key;
-                return (
-                  <li key={report.id} className="op-queue-row px-4 py-3">
+              {pendingReports.slice(0, 6).map((report) => (
+                <li key={report.id} className="op-queue-row">
+                  <button
+                    type="button"
+                    onClick={() => setReviewReportId(report.id)}
+                    className="w-full px-4 py-3 text-left transition-colors hover:bg-base-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-agro-green/40"
+                  >
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold text-ink">
@@ -861,28 +658,10 @@ export default function Dashboard() {
                       </div>
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="op-caption">{fmtDate(report.date)}</span>
-                        {isApprover ? (
-                          <>
-                            <button
-                              type="button"
-                              className="op-btn op-btn--reject"
-                              disabled={busy}
-                              onClick={() => startReject(key)}
-                            >
-                              Rechazar
-                            </button>
-                            <button
-                              type="button"
-                              className="op-btn op-btn--primary"
-                              disabled={busy}
-                              onClick={() => void resolveReport(report, "approve")}
-                            >
-                              {busy ? "Aprobando…" : "Aprobar"}
-                            </button>
-                          </>
-                        ) : (
-                          <Badge tone="wheat">Pendiente</Badge>
-                        )}
+                        <span className="op-btn">
+                          {isApprover ? "Revisar" : "Ver detalle"}
+                          <ChevronRightIcon className="h-3.5 w-3.5" />
+                        </span>
                       </div>
                     </div>
                     <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-soft">
@@ -893,43 +672,9 @@ export default function Dashboard() {
                       </span>
                       <span>{report.clientName}</span>
                     </div>
-
-                    {isRejecting && (
-                      <div className="mt-3 flex flex-wrap items-end gap-2">
-                        <label className="min-w-[14rem] flex-1">
-                          <span className="op-caption">Motivo del rechazo</span>
-                          <input
-                            autoFocus
-                            type="text"
-                            value={rejectReason}
-                            onChange={(e) => setRejectReason(e.target.value)}
-                            onKeyDown={onReasonKeyDown(() => confirmRejectReport(report))}
-                            placeholder="Ej: las hectáreas no coinciden con la orden de trabajo"
-                            disabled={busy}
-                            className="op-input mt-1 w-full"
-                          />
-                        </label>
-                        <button
-                          type="button"
-                          className="op-btn op-btn--reject"
-                          disabled={busy || !rejectReason.trim()}
-                          onClick={() => confirmRejectReport(report)}
-                        >
-                          {busy ? "Rechazando…" : "Confirmar rechazo"}
-                        </button>
-                        <button
-                          type="button"
-                          className="op-btn op-btn--quiet"
-                          disabled={busy}
-                          onClick={cancelReject}
-                        >
-                          Cancelar
-                        </button>
-                      </div>
-                    )}
-                  </li>
-                );
-              })}
+                  </button>
+                </li>
+              ))}
             </ul>
           )}
         </Card>
@@ -962,93 +707,35 @@ export default function Dashboard() {
           ) : (
             <ul>
               {pendingReceptions.slice(0, 6).map((reception) => {
-                const key = `reception:${reception.id}`;
-                const busy = pendingKey === key;
-                const isRejecting = rejectingKey === key;
                 const units = reception.items.reduce((acc, item) => acc + item.quantity, 0);
                 return (
-                  <li key={reception.id} className="op-queue-row px-4 py-3">
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-ink">
-                          {reception.clientName}
-                        </p>
-                        <p className="op-num truncate text-xs text-ink-soft">
-                          {fmtDate(reception.date)} · {reception.items.length}{" "}
-                          {reception.items.length === 1 ? "insumo" : "insumos"} ·{" "}
-                          {numberFmt.format(units)} u.
-                        </p>
+                  <li key={reception.id} className="op-queue-row">
+                    <button
+                      type="button"
+                      onClick={() => setReviewReception(reception)}
+                      className="w-full px-4 py-3 text-left transition-colors hover:bg-base-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-agro-green/40"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-ink">
+                            {reception.clientName}
+                          </p>
+                          <p className="op-num truncate text-xs text-ink-soft">
+                            {fmtDate(reception.date)} · {reception.items.length}{" "}
+                            {reception.items.length === 1 ? "insumo" : "insumos"} ·{" "}
+                            {numberFmt.format(units)} u.
+                          </p>
+                        </div>
+                        <span className="op-btn">
+                          {isApprover ? "Revisar" : "Ver detalle"}
+                          <ChevronRightIcon className="h-3.5 w-3.5" />
+                        </span>
                       </div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        {isApprover ? (
-                          <>
-                            <button
-                              type="button"
-                              className="op-btn op-btn--reject"
-                              disabled={busy}
-                              onClick={() => startReject(key)}
-                            >
-                              Rechazar
-                            </button>
-                            <button
-                              type="button"
-                              className="op-btn op-btn--primary"
-                              disabled={busy}
-                              title="Valida las cantidades declaradas"
-                              onClick={() => void resolveReception(reception, "validate")}
-                            >
-                              {busy ? "Validando…" : "Validar"}
-                            </button>
-                          </>
-                        ) : (
-                          <Badge tone="earth">Pendiente</Badge>
-                        )}
-                      </div>
-                    </div>
-
-                    {isRejecting && (
-                      <div className="mt-3 flex flex-wrap items-end gap-2">
-                        <label className="min-w-[14rem] flex-1">
-                          <span className="op-caption">Motivo del rechazo</span>
-                          <input
-                            autoFocus
-                            type="text"
-                            value={rejectReason}
-                            onChange={(e) => setRejectReason(e.target.value)}
-                            onKeyDown={onReasonKeyDown(() => confirmRejectReception(reception))}
-                            placeholder="Ej: la cantidad declarada no coincide con el remito"
-                            disabled={busy}
-                            className="op-input mt-1 w-full"
-                          />
-                        </label>
-                        <button
-                          type="button"
-                          className="op-btn op-btn--reject"
-                          disabled={busy || !rejectReason.trim()}
-                          onClick={() => confirmRejectReception(reception)}
-                        >
-                          {busy ? "Rechazando…" : "Confirmar rechazo"}
-                        </button>
-                        <button
-                          type="button"
-                          className="op-btn op-btn--quiet"
-                          disabled={busy}
-                          onClick={cancelReject}
-                        >
-                          Cancelar
-                        </button>
-                      </div>
-                    )}
+                    </button>
                   </li>
                 );
               })}
             </ul>
-          )}
-          {!loading && pendingReceptions.length > 0 && (
-            <p className="border-t border-agro-border px-4 py-2.5 text-xs text-ink-faint">
-              La validación acepta las cantidades declaradas. El ajuste fino del stock se hace en
-              Insumos.
-            </p>
           )}
         </Card>
       </section>
@@ -1094,32 +781,29 @@ export default function Dashboard() {
       <section id="condiciones-campo" className="mb-6 scroll-mt-20">
         <p className="op-label mb-3">Condiciones de campo y mercado</p>
 
-        <div className="mb-5 grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
-          <RadarWidget
-            data={weather}
-            loading={weatherLoading}
-            error={weatherError}
-            map={weather ? <LeafletMap weather={weather} className="h-72 w-full" /> : null}
-          />
+        <LotWeatherPanel
+          data={weather}
+          loading={weatherLoading}
+          error={weatherError}
+          locationName={weatherLocationName}
+          farms={weatherFarms}
+          selectedFarmId={selectedFarmId}
+          onFarmChange={handleWeatherFarmChange}
+          lots={lotsForSelectedFarm}
+          selectedLotId={selectedLotId}
+          onLotChange={handleWeatherLotChange}
+          map={weather ? <LeafletMap weather={weather} className="h-80 w-full" /> : null}
+        />
+
+        <div className="mt-5 grid grid-cols-1 items-start gap-5 md:grid-cols-2">
+          <UsdWidget data={usdRate} loading={marketLoading} error={usdRate ? null : marketError} />
           <GrainPricesWidget
             data={grainPrices}
             loading={marketLoading}
             error={grainPrices ? null : marketError}
+            collapsible
+            defaultOpen={false}
           />
-        </div>
-
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-          <WeatherWidget
-            data={weather}
-            loading={weatherLoading}
-            error={weatherError}
-            locationName={weatherLocationName ?? undefined}
-            lots={weatherLots}
-            selectedLotId={selectedLotId}
-            onLotChange={handleWeatherLotChange}
-          />
-          <WindWidget data={weather} loading={weatherLoading} error={weatherError} />
-          <UsdWidget data={usdRate} loading={marketLoading} error={usdRate ? null : marketError} />
         </div>
       </section>
 
@@ -1137,6 +821,43 @@ export default function Dashboard() {
         onClose={() => setTaskAlert(null)}
         onCreated={() => void reloadTasksAndAlerts()}
       />
+
+      <DailyReportReviewDrawer
+        reportId={reviewReportId}
+        canResolve={isApprover}
+        closeOnResolve
+        onClose={() => setReviewReportId(null)}
+        onResolved={() => void reloadReports()}
+      />
+
+      <ReceptionReviewDrawer
+        reception={reviewReception}
+        canResolve={isApprover}
+        onClose={() => setReviewReception(null)}
+        onResolved={() => void reloadReceptions()}
+      />
     </DashboardLayout>
   );
+}
+
+export default function Dashboard() {
+  const { user, ready } = useAuth();
+
+  if (!ready) {
+    return (
+      <DashboardLayout
+        title="Panel principal"
+        sidebarItems={navItems}
+        breadcrumb="Cargando…"
+      >
+        <div className="p-6 text-sm text-ink-soft">Cargando panel…</div>
+      </DashboardLayout>
+    );
+  }
+
+  if (isClientRole(user?.role)) {
+    return <ClientPortalDashboard />;
+  }
+
+  return <AdminOperationsDashboard />;
 }

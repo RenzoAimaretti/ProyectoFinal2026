@@ -32,6 +32,7 @@ export function FieldTelemetryStrip({
   usdRate,
   grainPrices,
   marketLoading,
+  showDetailsAnchor = true,
 }: {
   weather: WeatherResponse | null;
   weatherLoading: boolean;
@@ -42,6 +43,7 @@ export function FieldTelemetryStrip({
   usdRate: UsdRateResponse | null;
   grainPrices: GrainPricesResponse | null;
   marketLoading: boolean;
+  showDetailsAnchor?: boolean;
 }) {
   const topGrains = (grainPrices?.prices ?? [])
     .filter((row) => row.pricePerTonUsd !== null || row.pricePerTonArs !== null)
@@ -160,12 +162,14 @@ export function FieldTelemetryStrip({
               </span>
             )}
           </div>
-          <a
-            href="#condiciones-campo"
-            className="text-xs font-semibold text-agro-green-text hover:underline"
-          >
-            Radar y pizarra ↓
-          </a>
+          {showDetailsAnchor ? (
+            <a
+              href="#condiciones-campo"
+              className="text-xs font-semibold text-agro-green-text hover:underline"
+            >
+              Radar y pizarra ↓
+            </a>
+          ) : null}
         </div>
 
         {marketLoading && !grainPrices ? (

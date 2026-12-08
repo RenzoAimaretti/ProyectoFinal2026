@@ -18,6 +18,7 @@ import {
 import { CreatePaymentUseCase } from './create-payment.use-case';
 import { FindPaymentUseCase } from './find-payment.use-case';
 import { ListPaymentsUseCase } from './list-payments.use-case';
+import { UpdatePaymentUseCase } from './update-payment.use-case';
 
 const now = new Date('2026-11-19T12:00:00Z');
 const input: CreatePaymentInput = {
@@ -79,6 +80,12 @@ function fixture() {
       }
       return Promise.resolve(row);
     },
+    updateAndSettle: (id, companyId, _actor, data) => {
+      const row = rows.find((p) => p.id === id && p.companyId === companyId);
+      if (!row) throw new EntityNotFoundError('Payment not found');
+      Object.assign(row, data);
+      return Promise.resolve(row);
+    },
     findByIdForCompany: (id, companyId) =>
       Promise.resolve(
         rows.find((p) => p.id === id && p.companyId === companyId) ?? null,
@@ -108,6 +115,7 @@ function fixture() {
     ),
     find: new FindPaymentUseCase(repository),
     list: new ListPaymentsUseCase(repository),
+    update: new UpdatePaymentUseCase(repository, reader, tenants),
   };
 }
 
@@ -200,6 +208,42 @@ describe('Payment use cases', () => {
       create.execute('firm', 'tenant', input),
     ).resolves.toMatchObject({ usdRate: null, usdRateDate: null });
     expect(rows).toHaveLength(1);
+  });
+
+  it('corrects only allowed fields, hiding foreign payments and rejecting wrong invoices', async () => {
+    const { create, update, rows } = fixture();
+    const payment = await create.execute('firm', 'tenant', {
+      ...input,
+      kind: 'FACTURADO',
+      invoiceId: 'invoice',
+    });
+    await expect(
+      update.execute(payment.id, 'other', 'tenant', 'actor', { amount: 10 }),
+    ).rejects.toThrow(EntityNotFoundError);
+    for (const bad of [
+      { kind: 'INFORMAL' },
+      { clientId: 'foreign-client' },
+      { invoiceId: 'foreign' },
+      { invoiceId: 'annulled' },
+      { invoiceId: null },
+      { amount: 0 },
+    ])
+      await expect(
+        update.execute(
+          payment.id,
+          'firm',
+          'tenant',
+          'actor',
+          bad as Parameters<typeof update.execute>[4],
+        ),
+      ).rejects.toThrow();
+    expect(rows[0].amount).toBe(50);
+    await expect(
+      update.execute(payment.id, 'firm', 'tenant', 'actor', {
+        amount: 25,
+        notes: null,
+      }),
+    ).resolves.toMatchObject({ amount: 25, invoiceId: 'invoice' });
   });
 
   it('isolates find and kind-filtered listings by firma', async () => {

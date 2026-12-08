@@ -8,6 +8,7 @@ import {
   assertOptionalPolygon,
   assertPositiveNumber,
   assertRequiredString,
+  normalizeOptionalText,
 } from '../lot.validation';
 
 export class CreateLotUseCase {
@@ -25,6 +26,8 @@ export class CreateLotUseCase {
         : assertRequiredString(data.coords, 'coords');
     const area = assertPositiveNumber(data.area, 'area');
     const polygon = assertOptionalPolygon(data.polygon);
+    const crop = normalizeOptionalText(data.crop, 'crop');
+    const campaign = normalizeOptionalText(data.campaign, 'campaign');
 
     const farm = await this.farmReader.findByIdForTenant(farmId, tenantId);
     if (!farm) {
@@ -43,6 +46,8 @@ export class CreateLotUseCase {
       farmId,
       ...(coords !== undefined ? { coords } : {}),
       ...(polygon !== undefined ? { polygon } : {}),
+      ...(crop !== undefined ? { crop } : {}),
+      ...(campaign !== undefined ? { campaign } : {}),
       area,
     });
   }

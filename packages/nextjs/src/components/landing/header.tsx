@@ -2,26 +2,10 @@
 
 import Link from "next/link";
 import { LogoMark } from "@/components/ui/logo";
+import { toggleTheme } from "@/lib/theme";
 import { NAV } from "./content";
 import { useScrolled } from "./hooks";
 import { MoonIcon, SunIcon } from "./icons";
-
-function toggleTheme() {
-  const root = document.documentElement;
-  const current =
-    root.getAttribute("data-theme") ??
-    (window.matchMedia("(prefers-color-scheme: dark)").matches
-      ? "dark"
-      : "light");
-  const next = current === "dark" ? "light" : "dark";
-
-  root.setAttribute("data-theme", next);
-  try {
-    window.localStorage.setItem("agro-theme", next);
-  } catch {
-    // Storage can be unavailable in private contexts; the theme still applies.
-  }
-}
 
 export function Header() {
   const scrolled = useScrolled(8);

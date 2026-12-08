@@ -2,7 +2,11 @@ import { RadarSnapshot, WeatherSnapshot } from '../domain/weather.types';
 
 export type GetWeatherByCoordinatesInput = { lat: number; lon: number };
 
-export type GetWeatherByLotInput = { lotId: string; tenantId: string };
+export type GetWeatherByLotInput = {
+  lotId: string;
+  tenantId: string;
+  clientId?: string;
+};
 
 export type WeatherLocationResolution = {
   resolvedFrom: 'coordinates' | 'lot' | 'farm';

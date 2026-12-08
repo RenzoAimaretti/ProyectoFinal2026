@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../../../../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../../../../auth/guards/roles.guard';
+import { ROLES_KEY } from '../../../../auth/decorators/roles.decorator';
 import {
   ReceptionItemValidation,
   ReceptionRecord,
@@ -105,6 +106,18 @@ describe('ReceptionController', () => {
     }
   });
 
+  it('excludes INGENIERO from listing and creating receptions', () => {
+    for (const method of ['findAll', 'create'] as const) {
+      const roles = Reflect.getMetadata(
+        ROLES_KEY,
+        ReceptionController.prototype[method],
+      ) as string[] | undefined;
+
+      expect(roles).toEqual(['ADMIN', 'SUPERVISOR', 'OPERARIO', 'PRODUCTOR']);
+      expect(roles).not.toContain('INGENIERO');
+    }
+  });
+
   describe('GET /receptions', () => {
     it('lists the receptions of the tenant from req.user.tenantId', async () => {
       findByTenant.execute.mockResolvedValue([mockReception]);
@@ -127,7 +140,9 @@ describe('ReceptionController', () => {
         } as never),
       ).resolves.toEqual([mockReception]);
 
-      expect(clientUserReader.findClientIdByUserId).toHaveBeenCalledWith('admin-1');
+      expect(clientUserReader.findClientIdByUserId).toHaveBeenCalledWith({
+        userId: 'admin-1', tenantId: 'tenant-1',
+      });
       expect(findByClient.execute).toHaveBeenCalledWith('client-own');
       expect(findByTenant.execute).not.toHaveBeenCalled();
     });

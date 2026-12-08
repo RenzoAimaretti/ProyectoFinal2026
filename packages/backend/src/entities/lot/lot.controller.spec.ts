@@ -50,6 +50,22 @@ describe('LotController', () => {
     }
   });
 
+  it('excludes INGENIERO from listing lots', () => {
+    const roles = Reflect.getMetadata(
+      ROLES_KEY,
+      LotController.prototype.findAll,
+    ) as string[] | undefined;
+
+    expect(roles).toEqual([
+      'ADMIN',
+      'SUPERVISOR',
+      'OPERARIO',
+      'PRODUCTOR',
+      'VETERINARIO',
+    ]);
+    expect(roles).not.toContain('INGENIERO');
+  });
+
   it('restricts deletion to ADMIN/SUPERVISOR and delegates the tenant identity', async () => {
     expect(Reflect.getMetadata(ROLES_KEY, LotController.prototype.delete)).toEqual(['ADMIN', 'SUPERVISOR']);
     service.delete.mockResolvedValue(undefined);
@@ -136,5 +152,33 @@ describe('LotController', () => {
       area: 12.5,
     });
     expect(service.update).toHaveBeenCalledWith('lot-1', 'tenant-1', { polygon });
+  });
+
+  it('forwards crop and campaign on create and update', async () => {
+    service.create.mockResolvedValue({ id: 'lot-2' });
+    service.update.mockResolvedValue({ id: 'lot-1' });
+
+    const req = { user: { id: 'user-1', tenantId: 'tenant-1', role: 'ADMIN' } };
+
+    await controller.create(req, {
+      name: 'North pasture',
+      farmId: 'farm-1',
+      area: 12.5,
+      crop: 'Soja',
+      campaign: '2025/2026',
+    });
+    await controller.update('lot-1', req, { crop: null, campaign: '2026/2027' });
+
+    expect(service.create).toHaveBeenCalledWith('tenant-1', {
+      name: 'North pasture',
+      farmId: 'farm-1',
+      area: 12.5,
+      crop: 'Soja',
+      campaign: '2025/2026',
+    });
+    expect(service.update).toHaveBeenCalledWith('lot-1', 'tenant-1', {
+      crop: null,
+      campaign: '2026/2027',
+    });
   });
 });

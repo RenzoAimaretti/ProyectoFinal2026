@@ -3,6 +3,7 @@ import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { JwtAuthGuard } from '../../../../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../../../../auth/guards/roles.guard';
+import { ROLES_KEY } from '../../../../auth/decorators/roles.decorator';
 import { FindStockBalanceUseCase } from '../../application/use-cases/find-stock-balance.use-case';
 import { FindStockBalanceSummaryUseCase } from '../../application/use-cases/find-stock-balance-summary.use-case';
 import { FindStockByClientUseCase } from '../../application/use-cases/find-stock-by-client.use-case';
@@ -19,8 +20,8 @@ const mockStock = {
   unit: 'L',
 };
 
-const adminReq = { user: { id: 'user-1', role: 'ADMIN' } };
-const producerReq = { user: { id: 'user-2', role: 'PRODUCTOR' } };
+const adminReq = { user: { id: 'user-1', tenantId: 'tenant-1', role: 'ADMIN' } };
+const producerReq = { user: { id: 'user-2', tenantId: 'tenant-1', role: 'PRODUCTOR' } };
 
 describe('StockController', () => {
   let controller: StockController;
@@ -55,6 +56,18 @@ describe('StockController', () => {
     }
   });
 
+  it('excludes INGENIERO from stock read endpoints', () => {
+    for (const method of ['findAll', 'findBalance', 'findSummary'] as const) {
+      const roles = Reflect.getMetadata(
+        ROLES_KEY,
+        StockController.prototype[method],
+      ) as string[] | undefined;
+
+      expect(roles).toEqual(['ADMIN', 'SUPERVISOR', 'OPERARIO', 'PRODUCTOR']);
+      expect(roles).not.toContain('INGENIERO');
+    }
+  });
+
   it('lets an admin list the explicit client scope', async () => {
     findStockByClient.execute.mockResolvedValue([mockStock]);
 
@@ -74,7 +87,9 @@ describe('StockController', () => {
       mockStock,
     ]);
 
-    expect(clientUserReader.findClientIdByUserId).toHaveBeenCalledWith('user-2');
+    expect(clientUserReader.findClientIdByUserId).toHaveBeenCalledWith({
+      userId: 'user-2', tenantId: 'tenant-1',
+    });
     expect(findStockByClient.execute).toHaveBeenCalledWith('client-own');
   });
 
@@ -134,7 +149,9 @@ describe('StockController', () => {
       controller.findSummary(producerReq, 'client-other'),
     ).resolves.toEqual([]);
 
-    expect(clientUserReader.findClientIdByUserId).toHaveBeenCalledWith('user-2');
+    expect(clientUserReader.findClientIdByUserId).toHaveBeenCalledWith({
+      userId: 'user-2', tenantId: 'tenant-1',
+    });
     expect(findStockBalanceSummary.execute).toHaveBeenCalledWith('client-own');
   });
 });

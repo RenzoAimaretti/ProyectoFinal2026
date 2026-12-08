@@ -42,6 +42,8 @@ export type LotMinAggregateOutputType = {
   name: string | null
   coords: string | null
   area: number | null
+  crop: string | null
+  campaign: string | null
   active: boolean | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -55,6 +57,8 @@ export type LotMaxAggregateOutputType = {
   name: string | null
   coords: string | null
   area: number | null
+  crop: string | null
+  campaign: string | null
   active: boolean | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -69,6 +73,8 @@ export type LotCountAggregateOutputType = {
   coords: number
   polygon: number
   area: number
+  crop: number
+  campaign: number
   active: number
   createdAt: number
   updatedAt: number
@@ -94,6 +100,8 @@ export type LotMinAggregateInputType = {
   name?: true
   coords?: true
   area?: true
+  crop?: true
+  campaign?: true
   active?: true
   createdAt?: true
   updatedAt?: true
@@ -107,6 +115,8 @@ export type LotMaxAggregateInputType = {
   name?: true
   coords?: true
   area?: true
+  crop?: true
+  campaign?: true
   active?: true
   createdAt?: true
   updatedAt?: true
@@ -121,6 +131,8 @@ export type LotCountAggregateInputType = {
   coords?: true
   polygon?: true
   area?: true
+  crop?: true
+  campaign?: true
   active?: true
   createdAt?: true
   updatedAt?: true
@@ -222,6 +234,8 @@ export type LotGroupByOutputType = {
   coords: string | null
   polygon: runtime.JsonValue | null
   area: number
+  crop: string | null
+  campaign: string | null
   active: boolean
   createdAt: Date
   updatedAt: Date
@@ -259,6 +273,8 @@ export type LotWhereInput = {
   coords?: Prisma.StringNullableFilter<"Lot"> | string | null
   polygon?: Prisma.JsonNullableFilter<"Lot">
   area?: Prisma.FloatFilter<"Lot"> | number
+  crop?: Prisma.StringNullableFilter<"Lot"> | string | null
+  campaign?: Prisma.StringNullableFilter<"Lot"> | string | null
   active?: Prisma.BoolFilter<"Lot"> | boolean
   createdAt?: Prisma.DateTimeFilter<"Lot"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Lot"> | Date | string
@@ -280,6 +296,8 @@ export type LotOrderByWithRelationInput = {
   coords?: Prisma.SortOrderInput | Prisma.SortOrder
   polygon?: Prisma.SortOrderInput | Prisma.SortOrder
   area?: Prisma.SortOrder
+  crop?: Prisma.SortOrderInput | Prisma.SortOrder
+  campaign?: Prisma.SortOrderInput | Prisma.SortOrder
   active?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -304,6 +322,8 @@ export type LotWhereUniqueInput = Prisma.AtLeast<{
   coords?: Prisma.StringNullableFilter<"Lot"> | string | null
   polygon?: Prisma.JsonNullableFilter<"Lot">
   area?: Prisma.FloatFilter<"Lot"> | number
+  crop?: Prisma.StringNullableFilter<"Lot"> | string | null
+  campaign?: Prisma.StringNullableFilter<"Lot"> | string | null
   active?: Prisma.BoolFilter<"Lot"> | boolean
   createdAt?: Prisma.DateTimeFilter<"Lot"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Lot"> | Date | string
@@ -325,6 +345,8 @@ export type LotOrderByWithAggregationInput = {
   coords?: Prisma.SortOrderInput | Prisma.SortOrder
   polygon?: Prisma.SortOrderInput | Prisma.SortOrder
   area?: Prisma.SortOrder
+  crop?: Prisma.SortOrderInput | Prisma.SortOrder
+  campaign?: Prisma.SortOrderInput | Prisma.SortOrder
   active?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -347,6 +369,8 @@ export type LotScalarWhereWithAggregatesInput = {
   coords?: Prisma.StringNullableWithAggregatesFilter<"Lot"> | string | null
   polygon?: Prisma.JsonNullableWithAggregatesFilter<"Lot">
   area?: Prisma.FloatWithAggregatesFilter<"Lot"> | number
+  crop?: Prisma.StringNullableWithAggregatesFilter<"Lot"> | string | null
+  campaign?: Prisma.StringNullableWithAggregatesFilter<"Lot"> | string | null
   active?: Prisma.BoolWithAggregatesFilter<"Lot"> | boolean
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Lot"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Lot"> | Date | string
@@ -360,6 +384,8 @@ export type LotCreateInput = {
   coords?: string | null
   polygon?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   area: number
+  crop?: string | null
+  campaign?: string | null
   active?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -381,6 +407,8 @@ export type LotUncheckedCreateInput = {
   coords?: string | null
   polygon?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   area: number
+  crop?: string | null
+  campaign?: string | null
   active?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -400,6 +428,8 @@ export type LotUpdateInput = {
   coords?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   polygon?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   area?: Prisma.FloatFieldUpdateOperationsInput | number
+  crop?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  campaign?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -421,6 +451,8 @@ export type LotUncheckedUpdateInput = {
   coords?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   polygon?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   area?: Prisma.FloatFieldUpdateOperationsInput | number
+  crop?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  campaign?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -441,6 +473,8 @@ export type LotCreateManyInput = {
   coords?: string | null
   polygon?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   area: number
+  crop?: string | null
+  campaign?: string | null
   active?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -454,6 +488,8 @@ export type LotUpdateManyMutationInput = {
   coords?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   polygon?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   area?: Prisma.FloatFieldUpdateOperationsInput | number
+  crop?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  campaign?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -468,6 +504,8 @@ export type LotUncheckedUpdateManyInput = {
   coords?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   polygon?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   area?: Prisma.FloatFieldUpdateOperationsInput | number
+  crop?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  campaign?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -492,6 +530,8 @@ export type LotCountOrderByAggregateInput = {
   coords?: Prisma.SortOrder
   polygon?: Prisma.SortOrder
   area?: Prisma.SortOrder
+  crop?: Prisma.SortOrder
+  campaign?: Prisma.SortOrder
   active?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -510,6 +550,8 @@ export type LotMaxOrderByAggregateInput = {
   name?: Prisma.SortOrder
   coords?: Prisma.SortOrder
   area?: Prisma.SortOrder
+  crop?: Prisma.SortOrder
+  campaign?: Prisma.SortOrder
   active?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -523,6 +565,8 @@ export type LotMinOrderByAggregateInput = {
   name?: Prisma.SortOrder
   coords?: Prisma.SortOrder
   area?: Prisma.SortOrder
+  crop?: Prisma.SortOrder
+  campaign?: Prisma.SortOrder
   active?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -679,6 +723,8 @@ export type LotCreateWithoutFarmInput = {
   coords?: string | null
   polygon?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   area: number
+  crop?: string | null
+  campaign?: string | null
   active?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -698,6 +744,8 @@ export type LotUncheckedCreateWithoutFarmInput = {
   coords?: string | null
   polygon?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   area: number
+  crop?: string | null
+  campaign?: string | null
   active?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -747,6 +795,8 @@ export type LotScalarWhereInput = {
   coords?: Prisma.StringNullableFilter<"Lot"> | string | null
   polygon?: Prisma.JsonNullableFilter<"Lot">
   area?: Prisma.FloatFilter<"Lot"> | number
+  crop?: Prisma.StringNullableFilter<"Lot"> | string | null
+  campaign?: Prisma.StringNullableFilter<"Lot"> | string | null
   active?: Prisma.BoolFilter<"Lot"> | boolean
   createdAt?: Prisma.DateTimeFilter<"Lot"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Lot"> | Date | string
@@ -760,6 +810,8 @@ export type LotCreateWithoutTasksInput = {
   coords?: string | null
   polygon?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   area: number
+  crop?: string | null
+  campaign?: string | null
   active?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -780,6 +832,8 @@ export type LotUncheckedCreateWithoutTasksInput = {
   coords?: string | null
   polygon?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   area: number
+  crop?: string | null
+  campaign?: string | null
   active?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -814,6 +868,8 @@ export type LotUpdateWithoutTasksInput = {
   coords?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   polygon?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   area?: Prisma.FloatFieldUpdateOperationsInput | number
+  crop?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  campaign?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -834,6 +890,8 @@ export type LotUncheckedUpdateWithoutTasksInput = {
   coords?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   polygon?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   area?: Prisma.FloatFieldUpdateOperationsInput | number
+  crop?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  campaign?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -852,6 +910,8 @@ export type LotCreateWithoutRecipesInput = {
   coords?: string | null
   polygon?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   area: number
+  crop?: string | null
+  campaign?: string | null
   active?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -872,6 +932,8 @@ export type LotUncheckedCreateWithoutRecipesInput = {
   coords?: string | null
   polygon?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   area: number
+  crop?: string | null
+  campaign?: string | null
   active?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -906,6 +968,8 @@ export type LotUpdateWithoutRecipesInput = {
   coords?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   polygon?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   area?: Prisma.FloatFieldUpdateOperationsInput | number
+  crop?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  campaign?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -926,6 +990,8 @@ export type LotUncheckedUpdateWithoutRecipesInput = {
   coords?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   polygon?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   area?: Prisma.FloatFieldUpdateOperationsInput | number
+  crop?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  campaign?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -944,6 +1010,8 @@ export type LotCreateWithoutDailyReportsInput = {
   coords?: string | null
   polygon?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   area: number
+  crop?: string | null
+  campaign?: string | null
   active?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -964,6 +1032,8 @@ export type LotUncheckedCreateWithoutDailyReportsInput = {
   coords?: string | null
   polygon?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   area: number
+  crop?: string | null
+  campaign?: string | null
   active?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -998,6 +1068,8 @@ export type LotUpdateWithoutDailyReportsInput = {
   coords?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   polygon?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   area?: Prisma.FloatFieldUpdateOperationsInput | number
+  crop?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  campaign?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1018,6 +1090,8 @@ export type LotUncheckedUpdateWithoutDailyReportsInput = {
   coords?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   polygon?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   area?: Prisma.FloatFieldUpdateOperationsInput | number
+  crop?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  campaign?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1036,6 +1110,8 @@ export type LotCreateWithoutLivestockInput = {
   coords?: string | null
   polygon?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   area: number
+  crop?: string | null
+  campaign?: string | null
   active?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1056,6 +1132,8 @@ export type LotUncheckedCreateWithoutLivestockInput = {
   coords?: string | null
   polygon?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   area: number
+  crop?: string | null
+  campaign?: string | null
   active?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1090,6 +1168,8 @@ export type LotUpdateWithoutLivestockInput = {
   coords?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   polygon?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   area?: Prisma.FloatFieldUpdateOperationsInput | number
+  crop?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  campaign?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1110,6 +1190,8 @@ export type LotUncheckedUpdateWithoutLivestockInput = {
   coords?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   polygon?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   area?: Prisma.FloatFieldUpdateOperationsInput | number
+  crop?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  campaign?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1128,6 +1210,8 @@ export type LotCreateWithoutMovementsInput = {
   coords?: string | null
   polygon?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   area: number
+  crop?: string | null
+  campaign?: string | null
   active?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1148,6 +1232,8 @@ export type LotUncheckedCreateWithoutMovementsInput = {
   coords?: string | null
   polygon?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   area: number
+  crop?: string | null
+  campaign?: string | null
   active?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1182,6 +1268,8 @@ export type LotUpdateWithoutMovementsInput = {
   coords?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   polygon?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   area?: Prisma.FloatFieldUpdateOperationsInput | number
+  crop?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  campaign?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1202,6 +1290,8 @@ export type LotUncheckedUpdateWithoutMovementsInput = {
   coords?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   polygon?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   area?: Prisma.FloatFieldUpdateOperationsInput | number
+  crop?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  campaign?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1220,6 +1310,8 @@ export type LotCreateWithoutExpensesInput = {
   coords?: string | null
   polygon?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   area: number
+  crop?: string | null
+  campaign?: string | null
   active?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1240,6 +1332,8 @@ export type LotUncheckedCreateWithoutExpensesInput = {
   coords?: string | null
   polygon?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   area: number
+  crop?: string | null
+  campaign?: string | null
   active?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1274,6 +1368,8 @@ export type LotUpdateWithoutExpensesInput = {
   coords?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   polygon?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   area?: Prisma.FloatFieldUpdateOperationsInput | number
+  crop?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  campaign?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1294,6 +1390,8 @@ export type LotUncheckedUpdateWithoutExpensesInput = {
   coords?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   polygon?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   area?: Prisma.FloatFieldUpdateOperationsInput | number
+  crop?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  campaign?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1312,6 +1410,8 @@ export type LotCreateManyFarmInput = {
   coords?: string | null
   polygon?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   area: number
+  crop?: string | null
+  campaign?: string | null
   active?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1325,6 +1425,8 @@ export type LotUpdateWithoutFarmInput = {
   coords?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   polygon?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   area?: Prisma.FloatFieldUpdateOperationsInput | number
+  crop?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  campaign?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1344,6 +1446,8 @@ export type LotUncheckedUpdateWithoutFarmInput = {
   coords?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   polygon?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   area?: Prisma.FloatFieldUpdateOperationsInput | number
+  crop?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  campaign?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1363,6 +1467,8 @@ export type LotUncheckedUpdateManyWithoutFarmInput = {
   coords?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   polygon?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   area?: Prisma.FloatFieldUpdateOperationsInput | number
+  crop?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  campaign?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1453,6 +1559,8 @@ export type LotSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = ru
   coords?: boolean
   polygon?: boolean
   area?: boolean
+  crop?: boolean
+  campaign?: boolean
   active?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -1475,6 +1583,8 @@ export type LotSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extension
   coords?: boolean
   polygon?: boolean
   area?: boolean
+  crop?: boolean
+  campaign?: boolean
   active?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -1490,6 +1600,8 @@ export type LotSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extension
   coords?: boolean
   polygon?: boolean
   area?: boolean
+  crop?: boolean
+  campaign?: boolean
   active?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -1505,6 +1617,8 @@ export type LotSelectScalar = {
   coords?: boolean
   polygon?: boolean
   area?: boolean
+  crop?: boolean
+  campaign?: boolean
   active?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -1512,7 +1626,7 @@ export type LotSelectScalar = {
   deleted?: boolean
 }
 
-export type LotOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "farmId" | "name" | "coords" | "polygon" | "area" | "active" | "createdAt" | "updatedAt" | "version" | "deleted", ExtArgs["result"]["lot"]>
+export type LotOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "farmId" | "name" | "coords" | "polygon" | "area" | "crop" | "campaign" | "active" | "createdAt" | "updatedAt" | "version" | "deleted", ExtArgs["result"]["lot"]>
 export type LotInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   farm?: boolean | Prisma.FarmDefaultArgs<ExtArgs>
   movements?: boolean | Prisma.Lot$movementsArgs<ExtArgs>
@@ -1548,6 +1662,8 @@ export type $LotPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
     coords: string | null
     polygon: runtime.JsonValue | null
     area: number
+    crop: string | null
+    campaign: string | null
     active: boolean
     createdAt: Date
     updatedAt: Date
@@ -1989,6 +2105,8 @@ export interface LotFieldRefs {
   readonly coords: Prisma.FieldRef<"Lot", 'String'>
   readonly polygon: Prisma.FieldRef<"Lot", 'Json'>
   readonly area: Prisma.FieldRef<"Lot", 'Float'>
+  readonly crop: Prisma.FieldRef<"Lot", 'String'>
+  readonly campaign: Prisma.FieldRef<"Lot", 'String'>
   readonly active: Prisma.FieldRef<"Lot", 'Boolean'>
   readonly createdAt: Prisma.FieldRef<"Lot", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Lot", 'DateTime'>

@@ -10,12 +10,14 @@ import { defaultFinanceTab, visibleFinanceTabs, type FinanceTabId } from "./acce
 import { CalculadoraTab } from "./calculadora-tab";
 import { CategoriasTab } from "./categorias-tab";
 import { FacturacionTab } from "./facturacion-tab";
+import { EgresosTab } from "./egresos-tab";
 import { GastosTab } from "./gastos-tab";
 import { SugerenciasTab } from "./sugerencias-tab";
 import { TarifarioTab } from "./tarifario-tab";
 
 const TAB_LABELS: Record<FinanceTabId, string> = {
   facturacion: "Facturación y cobros",
+  egresos: "Egresos",
   tarifario: "Tarifario",
   gastos: "Gastos",
   categorias: "Categorías",
@@ -69,6 +71,7 @@ export default function FinanzasPage() {
       )}
 
       {active === "facturacion" && <FacturacionTab />}
+      {active === "egresos" && <EgresosTab />}
       {active === "tarifario" && <TarifarioTab />}
       {active === "gastos" && <GastosTab role={role} />}
       {active === "categorias" && <CategoriasTab />}

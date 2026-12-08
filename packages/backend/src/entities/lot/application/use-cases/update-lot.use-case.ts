@@ -9,6 +9,7 @@ import { LotRecord, UpdateLotInput } from '../lot.types';
 import {
   assertPositiveNumber,
   assertRequiredString,
+  normalizeOptionalText,
 } from '../lot.validation';
 
 export class UpdateLotUseCase {
@@ -32,12 +33,17 @@ export class UpdateLotUseCase {
       ...(data.coords !== undefined ? { coords: data.coords } : {}),
       ...(data.polygon !== undefined ? { polygon: data.polygon } : {}),
       ...(data.area !== undefined ? { area: data.area } : {}),
+      ...(data.crop !== undefined ? { crop: data.crop } : {}),
+      ...(data.campaign !== undefined ? { campaign: data.campaign } : {}),
       ...(data.active !== undefined ? { active: data.active } : {}),
     };
 
     if (Object.keys(sanitizedData).length === 0) {
       throw new InvalidInputError('No data provided for update');
     }
+
+    const crop = normalizeOptionalText(sanitizedData.crop, 'crop');
+    const campaign = normalizeOptionalText(sanitizedData.campaign, 'campaign');
 
     const lot = await this.repository.findByIdForTenant(id, tenantId);
     if (!lot) {
@@ -57,7 +63,12 @@ export class UpdateLotUseCase {
     if (sanitizedData.polygon !== undefined && sanitizedData.polygon !== null) {
       const polygon = LotPolygon.fromGeoJson(sanitizedData.polygon);
       updateData.polygon = polygon.toGeoJson();
-      updateData.area = polygon.areaHectares();
+      // The surface the user states wins: the polygon is a sketch drawn over a
+      // map and its computed area is only an approximation. The derived value is
+      // a fallback for when no area was provided at all.
+      if (sanitizedData.area === undefined) {
+        updateData.area = polygon.areaHectares();
+      }
     }
 
     if (sanitizedData.farmId !== undefined) {
@@ -72,8 +83,16 @@ export class UpdateLotUseCase {
       updateData.farmId = farmId;
     }
 
-    if (sanitizedData.area !== undefined && updateData.area === undefined) {
+    if (sanitizedData.area !== undefined) {
       updateData.area = assertPositiveNumber(sanitizedData.area, 'area');
+    }
+
+    if (crop !== undefined) {
+      updateData.crop = crop;
+    }
+
+    if (campaign !== undefined) {
+      updateData.campaign = campaign;
     }
 
     if (sanitizedData.active !== undefined) {

@@ -19,9 +19,10 @@ export class PrismaLotLocationReader implements LotLocationReaderPort {
   async findByLotAndTenant(
     lotId: string,
     tenantId: string,
+    clientId?: string,
   ): Promise<LotLocationRecord | null> {
     const lot = await this.prisma.lot.findFirst({
-      where: { id: lotId, farm: { client: { tenantId } } },
+      where: { id: lotId, farm: this.clientScope(tenantId, clientId) },
       select: {
         coords: true,
         polygon: true,
@@ -44,9 +45,10 @@ export class PrismaLotLocationReader implements LotLocationReaderPort {
   async centroidByFarmAndTenant(
     farmId: string,
     tenantId: string,
+    clientId?: string,
   ): Promise<Coordinates | null> {
     const lots = await this.prisma.lot.findMany({
-      where: { farmId, farm: { client: { tenantId } } },
+      where: { farmId, farm: this.clientScope(tenantId, clientId) },
       select: { coords: true, polygon: true },
     });
 
@@ -71,6 +73,15 @@ export class PrismaLotLocationReader implements LotLocationReaderPort {
     return {
       lat: total.lat / centroids.length,
       lon: total.lon / centroids.length,
+    };
+  }
+
+  private clientScope(
+    tenantId: string,
+    clientId?: string,
+  ): { client: { tenantId: string; id?: string } } {
+    return {
+      client: clientId !== undefined ? { tenantId, id: clientId } : { tenantId },
     };
   }
 

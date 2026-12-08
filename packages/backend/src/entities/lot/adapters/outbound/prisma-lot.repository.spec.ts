@@ -21,6 +21,8 @@ const row = {
   coords: "33° 23' S · 62° 18' O",
   polygon: square,
   area: 12.5,
+  crop: null,
+  campaign: null,
   active: true,
   createdAt: new Date('2026-01-01T00:00:00.000Z'),
   updatedAt: new Date('2026-01-02T00:00:00.000Z'),
@@ -222,6 +224,44 @@ describe('PrismaLotRepository', () => {
     expect(prisma.lot.update).toHaveBeenCalledWith({
       where: { id: 'lot-1' },
       data: { polygon: square },
+    });
+  });
+
+  it('persists and updates crop and campaign including explicit null clearing', async () => {
+    prisma.lot.create.mockResolvedValue({ ...row, crop: 'Soja', campaign: '2025/2026' });
+    prisma.lot.findFirst.mockResolvedValue({ id: 'lot-1' });
+    prisma.lot.update.mockResolvedValue({ ...row, crop: null, campaign: '2026/2027' });
+
+    await expect(
+      repository.create({
+        name: 'North pasture',
+        farmId: 'farm-1',
+        area: 12.5,
+        crop: 'Soja',
+        campaign: '2025/2026',
+      }),
+    ).resolves.toEqual({ ...row, crop: 'Soja', campaign: '2025/2026' });
+
+    expect(prisma.lot.create).toHaveBeenCalledWith({
+      data: {
+        name: 'North pasture',
+        farmId: 'farm-1',
+        area: 12.5,
+        crop: 'Soja',
+        campaign: '2025/2026',
+      },
+    });
+
+    await expect(
+      repository.updateForTenant('lot-1', 'tenant-1', {
+        crop: null,
+        campaign: '2026/2027',
+      }),
+    ).resolves.toEqual({ ...row, crop: null, campaign: '2026/2027' });
+
+    expect(prisma.lot.update).toHaveBeenCalledWith({
+      where: { id: 'lot-1' },
+      data: { crop: null, campaign: '2026/2027' },
     });
   });
 });

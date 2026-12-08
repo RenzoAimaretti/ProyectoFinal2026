@@ -35,6 +35,9 @@ export class PrismaDailyReportRepository implements DailyReportRepositoryPort {
           date: data.date,
           hectares: data.hectares,
           hours: data.hours,
+          crop: data.crop,
+          campaign: data.campaign,
+          harvestedKg: data.harvestedKg,
           status: data.status,
           items: {
             create: data.items.map((item) => ({

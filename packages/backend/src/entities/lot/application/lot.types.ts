@@ -9,6 +9,8 @@ export type LotRecord = {
   coords: string | null;
   polygon: GeoJsonPolygon | null;
   area: number;
+  crop: string | null;
+  campaign: string | null;
   active: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -28,6 +30,8 @@ export type CreateLotInput = {
    */
   polygon?: unknown;
   area: number;
+  crop?: string | null;
+  campaign?: string | null;
   companyId?: string;
 };
 
@@ -37,6 +41,8 @@ export type UpdateLotInput = {
   coords?: string;
   polygon?: unknown;
   area?: number;
+  crop?: string | null;
+  campaign?: string | null;
   active?: boolean;
   companyId?: string;
 };

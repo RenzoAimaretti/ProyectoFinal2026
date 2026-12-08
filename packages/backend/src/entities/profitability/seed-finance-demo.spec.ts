@@ -68,6 +68,7 @@ const input: FinanceDemoInput = {
     verdeC: { id: did(146), area: 60 },
   },
   laborTypes: LABOR_IDS,
+  cosechaLaborTypeId: did(126),
   expenseCategories: {
     Combustible: did(300),
     Reparación: did(301),
@@ -124,7 +125,7 @@ const campaignOf = (date: Date): '2025/26' | '2026/27' =>
 const reportOf = (id: string) =>
   data.dailyReports.find((report) => report.id === id);
 const taskOf = (id: string) => data.tasks.find((task) => task.id === id);
-const COSECHA_ID = data.laborTypes[0].id;
+const COSECHA_ID = input.cosechaLaborTypeId;
 const approvedAll = [
   ...data.dailyReports.map((report) => ({
     id: report.id,
@@ -360,13 +361,10 @@ describe('seed finance demo data: reports and valuations', () => {
     ).toBe(valued.length - 1);
   });
 
-  it('adds the labor Cosecha with no tariff and one approved report with no valuation', () => {
-    expect(data.laborTypes).toHaveLength(1);
-    expect(data.laborTypes[0]).toMatchObject({
-      name: 'Cosecha',
-      kind: 'COSECHA',
-      tenantId: input.tenantId,
-    });
+  it('uses the seed labor Cosecha (no tariff) for one approved report with no valuation', () => {
+    // seed.ts already creates "Cosecha" and (tenantId, name) is unique, so the
+    // builder must not add a labor type of its own.
+    expect(data).not.toHaveProperty('laborTypes');
     expect(input.tariffs.some((t) => t.laborTypeId === COSECHA_ID)).toBe(false);
     const cosecha = data.dailyReports.filter(
       (report) => report.laborTypeId === COSECHA_ID,
@@ -597,7 +595,6 @@ describe('seed finance demo data: ids', () => {
       built.clients,
       built.farms,
       built.lots,
-      built.laborTypes,
       built.tasks,
       built.dailyReports,
       built.valuations,

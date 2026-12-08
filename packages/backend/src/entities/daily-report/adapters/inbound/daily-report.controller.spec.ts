@@ -39,6 +39,9 @@ const mockReport: DailyReportRecord = {
   date: new Date('2026-03-01T00:00:00.000Z'),
   hectares: 12.5,
   hours: 6,
+  crop: null,
+  campaign: null,
+  harvestedKg: null,
   status: 'PENDIENTE_APROBACION',
   rejectionReason: null,
   approvedAt: null,
@@ -152,6 +155,37 @@ describe('DailyReportController', () => {
       const callInput = createDailyReport.execute.mock
         .calls[0][1] as CreateDailyReportInput;
       expect(callInput.id).toBeUndefined();
+    });
+
+    it('forwards crop, campaign and harvestedKg when provided', async () => {
+      createDailyReport.execute.mockResolvedValue({
+        ...mockReport,
+        crop: 'Maíz',
+        campaign: '2025/2026',
+        harvestedKg: 54000,
+        items: [],
+      });
+
+      await controller.create(
+        { user: mockUser } as never,
+        {
+          ...validBody,
+          crop: 'Maíz',
+          campaign: '2025/2026',
+          harvestedKg: 54000,
+          items: [],
+        },
+      );
+
+      expect(createDailyReport.execute).toHaveBeenCalledWith(
+        'company-1',
+        expect.objectContaining({
+          crop: 'Maíz',
+          campaign: '2025/2026',
+          harvestedKg: 54000,
+          items: [],
+        }),
+      );
     });
 
     it('translates EntityNotFoundError to 404 NotFoundException', async () => {

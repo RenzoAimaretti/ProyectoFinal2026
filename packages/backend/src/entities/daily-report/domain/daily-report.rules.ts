@@ -3,6 +3,7 @@ import {
   DailyReportStatus,
 } from './daily-report-status';
 import { InvalidInputError, InvalidStateTransitionError } from './errors';
+import type { LaborKind } from '../../labor-type/domain/labor-kind';
 
 /**
  * Hectares and hours are mandatory work amounts of a daily report journey and
@@ -58,4 +59,35 @@ export function assertRejectionReason(value: unknown): string {
   }
 
   return value.trim();
+}
+
+/**
+ * Harvest yield in kg is meaningful only when the task labor kind is COSECHA.
+ */
+export function assertHarvestedKgForLaborKind(
+  harvestedKg: number | null,
+  laborKind?: LaborKind,
+): void {
+  if (
+    harvestedKg !== null &&
+    laborKind !== undefined &&
+    laborKind !== 'COSECHA'
+  ) {
+    throw new InvalidInputError(
+      'harvestedKg is only allowed for COSECHA labor types',
+    );
+  }
+}
+
+/**
+ * Supply consumption items are required for input-consuming labors, while
+ * harvest reports (COSECHA) may record yield without consuming inputs.
+ */
+export function assertItemsPresentOrHarvest(
+  itemsLength: number,
+  laborKind?: LaborKind,
+): void {
+  if (itemsLength === 0 && laborKind !== 'COSECHA') {
+    throw new InvalidInputError('items must contain at least one input');
+  }
 }
