@@ -587,6 +587,23 @@ describe('seed finance demo data: billing', () => {
     const codes = data.echeqs.map((e) => e.code);
     expect(new Set(codes).size).toBe(codes.length);
   });
+
+  it('gives every cheque and e-cheq the invoice of its payment, of the same client and not annulled, the rejected cheque included', () => {
+    const instruments = [...data.cheques, ...data.echeqs];
+    expect(instruments.length).toBeGreaterThan(0);
+    for (const instrument of instruments) {
+      const payment = data.payments.find((p) => p.id === instrument.paymentId);
+      const invoice = data.invoices.find((i) => i.id === instrument.invoiceId);
+      expect(payment?.kind).toBe('FACTURADO');
+      expect(instrument.invoiceId).toBe(payment?.invoiceId);
+      expect(invoice).toBeDefined();
+      expect(invoice?.clientId).toBe(payment?.clientId);
+      expect(invoice?.status).not.toBe('ANULADA');
+    }
+    const rejected = data.cheques.filter((c) => c.status === 'RECHAZADO');
+    expect(rejected).toHaveLength(1);
+    expect(rejected[0].invoiceId).not.toBeNull();
+  });
 });
 
 describe('seed finance demo data: ids', () => {
