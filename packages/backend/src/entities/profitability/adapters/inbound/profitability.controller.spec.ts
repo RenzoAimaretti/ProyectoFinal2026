@@ -255,6 +255,29 @@ describe('ProfitabilityController', () => {
     });
   });
 
+  it('passes an empty clientId=, farmId= and lotId= through as "", which the list reads as "Todos"', async () => {
+    const { controller, list } = build();
+
+    await controller.findLots(admin, {
+      campaign: '2025/26',
+      clientId: '',
+      farmId: '',
+      lotId: '',
+    });
+
+    expect(list.execute).toHaveBeenCalledWith({
+      companyId: 'company-1',
+      tenantId: 'tenant-1',
+      campaign: '2025/26',
+      from: undefined,
+      to: undefined,
+      mode: undefined,
+      clientId: '',
+      farmId: '',
+      lotId: '',
+    });
+  });
+
   it.each(['clientId', 'farmId', 'lotId'])(
     'answers 400 to a repeated %s',
     async (name) => {

@@ -9,7 +9,6 @@ import { FinanceIcon } from "@/components/ui/icons";
 import {
   ApiError,
   getLotProfitability,
-  type LotProfitabilityListDTO,
   type LotScopeOptionsDTO,
   type ProfitabilityFilter,
   type ValuationMode,
@@ -22,16 +21,18 @@ import {
   validateCustomRange,
   type RangeSelection,
 } from "./campaign";
-import { buildProfitabilityWorkbook } from "./excel-export";
+import { canExport, currentLoad, requestKey, type CalculatorAnswer } from "./calculator-request";
+import { buildProfitabilityWorkbook, reportExportFailure } from "./excel-export";
 import { LotDetailDrawer } from "./lot-detail-drawer";
 import {
   EMPTY_SCOPE,
   describeScope,
   emptyStateCopy,
-  farmChoices,
+  farmOptions,
   isScopeActive,
-  lotChoices,
+  lotOptions,
   reconcileScope,
+  scopeFileLabel,
   selectClient,
   selectFarm,
   selectLot,
@@ -71,11 +72,6 @@ const COLUMNS: Array<{ column: SortColumn; label: string; numeric: boolean }> = 
   { column: "marginPerHa", label: "Margen / ha", numeric: true },
   { column: "profitability", label: "Rentabilidad", numeric: true },
 ];
-
-type LoadState =
-  | { status: "loading" }
-  | { status: "error"; message: string }
-  | { status: "ready"; data: LotProfitabilityListDTO };
 
 /** Margin cells turn red when negative; a missing value stays neutral. */
 function marginTone(value: string | null): string {
@@ -144,7 +140,8 @@ export function CalculadoraTab() {
   const [scope, setScope] = useState<LotScope>(EMPTY_SCOPE);
   const [scopeOptions, setScopeOptions] = useState<LotScopeOptionsDTO>(NO_OPTIONS);
 
-  const [state, setState] = useState<LoadState>({ status: "loading" });
+  // The last answer of the API, tagged with the request it belongs to.
+  const [answer, setAnswer] = useState<CalculatorAnswer | null>(null);
   const [sort, setSort] = useState<SortState | null>(null);
   const [detailLot, setDetailLot] = useState<{ lotId: string; lotName: string } | null>(null);
   const [exporting, setExporting] = useState(false);
@@ -156,21 +153,22 @@ export function CalculadoraTab() {
 
   useEffect(() => {
     let active = true;
-    queueMicrotask(() => {
-      if (active) setState({ status: "loading" });
-    });
+    const askedFilter = JSON.parse(filterKey) as ProfitabilityFilter;
+    const askedScope = JSON.parse(scopeKey) as LotScope;
+    const key = requestKey(askedFilter, mode, askedScope);
 
-    getLotProfitability(JSON.parse(filterKey) as ProfitabilityFilter, mode, JSON.parse(scopeKey) as LotScope)
+    getLotProfitability(askedFilter, mode, askedScope)
       .then((data) => {
         if (!active) return;
-        setState({ status: "ready", data });
+        setAnswer({ key, status: "ready", data });
         setScopeOptions(data.options);
         // A selection the new range no longer offers is dropped; the table then reloads without it.
         setScope((current) => reconcileScope(current, data.options));
       })
       .catch((err: unknown) => {
         if (active) {
-          setState({
+          setAnswer({
+            key,
             status: "error",
             message: calculatorErrorMessage(err instanceof ApiError ? err.status : null, mode),
           });
@@ -182,17 +180,16 @@ export function CalculadoraTab() {
     };
   }, [filterKey, mode, scopeKey]);
 
+  // An answer of an older request (range, mode or scope) shows as loading, never as its rows.
+  const state = currentLoad(answer, requestKey(filter, mode, scope));
   const data = state.status === "ready" ? state.data : null;
-  const rows = useMemo(() => {
-    if (!data) return [];
-    return sort ? sortRows(data.lots, sort) : data.lots;
-  }, [data, sort]);
+  // Plain derivation: sorting the few lots of a firm on each render is cheap.
+  const rows = data ? (sort ? sortRows(data.lots, sort) : data.lots) : [];
 
   const isCustom = selection.kind === "range";
   const pendingText = data ? describePendingBanner(data.pending) : null;
   const filtered = isScopeActive(scope);
   const emptyCopy = emptyStateCopy(filtered);
-  const canExport = data !== null && data.lots.length > 0 && !exporting;
 
   /** Downloads exactly the table on screen: same range, mode and sort order. */
   async function exportToExcel() {
@@ -207,14 +204,20 @@ export function CalculadoraTab() {
       ];
       const filtersNote = describeScope(scope, data.options);
       if (filtersNote) notes.push(filtersNote);
-      const workbook = buildProfitabilityWorkbook(data, rows, notes, totalLabel(filtered));
+      const workbook = buildProfitabilityWorkbook(
+        data,
+        rows,
+        notes,
+        totalLabel(filtered),
+        scopeFileLabel(scope, data.options),
+      );
       // Loaded on demand so the library stays out of the page bundle.
       const { default: writeXlsxFile } = await import("write-excel-file/browser");
       await writeXlsxFile(workbook.data, { sheet: workbook.sheet, columns: workbook.columns }).toFile(
         workbook.fileName,
       );
-    } catch {
-      setExportError("No se pudo generar el Excel. Probá de nuevo.");
+    } catch (error: unknown) {
+      setExportError(reportExportFailure(error));
     } finally {
       setExporting(false);
     }
@@ -264,14 +267,14 @@ export function CalculadoraTab() {
             <SelectField
               label="Campo"
               value={scope.farmId}
-              options={[ALL, ...farmChoices(scopeOptions, scope).map((item) => ({ value: item.id, label: item.name }))]}
+              options={[ALL, ...farmOptions(scopeOptions, scope)]}
               onChange={(e) => setScope((current) => selectFarm(current, e.target.value))}
               className="min-w-40"
             />
             <SelectField
               label="Lote"
               value={scope.lotId}
-              options={[ALL, ...lotChoices(scopeOptions, scope).map((item) => ({ value: item.id, label: item.name }))]}
+              options={[ALL, ...lotOptions(scopeOptions, scope)]}
               onChange={(e) => setScope((current) => selectLot(current, e.target.value))}
               className="min-w-40"
             />
@@ -303,7 +306,7 @@ export function CalculadoraTab() {
               ))}
             </div>
 
-            <Button variant="secondary" onClick={exportToExcel} disabled={!canExport}>
+            <Button variant="secondary" onClick={exportToExcel} disabled={!canExport(state, exporting)}>
               {exporting ? "Generando…" : "Exportar a Excel"}
             </Button>
           </div>

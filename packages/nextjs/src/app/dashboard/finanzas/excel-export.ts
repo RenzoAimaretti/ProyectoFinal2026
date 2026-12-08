@@ -17,6 +17,7 @@ import type {
 const SHEET_NAME = "Rentabilidad";
 const TITLE = "Rentabilidad por lote";
 const TOTAL_LABEL = "Total de la firma";
+const EXPORT_FAILED = "No se pudo generar el Excel. Probá de nuevo.";
 
 const MONEY_FORMAT = '"$ "#,##0.00';
 const AREA_FORMAT = "#,##0.00";
@@ -105,13 +106,15 @@ function sumDecimals(values: readonly string[]): string | null {
 /**
  * The sheet of the calculator: title, the notes shown above the table (range,
  * valuation, unvalued reports), a blank row, the column header, one row per
- * lot in the order given (the screen's sort) and the firm total.
+ * lot in the order given (the screen's sort) and the firm total. `scopeLabel`
+ * is the most specific active filter, which ends the file name.
  */
 export function buildProfitabilityWorkbook(
   list: LotProfitabilityListDTO,
   rows: readonly LotProfitabilityRowDTO[],
   notes: readonly string[],
   totalLabel: string = TOTAL_LABEL,
+  scopeLabel: string | null = null,
 ): ProfitabilityWorkbook {
   const bold: Bold = { fontWeight: "bold" };
   const head: SheetData = [
@@ -141,12 +144,44 @@ export function buildProfitabilityWorkbook(
     sheet: SHEET_NAME,
     data: [...head, ...rows.map(lotRow), total],
     columns: COLUMNS.map(({ width }) => ({ width })),
-    fileName: profitabilityFileName(list.range, list.mode),
+    fileName: profitabilityFileName(list.range, list.mode, scopeLabel),
   };
 }
 
-/** `rentabilidad-2025-26-al-aprobar.xlsx` or `rentabilidad-<from>_<to>-a-valor-hoy.xlsx`. */
-export function profitabilityFileName(range: ProfitabilityRangeDTO, mode: ValuationMode): string {
+/**
+ * `rentabilidad-2025-26-al-aprobar.xlsx` or `rentabilidad-<from>_<to>-a-valor-hoy.xlsx`,
+ * plus the slug of the most specific active filter when there is one
+ * (`rentabilidad-2025-26-al-aprobar-lote-1.xlsx`).
+ */
+export function profitabilityFileName(
+  range: ProfitabilityRangeDTO,
+  mode: ValuationMode,
+  scopeLabel?: string | null,
+): string {
   const period = range.campaign ? range.campaign.replace("/", "-") : `${range.from}_${range.to}`;
-  return `rentabilidad-${period}-${MODE_SLUGS[mode]}.xlsx`;
+  const scope = scopeLabel ? fileSlug(scopeLabel) : "";
+  return `rentabilidad-${period}-${MODE_SLUGS[mode]}${scope ? `-${scope}` : ""}.xlsx`;
+}
+
+/** Lowercase, no accents, dots dropped (`S.A.` → `sa`), any other run of symbols as one `-`. */
+function fileSlug(text: string): string {
+  return text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/\./g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+/**
+ * A failed export: the error goes to the console, so it can be diagnosed, and
+ * the user gets the retry message.
+ */
+export function reportExportFailure(
+  error: unknown,
+  log: (...args: unknown[]) => void = console.error,
+): string {
+  log("Excel export failed", error);
+  return EXPORT_FAILED;
 }

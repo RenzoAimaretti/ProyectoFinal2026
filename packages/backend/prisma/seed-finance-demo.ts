@@ -257,6 +257,8 @@ export interface ChequeRecord {
   id: string;
   companyId: string;
   paymentId: string;
+  /** Destination invoice: the one of its FACTURADO payment (same client). */
+  invoiceId: string | null;
   number: string;
   issuer: string;
   bank: string;
@@ -270,6 +272,8 @@ export interface EcheqRecord {
   id: string;
   companyId: string;
   paymentId: string;
+  /** Destination invoice: the one of its FACTURADO payment (same client). */
+  invoiceId: string | null;
   code: string;
   issuer: string;
   amount: number;
@@ -1011,6 +1015,7 @@ export function buildFinanceDemoData(input: FinanceDemoInput): FinanceDemoData {
       id: did(ID.cheque + cheques.length),
       companyId: input.companyId,
       paymentId: payment.id,
+      invoiceId: payment.invoiceId,
       number,
       issuer: clientNameOf[clientKey],
       bank,
@@ -1033,6 +1038,7 @@ export function buildFinanceDemoData(input: FinanceDemoInput): FinanceDemoData {
       id: did(ID.echeq + echeqs.length),
       companyId: input.companyId,
       paymentId: payment.id,
+      invoiceId: payment.invoiceId,
       code,
       issuer: clientNameOf[clientKey],
       amount: payment.amount,

@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { apiGet, apiPost, updatePayment, uploadChequePhoto, uploadEcheqPhoto, type ClientDTO } from "@/api/client";
+import { apiGet, apiPost, listClients, updatePayment, uploadChequePhoto, uploadEcheqPhoto, type ClientDTO } from "@/api/client";
+import { amountFormatter, formatDate } from "@/app/dashboard/finanzas/billing-common";
+import { invoiceOptionLabel, paymentOptionLabel } from "@/app/dashboard/finanzas/instrument-labels";
 import { Alert } from "@/components/ui/feedback";
 import { SelectField, TextareaField, TextField } from "@/components/ui/form";
 import { Button, Modal } from "@/components/ui/primitives";
@@ -143,31 +145,35 @@ export function CreateInvoiceForm({ clients, onClose, onCreated, describeError }
 
 type PaymentOption = { id: string; clientId: string; kind: "FACTURADO" | "INFORMAL"; method: string; amount: number; date: string };
 
-function PaymentSelector({ value, onChange, payments, loading, error }: { value: string; onChange: (value: string) => void; payments: PaymentOption[]; loading: boolean; error: string | null }) {
+const AMOUNT_AND_DATE = { amount: (value: number) => amountFormatter.format(value), date: formatDate };
+
+function PaymentSelector({ value, onChange, payments, clients, loading, error }: { value: string; onChange: (value: string) => void; payments: PaymentOption[]; clients: ClientDTO[]; loading: boolean; error: string | null }) {
   return <>
     {error && <Alert tone="error" title="No se pudieron cargar los cobros">{error}</Alert>}
     <SelectField label="Cobro vinculado (opcional)" value={value} onChange={(event) => onChange(event.target.value)} disabled={loading || !!error}
-      options={[{ value: "", label: loading ? "Cargando cobros…" : "Sin cobro vinculado" }, ...payments.map((payment) => ({ value: payment.id, label: `${payment.kind === "FACTURADO" ? "Facturado" : "Informal"} · ${payment.amount} ARS · ${payment.date.slice(0, 10)} · ${payment.id}` }))]} />
+      options={[{ value: "", label: loading ? "Cargando cobros…" : "Sin cobro vinculado" }, ...payments.map((payment) => ({ value: payment.id, label: paymentOptionLabel(payment, clients, AMOUNT_AND_DATE) }))]} />
   </>;
 }
 
 function usePaymentOptions(describeError: FormCallbacks["describeError"], method: "CHEQUE" | "ECHEQ") {
   const [payments, setPayments] = useState<PaymentOption[]>([]);
+  const [clients, setClients] = useState<ClientDTO[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
     // Both instrument types can consume a collection; fetch both firma-scoped lists.
-    Promise.all([apiGet<PaymentOption[]>("/payments"), apiGet<{ paymentId: string | null }[]>("/cheques"), apiGet<{ paymentId: string | null }[]>("/echeqs")])
-      .then(([items, cheques, echeqs]) => {
+    // The clients only name each collection: without them the options still load.
+    Promise.all([apiGet<PaymentOption[]>("/payments"), apiGet<{ paymentId: string | null }[]>("/cheques"), apiGet<{ paymentId: string | null }[]>("/echeqs"), listClients().catch((): ClientDTO[] => [])])
+      .then(([items, cheques, echeqs, clientRows]) => {
         const taken = new Set([...cheques, ...echeqs].map((item) => item.paymentId).filter((id): id is string => !!id));
-        if (alive) setPayments(items.filter((item) => item.method === method && !taken.has(item.id)));
+        if (alive) { setPayments(items.filter((item) => item.method === method && !taken.has(item.id))); setClients(clientRows); }
       })
       .catch((failure: unknown) => { if (alive) setError(describeError(failure)); })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
   }, [describeError, method]);
-  return { payments, loading, error };
+  return { payments, clients, loading, error };
 }
 
 function useInstrumentInvoices(describeError: FormCallbacks["describeError"]) {
@@ -186,13 +192,13 @@ function useInstrumentInvoices(describeError: FormCallbacks["describeError"]) {
   return { invoices, payments, loading, error };
 }
 
-function InstrumentInvoiceSelector({ value, onChange, options }: { value: string; onChange: (id: string) => void; options: ReturnType<typeof useInstrumentInvoices> }) {
+function InstrumentInvoiceSelector({ value, onChange, options, clients }: { value: string; onChange: (id: string) => void; options: ReturnType<typeof useInstrumentInvoices>; clients: ClientDTO[] }) {
   return <>
     {options.error && <Alert tone="error" title="No se pudieron cargar las facturas">{options.error}</Alert>}
     <SelectField label="Factura de destino (opcional)" value={value} onChange={(event) => onChange(event.target.value)} disabled={options.loading || !!options.error}
       options={[{ value: "", label: options.loading ? "Cargando facturas…" : "Sin factura de destino" },
         ...options.invoices.filter((invoice) => invoice.status === "EMITIDA" && remainingBalance(invoice, options.payments) > 0)
-          .map((invoice) => ({ value: invoice.id, label: `${invoice.number} · ${invoice.clientId}` }))]} />
+          .map((invoice) => ({ value: invoice.id, label: invoiceOptionLabel(invoice, clients) }))]} />
   </>;
 }
 
@@ -368,7 +374,7 @@ export function CreateEcheqForm({ onClose, onCreated, describeError }: FormCallb
           <SelectField label="Tipo" required value={direction} onChange={(event) => { setDirection(event.target.value as "RECIBIDO" | "EMITIDO"); setPaymentId(""); }} placeholder="Seleccioná un tipo" options={[{ value: "RECIBIDO", label: "Recibido" }, { value: "EMITIDO", label: "Emitido" }]} />
           <TextField label="Vencimiento" type="date" required value={dueDate} onChange={(event) => setDueDate(event.target.value)} />
         </div>
-        <InstrumentInvoiceSelector value={invoiceId} options={invoiceOptions}
+        <InstrumentInvoiceSelector value={invoiceId} options={invoiceOptions} clients={paymentOptions.clients}
           onChange={(id) => { setInvoiceId(id); if (id) setPaymentId(""); else setAmount(""); const invoice = invoiceOptions.invoices.find((item) => item.id === id);
             if (invoice) { const paid = invoiceOptions.payments.filter((payment) => payment.invoiceId === id).reduce((sum, payment) => sum + payment.amount, 0);
               setAmount(String(Math.max(0, Math.round((invoice.totalAmount - paid) * 100) / 100))); } }} />
@@ -442,7 +448,7 @@ export function CreateChequeForm({ onClose, onCreated, describeError }: FormCall
           <TextField label="Importe" type="number" min="0.01" step="any" required value={amount} onChange={(event) => setAmount(event.target.value)} />
           <TextField label="Vencimiento" type="date" required value={dueDate} onChange={(event) => setDueDate(event.target.value)} />
         </div>
-        <InstrumentInvoiceSelector value={invoiceId} options={invoiceOptions}
+        <InstrumentInvoiceSelector value={invoiceId} options={invoiceOptions} clients={paymentOptions.clients}
           onChange={(id) => { setInvoiceId(id); if (id) setPaymentId(""); else setAmount(""); const invoice = invoiceOptions.invoices.find((item) => item.id === id);
             if (invoice) { const paid = invoiceOptions.payments.filter((payment) => payment.invoiceId === id).reduce((sum, payment) => sum + payment.amount, 0);
               setAmount(String(Math.max(0, Math.round((invoice.totalAmount - paid) * 100) / 100))); } }} />
