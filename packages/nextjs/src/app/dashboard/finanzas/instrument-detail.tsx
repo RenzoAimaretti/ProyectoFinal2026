@@ -2,17 +2,20 @@
 
 import { useEffect, useState, type ChangeEvent } from "react";
 import {
-  apiGet, downloadChequePhoto, downloadEcheqPhoto, listChequeHistory, listEcheqHistory, listSuppliers, type OutgoingPaymentDTO,
-  uploadChequePhoto, uploadEcheqPhoto, type InstrumentStatusChange,
+  apiGet, downloadChequePhoto, downloadEcheqPhoto, listChequeHistory, listClients, listEcheqHistory, listSuppliers, type OutgoingPaymentDTO,
+  uploadChequePhoto, uploadEcheqPhoto, type ClientDTO, type InstrumentStatusChange,
 } from "@/api/client";
 import { Alert } from "@/components/ui/feedback";
 import { Button, Drawer } from "@/components/ui/primitives";
 import { FilePicker } from "@/components/finanzas/file-picker";
 import { amountFormatter, describeError, formatDate, type Cheque, type Echeq, type Payment } from "./billing-common";
+import { destinationInvoiceLabel, linkedPaymentLabel, outgoingPaymentLabel } from "./instrument-labels";
 
 type Instrument = Cheque | Echeq;
 type DestinationInvoice = { id: string; number: string };
 type Slot = "front" | "back" | "receipt";
+
+const AMOUNT_AND_DATE = { amount: (value: number) => amountFormatter.format(value), date: formatDate };
 
 function PhotoSlot({ instrument, slot, attached, onAttached }: { instrument: Instrument; slot: Slot; attached: boolean; onAttached: () => void }) {
   const [url, setUrl] = useState<string | null>(null);
@@ -81,6 +84,9 @@ export function InstrumentDetail({ instrument, kind, onClose }: { instrument: In
   const [outgoing, setOutgoing] = useState<OutgoingPaymentDTO | null>(null);
   const [supplierName, setSupplierName] = useState<string | null>(null);
   const [invoice, setInvoice] = useState<DestinationInvoice | null>(null);
+  const [clients, setClients] = useState<ClientDTO[]>([]);
+  // Until the links are fetched a missing detail is "loading", not "could not be loaded".
+  const [linksLoaded, setLinksLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [attached, setAttached] = useState<Partial<Record<Slot, boolean>>>({});
   const id = instrument.id;
@@ -101,14 +107,17 @@ export function InstrumentDetail({ instrument, kind, onClose }: { instrument: In
         if (alive) { setOutgoing(paid); setSupplierName(suppliers.find((item) => item.id === paid.supplierId)?.name ?? null); }
       }
       if (record.paymentId || record.invoiceId) {
-        const [payments, invoices] = await Promise.all([
+        const [payments, invoices, clientRows] = await Promise.all([
           record.paymentId ? apiGet<Payment[]>("/payments") : Promise.resolve([]),
           record.invoiceId ? apiGet<DestinationInvoice[]>("/invoices") : Promise.resolve([]),
+          // Only names the client; without the list the drawer still shows the rest.
+          record.paymentId ? listClients().catch((): ClientDTO[] => []) : Promise.resolve([]),
         ]);
         if (alive) { setPayment(payments.find((item) => item.id === record.paymentId) ?? null);
-          setInvoice(invoices.find((item) => item.id === record.invoiceId) ?? null); }
+          setInvoice(invoices.find((item) => item.id === record.invoiceId) ?? null); setClients(clientRows); }
       }
-    }).catch((failure: unknown) => { if (alive) setError(describeError(failure)); });
+    }).catch((failure: unknown) => { if (alive) setError(describeError(failure)); })
+      .finally(() => { if (alive) setLinksLoaded(true); });
     return () => { alive = false; };
   }, [id, kind]);
   const current = detail ?? instrument;
@@ -129,13 +138,13 @@ export function InstrumentDetail({ instrument, kind, onClose }: { instrument: In
         {cheque ? (["front", "back"] as const).map((slot) => <PhotoSlot key={slot} instrument={current} slot={slot} attached={Boolean(attached[slot] || (slot === "front" ? cheque.frontPhotoKey : cheque.backPhotoKey))} onAttached={() => setAttached((prev) => ({ ...prev, [slot]: true }))} />) :
           <PhotoSlot instrument={current} slot="receipt" attached={Boolean(attached.receipt || echeq?.receiptPhotoKey)} onAttached={() => setAttached((prev) => ({ ...prev, receipt: true }))} />}
       </div></section>
-      <section><h4 className="mb-2 font-semibold">Factura de destino</h4><p>{current.invoiceId ? invoice ? `${invoice.number} (ID ${invoice.id})` : `Factura ID ${current.invoiceId}` : "Sin factura de destino."}</p></section>
+      <section><h4 className="mb-2 font-semibold">Factura de destino</h4><p>{current.invoiceId && !linksLoaded ? "Cargando…" : destinationInvoiceLabel(current.invoiceId, invoice)}</p></section>
       <section><h4 className="mb-2 font-semibold">Cobro vinculado</h4>{current.paymentId ? payment ?
-        <p>{payment.kind} · {payment.method} · {amountFormatter.format(payment.amount)} · {formatDate(payment.date)} · Cliente {payment.clientId} (ID {payment.id})</p> :
-        <p>Cobro ID {current.paymentId} (no se pudo cargar el detalle).</p> : <p>Sin cobro vinculado.</p>}</section>
+        <p>{linkedPaymentLabel(payment, clients, AMOUNT_AND_DATE)}</p> :
+        <p>{linksLoaded ? "No se pudo cargar el detalle del cobro." : "Cargando…"}</p> : <p>Sin cobro vinculado.</p>}</section>
       {echeq?.direction === "EMITIDO" && <section><h4 className="mb-2 font-semibold">Pago saliente vinculado</h4>{echeq.outgoingPaymentId ? outgoing ?
-        <p>{supplierName ?? `Proveedor ID ${outgoing.supplierId}`} · {amountFormatter.format(outgoing.amount)} · {formatDate(outgoing.date)} · {outgoing.method} (ID {outgoing.id})</p> :
-        <p>Pago ID {echeq.outgoingPaymentId} (no se pudo cargar el detalle).</p> : <p>Sin pago saliente vinculado.</p>}</section>}
+        <p>{outgoingPaymentLabel(outgoing, supplierName, AMOUNT_AND_DATE)}</p> :
+        <p>{linksLoaded ? "No se pudo cargar el detalle del pago saliente." : "Cargando…"}</p> : <p>Sin pago saliente vinculado.</p>}</section>}
       <section><h4 className="mb-2 font-semibold">Historial de estados</h4>{history.length ? <ol className="space-y-2">{history.map((change) => <li key={change.id} className="rounded-lg border border-agro-border p-3">
         {change.fromStatus} → {change.toStatus} · {change.changedBy} · {new Date(change.changedAt).toLocaleString("es-AR")}
         {change.reason && <p>Motivo: {change.reason}</p>}
