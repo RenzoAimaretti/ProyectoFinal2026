@@ -504,6 +504,21 @@ describe('GetLotProfitabilityListUseCase', () => {
       expect(empty).toEqual(result);
     });
 
+    it('treats an empty client, farm or lot id ("Todos", as `clientId=` arrives) as no scope', async () => {
+      const { useCase } = build(data());
+
+      const unscoped = await useCase.execute(session);
+      const blank = await useCase.execute({
+        ...session,
+        clientId: '',
+        farmId: '',
+        lotId: '',
+      });
+
+      expect(blank).toEqual(unscoped);
+      expect(blank.lots).toHaveLength(3);
+    });
+
     it('scopes by client: rows, totals and pending come only from its lots', async () => {
       const { useCase } = build(data());
 
