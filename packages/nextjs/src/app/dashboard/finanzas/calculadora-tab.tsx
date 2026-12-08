@@ -10,6 +10,7 @@ import {
   ApiError,
   getLotProfitability,
   type LotProfitabilityListDTO,
+  type LotScopeOptionsDTO,
   type ProfitabilityFilter,
   type ValuationMode,
 } from "@/api/client";
@@ -21,15 +22,29 @@ import {
   validateCustomRange,
   type RangeSelection,
 } from "./campaign";
+import { buildProfitabilityWorkbook } from "./excel-export";
 import { LotDetailDrawer } from "./lot-detail-drawer";
 import {
-  USD_RATE_LABELS,
+  EMPTY_SCOPE,
+  describeScope,
+  emptyStateCopy,
+  farmChoices,
+  isScopeActive,
+  lotChoices,
+  reconcileScope,
+  selectClient,
+  selectFarm,
+  selectLot,
+  totalLabel,
+  type LotScope,
+} from "./lot-scope";
+import {
   describePendingBanner,
+  describeValuationNote,
   formatArs,
   formatDecimal,
   formatMarginArs,
   formatProfitability,
-  formatValuedAt,
 } from "./format";
 import {
   MODES,
@@ -43,6 +58,8 @@ import {
 
 const CAMPAIGNS_SHOWN = 6;
 const CUSTOM = "custom";
+const ALL = { value: "", label: "Todos" };
+const NO_OPTIONS: LotScopeOptionsDTO = { clients: [], farms: [], lots: [] };
 
 const COLUMNS: Array<{ column: SortColumn; label: string; numeric: boolean }> = [
   { column: "field", label: "Campo / lote", numeric: false },
@@ -123,12 +140,19 @@ export function CalculadoraTab() {
     campaign: currentCampaign(new Date()),
   }));
 
+  // Client / farm / lot of the table; the options are the last ones the API sent.
+  const [scope, setScope] = useState<LotScope>(EMPTY_SCOPE);
+  const [scopeOptions, setScopeOptions] = useState<LotScopeOptionsDTO>(NO_OPTIONS);
+
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [sort, setSort] = useState<SortState | null>(null);
   const [detailLot, setDetailLot] = useState<{ lotId: string; lotName: string } | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
 
   const filter: ProfitabilityFilter = useMemo(() => rangeFilter(selection), [selection]);
   const filterKey = JSON.stringify(filter);
+  const scopeKey = JSON.stringify(scope);
 
   useEffect(() => {
     let active = true;
@@ -136,9 +160,13 @@ export function CalculadoraTab() {
       if (active) setState({ status: "loading" });
     });
 
-    getLotProfitability(JSON.parse(filterKey) as ProfitabilityFilter, mode)
+    getLotProfitability(JSON.parse(filterKey) as ProfitabilityFilter, mode, JSON.parse(scopeKey) as LotScope)
       .then((data) => {
-        if (active) setState({ status: "ready", data });
+        if (!active) return;
+        setState({ status: "ready", data });
+        setScopeOptions(data.options);
+        // A selection the new range no longer offers is dropped; the table then reloads without it.
+        setScope((current) => reconcileScope(current, data.options));
       })
       .catch((err: unknown) => {
         if (active) {
@@ -152,7 +180,7 @@ export function CalculadoraTab() {
     return () => {
       active = false;
     };
-  }, [filterKey, mode]);
+  }, [filterKey, mode, scopeKey]);
 
   const data = state.status === "ready" ? state.data : null;
   const rows = useMemo(() => {
@@ -162,6 +190,35 @@ export function CalculadoraTab() {
 
   const isCustom = selection.kind === "range";
   const pendingText = data ? describePendingBanner(data.pending) : null;
+  const filtered = isScopeActive(scope);
+  const emptyCopy = emptyStateCopy(filtered);
+  const canExport = data !== null && data.lots.length > 0 && !exporting;
+
+  /** Downloads exactly the table on screen: same range, mode and sort order. */
+  async function exportToExcel() {
+    if (!data) return;
+    setExporting(true);
+    setExportError(null);
+    try {
+      const notes = [
+        describeRange(data.range),
+        `Valorización: ${MODE_LABELS[data.mode]}. ${describeValuationNote(data.mode, data.valuation)}`,
+        ...(pendingText ? [pendingText] : []),
+      ];
+      const filtersNote = describeScope(scope, data.options);
+      if (filtersNote) notes.push(filtersNote);
+      const workbook = buildProfitabilityWorkbook(data, rows, notes, totalLabel(filtered));
+      // Loaded on demand so the library stays out of the page bundle.
+      const { default: writeXlsxFile } = await import("write-excel-file/browser");
+      await writeXlsxFile(workbook.data, { sheet: workbook.sheet, columns: workbook.columns }).toFile(
+        workbook.fileName,
+      );
+    } catch {
+      setExportError("No se pudo generar el Excel. Probá de nuevo.");
+    } finally {
+      setExporting(false);
+    }
+  }
 
   function chooseCampaign(value: string) {
     setCustomError(null);
@@ -197,6 +254,27 @@ export function CalculadoraTab() {
               onChange={(e) => chooseCampaign(e.target.value)}
               className="min-w-48"
             />
+            <SelectField
+              label="Cliente"
+              value={scope.clientId}
+              options={[ALL, ...scopeOptions.clients.map((item) => ({ value: item.id, label: item.name }))]}
+              onChange={(e) => setScope((current) => selectClient(current, e.target.value))}
+              className="min-w-40"
+            />
+            <SelectField
+              label="Campo"
+              value={scope.farmId}
+              options={[ALL, ...farmChoices(scopeOptions, scope).map((item) => ({ value: item.id, label: item.name }))]}
+              onChange={(e) => setScope((current) => selectFarm(current, e.target.value))}
+              className="min-w-40"
+            />
+            <SelectField
+              label="Lote"
+              value={scope.lotId}
+              options={[ALL, ...lotChoices(scopeOptions, scope).map((item) => ({ value: item.id, label: item.name }))]}
+              onChange={(e) => setScope((current) => selectLot(current, e.target.value))}
+              className="min-w-40"
+            />
             {(campaign === CUSTOM || isCustom) && (
               <>
                 <TextField
@@ -224,20 +302,18 @@ export function CalculadoraTab() {
                 </TabButton>
               ))}
             </div>
+
+            <Button variant="secondary" onClick={exportToExcel} disabled={!canExport}>
+              {exporting ? "Generando…" : "Exportar a Excel"}
+            </Button>
           </div>
 
           {customError && <Alert tone="error">{customError}</Alert>}
+          {exportError && <Alert tone="error">{exportError}</Alert>}
 
           {data && (
             <p className="text-sm text-ink-soft">
-              {describeRange(data.range)}.{" "}
-              {data.mode === "A_VALOR_HOY"
-                ? `Kilos y dólares a precios de hoy${
-                    data.valuation.usdRateType
-                      ? ` (dólar ${USD_RATE_LABELS[data.valuation.usdRateType]})`
-                      : ""
-                  }${data.valuation.priceDate ? `, cotizaciones del ${formatValuedAt(data.valuation.priceDate)}` : ""}. Los importes pactados en pesos no se ajustan.`
-                : "Importes valorizados al aprobar cada parte o al cargar cada gasto."}
+              {describeRange(data.range)}. {describeValuationNote(data.mode, data.valuation)}
             </p>
           )}
 
@@ -250,8 +326,8 @@ export function CalculadoraTab() {
           {data && data.lots.length === 0 && (
             <EmptyState
               icon={<FinanceIcon />}
-              title="Sin actividad en este rango"
-              subtitle="Ningún lote de la firma tiene partes valorizados, partes sin valorizar ni gastos entre estas fechas."
+              title={emptyCopy.title}
+              subtitle={emptyCopy.subtitle}
             />
           )}
 
@@ -311,7 +387,7 @@ export function CalculadoraTab() {
                 <tfoot className="sticky bottom-0 z-10 border-t-2 border-agro-border-strong bg-card font-semibold text-ink">
                   <tr>
                     <td className="px-3 py-2.5" colSpan={2}>
-                      Total de la firma
+                      {totalLabel(filtered)}
                     </td>
                     <td className="px-3 py-2.5 text-right">{formatDecimal(data.totals.areaHa, 0, 2)} ha</td>
                     <td className="px-3 py-2.5 text-right">{formatArs(data.totals.incomeArs)}</td>

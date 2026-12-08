@@ -17,7 +17,11 @@ const lotRow = {
   id: 'lot-1',
   name: 'Lote 1',
   area: 100,
-  farm: { name: 'La Esperanza', client: { name: 'Cliente A' } },
+  farm: {
+    id: 'farm-1',
+    name: 'La Esperanza',
+    client: { id: 'client-1', name: 'Cliente A' },
+  },
 };
 
 const valuationRow = {
@@ -165,7 +169,9 @@ describe('PrismaProfitabilityReader.findActivity', () => {
       {
         lotId: 'lot-1',
         lotName: 'Lote 1',
+        farmId: 'farm-1',
         farmName: 'La Esperanza',
+        clientId: 'client-1',
         clientName: 'Cliente A',
         areaHa: expect.anything() as unknown,
       },

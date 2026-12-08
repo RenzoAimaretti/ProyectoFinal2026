@@ -49,6 +49,13 @@ export interface TotalsOutput {
   profitability: string | null;
 }
 
+/** What the calculator selectors offer: lots with activity in the range. */
+export interface ScopeOptionsOutput {
+  clients: Array<{ id: string; name: string }>;
+  farms: Array<{ id: string; name: string; clientId: string }>;
+  lots: Array<{ id: string; name: string; farmId: string }>;
+}
+
 export interface LotProfitabilityListOutput {
   mode: ValuationMode;
   range: RangeOutput;
@@ -56,6 +63,8 @@ export interface LotProfitabilityListOutput {
   totals: TotalsOutput;
   pending: PendingOutput;
   valuation: ValuationInfoOutput;
+  /** Built from every listed lot of the range, before the client/farm/lot filter. */
+  options: ScopeOptionsOutput;
 }
 
 export interface TariffComponentOutput {

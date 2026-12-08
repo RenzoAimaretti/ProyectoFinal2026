@@ -30,7 +30,13 @@ const LOT_SELECT = {
   id: true,
   name: true,
   area: true,
-  farm: { select: { name: true, client: { select: { name: true } } } },
+  farm: {
+    select: {
+      id: true,
+      name: true,
+      client: { select: { id: true, name: true } },
+    },
+  },
 } satisfies Prisma.LotSelect;
 
 type LotRow = Prisma.LotGetPayload<{ select: typeof LOT_SELECT }>;
@@ -306,7 +312,9 @@ function toLotInfo(row: LotRow): LotInfo {
   return {
     lotId: row.id,
     lotName: row.name,
+    farmId: row.farm.id,
     farmName: row.farm.name,
+    clientId: row.farm.client.id,
     clientName: row.farm.client.name,
     // Lot.area is a Float column: exact conversion through its decimal string.
     areaHa: quantityFromNumber(row.area),
