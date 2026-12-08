@@ -1666,6 +1666,16 @@ export type ProfitabilityValuationDTO = {
   priceDate: string | null;
 };
 
+/** What the calculator selectors offer: lots with activity in the range, before the scope. */
+export type LotScopeOptionsDTO = {
+  clients: Array<{ id: string; name: string }>;
+  farms: Array<{ id: string; name: string; clientId: string }>;
+  lots: Array<{ id: string; name: string; farmId: string }>;
+};
+
+/** Optional scope of the list: an empty or missing id is not sent. */
+export type ProfitabilityScope = { clientId?: string; farmId?: string; lotId?: string };
+
 export type LotProfitabilityListDTO = {
   mode: ValuationMode;
   range: ProfitabilityRangeDTO;
@@ -1673,6 +1683,7 @@ export type LotProfitabilityListDTO = {
   totals: ProfitabilityTotalsDTO;
   pending: PendingValuationDTO;
   valuation: ProfitabilityValuationDTO;
+  options: LotScopeOptionsDTO;
 };
 
 export type ProfitabilityReportDTO = {
@@ -1743,8 +1754,14 @@ function profitabilityQuery(filter: ProfitabilityFilter, mode: ValuationMode): s
 export function getLotProfitability(
   filter: ProfitabilityFilter,
   mode: ValuationMode,
+  scope: ProfitabilityScope = {},
 ): Promise<LotProfitabilityListDTO> {
-  return apiGet<LotProfitabilityListDTO>(`/profitability/lots?${profitabilityQuery(filter, mode)}`);
+  // The scope is for the list only: the detail request is built without it.
+  const params = new URLSearchParams(profitabilityQuery(filter, mode));
+  if (scope.clientId) params.set("clientId", scope.clientId);
+  if (scope.farmId) params.set("farmId", scope.farmId);
+  if (scope.lotId) params.set("lotId", scope.lotId);
+  return apiGet<LotProfitabilityListDTO>(`/profitability/lots?${params.toString()}`);
 }
 
 /** Detail of one lot for the same range and mode as the list. */

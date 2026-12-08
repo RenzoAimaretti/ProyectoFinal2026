@@ -193,6 +193,39 @@ test('the lot detail keeps the same filters and encodes the lot id', async () =>
   });
 });
 
+test('the list sends the client, farm and lot of the scope only when they are set', async () => {
+  assert.deepEqual(
+    await sent(() =>
+      client.getLotProfitability({ campaign: '2025/26' }, 'AL_APROBAR', {
+        clientId: 'c 1',
+        farmId: 'f1',
+        lotId: 'l1',
+      }),
+    ),
+    {
+      method: 'GET',
+      path: '/profitability/lots?campaign=2025%2F26&mode=AL_APROBAR&clientId=c+1&farmId=f1&lotId=l1',
+    },
+  );
+  assert.deepEqual(
+    await sent(() =>
+      client.getLotProfitability({ campaign: '2025/26' }, 'AL_APROBAR', { clientId: '', farmId: '', lotId: 'l1' }),
+    ),
+    { method: 'GET', path: '/profitability/lots?campaign=2025%2F26&mode=AL_APROBAR&lotId=l1' },
+  );
+  assert.deepEqual(await sent(() => client.getLotProfitability({ campaign: '2025/26' }, 'AL_APROBAR', {})), {
+    method: 'GET',
+    path: '/profitability/lots?campaign=2025%2F26&mode=AL_APROBAR',
+  });
+});
+
+test('the lot detail never sends the scope', async () => {
+  const { path } = await sent(() =>
+    client.getLotProfitabilityDetail('lot-1', { campaign: '2025/26' }, 'AL_APROBAR'),
+  );
+  assert.equal(path, '/profitability/lots/lot-1?campaign=2025%2F26&mode=AL_APROBAR');
+});
+
 test('the calculator functions never send a company id', async () => {
   const { path } = await sent(() => client.getLotProfitability({ campaign: '2025/26' }, 'AL_APROBAR'));
   assert.equal(path.includes('companyId'), false);

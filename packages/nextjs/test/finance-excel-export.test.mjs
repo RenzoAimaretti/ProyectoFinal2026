@@ -236,3 +236,24 @@ test('the valuation note is the same text the calculator showed before the expor
   });
   assert.match(withRate, /^Kilos y dólares a precios de hoy \(dólar .+\), cotizaciones del .+\. Los importes pactados en pesos no se ajustan\.$/);
 });
+
+test('the total row takes its label as an input, "Total de la firma" by default', () => {
+  const rows = [lot('a')];
+
+  const filtered = buildProfitabilityWorkbook(list(rows), rows, NOTES, 'Total filtrado').data.at(-1);
+  const plain = buildProfitabilityWorkbook(list(rows), rows, NOTES).data.at(-1);
+
+  assert.equal(filtered[0].value, 'Total filtrado');
+  assert.equal(filtered[0].fontWeight, 'bold');
+  assert.equal(plain[0].value, 'Total de la firma');
+});
+
+test('a "Filtros:" note goes among the notes and shifts the rows like any other note', () => {
+  const rows = [lot('a')];
+  const notes = [...NOTES, 'Filtros: cliente Cliente A · campo Campo 2'];
+  const { data } = buildProfitabilityWorkbook(list(rows), rows, notes, 'Total filtrado');
+
+  assert.equal(data[3][0].value, 'Filtros: cliente Cliente A · campo Campo 2');
+  assert.equal(data[6][0].value, 'Campo a');
+  assert.equal(data[7][0].value, 'Total filtrado');
+});

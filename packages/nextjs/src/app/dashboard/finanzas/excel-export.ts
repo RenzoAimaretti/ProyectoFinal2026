@@ -111,6 +111,7 @@ export function buildProfitabilityWorkbook(
   list: LotProfitabilityListDTO,
   rows: readonly LotProfitabilityRowDTO[],
   notes: readonly string[],
+  totalLabel: string = TOTAL_LABEL,
 ): ProfitabilityWorkbook {
   const bold: Bold = { fontWeight: "bold" };
   const head: SheetData = [
@@ -123,7 +124,7 @@ export function buildProfitabilityWorkbook(
   const { totals } = list;
 
   const total: Row = [
-    textCell(TOTAL_LABEL, bold),
+    textCell(totalLabel, bold),
     null,
     null,
     numberCell(totals.areaHa, AREA_FORMAT, bold),
