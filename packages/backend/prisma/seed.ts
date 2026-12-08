@@ -17,6 +17,7 @@ import * as argon2 from 'argon2';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from './generated/client';
 import { INPUT_CATEGORY_DEFAULTS } from './input-category-defaults';
+import { buildFinanceDemoData } from './seed-finance-demo';
 
 const TENANT_ID = '00000000-0000-4000-8000-000000000001';
 const COMPANY_ID = '00000000-0000-4000-8000-000000000002';
@@ -314,8 +315,8 @@ async function main(): Promise<void> {
     // --- Finanzas: categorias de gasto y tarifario de ejemplo (Sprint 4) -----
     // Las categorias son del tenant; las tarifas, de la firma del seed. Mezcla
     // de ARS, USD y kilos de soja; Traslado cobra 0 y todas tienen precio y
-    // costo (0 es valido). Los aprobados del seed se valorizan solos la primera
-    // vez que se abre la calculadora.
+    // costo (0 es valido). Los partes aprobados del seed llevan una valorizacion
+    // fija (ver seed-finance-demo.ts); solo "Cosecha", sin tarifa, queda pendiente.
     await prisma.expenseCategory.createMany({
       data: [
         'Combustible',
@@ -685,7 +686,7 @@ async function main(): Promise<void> {
       },
     });
 
-    await prisma.dailyReport.create({
+    const reportAprobado = await prisma.dailyReport.create({
       data: {
         id: did(163),
         operatorId: USER_ID,
@@ -729,6 +730,70 @@ async function main(): Promise<void> {
         },
       },
     });
+
+    // --- Finanzas: datos de prueba para la calculadora y la facturacion ----
+    // El plan vive en seed-finance-demo.ts (modulo puro, con tests): mas
+    // clientes, campos y lotes, partes aprobados con su valorizacion fija
+    // (calculada con computeValuation sobre un mercado de ejemplo), gastos,
+    // facturas, cobros, cheques y eCheqs. Aca solo se escriben, en orden de FK.
+    const finance = buildFinanceDemoData({
+      tenantId: TENANT_ID,
+      companyId: COMPANY_ID,
+      userId: USER_ID,
+      lotSquare,
+      clients: { eliggi: clientEliggi.id, sur: clientSur.id },
+      farms: { agro: farmAgro.id, verde: farmVerde.id },
+      lots: {
+        agro1: lotAgro1,
+        agro2: lotAgro2,
+        agro3: lotAgro3,
+        agro4: lotAgro4,
+        verdeA: lotVerdeA,
+        verdeB: lotVerdeB,
+        verdeC: lotVerdeC,
+      },
+      laborTypes: {
+        pulverizacion: laborTypePulverizacion.id,
+        fertilizacion: laborTypeFertilizacion.id,
+        siembra: laborTypeSiembra.id,
+        arranque: laborTypeArranque.id,
+        traslado: laborTypeTraslado.id,
+        pesaje: laborTypePesaje.id,
+      },
+      expenseCategories: {
+        Combustible: did(300),
+        Reparación: did(301),
+        Mantenimiento: did(302),
+        Flete: did(303),
+        'Mano de obra': did(304),
+        Otros: did(305),
+      },
+      tariffs: seedTariffs.map((tariff, index) => ({
+        id: did(310 + index),
+        laborTypeId: tariff.laborTypeId,
+        price: tariff.price,
+        cost: tariff.cost,
+      })),
+      existingApprovedReport: reportAprobado,
+    });
+
+    await prisma.client.createMany({ data: finance.clients });
+    await prisma.farm.createMany({ data: finance.farms });
+    await prisma.lot.createMany({ data: finance.lots });
+    await prisma.laborType.createMany({ data: finance.laborTypes });
+    for (const { operatorIds, ...task } of finance.tasks) {
+      await prisma.task.create({
+        data: { ...task, operators: { connect: operatorIds.map((id) => ({ id })) } },
+      });
+    }
+    await prisma.dailyReport.createMany({ data: finance.dailyReports });
+    await prisma.dailyReportValuation.createMany({ data: finance.valuations });
+    await prisma.expense.createMany({ data: finance.expenses });
+    await prisma.invoice.createMany({ data: finance.invoices });
+    await prisma.invoiceItem.createMany({ data: finance.invoiceItems });
+    await prisma.payment.createMany({ data: finance.payments });
+    await prisma.cheque.createMany({ data: finance.cheques });
+    await prisma.echeq.createMany({ data: finance.echeqs });
 
     // --- Recepciones de insumos (pendientes de validacion) ----------------
     await prisma.reception.create({
