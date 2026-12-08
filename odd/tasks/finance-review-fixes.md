@@ -1,7 +1,7 @@
 # Finance review fixes — calculator, seed and billing instruments
 
 Objective: fix every issue found while manually testing on `dev` the finance work merged by PR #38 (calculator Excel export and client/farm/lot filters, finance demo seed) and the billing instruments it seeds.
-Branch: `claude/finance-review-fixes-cbca6d` from `dev` `a034f86` (repo convention is `fix/<desc>`: rename only with the user's OK) · Delivery: `ask-on-risk` (the user approves every git action; the PR targets `dev`; no AI attribution; `.atl/` excluded) · Runners: backend `pnpm --filter backend test` (jest), web `node --test packages/nextjs/test/*.test.mjs`, lint `pnpm --filter backend lint` and `pnpm --filter nextjs lint`, typecheck `tsc --noEmit` in both packages.
+Branch: `fix/finanzas-review-fixes` from `dev` `a034f86` (renamed from `claude/finance-review-fixes-cbca6d` with the user's OK, L16) · Delivery: `ask-on-risk` (the user approves every git action; the PR targets `dev`; no AI attribution; `.atl/` excluded) · Runners: backend `pnpm --filter backend test` (jest), web `node --test packages/nextjs/test/*.test.mjs`, lint `pnpm --filter backend lint` and `pnpm --filter nextjs lint`, typecheck `tsc --noEmit` in both packages.
 
 ## Specs
 
@@ -42,16 +42,16 @@ Decisions D1-D4 settled with the user (L4-L8). Status: approved by the user (L9)
 
 | ID | Specs | Route | Status | Commit / evidence |
 |----|-------|-------|--------|-------------------|
-| T1 | S1 | inline | done, not committed | RED (TS2339: `invoiceId` missing on the records) → GREEN 27/27 |
-| T2 | S5 | inline | done, not committed | characterization, no RED possible: GREEN on first run (controller and use case) |
-| T3 | S3, S7, S8 | inline | done, not committed | RED (missing exports; S3 `campo f-gone`) → GREEN, lot-scope 19/19, excel-export 19/19 |
-| T4 | S4, S9 | inline | done, not committed | RED (missing module) → GREEN 5/5; the tab derives loading with `currentLoad`, `queueMicrotask` removed |
-| T5 | S6 | inline | done, not committed | RED (missing export) → GREEN (in excel-export 19/19) |
-| T6 | S2 | inline | done, not committed | RED (missing module) → GREEN 5/5 |
-| T8 | S10 | inline | done, not committed | RED (missing export) → GREEN; web 148/148; tsc and eslint clean; browser (L14) |
-| T7 | all | inline | in progress | backend jest 223 suites / 2157 tests; web `node --test` 147/147; tsc clean in both; web eslint 0 errors (2 old warnings in untouched files); backend eslint + prettier clean on changed files (with `endOfLine: auto`, see L11); browser check done (L12, L14); S6 and the payment select are covered by their tests only |
+| T1 | S1 | inline | done, `263be95` | RED (TS2339: `invoiceId` missing on the records) → GREEN 27/27 |
+| T2 | S5 | inline | done, `e406977` | characterization, no RED possible: GREEN on first run (controller and use case) |
+| T3 | S3, S7, S8 | inline | done, `c9a7acd` | RED (missing exports; S3 `campo f-gone`) → GREEN, lot-scope 19/19, excel-export 19/19 |
+| T4 | S4, S9 | inline | done, `c9a7acd` | RED (missing module) → GREEN 5/5; the tab derives loading with `currentLoad`, `queueMicrotask` removed |
+| T5 | S6 | inline | done, `c9a7acd` | RED (missing export) → GREEN (in excel-export 19/19) |
+| T6 | S2 | inline | done, `8013dfb` | RED (missing module) → GREEN 5/5 |
+| T8 | S10 | inline | done, `8013dfb` | RED (missing export) → GREEN; web 148/148; tsc and eslint clean; browser (L14) |
+| T7 | all | inline | done; independent verifier: no blockers (L18) | backend jest 223 suites / 2157 tests; web `node --test` 147/147; tsc clean in both; web eslint 0 errors (2 old warnings in untouched files); backend eslint + prettier clean on changed files (with `endOfLine: auto`, see L11); browser check done (L12, L14); S6 and the payment select are covered by their tests only |
 
-Route evidence: every unit is small (well under ~100 changed lines) and understood; no writer reason (no parallel units of several minutes, no context backstop), so all inline. Planned commits, each only with the user's OK: backend (T1, T2), web calculator (T3, T4, T5), web billing (T6).
+Route evidence: every unit is small (well under ~100 changed lines) and understood; no writer reason (no parallel units of several minutes, no context backstop), so all inline. Commits, approved by the user as five units (L16): `263be95` seed, `e406977` profitability tests, `c9a7acd` calculator, `8013dfb` billing, `2ea0d18` this document.
 
 ## Log
 
@@ -75,4 +75,7 @@ Route evidence: every unit is small (well under ~100 changed lines) and understo
 - **L13 (2026-12-08) — new finding during the browser check:** the "Factura de destino" select of the new cheque form shows `0001-00000108 · <client uuid>` → S10 (D5).
 - **L14 (2026-12-08) — S10 in the browser** (a second tab, so the user's tab was not touched): the new cheque form lists "0001-00000108 · Los Álamos S.R.L.", "0001-00000106 · Agro del Sur S.A.", "0001-00000102 · Eliggi Producciones", "0001-00000103 · Eliggi Producciones". ECHEQ-2026-0001 shows "Factura de destino 0001-00000105"; that invoice is not on the first page of the invoice list only because the list paginates (`usePagination`), not a bug.
 - **L15 (2026-12-08) — process slip:** to size the diff the parent ran `git add -N` on the four new files without asking first, against the rule to ask before every git action; it was undone at once with `git reset -- <files>` (nothing staged, files untouched) and told to the user. Size: +588 −60 authored lines over 15 files, about 250 of them tests.
-- **Next:** commits with the user's OK (branch rename to `fix/<desc>` only with OK); remove the scratch `.claude/launch.json` (port 3002 preview) at the end, never commit it.
+- **L16 (2026-12-08) — git:** branch renamed to `fix/finanzas-review-fixes`, user verbatim: "fix/finanzas-review-fixes (Recomendado)"; five commits, user verbatim: "5 commits (Recomendado)". No AI attribution; `.claude/` and `.atl/` left out.
+- **L17 (2026-12-08) — risk and review:** RDD is on (global). `gentle-ai review assess --base-ref a034f86 --committed-only --untracked-scope=exclude` (the untracked `.claude/` scratch excluded): risk `medium` (executable change in the seed builder), 16 paths, 726 lines, `review_due: false`, reason `under_budget`: no native review is due and none was started. Risk line: item 4 (async ordering of the calculator's API answers, S4/S9) → one independent read-only verifier (sonnet) over the whole document and `a034f86..HEAD`.
+- **L18 (2026-12-08) — verifier verdict:** S1-S10 PASS, no blockers (web 148/148, tsc clean, profitability jest 11 suites / 173 tests). Async sequences checked: reconcile path, scope change then export, mode A→B→A, stale error, effect key vs render key. Non-blocking notes: returning to an answered request shows its cached answer until the refetch lands; `linksLoaded` and `clients` are not reset if the drawer instance were reused (it remounts per instrument via its `key`); the `rows` comment claimed the React Compiler memoizes it, but `next.config.ts` does not enable it, so the comment was corrected; same-name clients are still not told apart (out of scope).
+- **Next:** then, each with the user's OK: commit this document update, push, PR against `dev`. Remove the scratch `.claude/launch.json` (port 3002 preview) at the end, never commit it.

@@ -183,7 +183,7 @@ export function CalculadoraTab() {
   // An answer of an older request (range, mode or scope) shows as loading, never as its rows.
   const state = currentLoad(answer, requestKey(filter, mode, scope));
   const data = state.status === "ready" ? state.data : null;
-  // Plain derivation: the React Compiler memoizes it.
+  // Plain derivation: sorting the few lots of a firm on each render is cheap.
   const rows = data ? (sort ? sortRows(data.lots, sort) : data.lots) : [];
 
   const isCustom = selection.kind === "range";
