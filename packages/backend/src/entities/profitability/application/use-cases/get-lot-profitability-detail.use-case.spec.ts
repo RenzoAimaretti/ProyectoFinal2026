@@ -99,6 +99,24 @@ function build(
 }
 
 describe('GetLotProfitabilityDetailUseCase', () => {
+  it('keeps its lot output as it was: the client and farm ids of the reader do not leak into it', async () => {
+    const { useCase } = build({ 'company-1': company() });
+
+    const result = await useCase.execute({
+      companyId: 'company-1',
+      tenantId: TENANT,
+      lotId: 'lot-1',
+    });
+
+    expect(result.lot).toEqual({
+      lotId: 'lot-1',
+      lotName: 'Lote 1',
+      farmName: 'La Esperanza',
+      clientName: 'Cliente A',
+      areaHa: '100.0000',
+    });
+  });
+
   it('shows each valued report with labor, date, quantity, applied tariff, income and standard cost', async () => {
     const { useCase } = build({
       'company-1': company({ reports: [report()] }),

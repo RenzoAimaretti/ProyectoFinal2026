@@ -232,6 +232,63 @@ describe('ProfitabilityController', () => {
     });
   });
 
+  it('passes the client, farm and lot ids of the query to the list', async () => {
+    const { controller, list } = build();
+
+    await controller.findLots(admin, {
+      campaign: '2025/26',
+      clientId: 'client-1',
+      farmId: 'farm-1',
+      lotId: 'lot-1',
+    });
+
+    expect(list.execute).toHaveBeenCalledWith({
+      companyId: 'company-1',
+      tenantId: 'tenant-1',
+      campaign: '2025/26',
+      from: undefined,
+      to: undefined,
+      mode: undefined,
+      clientId: 'client-1',
+      farmId: 'farm-1',
+      lotId: 'lot-1',
+    });
+  });
+
+  it.each(['clientId', 'farmId', 'lotId'])(
+    'answers 400 to a repeated %s',
+    async (name) => {
+      const { controller, list } = build();
+
+      await expect(
+        controller.findLots(admin, { [name]: ['a', 'b'] }),
+      ).rejects.toThrow(BadRequestException);
+      expect(list.execute).not.toHaveBeenCalled();
+    },
+  );
+
+  it('does not change the detail: the scope ids of the query never reach it', async () => {
+    const { controller, detail } = build();
+
+    await controller.findLotDetail(admin, 'lot-7', {
+      campaign: '2025/26',
+      clientId: 'client-1',
+      farmId: 'farm-1',
+      lotId: 'lot-1',
+    });
+
+    expect(detail.execute).toHaveBeenCalledWith({
+      companyId: 'company-1',
+      tenantId: 'tenant-1',
+      lotId: 'lot-7',
+      campaign: '2025/26',
+      from: undefined,
+      to: undefined,
+      mode: undefined,
+    });
+    expect(JSON.stringify(detail.execute.mock.calls)).not.toContain('client-1');
+  });
+
   it('answers 400 to a repeated (non-string) filter', async () => {
     const { controller, list } = build();
 

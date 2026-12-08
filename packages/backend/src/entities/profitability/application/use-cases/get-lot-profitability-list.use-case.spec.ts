@@ -437,6 +437,223 @@ describe('GetLotProfitabilityListUseCase', () => {
     });
   });
 
+  describe('client / farm / lot scope', () => {
+    const lotA1 = lotInfo({
+      lotId: 'lot-a1',
+      lotName: 'Alfa',
+      farmId: 'farm-a',
+      farmName: 'Campo A',
+      clientId: 'client-a',
+      clientName: 'Cliente A',
+    });
+    const lotA2 = lotInfo({
+      lotId: 'lot-a2',
+      lotName: 'Beta',
+      farmId: 'farm-a',
+      farmName: 'Campo A',
+      clientId: 'client-a',
+      clientName: 'Cliente A',
+    });
+    const lotB1 = lotInfo({
+      lotId: 'lot-b1',
+      lotName: 'Alfa',
+      farmId: 'farm-b',
+      farmName: 'Campo B',
+      clientId: 'client-b',
+      clientName: 'Cliente B',
+    });
+    const lotIdle = lotInfo({
+      lotId: 'lot-idle',
+      lotName: 'Sin actividad',
+      farmId: 'farm-idle',
+      farmName: 'Campo ocioso',
+      clientId: 'client-idle',
+      clientName: 'Cliente ocioso',
+    });
+    const data = () => ({
+      'company-1': company({
+        lots: [lotB1, lotA2, lotA1, lotIdle],
+        entries: [
+          income(ars('1000'), '1000', 'lot-a1'),
+          income(ars('2000'), '2000', 'lot-a2'),
+          expense(ars('50'), '50', 'lot-a2'),
+          income(ars('15000'), '15000', 'lot-b1'),
+        ],
+        pending: [pending('lot-a1', 2, '20'), pending('lot-b1', 5, '50')],
+      }),
+    });
+
+    it('returns exactly the same as before when no scope is given', async () => {
+      const { useCase } = build(data());
+
+      const result = await useCase.execute(session);
+      const empty = await useCase.execute({
+        ...session,
+        clientId: undefined,
+        farmId: undefined,
+        lotId: undefined,
+      });
+
+      expect(result.lots.map((row) => row.lotId)).toEqual([
+        'lot-a1',
+        'lot-b1',
+        'lot-a2',
+      ]);
+      expect(result.totals.incomeArs).toBe('18000.00');
+      expect(result.pending).toEqual({ reports: 7, hectares: '70.0000' });
+      expect(empty).toEqual(result);
+    });
+
+    it('scopes by client: rows, totals and pending come only from its lots', async () => {
+      const { useCase } = build(data());
+
+      const result = await useCase.execute({
+        ...session,
+        clientId: 'client-a',
+      });
+
+      expect(result.lots.map((row) => row.lotId)).toEqual(['lot-a1', 'lot-a2']);
+      expect(result.totals.incomeArs).toBe('3000.00');
+      expect(result.totals.costArs).toBe('50.00');
+      expect(result.pending).toEqual({ reports: 2, hectares: '20.0000' });
+    });
+
+    it('scopes by farm', async () => {
+      const { useCase } = build(data());
+
+      const result = await useCase.execute({ ...session, farmId: 'farm-b' });
+
+      expect(result.lots.map((row) => row.lotId)).toEqual(['lot-b1']);
+      expect(result.pending).toEqual({ reports: 5, hectares: '50.0000' });
+    });
+
+    it('scopes by lot', async () => {
+      const { useCase } = build(data());
+
+      const result = await useCase.execute({ ...session, lotId: 'lot-a2' });
+
+      expect(result.lots.map((row) => row.lotId)).toEqual(['lot-a2']);
+      expect(result.totals.incomeArs).toBe('2000.00');
+      expect(result.pending).toEqual({ reports: 0, hectares: '0.0000' });
+    });
+
+    it('combines client, farm and lot with AND', async () => {
+      const { useCase } = build(data());
+
+      const both = await useCase.execute({
+        ...session,
+        clientId: 'client-a',
+        farmId: 'farm-a',
+        lotId: 'lot-a1',
+      });
+      const mismatch = await useCase.execute({
+        ...session,
+        clientId: 'client-b',
+        lotId: 'lot-a1',
+      });
+
+      expect(both.lots.map((row) => row.lotId)).toEqual(['lot-a1']);
+      expect(mismatch.lots).toEqual([]);
+      expect(mismatch.totals.incomeArs).toBe('0.00');
+    });
+
+    it('a farm of another client than the chosen one gives no rows and leaves the options as they are', async () => {
+      const { useCase } = build(data());
+
+      const unscoped = await useCase.execute(session);
+      const result = await useCase.execute({
+        ...session,
+        clientId: 'client-a',
+        farmId: 'farm-b',
+      });
+
+      expect(result.lots).toEqual([]);
+      expect(result.totals.incomeArs).toBe('0.00');
+      expect(result.pending).toEqual({ reports: 0, hectares: '0.0000' });
+      expect(result.options).toEqual(unscoped.options);
+    });
+
+    it('an unknown id, or one of another tenant, matches nothing: empty rows, zero totals, no error', async () => {
+      const { useCase } = build(data());
+
+      for (const scope of [
+        { clientId: 'client-of-tenant-9' },
+        { farmId: 'nope' },
+        { lotId: 'nope' },
+      ]) {
+        const result = await useCase.execute({ ...session, ...scope });
+        expect(result.lots).toEqual([]);
+        expect(result.totals.incomeArs).toBe('0.00');
+        expect(result.totals.costArs).toBe('0.00');
+        expect(result.totals.marginArs).toBe('0.00');
+        expect(result.totals.marginPerHaArs).toBeNull();
+        expect(result.totals.profitability).toBeNull();
+        expect(result.pending.reports).toBe(0);
+        // The options still list what the firm has in the range.
+        expect(result.options.lots.map((lot) => lot.id)).toEqual([
+          'lot-a1',
+          'lot-b1',
+          'lot-a2',
+        ]);
+      }
+    });
+
+    it('builds the options before the filter: sorted, unique, only lots with activity', async () => {
+      const { useCase } = build(data());
+
+      const filtered = await useCase.execute({ ...session, lotId: 'lot-a2' });
+      const open = await useCase.execute(session);
+
+      expect(filtered.options).toEqual(open.options);
+      expect(open.options).toEqual({
+        clients: [
+          { id: 'client-a', name: 'Cliente A' },
+          { id: 'client-b', name: 'Cliente B' },
+        ],
+        farms: [
+          { id: 'farm-a', name: 'Campo A', clientId: 'client-a' },
+          { id: 'farm-b', name: 'Campo B', clientId: 'client-b' },
+        ],
+        lots: [
+          { id: 'lot-a1', name: 'Alfa', farmId: 'farm-a' },
+          { id: 'lot-b1', name: 'Alfa', farmId: 'farm-b' },
+          { id: 'lot-a2', name: 'Beta', farmId: 'farm-a' },
+        ],
+      });
+    });
+
+    it('prices only the filtered entries in A_VALOR_HOY: the market is not asked for the other lots', async () => {
+      const { useCase, market } = build({
+        'company-1': company({
+          lots: [lotA1, lotB1],
+          entries: [
+            income(ars('1000'), '1000', 'lot-a1'),
+            income(kg('600'), '186000', 'lot-b1'),
+          ],
+        }),
+      });
+
+      const result = await useCase.execute({
+        ...session,
+        mode: 'A_VALOR_HOY',
+        clientId: 'client-a',
+      });
+
+      expect(market.needs).toHaveLength(0);
+      expect(result.valuation).toEqual({ usdRateType: null, priceDate: null });
+      expect(result.totals.incomeArs).toBe('1000.00');
+    });
+
+    it('validates before any side effect even with a scope', async () => {
+      const { useCase, retry } = build(data());
+
+      await expect(
+        useCase.execute({ ...session, clientId: 'client-a', mode: 'HOY' }),
+      ).rejects.toThrow(InvalidInputError);
+      expect(retry.calls).toEqual([]);
+    });
+  });
+
   describe('firm isolation (R033)', () => {
     const data = {
       'company-1': company({

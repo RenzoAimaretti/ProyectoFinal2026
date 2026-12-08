@@ -80,7 +80,9 @@ export function lotInfo(overrides: Partial<LotInfo> = {}): LotInfo {
   return {
     lotId: 'lot-1',
     lotName: 'Lote 1',
+    farmId: 'farm-1',
     farmName: 'La Esperanza',
+    clientId: 'client-1',
     clientName: 'Cliente A',
     areaHa: Dec.parse('100'),
     ...overrides,

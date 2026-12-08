@@ -37,6 +37,10 @@ interface ProfitabilityQuery {
   from?: string;
   to?: string;
   mode?: string;
+  /** Scope of the list only; the detail ignores them. */
+  clientId?: string;
+  farmId?: string;
+  lotId?: string;
 }
 
 const MARKET_UNAVAILABLE_MESSAGE =
@@ -62,6 +66,9 @@ export class ProfitabilityController {
         companyId: req.user.firmaId,
         tenantId: req.user.tenantId,
         ...filtersOf(query),
+        clientId: textOf('clientId', query?.clientId),
+        farmId: textOf('farmId', query?.farmId),
+        lotId: textOf('lotId', query?.lotId),
       }),
     );
   }

@@ -5,6 +5,7 @@ import { parseValuationMode } from '../../domain/valuation-mode';
 import {
   LotProfitabilityListOutput,
   LotRowOutput,
+  ScopeOptionsOutput,
 } from '../dto/profitability.output';
 import { valueAmounts } from '../entry-valuation';
 import { ClockPort } from '../ports/clock.port';
@@ -12,6 +13,8 @@ import { MarketSnapshotPort } from '../ports/market-snapshot.port';
 import { PendingValuationRetryPort } from '../ports/pending-valuation-retry.port';
 import {
   ENTRY_KIND,
+  LotActivity,
+  LotInfo,
   ProfitabilityReaderPort,
 } from '../ports/profitability-reader.port';
 import {
@@ -31,6 +34,10 @@ export interface GetLotProfitabilityListInput {
   from?: string;
   to?: string;
   mode?: string;
+  /** Optional scope: each one narrows the listed lots (AND). */
+  clientId?: string;
+  farmId?: string;
+  lotId?: string;
 }
 
 interface LotAccumulator {
@@ -69,10 +76,16 @@ export class GetLotProfitabilityListUseCase {
       range: { from: range.from, to: range.to },
     });
 
-    const valued = await valueAmounts(activity.entries, mode, this.market);
+    // The selectors list what the range holds, whatever is chosen in them.
+    const options = optionsOf(activity, activity.lots);
+
+    // Filter before valuing: "A valor de hoy" prices only the scoped entries.
+    const scoped = scopeActivity(activity, input);
+
+    const valued = await valueAmounts(scoped.entries, mode, this.market);
 
     const byLot = new Map<string, LotAccumulator>();
-    activity.entries.forEach((entry, index) => {
+    scoped.entries.forEach((entry, index) => {
       const lot = byLot.get(entry.lotId) ?? {
         income: [],
         standardCost: [],
@@ -87,7 +100,7 @@ export class GetLotProfitabilityListUseCase {
     });
 
     const pendingByLot = new Map(
-      activity.pending.map((item) => [item.lotId, item]),
+      scoped.pending.map((item) => [item.lotId, item]),
     );
 
     const rows: LotRowOutput[] = [];
@@ -95,7 +108,7 @@ export class GetLotProfitabilityListUseCase {
 
     // D27: a lot is listed only when it has valued reports, expenses or
     // pending reports; the reader's lot list is just the lookup of its data.
-    for (const lot of [...activity.lots].sort(byLotName)) {
+    for (const lot of [...scoped.lots].sort(byLotName)) {
       const amounts = byLot.get(lot.lotId);
       const pending = pendingByLot.get(lot.lotId);
       if (!amounts && !(pending && pending.reports > 0)) continue;
@@ -141,15 +154,81 @@ export class GetLotProfitabilityListUseCase {
           : null,
       },
       pending: pendingOutput(
-        activity.pending.reduce((count, item) => count + item.reports, 0),
-        activity.pending.reduce(
-          (total, item) => total.add(item.hectares),
-          ZERO,
-        ),
+        scoped.pending.reduce((count, item) => count + item.reports, 0),
+        scoped.pending.reduce((total, item) => total.add(item.hectares), ZERO),
       ),
       valuation: valued.valuation,
+      options,
     };
   }
+}
+
+type ScopeInput = Pick<
+  GetLotProfitabilityListInput,
+  'clientId' | 'farmId' | 'lotId'
+>;
+
+/**
+ * Narrows the data already read for the session firm. An id that matches
+ * nothing (unknown, or of another tenant) leaves it empty.
+ */
+function scopeActivity(activity: LotActivity, scope: ScopeInput): LotActivity {
+  const { clientId, farmId, lotId } = scope;
+  if (!clientId && !farmId && !lotId) return activity;
+  const lots = activity.lots.filter(
+    (lot) =>
+      (!clientId || lot.clientId === clientId) &&
+      (!farmId || lot.farmId === farmId) &&
+      (!lotId || lot.lotId === lotId),
+  );
+  const ids = new Set(lots.map((lot) => lot.lotId));
+  return {
+    lots,
+    entries: activity.entries.filter((entry) => ids.has(entry.lotId)),
+    pending: activity.pending.filter((item) => ids.has(item.lotId)),
+  };
+}
+
+/** Clients, farms and lots of the lots the table lists (D27), sorted and unique. */
+function optionsOf(activity: LotActivity, lots: LotInfo[]): ScopeOptionsOutput {
+  const withValued = new Set(activity.entries.map((entry) => entry.lotId));
+  const withPending = new Set(
+    activity.pending.filter((item) => item.reports > 0).map((i) => i.lotId),
+  );
+  const listed = lots.filter(
+    (lot) => withValued.has(lot.lotId) || withPending.has(lot.lotId),
+  );
+  const clients = new Map<string, { id: string; name: string }>();
+  const farms = new Map<
+    string,
+    { id: string; name: string; clientId: string }
+  >();
+  const lotOptions = new Map<
+    string,
+    { id: string; name: string; farmId: string }
+  >();
+  for (const lot of listed) {
+    clients.set(lot.clientId, { id: lot.clientId, name: lot.clientName });
+    farms.set(lot.farmId, {
+      id: lot.farmId,
+      name: lot.farmName,
+      clientId: lot.clientId,
+    });
+    lotOptions.set(lot.lotId, {
+      id: lot.lotId,
+      name: lot.lotName,
+      farmId: lot.farmId,
+    });
+  }
+  const byName = (
+    a: { id: string; name: string },
+    b: { id: string; name: string },
+  ) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id);
+  return {
+    clients: [...clients.values()].sort(byName),
+    farms: [...farms.values()].sort(byName),
+    lots: [...lotOptions.values()].sort(byName),
+  };
 }
 
 function byLotName(

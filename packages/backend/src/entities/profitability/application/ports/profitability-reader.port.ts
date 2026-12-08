@@ -30,7 +30,9 @@ export interface ProfitEntry {
 export interface LotInfo {
   lotId: string;
   lotName: string;
+  farmId: string;
   farmName: string;
+  clientId: string;
   clientName: string;
   /** `Lot.area`, not the worked hectares. */
   areaHa: Dec;

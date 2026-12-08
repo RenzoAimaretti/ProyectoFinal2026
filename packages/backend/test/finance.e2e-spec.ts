@@ -70,6 +70,11 @@ type ApiBody = {
   message: string;
   lots: Array<Record<string, string>>;
   lot: Record<string, string>;
+  options: {
+    clients: Array<{ id: string; name: string }>;
+    farms: Array<{ id: string; name: string; clientId: string }>;
+    lots: Array<{ id: string; name: string; farmId: string }>;
+  };
   reports: unknown[];
   valuation: Record<string, string | null>;
 };
@@ -92,7 +97,9 @@ const emptyActivity = { lots: [], entries: [], pending: [] };
 const lot1 = {
   lotId: 'lot-1',
   lotName: 'Lote 1',
+  farmId: 'farm-1',
   farmName: 'La Esperanza',
+  clientId: 'client-1',
   clientName: 'Cliente A',
   areaHa: Dec.parse('100'),
 };
@@ -572,6 +579,102 @@ describe('Finance HTTP contract (no database)', () => {
       expect((response.body as ApiBody).valuation.priceDate).toBe(
         '2026-11-23T11:55:00.000Z',
       );
+    });
+
+    it('scopes the list by client, farm and lot, and returns the options of the whole range', async () => {
+      const lot2 = {
+        ...lot1,
+        lotId: 'lot-2',
+        lotName: 'Lote 2',
+        farmId: 'farm-2',
+        farmName: 'El Trebol',
+        clientId: 'client-2',
+        clientName: 'Cliente B',
+      };
+      reader.findActivity.mockResolvedValue({
+        ...kgIncome,
+        lots: [lot1, lot2],
+        entries: [
+          ...kgIncome.entries,
+          {
+            lotId: 'lot-2',
+            kind: 'EXPENSE' as const,
+            native: {
+              amount: Dec.parse('700'),
+              unit: 'ARS' as const,
+              grain: null,
+            },
+            arsAtApproval: Dec.parse('700'),
+          },
+        ],
+      });
+
+      const response = await request(server)
+        .get(
+          '/profitability/lots?campaign=2025/26&clientId=client-2&farmId=farm-2&lotId=lot-2',
+        )
+        .set(as('ADMIN'))
+        .expect(200);
+
+      const body = response.body as ApiBody;
+      expect(body.lots.map((row) => row.lotId)).toEqual(['lot-2']);
+      expect(body.options.clients.map((item) => item.id)).toEqual([
+        'client-1',
+        'client-2',
+      ]);
+      expect(body.options.farms).toEqual([
+        { id: 'farm-2', name: 'El Trebol', clientId: 'client-2' },
+        { id: 'farm-1', name: 'La Esperanza', clientId: 'client-1' },
+      ]);
+      expect(body.options.lots.map((item) => item.id)).toEqual([
+        'lot-1',
+        'lot-2',
+      ]);
+      // The scope narrows what was read for the session firm, never the read itself.
+      expect(reader.findActivity).toHaveBeenCalledWith({
+        companyId: 'company-1',
+        tenantId: 'tenant-1',
+        range: { from: '2025-07-01', to: '2026-06-30' },
+      });
+    });
+
+    it('answers an id of another tenant with the empty state, not an error', async () => {
+      reader.findActivity.mockResolvedValue(kgIncome);
+
+      const response = await request(server)
+        .get('/profitability/lots?campaign=2025/26&clientId=client-of-tenant-9')
+        .set(as('ADMIN'))
+        .expect(200);
+
+      expect((response.body as ApiBody).lots).toEqual([]);
+    });
+
+    it('answers 400 to a repeated clientId, farmId or lotId', async () => {
+      for (const query of [
+        'clientId=a&clientId=b',
+        'farmId=a&farmId=b',
+        'lotId=a&lotId=b',
+      ]) {
+        await request(server)
+          .get(`/profitability/lots?${query}`)
+          .set(as('ADMIN'))
+          .expect(400);
+      }
+      expect(reader.findActivity).not.toHaveBeenCalled();
+    });
+
+    it('does not scope the detail: a clientId in its query changes nothing', async () => {
+      await request(server)
+        .get('/profitability/lots/lot-1?campaign=2025/26&clientId=client-9')
+        .set(as('ADMIN'))
+        .expect(200);
+
+      expect(reader.findLotDetail).toHaveBeenCalledWith({
+        companyId: 'company-1',
+        tenantId: 'tenant-1',
+        lotId: 'lot-1',
+        range: { from: '2025-07-01', to: '2026-06-30' },
+      });
     });
 
     it('answers 400 to an invalid campaign, an inverted range and an unknown mode', async () => {
