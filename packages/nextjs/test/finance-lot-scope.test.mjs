@@ -5,9 +5,12 @@ import {
   describeScope,
   emptyStateCopy,
   farmChoices,
+  farmOptions,
   isScopeActive,
   lotChoices,
+  lotOptions,
   reconcileScope,
+  scopeFileLabel,
   selectClient,
   selectFarm,
   selectLot,
@@ -107,6 +110,76 @@ test('the filters line names only the active levels, in order', () => {
     'Filtros: cliente Cliente A · campo Campo 2',
   );
   assert.equal(describeScope({ clientId: '', farmId: '', lotId: 'l3' }, OPTIONS), 'Filtros: lote Lote 3');
+});
+
+test('the filters line never shows a raw id: a level missing from the options is left out', () => {
+  assert.equal(
+    describeScope({ clientId: 'c1', farmId: 'f-gone', lotId: '' }, OPTIONS),
+    'Filtros: cliente Cliente A',
+  );
+  assert.equal(describeScope({ clientId: 'c-gone', farmId: '', lotId: '' }, OPTIONS), null);
+  assert.doesNotMatch(
+    describeScope({ clientId: 'c-gone', farmId: 'f-gone', lotId: 'l3' }, OPTIONS) ?? '',
+    /gone/,
+  );
+});
+
+const SAME_NAMES = {
+  clients: [
+    { id: 'c1', name: 'Agro del Sur S.A.' },
+    { id: 'c2', name: 'Los Álamos S.R.L.' },
+  ],
+  farms: [
+    { id: 'f1', name: 'La Esperanza', clientId: 'c1' },
+    { id: 'f2', name: 'La Esperanza', clientId: 'c2' },
+  ],
+  lots: [
+    { id: 'l1', name: 'Lote 1', farmId: 'f1' },
+    { id: 'l2', name: 'Lote 1', farmId: 'f2' },
+  ],
+};
+
+test('with "Todos" clients, a farm option adds its client; with a client chosen, only the farm', () => {
+  assert.deepEqual(
+    farmOptions(SAME_NAMES, EMPTY_SCOPE),
+    [
+      { value: 'f1', label: 'La Esperanza · Agro del Sur S.A.' },
+      { value: 'f2', label: 'La Esperanza · Los Álamos S.R.L.' },
+    ],
+  );
+  assert.deepEqual(farmOptions(SAME_NAMES, { ...EMPTY_SCOPE, clientId: 'c2' }), [
+    { value: 'f2', label: 'La Esperanza' },
+  ]);
+});
+
+test('with "Todos" farms, a lot option adds its farm; with a farm chosen, only the lot', () => {
+  assert.deepEqual(lotOptions(SAME_NAMES, { ...EMPTY_SCOPE, clientId: 'c1' }), [
+    { value: 'l1', label: 'Lote 1 · La Esperanza' },
+  ]);
+  assert.deepEqual(
+    lotOptions(SAME_NAMES, EMPTY_SCOPE).map((option) => option.label),
+    ['Lote 1 · La Esperanza', 'Lote 1 · La Esperanza'],
+  );
+  assert.deepEqual(lotOptions(SAME_NAMES, { clientId: 'c1', farmId: 'f1', lotId: '' }), [
+    { value: 'l1', label: 'Lote 1' },
+  ]);
+});
+
+test('a parent missing from the options leaves the plain name', () => {
+  const orphan = { ...SAME_NAMES, clients: [], farms: [] };
+  assert.deepEqual(farmOptions({ ...SAME_NAMES, clients: [] }, EMPTY_SCOPE)[0], {
+    value: 'f1',
+    label: 'La Esperanza',
+  });
+  assert.deepEqual(lotOptions(orphan, EMPTY_SCOPE)[0], { value: 'l1', label: 'Lote 1' });
+});
+
+test('the file label is the name of the most specific active level, if the options know it', () => {
+  assert.equal(scopeFileLabel(EMPTY_SCOPE, OPTIONS), null);
+  assert.equal(scopeFileLabel({ ...EMPTY_SCOPE, clientId: 'c1' }, OPTIONS), 'Cliente A');
+  assert.equal(scopeFileLabel({ clientId: 'c1', farmId: 'f2', lotId: '' }, OPTIONS), 'Campo 2');
+  assert.equal(scopeFileLabel({ clientId: 'c1', farmId: 'f1', lotId: 'l1' }, OPTIONS), 'Lote 1');
+  assert.equal(scopeFileLabel({ clientId: 'c1', farmId: 'f1', lotId: 'l-gone' }, OPTIONS), null);
 });
 
 test('the total row says "Total filtrado" only while a filter is active', () => {

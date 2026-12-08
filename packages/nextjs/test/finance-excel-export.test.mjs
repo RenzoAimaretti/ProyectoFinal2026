@@ -5,6 +5,7 @@ import { describeValuationNote } from '../src/app/dashboard/finanzas/format.ts';
 import {
   buildProfitabilityWorkbook,
   profitabilityFileName,
+  reportExportFailure,
 } from '../src/app/dashboard/finanzas/excel-export.ts';
 
 const MONEY = '"$ "#,##0.00';
@@ -207,6 +208,43 @@ test('the file name carries the range and the valuation mode', () => {
     profitabilityFileName({ campaign: null, from: '2025-08-01', to: '2025-12-31' }, 'A_VALOR_HOY'),
     'rentabilidad-2025-08-01_2025-12-31-a-valor-hoy.xlsx',
   );
+});
+
+test('the file name ends with the most specific active filter, as a plain slug', () => {
+  const campaign = { campaign: '2025/26', from: '2025-07-01', to: '2026-06-30' };
+  assert.equal(
+    profitabilityFileName(campaign, 'AL_APROBAR', 'Lote 1'),
+    'rentabilidad-2025-26-al-aprobar-lote-1.xlsx',
+  );
+  assert.equal(
+    profitabilityFileName(campaign, 'AL_APROBAR', 'Agro del Sur S.A.'),
+    'rentabilidad-2025-26-al-aprobar-agro-del-sur-sa.xlsx',
+  );
+  assert.equal(
+    profitabilityFileName(campaign, 'A_VALOR_HOY', '  Los Álamos S.R.L. / El Ombú  '),
+    'rentabilidad-2025-26-a-valor-hoy-los-alamos-srl-el-ombu.xlsx',
+  );
+});
+
+test('no filter label, or one with nothing to keep, leaves the file name as before', () => {
+  const campaign = { campaign: '2025/26', from: '2025-07-01', to: '2026-06-30' };
+  for (const label of [null, undefined, '', ' ¿?. ']) {
+    assert.equal(profitabilityFileName(campaign, 'AL_APROBAR', label), 'rentabilidad-2025-26-al-aprobar.xlsx');
+  }
+});
+
+test('the workbook takes the filter label for its file name', () => {
+  const workbook = buildProfitabilityWorkbook(list([lot('a')]), [lot('a')], [], 'Total filtrado', 'La Esperanza');
+  assert.equal(workbook.fileName, 'rentabilidad-2025-26-al-aprobar-la-esperanza.xlsx');
+});
+
+test('a failed export is logged with its error and the user gets the retry message', () => {
+  const logged = [];
+  const failure = new Error('disk full');
+  const message = reportExportFailure(failure, (...args) => logged.push(args));
+  assert.equal(message, 'No se pudo generar el Excel. Probá de nuevo.');
+  assert.equal(logged.length, 1);
+  assert.ok(logged[0].includes(failure));
 });
 
 test('write-excel-file accepts the workbook and produces an xlsx (zip) file', async () => {
