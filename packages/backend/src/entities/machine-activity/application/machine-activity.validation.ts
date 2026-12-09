@@ -11,6 +11,31 @@ export function assertRequiredString(
   return value.trim();
 }
 
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Validates the optional id a client generates on the device so an offline
+ * outbox can retry a create without duplicating it. Absent means the database
+ * generates the id; anything else must be a uuid.
+ */
+export function assertOptionalUuid(
+  value: unknown,
+  fieldName: string,
+): string | undefined {
+  if (value === undefined || value === null) {
+    return undefined;
+  }
+
+  if (typeof value !== 'string' || !UUID_PATTERN.test(value)) {
+    throw new InvalidInputError(
+      `El campo ${fieldName} debe ser un UUID válido`,
+    );
+  }
+
+  return value;
+}
+
 export function assertRequiredDate(value: unknown, fieldName: string): Date {
   const date = toDate(value);
 

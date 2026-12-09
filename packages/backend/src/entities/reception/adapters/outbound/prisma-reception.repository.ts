@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { PrismaClientKnownRequestError } from '@prisma/client/runtime/client';
 import { PrismaService } from '../../../../prisma/prisma.service';
 import { ReceptionRepositoryPort } from '../../application/reception.ports';
 import {
@@ -29,9 +30,34 @@ const RECEPTION_PHOTO_ORDER_BY = [
 export class PrismaReceptionRepository implements ReceptionRepositoryPort {
   constructor(private readonly prisma: PrismaService) {}
 
+  /**
+   * A create that carries a client-generated id is idempotent: when the id
+   * already exists (P2002) the stored reception is returned instead, but only
+   * if it belongs to the caller tenant and to the same client. Anything else is
+   * rethrown, so a retry never reads another tenant's reception.
+   */
   async create(data: CreateReceptionData): Promise<ReceptionRecord> {
+    try {
+      return await this.insert(data);
+    } catch (error) {
+      if (
+        error instanceof PrismaClientKnownRequestError &&
+        error.code === 'P2002' &&
+        data.id &&
+        data.tenantId
+      ) {
+        const existing = await this.findByIdForTenant(data.id, data.tenantId);
+        if (existing && existing.clientId === data.clientId) return existing;
+      }
+
+      throw error;
+    }
+  }
+
+  private async insert(data: CreateReceptionData): Promise<ReceptionRecord> {
     const reception = await this.prisma.reception.create({
       data: {
+        id: data.id,
         clientId: data.clientId,
         date: data.date,
         status: data.status,

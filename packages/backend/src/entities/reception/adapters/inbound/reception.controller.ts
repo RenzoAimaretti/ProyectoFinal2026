@@ -30,6 +30,7 @@ import {
   InvalidRelationError,
   InvalidStateTransitionError,
 } from '../../domain/errors';
+import { RECEPTION_INITIAL_STATUS } from '../../domain/reception-status';
 import {
   CLIENT_USER_READER,
   ClientUserReaderPort,
@@ -45,6 +46,7 @@ type RequestWithUser = {
 };
 
 type CreateReceptionBody = {
+  id?: string;
   clientId: string;
   date: string;
   items: CreateReceptionInput['items'];
@@ -116,15 +118,21 @@ export class ReceptionController {
           ? await this.resolveOwnClientId(req.user)
           : body.clientId;
 
-      const created = await this.createReception.execute(clientId, {
-        date: body.date,
-        items: body.items,
-      });
+      const created = await this.createReception.execute(
+        clientId,
+        { id: body.id, date: body.date, items: body.items },
+        req.user.tenantId,
+      );
 
       // An ingreso registered by the administrator is already agreed, so it is
       // validated immediately with the declared quantities. Any other role
-      // keeps the pending-validation flow untouched.
-      if (req.user.role !== 'ADMIN') {
+      // keeps the pending-validation flow untouched. A retry of a
+      // client-generated id may return a reception that was already decided:
+      // it is returned as stored, never validated (and stocked) twice.
+      if (
+        req.user.role !== 'ADMIN' ||
+        created.status !== RECEPTION_INITIAL_STATUS
+      ) {
         return created;
       }
 

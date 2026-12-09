@@ -270,6 +270,50 @@ describe('Machine activity use cases', () => {
       );
     });
 
+    it('persists the activity with the client-generated id', async () => {
+      const clientGeneratedId = '0b5e0f3a-6c1d-4f7e-9a2b-3c4d5e6f7a8b';
+      repository.create.mockResolvedValue({ ...baseRecord, id: clientGeneratedId });
+
+      await expect(
+        useCase.execute('company-1', { ...fuelInput, id: clientGeneratedId }),
+      ).resolves.toEqual({ ...baseRecord, id: clientGeneratedId });
+
+      expect(repository.create).toHaveBeenCalledTimes(1);
+      expect(repository.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          id: clientGeneratedId,
+          companyId: 'company-1',
+        }),
+      );
+    });
+
+    it('leaves the id to the server when the client sends none', async () => {
+      repository.create.mockResolvedValue(baseRecord);
+
+      await useCase.execute('company-1', fuelInput);
+
+      expect(repository.create.mock.calls[0][0].id).toBeUndefined();
+    });
+
+    it.each([
+      ['a non uuid string', 'activity-1'],
+      ['an empty string', ''],
+      ['a number', 42],
+    ])(
+      'rejects %s as the client-generated id before touching any port',
+      async (_label, id) => {
+        const attempt = useCase.execute('company-1', {
+          ...fuelInput,
+          id,
+        } as unknown as RegisterMachineActivityInput);
+
+        await expect(attempt).rejects.toBeInstanceOf(InvalidInputError);
+        await expect(attempt).rejects.toThrow('El campo id debe ser un UUID válido');
+        expect(machineReader.findByIdForCompany).not.toHaveBeenCalled();
+        expect(repository.create).not.toHaveBeenCalled();
+      },
+    );
+
     it('persists a fuel activity scoped to the company', async () => {
       repository.create.mockResolvedValue(baseRecord);
 

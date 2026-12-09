@@ -15,6 +15,7 @@ import {
 } from '../machine-activity.types';
 import {
   assertOptionalNumber,
+  assertOptionalUuid,
   assertOptionalString,
   assertRequiredDate,
   assertRequiredString,
@@ -31,6 +32,7 @@ export class RegisterMachineActivityUseCase {
     companyId: string,
     data: RegisterMachineActivityInput,
   ): Promise<MachineActivityRecord> {
+    const id = assertOptionalUuid(data.id, 'id');
     const company = assertRequiredString(companyId, 'companyId');
     const machineId = assertRequiredString(data.machineId, 'machineId');
     const type = assertMachineActivityType(data.type);
@@ -66,6 +68,7 @@ export class RegisterMachineActivityUseCase {
     }
 
     return this.repository.create({
+      id,
       machineId,
       companyId: company,
       type,

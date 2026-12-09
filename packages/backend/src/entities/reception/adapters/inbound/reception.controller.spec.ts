@@ -197,10 +197,14 @@ describe('ReceptionController', () => {
         }),
       ).resolves.toEqual({ ...mockReception, status: 'VALIDADA' });
 
-      expect(createReception.execute).toHaveBeenCalledWith('client-1', {
-        date: '2026-04-01T00:00:00.000Z',
-        items: [{ inputId: 'input-1', quantity: 10 }],
-      });
+      expect(createReception.execute).toHaveBeenCalledWith(
+        'client-1',
+        {
+          date: '2026-04-01T00:00:00.000Z',
+          items: [{ inputId: 'input-1', quantity: 10 }],
+        },
+        'tenant-1',
+      );
       expect(validateReception.execute).toHaveBeenCalledWith(
         'client-1',
         'reception-1',
@@ -241,10 +245,14 @@ describe('ReceptionController', () => {
         ),
       ).resolves.toEqual(mockReception);
 
-      expect(createReception.execute).toHaveBeenCalledWith('client-own', {
-        date: '2026-04-01T00:00:00.000Z',
-        items: [{ inputId: 'input-1', quantity: 10 }],
-      });
+      expect(createReception.execute).toHaveBeenCalledWith(
+        'client-own',
+        {
+          date: '2026-04-01T00:00:00.000Z',
+          items: [{ inputId: 'input-1', quantity: 10 }],
+        },
+        'tenant-1',
+      );
     });
 
     it('surfaces the validation error after the admin creation', async () => {
@@ -260,6 +268,94 @@ describe('ReceptionController', () => {
           items: [{ inputId: 'input-1', quantity: 10 }],
         }),
       ).rejects.toThrow(ConflictException);
+    });
+
+    it('forwards the client-generated id and the caller tenant to the use case', async () => {
+      const clientGeneratedId = '0b5e0f3a-6c1d-4f7e-9a2b-3c4d5e6f7a8b';
+      createReception.execute.mockResolvedValue({
+        ...mockReception,
+        id: clientGeneratedId,
+      });
+
+      await expect(
+        controller.create(
+          { user: { ...mockUser, role: 'OPERARIO' } } as never,
+          {
+            id: clientGeneratedId,
+            clientId: 'client-1',
+            date: '2026-04-01T00:00:00.000Z',
+            items: [{ inputId: 'input-1', quantity: 10 }],
+          },
+        ),
+      ).resolves.toEqual({ ...mockReception, id: clientGeneratedId });
+
+      expect(createReception.execute).toHaveBeenCalledWith(
+        'client-1',
+        {
+          id: clientGeneratedId,
+          date: '2026-04-01T00:00:00.000Z',
+          items: [{ inputId: 'input-1', quantity: 10 }],
+        },
+        'tenant-1',
+      );
+    });
+
+    it('returns an admin retry of an already validated reception without validating it again', async () => {
+      const validated: ReceptionRecord = {
+        ...mockReception,
+        status: 'VALIDADA',
+        validatedBy: 'admin-1',
+        validatedAt: new Date('2026-04-01T10:05:00.000Z'),
+      };
+      createReception.execute.mockResolvedValue(validated);
+
+      await expect(
+        controller.create({ user: mockUser } as never, {
+          id: '0b5e0f3a-6c1d-4f7e-9a2b-3c4d5e6f7a8b',
+          clientId: 'client-1',
+          date: '2026-04-01T00:00:00.000Z',
+          items: [{ inputId: 'input-1', quantity: 10 }],
+        }),
+      ).resolves.toEqual(validated);
+
+      expect(validateReception.execute).not.toHaveBeenCalled();
+    });
+
+    it('answers 400 for a client-generated id that is not a uuid, without creating', async () => {
+      const repository = {
+        create: jest.fn(),
+        findByIdForClient: jest.fn(),
+        findAllByClient: jest.fn(),
+        findAllByTenant: jest.fn(),
+        findByIdForTenant: jest.fn(),
+      };
+      const clientReader = { findById: jest.fn() };
+      const realController = new ReceptionController(
+        new CreateReceptionUseCase(repository, clientReader, {
+          findExistingForTenant: jest.fn(),
+        }),
+        findByTenant,
+        findByClient,
+        findOneByTenant,
+        validateReception,
+        rejectReception,
+        clientUserReader as never,
+      );
+
+      const attempt = realController.create(
+        { user: { ...mockUser, role: 'OPERARIO' } } as never,
+        {
+          id: 'not-a-uuid',
+          clientId: 'client-1',
+          date: '2026-04-01T00:00:00.000Z',
+          items: [{ inputId: 'input-1', quantity: 10 }],
+        },
+      );
+
+      await expect(attempt).rejects.toThrow(BadRequestException);
+      await expect(attempt).rejects.toThrow('El campo id debe ser un UUID válido');
+      expect(clientReader.findById).not.toHaveBeenCalled();
+      expect(repository.create).not.toHaveBeenCalled();
     });
 
     it('translates InvalidRelationError to 400', async () => {

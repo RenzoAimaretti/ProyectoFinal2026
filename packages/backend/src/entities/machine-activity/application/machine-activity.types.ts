@@ -25,6 +25,12 @@ export type MachineActivityRecord = {
  * from the caller and the firma that bears the cost.
  */
 export type RegisterMachineActivityInput = {
+  /**
+   * Optional id generated on the device (uuid). When present the activity is
+   * stored with exactly this id, so an offline outbox can retry the create
+   * after a lost response without creating a duplicate.
+   */
+  id?: string;
   machineId: string;
   type: MachineActivityType | string;
   fuelMovement?: FuelMovement | string | null;
@@ -39,6 +45,8 @@ export type RegisterMachineActivityInput = {
 };
 
 export type RegisterMachineActivityData = {
+  /** Client-generated id; absent means the database generates it. */
+  id?: string;
   machineId: string;
   companyId: string;
   type: MachineActivityType;

@@ -297,6 +297,62 @@ describe('Reception use cases', () => {
         ],
       });
     });
+    it('creates the reception with the client-generated id scoped to the caller tenant', async () => {
+      const clientGeneratedId = '0b5e0f3a-6c1d-4f7e-9a2b-3c4d5e6f7a8b';
+      repository.create.mockResolvedValue({
+        ...baseReception,
+        id: clientGeneratedId,
+      });
+
+      await expect(
+        useCase.execute(
+          'client-1',
+          { ...validInput, id: clientGeneratedId },
+          'tenant-1',
+        ),
+      ).resolves.toEqual({ ...baseReception, id: clientGeneratedId });
+
+      expect(repository.create).toHaveBeenCalledTimes(1);
+      expect(repository.create).toHaveBeenCalledWith({
+        id: clientGeneratedId,
+        tenantId: 'tenant-1',
+        clientId: 'client-1',
+        date: new Date('2026-04-01T00:00:00.000Z'),
+        status: 'PENDIENTE_VALIDACION',
+        items: [
+          { inputId: 'input-1', quantity: 10, unit: 'L' },
+          { inputId: 'input-2', quantity: 4, unit: 'kg' },
+        ],
+      });
+    });
+
+    it('leaves the id to the server when the client sends none', async () => {
+      repository.create.mockResolvedValue(baseReception);
+
+      await useCase.execute('client-1', validInput, 'tenant-1');
+
+      expect(repository.create.mock.calls[0][0].id).toBeUndefined();
+    });
+
+    it.each([
+      ['a non uuid string', 'reception-1'],
+      ['an empty string', ''],
+      ['a number', 42],
+    ])(
+      'rejects %s as the client-generated id before touching any port',
+      async (_label, id) => {
+        const attempt = useCase.execute(
+          'client-1',
+          { ...validInput, id } as unknown as CreateReceptionInput,
+          'tenant-1',
+        );
+
+        await expect(attempt).rejects.toBeInstanceOf(InvalidInputError);
+        await expect(attempt).rejects.toThrow('El campo id debe ser un UUID válido');
+        expect(clientReader.findById).not.toHaveBeenCalled();
+        expect(repository.create).not.toHaveBeenCalled();
+      },
+    );
   });
 
   describe('ValidateReceptionUseCase', () => {
