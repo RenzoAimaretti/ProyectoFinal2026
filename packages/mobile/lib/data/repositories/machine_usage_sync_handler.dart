@@ -42,7 +42,9 @@ class MachineUsageSyncHandler implements SyncEntityHandler {
     final session = await _sessionRepository.current();
     final token = session?.token ?? '';
     if (token.isEmpty) {
-      throw const SyncPermanentException('No hay sesión activa para sincronizar');
+      throw const SyncSessionUnavailableException(
+        'No hay sesión activa para sincronizar',
+      );
     }
     // Una fila de otro usuario (sesión vencida y login de otra persona) nunca
     // se envía con este token.

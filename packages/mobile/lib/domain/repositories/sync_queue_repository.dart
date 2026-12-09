@@ -9,7 +9,13 @@ import '../models/sync_queue_item.dart';
 /// borran; las `FAILED` se conservan con `attempts+1` y `lastError`.
 abstract class SyncQueuePort {
   /// Próximas filas `PENDING` en orden FIFO (`createdAt` ascendente).
-  Future<List<SyncQueueItem>> nextPendingBatch({int limit});
+  ///
+  /// With [entities], only rows of those entities are returned, so rows no
+  /// handler can send never fill the batch and block the rest of the queue.
+  Future<List<SyncQueueItem>> nextPendingBatch({
+    int limit,
+    Set<String>? entities,
+  });
 
   /// Marca una fila como `PROCESSING` antes de despacharla al handler.
   Future<void> markProcessing(String id);

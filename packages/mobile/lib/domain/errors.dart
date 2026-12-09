@@ -81,6 +81,13 @@ class SyncPermanentException extends DomainException {
   const SyncPermanentException(super.message);
 }
 
+/// No active session to push with (for example, a rejected refresh already
+/// cleared it). The engine leaves the row `PENDING` and stops the cycle, so
+/// the queue syncs again once the operator logs back in.
+class SyncSessionUnavailableException extends DomainException {
+  const SyncSessionUnavailableException(super.message);
+}
+
 /// HTTP 401: la maneja el handler (refresh-on-401 con un retry), no el engine.
 class SyncUnauthorizedException extends DomainException {
   const SyncUnauthorizedException(super.message);

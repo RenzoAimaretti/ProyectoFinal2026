@@ -39,9 +39,17 @@ class SyncQueueDao extends DatabaseAccessor<AppDatabase>
   // ─── Motor de sincronización (Sprint 2) ─────────────────────────────────────
 
   /// Próximas filas `PENDING` en orden FIFO (`createdAt` ascendente).
-  Future<List<SyncQueueEntry>> nextPendingBatch({int limit = 10}) {
+  ///
+  /// With [entities], only rows of those entities are returned.
+  Future<List<SyncQueueEntry>> nextPendingBatch({
+    int limit = 10,
+    Set<String>? entities,
+  }) {
     return (select(syncQueue)
           ..where((t) => t.status.equals('PENDING'))
+          ..where((t) => entities == null
+              ? const Constant(true)
+              : t.entity.isIn(entities))
           ..orderBy([(t) => OrderingTerm.asc(t.createdAt)])
           ..limit(limit))
         .get();

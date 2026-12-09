@@ -64,6 +64,43 @@ void main() {
       expect(sessionRepo.clearCalled, isTrue);
     });
 
+    test('network error: keeps the session and throws SyncRetriableException '
+        '(H32)', () async {
+      final sessionRepo = _FakeSessionRepository()..seed(sessionWithRefresh());
+      final mock = MockClient((request) async {
+        throw http.ClientException('Connection refused');
+      });
+      final sut = TokenRefresher(
+        AuthApiService(client: mock, baseUrl: 'http://test.api'),
+        sessionRepo,
+      );
+
+      await expectLater(
+        sut.refreshAccessToken(),
+        throwsA(isA<SyncRetriableException>()),
+      );
+      expect(sessionRepo.clearCalled, isFalse);
+      expect(sessionRepo.saved, isNull);
+    });
+
+    test('5xx with an HTML body: keeps the session and throws '
+        'SyncRetriableException (H32)', () async {
+      final sessionRepo = _FakeSessionRepository()..seed(sessionWithRefresh());
+      final mock = MockClient((request) async {
+        return http.Response('<html>502 Bad Gateway</html>', 502);
+      });
+      final sut = TokenRefresher(
+        AuthApiService(client: mock, baseUrl: 'http://test.api'),
+        sessionRepo,
+      );
+
+      await expectLater(
+        sut.refreshAccessToken(),
+        throwsA(isA<SyncRetriableException>()),
+      );
+      expect(sessionRepo.clearCalled, isFalse);
+    });
+
     test('refresh falla (AuthException): limpia y lanza SyncPermanentException',
         () async {
       final sessionRepo = _FakeSessionRepository()..seed(sessionWithRefresh());

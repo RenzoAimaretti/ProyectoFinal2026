@@ -31,11 +31,11 @@ Una fila de outbox MUST transicionar `PENDING → PROCESSING → DONE | FAILED`.
 - **THEN** se conserva con `attempts+1` y `lastError` descriptivo, y no cuenta en el badge.
 
 #### Requirement: Retry con backoff y poison message
-El motor MUST distinguir errores retriables de permanentes: **5xx/red** reintenta con backoff exponencial (máx. 5 intentos); **4xx** marca `FAILED` inmediato (poison message: no reintenta ni bloquea la cola).
+El motor MUST distinguir errores retriables de permanentes: **5xx/red** reintenta con backoff exponencial (máx. 5 intentos por ciclo; agotados, la fila queda `PENDING` y el ciclo termina hasta el próximo disparo, nunca `FAILED`); **4xx** marca `FAILED` inmediato (poison message: no reintenta ni bloquea la cola).
 
 - **GIVEN** una fila cuyo POST devuelve 500 o falla por red
 - **WHEN** el motor procesa
-- **THEN** reintenta con backoff exponencial hasta 5 intentos.
+- **THEN** reintenta con backoff exponencial hasta 5 intentos; si siguen fallando, la fila queda `PENDING` y el ciclo termina.
 - **GIVEN** una fila cuyo POST devuelve 4xx
 - **WHEN** el motor procesa
 - **THEN** la marca FAILED sin reintentar y continúa con la siguiente PENDING.
@@ -97,7 +97,7 @@ El móvil MUST persistir el `refreshToken` en la tabla `Session` (migración dri
 - **THEN** el refreshToken queda persistido junto al token en SQLite.
 
 #### Requirement: Refresh-on-401 con un retry
-Ante un HTTP 401 durante el sync, el móvil MUST refrescar el token una vez y reintentar la petición; si el refresh falla, la fila queda FAILED y (para autenticación) la sesión se limpia forzando re-login.
+Ante un HTTP 401 durante el sync, el móvil MUST refrescar el token una vez y reintentar la petición; si el servidor rechaza el refresh (4xx), la fila queda FAILED y la sesión se limpia forzando re-login; si el refresh falla por red o 5xx, la sesión se conserva y la fila queda PENDING (error retriable).
 
 - **GIVEN** una fila cuyo POST recibe 401
 - **WHEN** el motor refresca el token
@@ -105,6 +105,12 @@ Ante un HTTP 401 durante el sync, el móvil MUST refrescar el token una vez y re
 - **GIVEN** un refresh que falla (token inválido)
 - **WHEN** el móvil procesa
 - **THEN** marca la fila FAILED y limpia la sesión para que el operario re-inicie sesión.
+- **GIVEN** un refresh que falla por red o 5xx
+- **WHEN** el móvil procesa
+- **THEN** conserva la sesión y la fila queda PENDING para el próximo ciclo.
+- **GIVEN** que no hay sesión activa (un refresh rechazado ya la limpió)
+- **WHEN** el motor procesa las filas restantes
+- **THEN** quedan PENDING y el ciclo termina, para sincronizarse cuando el operario vuelva a iniciar sesión.
 
 ### Área D — Boundary mapper de enums
 

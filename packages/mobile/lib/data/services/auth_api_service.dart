@@ -76,30 +76,51 @@ class AuthApiService {
   }
 
   /// Ejecuta POST /auth/refresh
+  ///
+  /// A rejection keeps its HTTP status in [AuthException.statusCode], so the
+  /// caller can tell an invalid refresh token (4xx) from an outage. A network
+  /// failure or an unreadable 200 body throws [AuthException] with no status.
   Future<Map<String, String>> refresh(String refreshToken) async {
     final url = Uri.parse('$_baseUrl/auth/refresh');
+    final http.Response response;
     try {
-      final response = await _client.post(
+      response = await _client.post(
         url,
         headers: const {'Content-Type': 'application/json; charset=UTF-8'},
         body: jsonEncode({'refreshToken': refreshToken}),
       );
+    } catch (_) {
+      throw const AuthException(
+        'No se pudo conectar con el servidor. Verifique su conexión.',
+      );
+    }
 
-      final Map<String, dynamic> jsonMap = jsonDecode(response.body);
-
-      if (response.statusCode == 200) {
+    if (response.statusCode == 200) {
+      try {
+        final Map<String, dynamic> jsonMap = jsonDecode(response.body);
         return {
           'accessToken': jsonMap['accessToken'] as String,
           'refreshToken': jsonMap['refreshToken'] as String,
         };
-      } else {
-        throw AuthException(
-            jsonMap['message']?.toString() ?? 'Error al renovar token',
-            response.statusCode);
+      } catch (_) {
+        throw const AuthException('Respuesta inválida al renovar el token');
       }
-    } catch (e) {
-      throw AuthException('Error al comunicarse con el servidor: $e');
     }
+
+    throw AuthException(
+      _messageFrom(response.body) ?? 'Error al renovar token',
+      response.statusCode,
+    );
+  }
+
+  /// The `message` field of a JSON error body, or null when the body is not
+  /// JSON (for example an HTML page from a proxy).
+  String? _messageFrom(String body) {
+    try {
+      final decoded = jsonDecode(body);
+      if (decoded is Map<String, dynamic>) return decoded['message']?.toString();
+    } catch (_) {}
+    return null;
   }
 
   /// Ejecuta POST /auth/logout

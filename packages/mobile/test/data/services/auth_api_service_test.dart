@@ -78,6 +78,32 @@ void main() {
       );
     });
 
+    test('refresh rejected (401) keeps the status code (H32)', () async {
+      final mockClient = MockClient((request) async {
+        return http.Response(jsonEncode({'message': 'Refresh token inválido'}), 401);
+      });
+      final service = AuthApiService(client: mockClient, baseUrl: 'http://test.api');
+
+      await expectLater(
+        service.refresh('old-ref'),
+        throwsA(isA<AuthException>()
+            .having((e) => e.statusCode, 'statusCode', 401)
+            .having((e) => e.message, 'message', 'Refresh token inválido')),
+      );
+    });
+
+    test('refresh network error has no status code (H32)', () async {
+      final mockClient = MockClient((request) async {
+        throw http.ClientException('Connection refused');
+      });
+      final service = AuthApiService(client: mockClient, baseUrl: 'http://test.api');
+
+      await expectLater(
+        service.refresh('old-ref'),
+        throwsA(isA<AuthException>().having((e) => e.statusCode, 'statusCode', isNull)),
+      );
+    });
+
     test('refresh token exitoso (HTTP 200) debe retornar nuevo token', () async {
       final mockClient = MockClient((request) async {
         expect(request.url.path, '/auth/refresh');

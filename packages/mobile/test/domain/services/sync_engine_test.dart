@@ -75,23 +75,83 @@ void main() {
       expect(queue.rows.map((r) => r.id), ['a']);
     });
 
-    test('5xx/red → requeue + delays 2/4/8/16 s → FAILED al 5º intento', () async {
-      queue.seed(id: 'a', entity: 'DAILY_REPORT', entityId: 'r1');
+    test('network/5xx: after 5 attempts the row stays PENDING and the cycle '
+        'stops (H34)', () async {
+      queue.seed(id: 'a', entity: 'DAILY_REPORT', entityId: 'r1',
+          createdAt: DateTime(2026, 1, 1));
+      queue.seed(id: 'b', entity: 'DAILY_REPORT', entityId: 'r2',
+          createdAt: DateTime(2026, 1, 2));
       final handler = FakeHandler(
         (_) async => throw const SyncRetriableException('500'),
       );
 
       await buildEngine({'DAILY_REPORT': handler}).runCycle();
 
-      expect(handler.handled, hasLength(5)); // 5 llamadas (contando la primera)
+      // 5 calls for the first row, none for the second: the cycle stops.
+      expect(handler.handled.map((i) => i.id), List.filled(5, 'a'));
       expect(delayer.delays, const [
         Duration(seconds: 2),
         Duration(seconds: 4),
         Duration(seconds: 8),
         Duration(seconds: 16),
       ]);
-      expect(queue.failedIds, ['a']);
+      expect(queue.failedIds, isEmpty);
+      expect(queue.pendingIds, ['a', 'b']);
       expect(queue.attemptsOf('a'), 5);
+      expect(queue.lastErrorOf('a'), '500');
+      expect(queue.attemptsOf('b'), 0);
+    });
+
+    test('network/5xx: a later cycle retries the PENDING row and can '
+        'succeed (H34)', () async {
+      queue.seed(id: 'a', entity: 'DAILY_REPORT', entityId: 'r1');
+      var calls = 0;
+      final handler = FakeHandler((_) async {
+        calls += 1;
+        if (calls <= 5) throw const SyncRetriableException('offline');
+      });
+      final engine = buildEngine({'DAILY_REPORT': handler});
+
+      await engine.runCycle();
+      expect(queue.pendingIds, ['a']);
+
+      await engine.runCycle();
+      expect(queue.rows, isEmpty);
+    });
+
+    test('rows without a handler do not block later rows (H33)', () async {
+      for (var n = 0; n < 12; n++) {
+        queue.seed(id: 'photo$n', entity: 'PHOTO', entityId: 'p$n',
+            createdAt: DateTime(2026, 1, 1, 0, n));
+      }
+      queue.seed(id: 'report', entity: 'DAILY_REPORT', entityId: 'r1',
+          createdAt: DateTime(2026, 1, 2));
+      final handler = FakeHandler((_) async {});
+
+      await buildEngine({'DAILY_REPORT': handler}).runCycle();
+
+      expect(handler.handled.map((i) => i.id), ['report']);
+      expect(queue.pendingIds, hasLength(12));
+      expect(queue.pendingIds, everyElement(startsWith('photo')));
+    });
+
+    test('no session: the row stays PENDING, no backoff, and the cycle stops '
+        '(H32)', () async {
+      queue.seed(id: 'a', entity: 'DAILY_REPORT', entityId: 'r1',
+          createdAt: DateTime(2026, 1, 1));
+      queue.seed(id: 'b', entity: 'DAILY_REPORT', entityId: 'r2',
+          createdAt: DateTime(2026, 1, 2));
+      final handler = FakeHandler(
+        (_) async => throw const SyncSessionUnavailableException('no session'),
+      );
+
+      await buildEngine({'DAILY_REPORT': handler}).runCycle();
+
+      expect(handler.handled.map((i) => i.id), ['a']);
+      expect(delayer.delays, isEmpty);
+      expect(queue.failedIds, isEmpty);
+      expect(queue.pendingIds, ['a', 'b']);
+      expect(queue.lastErrorOf('a'), 'no session');
     });
 
     test('recoverInterrupted corre al inicio del ciclo', () async {
@@ -189,8 +249,14 @@ class FakeSyncQueue implements SyncQueuePort {
   String? lastErrorOf(String id) => _rows.firstWhere((r) => r.id == id).lastError;
 
   @override
-  Future<List<SyncQueueItem>> nextPendingBatch({int limit = 10}) async {
-    final pending = _rows.where((r) => r.status == 'PENDING').toList()
+  Future<List<SyncQueueItem>> nextPendingBatch({
+    int limit = 10,
+    Set<String>? entities,
+  }) async {
+    final pending = _rows
+        .where((r) => r.status == 'PENDING')
+        .where((r) => entities == null || entities.contains(r.entity))
+        .toList()
       ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
     return pending
         .take(limit)

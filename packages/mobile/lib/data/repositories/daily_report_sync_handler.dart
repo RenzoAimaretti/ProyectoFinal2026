@@ -11,8 +11,10 @@ import 'token_refresher.dart';
 ///
 /// Resuelve el parte desde drift, arma el payload wire y hace push con el
 /// access token de la sesión. Ante 401 refresca el token y reintenta UNA vez
-/// (spec C2); si el refresh falla o el token renovado sigue rechazado, la fila
-/// queda `FAILED` vía [SyncPermanentException].
+/// (spec C2); si el servidor rechaza el refresh (4xx) o el token renovado sigue
+/// rechazado, la fila queda `FAILED` vía [SyncPermanentException]. A refresh
+/// that fails on network or 5xx is retriable, and a missing session throws
+/// [SyncSessionUnavailableException] so the row stays `PENDING`.
 class DailyReportSyncHandler implements SyncEntityHandler {
   DailyReportSyncHandler({
     required AppDatabase db,
@@ -42,7 +44,9 @@ class DailyReportSyncHandler implements SyncEntityHandler {
     final session = await _sessionRepository.current();
     final token = session?.token ?? '';
     if (token.isEmpty) {
-      throw const SyncPermanentException('No hay sesión activa para sincronizar');
+      throw const SyncSessionUnavailableException(
+        'No hay sesión activa para sincronizar',
+      );
     }
     // El backend atribuye el parte al usuario del JWT: una fila de otro usuario
     // (sesión vencida y login de otra persona) nunca se envía con este token.

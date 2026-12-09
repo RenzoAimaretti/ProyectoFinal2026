@@ -199,6 +199,27 @@ void main() {
     expect(remote.calls, isEmpty);
   });
 
+  test('no active session → SyncSessionUnavailableException and nothing is '
+      'sent (H32)', () async {
+    final reportId = await repository.create(newReport(), const [
+      DailyReportItem(inputId: 'input-1', quantity: 5, unit: 'L'),
+    ]);
+    final sessionRepo = _FakeSessionRepository();
+    final remote = _FakeRemoteRepo();
+    final handler = DailyReportSyncHandler(
+      db: db,
+      remoteRepository: remote,
+      sessionRepository: sessionRepo,
+      tokenRefresher: TokenRefresher(AuthApiService(), sessionRepo),
+    );
+
+    await expectLater(
+      handler.handle(itemFor(reportId)),
+      throwsA(isA<SyncSessionUnavailableException>()),
+    );
+    expect(remote.calls, isEmpty);
+  });
+
   test('parte inexistente → SyncPermanentException', () async {
     final sessionRepo = _FakeSessionRepository()
       ..seed(Session(

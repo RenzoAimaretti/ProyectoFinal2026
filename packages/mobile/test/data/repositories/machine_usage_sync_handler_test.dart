@@ -149,7 +149,7 @@ void main() {
     expect(remote.calls, isEmpty);
   });
 
-  test('sin sesión activa → SyncPermanentException', () async {
+  test('no active session → SyncSessionUnavailableException (H32)', () async {
     await repository.create(MachineUsage(
       id: 'usage-3',
       machineId: 'machine-1',
@@ -167,7 +167,7 @@ void main() {
 
     await expectLater(
       handler.handle(itemFor('usage-3')),
-      throwsA(isA<SyncPermanentException>()),
+      throwsA(isA<SyncSessionUnavailableException>()),
     );
   });
 }
