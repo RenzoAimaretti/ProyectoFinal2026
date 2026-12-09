@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/primitives";
 import { Alert, useToast } from "@/components/ui/feedback";
 import { DataTable, type DataTableColumn } from "@/components/ui/table";
+import { Pager, SearchField, useFilteredPagination, usePagination } from "@/components/ui/pagination";
 import { SelectField, TextField } from "@/components/ui/form";
 import { isAdminRole, isClientRole, navItems } from "@/components/ui/nav";
 import { useAuth } from "@/components/ui/auth";
@@ -759,6 +760,13 @@ export default function InsumosPage() {
     },
   ];
 
+  const receptionSearchText = (row: ReceptionDTO) =>
+    `${row.clientName} ${row.status} ${fmtDate(row.date)}`;
+  const balancePage = usePagination(filteredStockSummary);
+  const pendingList = useFilteredPagination(pendingReceptions, receptionSearchText);
+  const resolvedList = useFilteredPagination(resolvedReceptions, receptionSearchText);
+  const receivedList = useFilteredPagination(visibleReceptions, receptionSearchText);
+
   /* ----- Protagonist metrics (real) ----- */
   const heroMetric = isAdmin ? pendingReceptions.length : visibleReceptions.length;
   const heroMetricLabel = isAdmin ? "Ingresos por validar" : "Movimientos registrados";
@@ -988,7 +996,7 @@ export default function InsumosPage() {
                 <div className="overflow-hidden rounded-b-card-lg">
                   <DataTable
                     columns={balanceColumns}
-                    data={filteredStockSummary}
+                    data={balancePage.rows}
                     rowKey={(row) => row.inputId}
                     loading={stockLoading}
                     skeletonRows={4}
@@ -1012,6 +1020,7 @@ export default function InsumosPage() {
                       )
                     }
                   />
+                  <Pager {...balancePage} loading={stockLoading} />
                 </div>
               )}
             </Card>
@@ -1030,9 +1039,14 @@ export default function InsumosPage() {
                 }
               />
 
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-agro-border px-5 py-3">
+                <SearchField value={pendingList.query} onChange={pendingList.setQuery} label="Buscar recepción pendiente" placeholder="Buscar cliente, estado o fecha…" />
+                <span className="text-sm text-ink-soft">{pendingList.total} pendientes</span>
+              </div>
+
               <DataTable
                 columns={receptionColumns}
-                data={pendingReceptions}
+                data={pendingList.rows}
                 rowKey={(row) => row.id}
                 onRowClick={setSelectedReception}
                 loading={loading}
@@ -1045,6 +1059,7 @@ export default function InsumosPage() {
                   />
                 }
               />
+              <Pager {...pendingList} loading={loading} />
             </Card>
           )}
 
@@ -1056,9 +1071,14 @@ export default function InsumosPage() {
                 subtitle="Ingresos ya validados o rechazados, incluidos los que registra el administrador (se validan al momento)."
               />
 
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-agro-border px-5 py-3">
+                <SearchField value={resolvedList.query} onChange={resolvedList.setQuery} label="Buscar recepción resuelta" placeholder="Buscar cliente, estado o fecha…" />
+                <span className="text-sm text-ink-soft">{resolvedList.total} {resolvedList.total === 1 ? "recepción" : "recepciones"}</span>
+              </div>
+
               <DataTable
                 columns={receptionColumns}
-                data={resolvedReceptions}
+                data={resolvedList.rows}
                 rowKey={(row) => row.id}
                 onRowClick={setSelectedReception}
                 loading={loading}
@@ -1071,6 +1091,7 @@ export default function InsumosPage() {
                   />
                 }
               />
+              <Pager {...resolvedList} loading={loading} />
             </Card>
           )}
 
@@ -1087,9 +1108,14 @@ export default function InsumosPage() {
                 }
               />
 
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-agro-border px-5 py-3">
+                <SearchField value={receivedList.query} onChange={receivedList.setQuery} label="Buscar ingreso" placeholder="Buscar cliente, estado o fecha…" />
+                <span className="text-sm text-ink-soft">{receivedList.total} {receivedList.total === 1 ? "ingreso" : "ingresos"}</span>
+              </div>
+
               <DataTable
                 columns={receptionColumns}
-                data={visibleReceptions}
+                data={receivedList.rows}
                 rowKey={(row) => row.id}
                 onRowClick={setSelectedReception}
                 loading={loading}
@@ -1102,6 +1128,7 @@ export default function InsumosPage() {
                   />
                 }
               />
+              <Pager {...receivedList} loading={loading} />
             </Card>
           )}
         </>

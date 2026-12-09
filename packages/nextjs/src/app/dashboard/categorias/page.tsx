@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { DashboardLayout } from "@/components/ui/layout";
 import { Badge, Button, Card, EmptyState, Modal, PageHeader } from "@/components/ui/primitives";
 import { DataTable, type DataTableColumn } from "@/components/ui/table";
+import { Pager, SearchField, useFilteredPagination } from "@/components/ui/pagination";
 import { TextField } from "@/components/ui/form";
 import { Alert, useToast } from "@/components/ui/feedback";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -102,6 +103,8 @@ export default function CategoriasPage() {
     return counts;
   }, [inputs]);
 
+  const categoryList = useFilteredPagination(categories, (row) => row.name);
+
   const columns: DataTableColumn<InputCategoryDTO>[] = [
     {
       key: "name",
@@ -159,15 +162,22 @@ export default function CategoriasPage() {
     <DashboardLayout title="Categorías" sidebarItems={navItems} breadcrumb="Catálogo de insumos">
       <PageHeader title="Categorías" subtitle="Organizá los insumos por categoría." action={<Button onClick={() => openForm(null)}>Nueva categoría</Button>} />
       {loadError && <Alert tone="error" className="mb-5">{loadError} <Button variant="secondary" onClick={refresh}>Reintentar</Button></Alert>}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <SearchField value={categoryList.query} onChange={categoryList.setQuery} label="Buscar categoría" placeholder="Buscar categoría…" />
+        <span className="text-sm text-ink-soft">
+          {categoryList.total} {categoryList.total === 1 ? "categoría" : "categorías"}
+        </span>
+      </div>
       <Card className="overflow-hidden">
         <DataTable
           columns={columns}
-          data={categories}
+          data={categoryList.rows}
           rowKey={(row) => row.id}
           loading={loading}
           className="rounded-none border-0"
           emptyState={<EmptyState icon={<InputsIcon />} title="Sin categorías" subtitle="Creá una categoría para organizar los insumos." />}
         />
+        <Pager {...categoryList} loading={loading} />
       </Card>
       <Modal open={formOpen} onClose={() => { if (!busy) setFormOpen(false); }} title={editing ? "Renombrar categoría" : "Nueva categoría"} footer={<div className="flex justify-end gap-2"><Button variant="secondary" disabled={busy} onClick={() => setFormOpen(false)}>Cancelar</Button><Button disabled={busy} onClick={() => void save()}>{busy ? "Guardando…" : "Guardar"}</Button></div>}>
         <div className="space-y-4">{formError && <Alert tone="error">{formError}</Alert>}<TextField label="Nombre" required value={name} onChange={(event) => setName(event.target.value)} disabled={busy} /></div>

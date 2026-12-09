@@ -18,6 +18,7 @@ import { Alert, useToast } from "@/components/ui/feedback";
 import { SelectField, TextField } from "@/components/ui/form";
 import { MachineTypeSelect } from "./MachineTypeSelect";
 import { DataTable, type DataTableColumn } from "@/components/ui/table";
+import { Pager, usePagination } from "@/components/ui/pagination";
 import { MachineIcon, PlusIcon } from "@/components/ui/icons";
 import { navItems } from "@/components/ui/nav";
 import { canManageFleet, machineTypeOptions, summarizeUsage } from "./metrics";
@@ -293,6 +294,7 @@ export default function MaquinariaPage() {
     setHistoryPage(1);
   };
   const actionableAlerts = alerts.filter(alert => alertLimits(alert).length > 0);
+  const alertPage = usePagination(actionableAlerts);
   const hasUsageFilters = !!(taskFilter || machineFilter || dateFrom || dateTo);
   const resetUsageFilters = () => {
     setTaskFilter("");
@@ -318,6 +320,7 @@ export default function MaquinariaPage() {
     income: total.income + row.income,
     consumption: total.consumption + row.consumption,
   }), { income: 0, consumption: 0 });
+  const fuelPage = usePagination(fuelRows);
 
   const openModal = () => {
     setForm({ name: "", brand: "", type: "", entryDate: today() });
@@ -590,7 +593,7 @@ export default function MaquinariaPage() {
             <p className="mb-4 text-sm text-ink-soft">Ingresos y consumo registrados por máquina. El detalle por comprobante y costo se consulta en Insumos.</p>
             {!loading && fuelActivities.length === 0
               ? <EmptyState icon={<MachineIcon />} title="No hay combustible registrado" subtitle="Todavía no hay movimientos de combustible para esta firma." />
-              : <DataTable columns={fuelColumns} data={fuelRows} rowKey={row => row.machineId} loading={loading} />}
+              : <><DataTable columns={fuelColumns} data={fuelPage.rows} rowKey={row => row.machineId} loading={loading} /><Pager {...fuelPage} loading={loading} /></>}
             {!loading && fuelActivities.length > 0 && <div className="mt-4 flex flex-wrap justify-end gap-5 border-t border-agro-border pt-4 text-sm font-semibold text-ink">
               <span>Total ingresos: {fmtLiters(fuelTotals.income)}</span>
               <span>Total consumo: {fmtLiters(fuelTotals.consumption)}</span>
@@ -605,10 +608,10 @@ export default function MaquinariaPage() {
             <div className="p-5">
               {alertError ? <Alert tone="error" title="No se pudieron cargar las alertas">
                 <div className="flex flex-wrap items-center gap-3"><span>{alertError}</span><Button variant="secondary" onClick={() => void load()}>Reintentar</Button></div>
-              </Alert> : <DataTable columns={alertColumns} data={actionableAlerts} rowKey={alert => alert.id} loading={loading}
+              </Alert> : <><DataTable columns={alertColumns} data={alertPage.rows} rowKey={alert => alert.id} loading={loading}
                 emptyState={<EmptyState icon={<MachineIcon />} title="Sin alertas de mantenimiento" subtitle={alerts.every(alert => alert.hoursLimit === null && alert.hectaresLimit === null)
                   ? "No hay límites configurados para las máquinas de esta firma."
-                  : "Ninguna máquina alcanzó ni está próxima a sus límites configurados."} />} />}
+                  : "Ninguna máquina alcanzó ni está próxima a sus límites configurados."} />} /><Pager {...alertPage} loading={loading} /></>}
             </div>
           </Card>
           <Card className="overflow-hidden">

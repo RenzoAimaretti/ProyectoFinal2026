@@ -877,9 +877,6 @@ export function ClientPortalDashboard() {
             {loading ? "Actualizando…" : "Actualizar"}
           </button>
 
-          <Link href="/dashboard/mi-campo" className="op-btn op-btn--quiet">
-            Mi Campo
-          </Link>
           <Link href="/dashboard/metricas" className="op-btn op-btn--primary">
             <ChartIcon className="h-4 w-4" />
             Métricas
@@ -993,11 +990,6 @@ export function ClientPortalDashboard() {
           <CardHeader
             title="Mapa SIG de tus lotes"
             subtitle="Tocá cualquier lote en el mapa o en el listado lateral para consultar cultivo, rinde y estado."
-            action={
-              <Link href="/dashboard/mi-campo" className="op-btn op-btn--quiet">
-                Ver en Mi Campo <ArrowRightIcon className="h-4 w-4" />
-              </Link>
-            }
           />
 
           <LotMap

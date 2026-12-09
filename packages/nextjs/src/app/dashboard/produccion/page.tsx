@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/primitives";
 import { Alert, useToast } from "@/components/ui/feedback";
 import { SelectField, TextField } from "@/components/ui/form";
+import { Pager, SearchField, useFilteredPagination } from "@/components/ui/pagination";
 import { Skeleton } from "@/components/ui/skeleton";
 import { isAdminRole, navItems } from "@/components/ui/nav";
 import { useAuth } from "@/components/ui/auth";
@@ -477,6 +478,11 @@ export default function ProduccionPage() {
     [dayTasks, lotById, farmById, typeById, degraded],
   );
 
+  const rowList = useFilteredPagination(
+    rows,
+    (r) => `${r.laborTypeName} ${r.farmName} ${r.lotName} ${r.operatorsLabel}`,
+  );
+
   /* ----- Create task modal ----- */
   const [createOpen, setCreateOpen] = useState(false);
   const [createFarmId, setCreateFarmId] = useState("");
@@ -678,6 +684,9 @@ export default function ProduccionPage() {
               onChange={(e) => setSelectedDate(e.target.value)}
             />
           </div>
+          <div className="w-full sm:w-72">
+            <SearchField value={rowList.query} onChange={rowList.setQuery} label="Buscar tarea" placeholder="Buscar labor, campo o lote…" />
+          </div>
           <p className="op-caption">
             {selectedDate ? dayLabel : "Elegí una fecha para ver sus tareas."}
           </p>
@@ -749,7 +758,7 @@ export default function ProduccionPage() {
         </Card>
       ) : (
         <ol className="space-y-0">
-          {rows.map((row, index) => {
+          {rowList.rows.map((row, index) => {
             const { task, laborTypeName, farmName, lotName, operatorsLabel, time, duration } =
               row;
             const meta = STATUS_META[task.status];
@@ -871,6 +880,8 @@ export default function ProduccionPage() {
           })}
         </ol>
       )}
+
+      <Pager {...rowList} loading={loading} />
 
       {/* Nueva tarea (ADMIN) */}
       {isAdmin && (

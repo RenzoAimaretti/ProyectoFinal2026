@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/primitives";
 import { isClientRole, navItems } from "@/components/ui/nav";
 import { useAuth } from "@/components/ui/auth";
+import { Pager, usePagination } from "@/components/ui/pagination";
 import { DailyReportReviewDrawer } from "@/components/reviews/daily-report-review-drawer";
 import {
   ApiError,
@@ -228,6 +229,8 @@ export default function BandejaAprobacionPage() {
     [searched, statusFilter],
   );
 
+  const reportPage = usePagination(visible);
+
   const tabCount = (id: StatusFilter): number =>
     id === "TODOS" ? searched.length : counts[id];
 
@@ -348,7 +351,7 @@ export default function BandejaAprobacionPage() {
           <EmptyState icon={<InboxIcon />} title={emptyTitle} subtitle={emptySubtitle} />
         ) : (
           <ul className="divide-y divide-agro-border">
-            {visible.map((r) => (
+            {reportPage.rows.map((r) => (
               <li key={r.id} className="stagger-item">
                 <button
                   type="button"
@@ -388,6 +391,7 @@ export default function BandejaAprobacionPage() {
             ))}
           </ul>
         )}
+        <Pager {...reportPage} loading={loading} />
       </Card>
 
       {/* Master-detail: notebook viewer */}

@@ -8,6 +8,7 @@ import { Button, Card, CardHeader, EmptyState, Modal } from "@/components/ui/pri
 import { Table, Td, Th } from "@/components/ui/table";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { FinanceIcon } from "@/components/ui/icons";
+import { Pager, SearchField, useFilteredPagination } from "@/components/ui/pagination";
 import {
   ApiError,
   deleteTariff,
@@ -194,6 +195,8 @@ export function TarifarioTab() {
     return map;
   }, [equivalents]);
 
+  const list = useFilteredPagination(laborTypes, (row) => row.name);
+
   const openEditor = (laborType: LaborTypeDTO) => {
     const existing = tariffByLabor.get(laborType.id);
     setEditing(laborType);
@@ -292,6 +295,13 @@ export function TarifarioTab() {
             </p>
           )}
 
+          <SearchField
+            value={list.query}
+            onChange={list.setQuery}
+            label="Buscar tipo de labor"
+            placeholder="Buscar tipo de labor"
+          />
+
           {loading ? (
             <TableSkeleton rows={5} columns={6} />
           ) : laborTypes.length === 0 ? (
@@ -313,7 +323,7 @@ export function TarifarioTab() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-agro-border">
-                {laborTypes.map((laborType) => {
+                {list.rows.map((laborType) => {
                   const tariff = tariffByLabor.get(laborType.id);
                   const equivalent = equivalentByLabor.get(laborType.id);
                   return (
@@ -341,6 +351,7 @@ export function TarifarioTab() {
               </tbody>
             </Table>
           )}
+          <Pager {...list} loading={loading} />
         </div>
       </Card>
 

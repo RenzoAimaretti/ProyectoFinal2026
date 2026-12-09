@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/primitives";
 import { Alert, useToast } from "@/components/ui/feedback";
 import { DataTable, type DataTableColumn } from "@/components/ui/table";
+import { Pager, SearchField, useFilteredPagination } from "@/components/ui/pagination";
 import { TextField } from "@/components/ui/form";
 import { navItems, isAdminRole } from "@/components/ui/nav";
 import { useAuth } from "@/components/ui/auth";
@@ -236,6 +237,11 @@ export default function ClientesPage() {
     },
   ];
 
+  const clientList = useFilteredPagination(
+    clients,
+    (row) => `${row.name} ${row.firstName ?? ""} ${row.lastName ?? ""} ${row.cuit ?? ""}`,
+  );
+
   return (
     <DashboardLayout
       title="Clientes"
@@ -292,10 +298,15 @@ export default function ClientesPage() {
         </Alert>
       )}
 
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <SearchField value={clientList.query} onChange={clientList.setQuery} label="Buscar cliente" placeholder="Buscar cliente…" />
+        <span className="text-sm text-ink-soft">{clientList.total} {clientList.total === 1 ? "cliente" : "clientes"}</span>
+      </div>
+
       <Card className="overflow-hidden">
         <DataTable
           columns={columns}
-          data={clients}
+          data={clientList.rows}
           rowKey={(row) => row.id}
           loading={loading}
           skeletonRows={5}
@@ -307,6 +318,7 @@ export default function ClientesPage() {
             />
           }
         />
+        <Pager {...clientList} loading={loading} />
       </Card>
 
       <Modal

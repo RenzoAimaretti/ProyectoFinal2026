@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { DashboardLayout } from "@/components/ui/layout";
 import { Button, Badge, Card, EmptyState, Modal, PageHeader } from "@/components/ui/primitives";
 import { DataTable, type DataTableColumn } from "@/components/ui/table";
+import { Pager, SearchField, useFilteredPagination } from "@/components/ui/pagination";
 import { CheckboxGroup, SelectField, TextField, TextareaField } from "@/components/ui/form";
 import { Alert, useToast } from "@/components/ui/feedback";
 import { ProductionIcon } from "@/components/ui/icons";
@@ -132,11 +133,23 @@ export default function LaboresPage() {
     { key: "actions", header: "Acciones", render: (row) => <div className="flex flex-wrap gap-1"><Button variant="ghost" onClick={() => openForm(row)}>Editar</Button><Button variant="secondary" onClick={() => openCategories(row)}>Categorías</Button></div> },
   ];
 
+  const laborList = useFilteredPagination(
+    labors,
+    (row) => `${row.name} ${LABOR_KIND_LABELS[row.kind] ?? row.kind} ${row.description ?? ""}`,
+  );
+
   return (
     <DashboardLayout title="Labores" sidebarItems={navItems} breadcrumb="Tipos de labor">
       <PageHeader title="Labores" subtitle="Administrá los tipos de labor y sus categorías de insumos." action={<Button onClick={() => openForm(null)}>Nueva labor</Button>} />
       {loadError && <Alert tone="error" className="mb-5">{loadError} <Button variant="secondary" onClick={refresh}>Reintentar</Button></Alert>}
-      <Card className="overflow-hidden"><DataTable columns={columns} data={labors} rowKey={(row) => row.id} loading={loading} emptyState={<EmptyState icon={<ProductionIcon />} title="Sin labores" subtitle="Creá una labor para comenzar." />} /></Card>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <SearchField value={laborList.query} onChange={laborList.setQuery} label="Buscar labor" placeholder="Buscar labor…" />
+        <span className="text-sm text-ink-soft">{laborList.total} {laborList.total === 1 ? "labor" : "labores"}</span>
+      </div>
+      <Card className="overflow-hidden">
+        <DataTable columns={columns} data={laborList.rows} rowKey={(row) => row.id} loading={loading} emptyState={<EmptyState icon={<ProductionIcon />} title="Sin labores" subtitle="Creá una labor para comenzar." />} />
+        <Pager {...laborList} loading={loading} />
+      </Card>
       <Modal open={formOpen} onClose={() => { if (!busy) setFormOpen(false); }} title={editing ? "Editar labor" : "Nueva labor"} footer={<div className="flex justify-end gap-2"><Button variant="secondary" disabled={busy} onClick={() => setFormOpen(false)}>Cancelar</Button><Button disabled={busy} onClick={() => void save()}>{busy ? "Guardando…" : "Guardar"}</Button></div>}>
         <div className="space-y-4">{formError && <Alert tone="error">{formError}</Alert>}<TextField label="Nombre" required value={name} onChange={(event) => setName(event.target.value)} disabled={busy} /><SelectField label="Tipo" hint="Define el color del lote en el mapa. «Sin clasificar» no aporta color." value={kind} onChange={(event) => setKind(event.target.value as LaborKind)} disabled={busy} options={LABOR_KIND_OPTIONS} /><TextareaField label="Descripción" value={description} onChange={(event) => setDescription(event.target.value)} disabled={busy} /></div>
       </Modal>

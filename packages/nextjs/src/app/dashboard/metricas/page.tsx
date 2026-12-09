@@ -6,6 +6,7 @@ import { Badge, Button, Card, Drawer, EmptyState } from "@/components/ui/primiti
 import { Alert } from "@/components/ui/feedback";
 import { useAuth } from "@/components/ui/auth";
 import { navItems } from "@/components/ui/nav";
+import { Pager, usePagination } from "@/components/ui/pagination";
 import {
   ChartIcon,
   DownloadIcon,
@@ -335,6 +336,8 @@ function ClientMetricsBoard({ userId }: { userId: string }) {
     });
   }, [catalogQuery, catalogCategory]);
 
+  const catalogPage = usePagination(filteredCatalog);
+
   const hasMultipleOwnFarms = Boolean(dashboard && dashboard.farms.length > 1);
   const singleFarm =
     dashboard && dashboard.farms.length === 1 ? dashboard.farms[0] : null;
@@ -628,7 +631,7 @@ function ClientMetricsBoard({ userId }: { userId: string }) {
             />
           ) : (
             <ul className="divide-y divide-agro-border rounded-xl border border-agro-border">
-              {filteredCatalog.map((widget) => {
+              {catalogPage.rows.map((widget) => {
                 const isActive = activeIds.includes(widget.id);
                 return (
                   <li
@@ -669,6 +672,7 @@ function ClientMetricsBoard({ userId }: { userId: string }) {
               })}
             </ul>
           )}
+          <Pager {...catalogPage} loading={false} />
         </div>
       </Drawer>
 

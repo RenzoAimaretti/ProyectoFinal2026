@@ -15,6 +15,7 @@ import {
 import { Alert, useToast } from "@/components/ui/feedback";
 import { SelectField, TextField } from "@/components/ui/form";
 import { DataTable, type DataTableColumn } from "@/components/ui/table";
+import { Pager, SearchField, useFilteredPagination } from "@/components/ui/pagination";
 import { PeopleIcon, PlusIcon } from "@/components/ui/icons";
 import { navItems } from "@/components/ui/nav";
 import {
@@ -115,6 +116,10 @@ export default function PersonalPage() {
   const visible = useMemo(
     () => (roleFilter === "TODOS" ? users : users.filter((u) => u.role === roleFilter)),
     [users, roleFilter],
+  );
+
+  const userList = useFilteredPagination(visible, (u) =>
+    `${u.username ?? ""} ${u.email} ${ROLE_LABELS[u.role] ?? u.role}`,
   );
 
   const openModal = useCallback(() => {
@@ -263,9 +268,14 @@ export default function PersonalPage() {
             </div>
           </div>
 
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-agro-border px-5 py-3">
+            <SearchField value={userList.query} onChange={userList.setQuery} label="Buscar usuario" placeholder="Buscar por usuario, email o rol…" />
+            <span className="text-sm text-ink-soft">{userList.total} {userList.total === 1 ? "usuario" : "usuarios"}</span>
+          </div>
+
           <DataTable
             columns={columns}
-            data={visible}
+            data={userList.rows}
             rowKey={(u) => u.id}
             loading={loading}
             emptyState={
@@ -280,6 +290,7 @@ export default function PersonalPage() {
               />
             }
           />
+          <Pager {...userList} loading={loading} />
         </Card>
 
         {/* Proximamente: liquidaciones y certificaciones */}

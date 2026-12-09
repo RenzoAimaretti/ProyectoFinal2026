@@ -8,6 +8,7 @@ import { Badge, Button, Card, CardHeader, EmptyState, Modal } from "@/components
 import { Table, Td, Th } from "@/components/ui/table";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { FinanceIcon } from "@/components/ui/icons";
+import { Pager, usePagination } from "@/components/ui/pagination";
 import {
   createExpense,
   createExpenseSuggestion,
@@ -151,6 +152,8 @@ export function GastosTab({ role }: { role: string | null | undefined }) {
   }, [filters, loadExpenses]);
 
   const reload = () => loadExpenses(filters);
+
+  const list = usePagination(expenses);
 
   /* ---------------------------------------------------------------- */
   /* Form                                                              */
@@ -409,7 +412,7 @@ export function GastosTab({ role }: { role: string | null | undefined }) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-agro-border">
-                {expenses.map((expense) => {
+                {list.rows.map((expense) => {
                   const hasPending = expense.pendingSuggestionId !== null;
                   const actions = expenseActions(role, hasPending);
                   return (
@@ -471,6 +474,7 @@ export function GastosTab({ role }: { role: string | null | undefined }) {
               </tbody>
             </Table>
           )}
+          <Pager {...list} loading={loading} />
         </div>
       </Card>
 

@@ -6,6 +6,7 @@ import { SelectField, TextField } from "@/components/ui/form";
 import { Button, Card, CardHeader, EmptyState, TabButton } from "@/components/ui/primitives";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { FinanceIcon } from "@/components/ui/icons";
+import { Pager, usePagination } from "@/components/ui/pagination";
 import {
   ApiError,
   getLotProfitability,
@@ -186,6 +187,8 @@ export function CalculadoraTab() {
   // Plain derivation: sorting the few lots of a firm on each render is cheap.
   const rows = data ? (sort ? sortRows(data.lots, sort) : data.lots) : [];
 
+  const list = usePagination(rows);
+
   const isCustom = selection.kind === "range";
   const pendingText = data ? describePendingBanner(data.pending) : null;
   const filtered = isScopeActive(scope);
@@ -352,7 +355,7 @@ export function CalculadoraTab() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-agro-border">
-                  {rows.map((row) => (
+                  {list.rows.map((row) => (
                     <tr
                       key={row.lotId}
                       className="cursor-pointer hover:bg-base-subtle/60"
@@ -409,6 +412,8 @@ export function CalculadoraTab() {
               </table>
             </div>
           )}
+
+          <Pager {...list} loading={state.status === "loading"} />
         </div>
       </Card>
 
