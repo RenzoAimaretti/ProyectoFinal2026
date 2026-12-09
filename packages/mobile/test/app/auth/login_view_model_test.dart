@@ -106,6 +106,41 @@ void main() {
       expect(fakeUseCase.lastEmail, 'admin@firma.com');
     });
 
+    test('successful login does not keep the password in memory (H36)',
+        () async {
+      viewModel.setEmail('admin@firma.com');
+      viewModel.setPassword('Password123!');
+
+      await viewModel.login();
+
+      expect(viewModel.password, isEmpty);
+    });
+
+    test('reset after logout clears credentials and session, so an empty form '
+        'cannot log in as the previous user (H36)', () async {
+      viewModel.setEmail('admin@firma.com');
+      viewModel.setPassword('Password123!');
+      viewModel.toggleObscurePassword();
+      await viewModel.login();
+      fakeUseCase.lastEmail = null;
+
+      viewModel.reset();
+
+      expect(viewModel.email, isEmpty);
+      expect(viewModel.password, isEmpty);
+      expect(viewModel.isLoggedIn, isFalse);
+      expect(viewModel.session, isNull);
+      expect(viewModel.errorMessage, isNull);
+      expect(viewModel.isLoading, isFalse);
+      expect(viewModel.obscurePassword, isTrue);
+
+      final result = await viewModel.login();
+
+      expect(result, isFalse);
+      expect(fakeUseCase.lastEmail, isNull);
+      expect(viewModel.emailError, 'El email es requerido');
+    });
+
     test('login fallido debe setear errorMessage', () async {
       fakeUseCase.shouldThrow = true;
       viewModel.setEmail('admin@firma.com');

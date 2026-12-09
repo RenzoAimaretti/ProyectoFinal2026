@@ -482,6 +482,9 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     // La tarjeta de clima no debe mostrarle al próximo usuario la lectura del
     // anterior (el cache local ya lo borró el logout).
     _weatherViewModel.reset();
+    // The login form renders empty: no credential of the previous user may
+    // remain in its view model (H36).
+    _loginViewModel.reset();
     if (mounted) {
       setState(() => _session = null);
     }

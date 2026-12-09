@@ -105,6 +105,8 @@ class LoginViewModel extends ChangeNotifier {
       _session = session;
       _isLoggedIn = true;
       _isLoading = false;
+      // The password is only needed for the request: never keep it in memory.
+      _password = '';
       notifyListeners();
       return true;
     } catch (e) {
@@ -113,6 +115,22 @@ class LoginViewModel extends ChangeNotifier {
       notifyListeners();
       return false;
     }
+  }
+
+  /// Back to the initial state. Called on logout: this view model lives for
+  /// the whole app, and the login fields render empty, so any credential left
+  /// here would log the next person in as the previous user.
+  void reset() {
+    _email = '';
+    _password = '';
+    _isLoading = false;
+    _obscurePassword = true;
+    _errorMessage = null;
+    _emailError = null;
+    _passwordError = null;
+    _isLoggedIn = false;
+    _session = null;
+    notifyListeners();
   }
 
   /// CUU00 (modo demo): login offline sin backend, para desarrollo/demos.
