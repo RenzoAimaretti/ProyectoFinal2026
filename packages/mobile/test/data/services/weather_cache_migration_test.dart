@@ -8,15 +8,21 @@ import '../repositories/drift_test_helper.dart';
 /// La tabla del clima se renumeró de v4 a v6 al integrar `dev`, que ya usaba
 /// v4 (categorías) y v5 (uso de maquinaria).
 void main() {
-  test('migración 5 → 6 crea la tabla weather_cache', () async {
+  test('una base v5 actualizada crea la tabla weather_cache', () async {
     final db = createTestDatabase();
     addTearDown(db.close);
 
-    // Simula una base v5: la tabla nueva todavía no existe.
+    // Simula una base v5: la tabla nueva todavía no existe, ni las columnas
+    // que agregó v7. Drift always upgrades straight to the current version,
+    // so the upgrade runs 5 → 7, as on a real v5 install.
     await db.customStatement('DROP TABLE weather_cache');
+    await db.customStatement('ALTER TABLE receptions DROP COLUMN operator_id');
+    await db.customStatement(
+      'ALTER TABLE machine_activities DROP COLUMN operator_id',
+    );
     expect(await _hasWeatherCacheTable(db), isFalse);
 
-    await db.migration.onUpgrade(Migrator(db), 5, 6);
+    await db.migration.onUpgrade(Migrator(db), 5, db.schemaVersion);
 
     expect(await _hasWeatherCacheTable(db), isTrue);
 
@@ -36,12 +42,6 @@ void main() {
     expect((await db.weatherCacheDao.get())!.windSpeedKnots, 5.3);
   });
 
-  test('schemaVersion de la base es 6', () {
-    final db = createTestDatabase();
-    addTearDown(db.close);
-
-    expect(db.schemaVersion, 6);
-  });
 }
 
 /// ¿Existe la tabla `weather_cache` en el esquema SQLite?

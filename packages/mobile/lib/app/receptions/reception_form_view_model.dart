@@ -23,7 +23,9 @@ class ReceptionFormViewModel extends ChangeNotifier {
     required InputReader inputReader,
     required AddPhotoUseCase addPhotoUseCase,
     required PhotoPickerService photoPickerService,
+    required String operatorId,
   })  : _createUseCase = createUseCase,
+        _operatorId = operatorId,
         _clientReader = clientReader,
         _inputReader = inputReader,
         _addPhotoUseCase = addPhotoUseCase,
@@ -34,6 +36,18 @@ class ReceptionFormViewModel extends ChangeNotifier {
   final InputReader _inputReader;
   final AddPhotoUseCase _addPhotoUseCase;
   final PhotoPickerService _photoPickerService;
+  String _operatorId;
+
+  /// Operario de la sesión a cuyo nombre se registra la recepción.
+  String get operatorId => _operatorId;
+
+  /// La sesión se restaura de forma asíncrona: el operario se actualiza al
+  /// resolverla para no registrar la recepción a nombre de otro usuario.
+  void setOperator(String operatorId) {
+    if (_operatorId == operatorId) return;
+    _operatorId = operatorId;
+    notifyListeners();
+  }
 
   // ── Catálogos (streams de drift) ────────────────────────────────────────
 
@@ -85,6 +99,7 @@ class ReceptionFormViewModel extends ChangeNotifier {
 
     try {
       final receptionId = await _createUseCase.execute(
+        operatorId: _operatorId,
         clientId: clientId,
         date: date,
         items: items,

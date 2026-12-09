@@ -20,6 +20,7 @@ void main() {
 
     sut = MachineActivityFormViewModel(
       registerUseCase: registerUseCase,
+      operatorId: 'op-1',
       machineReader: machineReader,
       companyReader: companyReader,
     );
@@ -57,6 +58,25 @@ void main() {
     // Debe haber notificado al menos 2 veces: true (start) + false (end).
     expect(notifications, contains(true));
     expect(notifications.last, isFalse);
+  });
+
+  test('register stores the operator set via setOperator', () async {
+    final notifications = <String>[];
+    sut.addListener(() => notifications.add(sut.operatorId));
+
+    sut.setOperator('operator-2');
+    await sut.register(MachineActivity(
+      machineId: 'm-1',
+      type: MachineActivityType.FUEL,
+      date: DateTime(2026, 6, 15),
+      liters: 50.0,
+      companyId: 'company-1',
+    ));
+
+    expect(sut.operatorId, 'operator-2');
+    expect(notifications.first, 'operator-2');
+    final stored = await activityRepo.watchByMachine('m-1').first;
+    expect(stored.single.operatorId, 'operator-2');
   });
 
   test('machines expone stream del MachineReader', () async {

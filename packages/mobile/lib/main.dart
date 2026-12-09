@@ -27,12 +27,16 @@ import 'data/repositories/drift_photo_repository.dart';
 import 'data/repositories/drift_reception_repository.dart';
 import 'data/repositories/drift_session_repository.dart';
 import 'data/repositories/drift_sync_queue_store.dart';
+import 'data/repositories/machine_activity_sync_handler.dart';
 import 'data/repositories/machine_usage_sync_handler.dart';
+import 'data/repositories/reception_sync_handler.dart';
 import 'data/repositories/drift_task_reader.dart';
 import 'data/repositories/drift_weather_cache_repository.dart';
 import 'data/repositories/flutter_sync_delayer.dart';
 import 'data/repositories/http_auth_repository.dart';
 import 'data/repositories/http_daily_report_repository.dart';
+import 'data/repositories/http_machine_activity_repository.dart';
+import 'data/repositories/http_reception_repository.dart';
 import 'data/repositories/http_weather_repository.dart';
 import 'data/repositories/http_machine_usage_repository.dart';
 import 'data/repositories/path_provider_photo_storage_repository.dart';
@@ -271,6 +275,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       inputReader: inputReader,
       addPhotoUseCase: addPhotoUseCase,
       photoPickerService: photoPickerService,
+      // El operario de la sesión se fija al iniciar; el demo usa su propio id.
+      operatorId: _session?.userId ?? 'demo-operario',
     );
 
     // Actividades de maquinaria (CUU08): repositorio + use cases + ViewModels.
@@ -292,6 +298,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       registerUseCase: registerMachineActivityUseCase,
       machineReader: machineReader,
       companyReader: companyReader,
+      operatorId: _session?.userId ?? 'demo-operario',
     );
 
     // Uso por tarea (R021): persistencia local + cola MACHINE_USAGE idempotente.
@@ -374,11 +381,25 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       sessionRepository: sessionRepository,
       tokenRefresher: tokenRefresher,
     );
+    final receptionHandler = ReceptionSyncHandler(
+      db: _database,
+      remoteRepository: HttpReceptionRepository(),
+      sessionRepository: sessionRepository,
+      tokenRefresher: tokenRefresher,
+    );
+    final machineActivityHandler = MachineActivitySyncHandler(
+      db: _database,
+      remoteRepository: HttpMachineActivityRepository(),
+      sessionRepository: sessionRepository,
+      tokenRefresher: tokenRefresher,
+    );
     _syncEngine = SyncEngine(
       queue: store,
       handlers: {
         SyncEntity.dailyReport: dailyReportHandler,
         SyncEntity.machineUsage: machineUsageHandler,
+        SyncEntity.reception: receptionHandler,
+        SyncEntity.machineActivity: machineActivityHandler,
       },
       delayer: FlutterSyncDelayer(),
     );
@@ -423,6 +444,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
         _restoringSession = false;
       });
       if (session != null) {
+        _receptionFormViewModel.setOperator(session.userId);
+        _machineActivityFormViewModel.setOperator(session.userId);
         _machineUsageFormViewModel.setOperator(session.userId);
         _machineUsageFormViewModel.setCompany(session.companyId);
       }
@@ -523,6 +546,9 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
                         final session = _loginViewModel.session;
                         if (session != null) {
                           setState(() => _session = session);
+                          _receptionFormViewModel.setOperator(session.userId);
+                          _machineActivityFormViewModel
+                              .setOperator(session.userId);
                           _machineUsageFormViewModel.setOperator(session.userId);
                           _machineUsageFormViewModel.setCompany(session.companyId);
                           unawaited(_maybeRunSync());

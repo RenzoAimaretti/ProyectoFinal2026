@@ -48,6 +48,22 @@ void main() {
     expect(result.first.liters, 50.0);
   });
 
+  test('create persists the operator and reads it back', () async {
+    await sut.create(MachineActivity(
+      operatorId: 'operator-1',
+      machineId: 'm-1',
+      type: MachineActivityType.FUEL,
+      date: DateTime(2026, 6, 15),
+      liters: 50.0,
+      companyId: 'company-1',
+    ));
+
+    final result = await sut.watchAll().first;
+    expect(result.single.operatorId, 'operator-1');
+    final row = await db.select(db.machineActivities).getSingle();
+    expect(row.operatorId, 'operator-1');
+  });
+
   test('watchByMachine filtra por machineId', () async {
     await sut.create(MachineActivity(
       machineId: 'm-1',

@@ -46,6 +46,23 @@ void main() {
     expect(all.first.status, ReceptionStatus.PENDING_VALIDATION);
   });
 
+  test('create persists the operator and reads it back', () async {
+    await sut.create(
+      Reception(
+        operatorId: 'operator-1',
+        clientId: 'client-1',
+        date: DateTime(2026, 6, 15),
+        status: ReceptionStatus.PENDING_VALIDATION,
+      ),
+      const [ReceptionItem(inputId: 'input-1', quantity: 100, unit: 'L')],
+    );
+
+    final all = await sut.watchAll().first;
+    expect(all.single.operatorId, 'operator-1');
+    final row = await db.select(db.receptions).getSingle();
+    expect(row.operatorId, 'operator-1');
+  });
+
   test('watchSummaries resuelve clientName por join', () async {
     await sut.create(
       Reception(

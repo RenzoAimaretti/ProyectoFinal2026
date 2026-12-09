@@ -37,6 +37,7 @@ void main() {
 
     viewModel = ReceptionFormViewModel(
       createUseCase: createUseCase,
+      operatorId: 'op-1',
       clientReader: clientReader,
       inputReader: inputReader,
       addPhotoUseCase: addPhotoUseCase,

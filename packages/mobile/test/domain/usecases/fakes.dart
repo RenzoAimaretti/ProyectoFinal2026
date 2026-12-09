@@ -216,6 +216,7 @@ class FakeReceptionRepository implements ReceptionRepository {
     final id = 'rec-${++_idCounter}';
     _receptions.add(Reception(
       id: id,
+      operatorId: reception.operatorId,
       clientId: reception.clientId,
       date: reception.date,
       status: reception.status,

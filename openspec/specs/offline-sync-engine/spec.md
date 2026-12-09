@@ -1,7 +1,7 @@
 # Delta Spec — Sprint 2: Motor de Sincronización Offline & API de Partes
 
 **Change:** `sprint2-sync-offline-partes`
-**Alcance:** conectar la base local drift (Sprint 1) con el backend: motor de sync offline-first sobre la outbox, endpoint `DailyReport` y persistencia del `refreshToken`. Solo `DAILY_REPORT` queda cableado end-to-end.
+**Alcance:** conectar la base local drift (Sprint 1) con el backend: motor de sync offline-first sobre la outbox, endpoint `DailyReport` y persistencia del `refreshToken`. Originalmente solo `DAILY_REPORT` quedaba cableado end-to-end; hoy también `MACHINE_USAGE`, `RECEPTION` y `MACHINE_ACTIVITY` (ver Pendientes).
 
 ## Propósito
 
@@ -163,6 +163,6 @@ Al cerrar sesión, el móvil MUST borrar los datos de negocio locales (catálogo
 
 ## Pendientes / Fuera de alcance
 
-- Solo `DAILY_REPORT` cableado end-to-end. `RECEPTION`, `MACHINE_ACTIVITY`, `PHOTO` y `STOCK` existen en la cola pero **sin endpoint backend** este sprint.
+- `DAILY_REPORT`, `MACHINE_USAGE`, `RECEPTION` y `MACHINE_ACTIVITY` se sincronizan end-to-end. `PHOTO` y `STOCK` existen en la cola sin handler: el motor solo lee filas de entidades con handler, así que no bloquean la cola.
 - Down-sync de catálogos: resuelto en el Área E. Las filas retiradas que siguen referenciadas quedan en el dispositivo (no se marcan `deleted`), y no hay pull incremental (`since`/`version`): cada pull es una foto completa.
 - No hay migración de enums del backend.

@@ -31,6 +31,7 @@ void main() {
     final registerUseCase = RegisterMachineActivityUseCase(activityRepo);
     viewModel = MachineActivityFormViewModel(
       registerUseCase: registerUseCase,
+      operatorId: 'op-1',
       machineReader: machineReader,
       companyReader: companyReader,
     );

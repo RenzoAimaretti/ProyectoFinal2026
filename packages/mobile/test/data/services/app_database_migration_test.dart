@@ -81,6 +81,92 @@ void main() {
     expect(await tableNames(), contains('machine_activities'));
   });
 
+  test('version 7 declares a nullable operator on receptions and activities',
+      () async {
+    expect(db.schemaVersion, 7);
+
+    for (final table in ['receptions', 'machine_activities']) {
+      final columns =
+          await db.customSelect('PRAGMA table_info($table)').get();
+      final operator = columns.where(
+        (row) => row.data['name'] == 'operator_id',
+      );
+      expect(operator, hasLength(1), reason: table);
+      expect(operator.single.data['notnull'], 0, reason: table);
+    }
+  });
+
+  test(
+      'upgrade 6 -> 7 adds the operator columns and backfills them with the '
+      'session user', () async {
+    // A version 6 table has no operator column. `operator_id` has no foreign
+    // key nor index, so SQLite can drop it to rebuild the version 6 shape.
+    await db.customStatement('ALTER TABLE receptions DROP COLUMN operator_id');
+    await db.customStatement(
+      'ALTER TABLE machine_activities DROP COLUMN operator_id',
+    );
+    await db.customStatement(
+      "INSERT INTO sessions (id, user_id, email, full_name, role, token, "
+      "last_accessed_at) VALUES ('s-1', 'user-1', 'e@e.com', 'U', "
+      "'OPERARIO', 'tok', 0)",
+    );
+    await db.customStatement(
+      "INSERT INTO clients (id, name, active, created_at, updated_at) "
+      "VALUES ('client-1', 'Cliente', 1, 0, 0)",
+    );
+    await db.customStatement(
+      "INSERT INTO receptions (id, client_id, date, status, created_at, "
+      "updated_at) VALUES ('rec-1', 'client-1', 0, 'PENDING_VALIDATION', 0, 0)",
+    );
+    await db.customStatement(
+      "INSERT INTO companies (id, name, cuit, active, created_at, updated_at) "
+      "VALUES ('company-1', 'Eliggi', '30-1-1', 1, 0, 0)",
+    );
+    await db.customStatement(
+      "INSERT INTO machines (id, company_id, name, status, created_at, "
+      "updated_at) VALUES ('machine-1', 'company-1', 'Tractor', 'ACTIVE', 0, 0)",
+    );
+    await db.customStatement(
+      "INSERT INTO machine_activities (id, machine_id, type, date, created_at, "
+      "updated_at) VALUES ('act-1', 'machine-1', 'FUEL', 0, 0, 0)",
+    );
+
+    await db.migration.onUpgrade(Migrator(db), 6, 7);
+
+    final reception = await db
+        .customSelect("SELECT operator_id FROM receptions WHERE id = 'rec-1'")
+        .getSingle();
+    final activity = await db
+        .customSelect(
+          "SELECT operator_id FROM machine_activities WHERE id = 'act-1'",
+        )
+        .getSingle();
+    expect(reception.data['operator_id'], 'user-1');
+    expect(activity.data['operator_id'], 'user-1');
+  });
+
+  test('upgrade 6 -> 7 without a session leaves the operator null', () async {
+    await db.customStatement('ALTER TABLE receptions DROP COLUMN operator_id');
+    await db.customStatement(
+      'ALTER TABLE machine_activities DROP COLUMN operator_id',
+    );
+    await db.customStatement(
+      "INSERT INTO clients (id, name, active, created_at, updated_at) "
+      "VALUES ('client-1', 'Cliente', 1, 0, 0)",
+    );
+    await db.customStatement(
+      "INSERT INTO receptions (id, client_id, date, status, created_at, "
+      "updated_at) VALUES ('rec-1', 'client-1', 0, 'PENDING_VALIDATION', 0, 0)",
+    );
+
+    await db.migration.onUpgrade(Migrator(db), 6, 7);
+
+    final reception = await db
+        .customSelect("SELECT operator_id FROM receptions WHERE id = 'rec-1'")
+        .getSingle();
+    expect(reception.data['operator_id'], isNull);
+  });
+
   test('a machine usage cannot reference an unknown task', () async {
     await expectLater(
       db.customStatement(

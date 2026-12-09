@@ -6,15 +6,19 @@ import '../models/machine_activity.dart';
 import '../repositories/machine_activity_repository.dart';
 
 /// CUU08: registra una actividad de maquinaria validando los campos requeridos
-/// según el tipo (R018–R021).
+/// según el tipo (R018–R021). La actividad se guarda a nombre del operario de
+/// la sesión (el handler de sync no envía la actividad de otro usuario).
 class RegisterMachineActivityUseCase {
   RegisterMachineActivityUseCase(this._repository);
 
   final MachineActivityRepository _repository;
 
-  Future<void> execute(MachineActivity activity) async {
+  Future<void> execute(
+    MachineActivity activity, {
+    required String operatorId,
+  }) async {
     _validateFields(activity);
-    await _repository.create(activity);
+    await _repository.create(activity.withOperator(operatorId));
   }
 
   void _validateFields(MachineActivity activity) {

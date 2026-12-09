@@ -17,13 +17,27 @@ class MachineActivityFormViewModel extends ChangeNotifier {
     required RegisterMachineActivityUseCase registerUseCase,
     required MachineReader machineReader,
     required CompanyReader companyReader,
+    required String operatorId,
   })  : _registerUseCase = registerUseCase,
+        _operatorId = operatorId,
         _machineReader = machineReader,
         _companyReader = companyReader;
 
   final RegisterMachineActivityUseCase _registerUseCase;
   final MachineReader _machineReader;
   final CompanyReader _companyReader;
+  String _operatorId;
+
+  /// Operario de la sesión a cuyo nombre se registra la actividad.
+  String get operatorId => _operatorId;
+
+  /// La sesión se restaura de forma asíncrona: el operario se actualiza al
+  /// resolverla para no registrar la actividad a nombre de otro usuario.
+  void setOperator(String operatorId) {
+    if (_operatorId == operatorId) return;
+    _operatorId = operatorId;
+    notifyListeners();
+  }
 
   // ── Catálogos (streams de drift) ────────────────────────────────────────
 
@@ -43,7 +57,7 @@ class MachineActivityFormViewModel extends ChangeNotifier {
     _isSaving = true;
     notifyListeners();
     try {
-      await _registerUseCase.execute(activity);
+      await _registerUseCase.execute(activity, operatorId: _operatorId);
     } finally {
       _isSaving = false;
       notifyListeners();

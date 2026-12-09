@@ -88,7 +88,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(QueryExecutor executor) : super(executor);
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -116,6 +116,21 @@ class AppDatabase extends _$AppDatabase {
             // Cache de clima (Sprint 3). Aditiva: tabla nueva, ninguna fila
             // existente se toca.
             await m.createTable(weatherCache);
+          }
+          if (from < 7) {
+            // Creator of receptions and activities, so their sync handlers can
+            // refuse another user's row (H20). Logout clears the outbox, so
+            // the rows already on the device belong to the session's user.
+            await m.addColumn(receptions, receptions.operatorId);
+            await m.addColumn(machineActivities, machineActivities.operatorId);
+            await customStatement(
+              'UPDATE receptions SET operator_id = '
+              '(SELECT user_id FROM sessions LIMIT 1) WHERE operator_id IS NULL',
+            );
+            await customStatement(
+              'UPDATE machine_activities SET operator_id = '
+              '(SELECT user_id FROM sessions LIMIT 1) WHERE operator_id IS NULL',
+            );
           }
         },
         beforeOpen: (details) async {

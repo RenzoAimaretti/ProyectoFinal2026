@@ -6,6 +6,7 @@ import 'enums.dart';
 class Reception {
   const Reception({
     this.id,
+    this.operatorId,
     required this.clientId,
     required this.date,
     required this.status,
@@ -17,6 +18,10 @@ class Reception {
   });
 
   final String? id;
+
+  /// Usuario del backend que registró la recepción. `null` solo en filas
+  /// previas a la v7 sin sesión al migrar: nunca se sincronizan.
+  final String? operatorId;
   final String clientId;
   final DateTime date;
   final ReceptionStatus status;

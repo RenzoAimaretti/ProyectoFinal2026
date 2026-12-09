@@ -29,6 +29,7 @@ void main() {
 
     sut = ReceptionFormViewModel(
       createUseCase: createUseCase,
+      operatorId: 'op-1',
       clientReader: clientReader,
       inputReader: inputReader,
       addPhotoUseCase: addPhotoUseCase,
@@ -62,6 +63,25 @@ void main() {
 
     expect(sut.pickedPhotoPaths, isEmpty);
     expect(sut.isSaving, isFalse);
+  });
+
+  test('create stores the operator set via setOperator', () async {
+    final notifications = <String>[];
+    sut.addListener(() => notifications.add(sut.operatorId));
+
+    sut.setOperator('operator-2');
+    await sut.create(
+      clientId: 'client-1',
+      date: DateTime(2026, 6, 15),
+      items: const [
+        ReceptionItem(inputId: 'input-1', quantity: 50.0, unit: 'L'),
+      ],
+    );
+
+    expect(sut.operatorId, 'operator-2');
+    expect(notifications.first, 'operator-2');
+    final stored = await receptionRepo.watchAll().first;
+    expect(stored.single.operatorId, 'operator-2');
   });
 
   test('create delega a use case, persiste fotos y limpia temporales', () async {
