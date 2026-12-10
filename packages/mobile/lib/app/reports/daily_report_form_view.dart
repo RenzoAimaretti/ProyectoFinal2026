@@ -10,6 +10,7 @@ import '../../presentation/components/inputs/custom_text_field.dart';
 import '../../presentation/components/inputs/date_field.dart';
 import '../../presentation/components/inputs/input_items_editor.dart';
 import '../../presentation/components/photos/photo_picker_grid.dart';
+import '../../presentation/components/dialogs/unsaved_changes_guard.dart';
 import '../../presentation/components/steppers/wizard_stepper.dart';
 import 'daily_report_form_view_model.dart';
 
@@ -57,6 +58,7 @@ class _DailyReportFormViewState extends State<DailyReportFormView> {
 
   // ── Paso 1: jornada ────────────────────────────────────────────────────
   late final TextEditingController _dateController;
+  late final String _initialDateText;
   String _dateText = '';
   String? _dateError;
   String _hectareas = '';
@@ -77,6 +79,7 @@ class _DailyReportFormViewState extends State<DailyReportFormView> {
     final today = _formatDate(DateTime.now());
     _dateController = TextEditingController(text: today);
     _dateText = today;
+    _initialDateText = today;
     // Arranca limpio: descarta fotos/flag de un intento previo cancelado.
     widget.viewModel.reset();
     _inputChoices = widget.viewModel.watchInputChoices(widget.task.laborTypeId);
@@ -113,6 +116,14 @@ class _DailyReportFormViewState extends State<DailyReportFormView> {
   // ── Helpers ─────────────────────────────────────────────────────────────
 
   bool get _isLastStep => _currentStep == _stepLabels.length - 1;
+
+  /// Whether leaving now would lose something the operator entered (H13).
+  bool get _hasUnsavedData =>
+      _dateText != _initialDateText ||
+      _hectareas.trim().isNotEmpty ||
+      _horas.trim().isNotEmpty ||
+      _items.isNotEmpty ||
+      widget.viewModel.pickedPhotoPaths.isNotEmpty;
 
   /// Paso 1 completo: fecha válida y no futura.
   bool get _step1Complete {
@@ -204,56 +215,59 @@ class _DailyReportFormViewState extends State<DailyReportFormView> {
       builder: (context, _) {
         final canContinue = _currentStep == 0 ? _step1Complete : true;
 
-        return Scaffold(
-          appBar: AppBar(title: const Text('Parte Diario')),
-          body: Column(
-            children: [
-              _buildTaskHeader(),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-                child: WizardStepper(
-                  currentStep: _currentStep,
-                  steps: _stepLabels,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Expanded(
-                child: IndexedStack(
-                  index: _currentStep,
-                  children: [
-                    _buildStep1(),
-                    _buildStep2(),
-                    _buildStep3(),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          bottomNavigationBar: SafeArea(
-            minimum: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-            child: Row(
+        return UnsavedChangesGuard(
+          hasUnsavedChanges: _hasUnsavedData,
+          child: Scaffold(
+            appBar: AppBar(title: const Text('Parte Diario')),
+            body: Column(
               children: [
-                if (_currentStep > 0) ...[
-                  Expanded(
-                    child: SecondaryButton(
-                      label: 'Atrás',
-                      icon: Icons.arrow_back,
-                      isFullWidth: true,
-                      onPressed: _back,
-                    ),
+                _buildTaskHeader(),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                  child: WizardStepper(
+                    currentStep: _currentStep,
+                    steps: _stepLabels,
                   ),
-                  const SizedBox(width: 12),
-                ],
+                ),
+                const SizedBox(height: 16),
                 Expanded(
-                  child: PrimaryButton(
-                    label: _isLastStep ? 'Guardar' : 'Siguiente',
-                    icon: _isLastStep ? Icons.check : Icons.arrow_forward,
-                    isFullWidth: true,
-                    isLoading: widget.viewModel.isSaving,
-                    onPressed: canContinue ? _next : null,
+                  child: IndexedStack(
+                    index: _currentStep,
+                    children: [
+                      _buildStep1(),
+                      _buildStep2(),
+                      _buildStep3(),
+                    ],
                   ),
                 ),
               ],
+            ),
+            bottomNavigationBar: SafeArea(
+              minimum: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+              child: Row(
+                children: [
+                  if (_currentStep > 0) ...[
+                    Expanded(
+                      child: SecondaryButton(
+                        label: 'Atrás',
+                        icon: Icons.arrow_back,
+                        isFullWidth: true,
+                        onPressed: _back,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                  ],
+                  Expanded(
+                    child: PrimaryButton(
+                      label: _isLastStep ? 'Guardar' : 'Siguiente',
+                      icon: _isLastStep ? Icons.check : Icons.arrow_forward,
+                      isFullWidth: true,
+                      isLoading: widget.viewModel.isSaving,
+                      onPressed: canContinue ? _next : null,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         );

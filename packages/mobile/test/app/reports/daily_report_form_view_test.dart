@@ -109,4 +109,72 @@ void main() {
       expect(find.text('No se permiten fechas futuras'), findsOneWidget);
     });
   });
+
+  group('H13 — leaving the form', () {
+    Future<void> openForm(WidgetTester tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => DailyReportFormView(
+                      viewModel: viewModel,
+                      task: task,
+                      companyId: 'comp-1',
+                      operatorId: 'op-1',
+                    ),
+                  ),
+                ),
+                child: const Text('Abrir'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Abrir'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('an untouched form closes without asking', (tester) async {
+      await openForm(tester);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('Parte Diario'), findsNothing);
+    });
+
+    testWidgets('typed hectares make back ask before discarding',
+        (tester) async {
+      await openForm(tester);
+
+      // Fields of step 1, in order: Fecha, Hectáreas, Horas.
+      await tester.enterText(find.byType(TextField).at(1), '12.5');
+      await tester.pumpAndSettle();
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      expect(find.text('¿Descartar los datos cargados?'), findsOneWidget);
+      expect(find.text('Parte Diario'), findsOneWidget);
+
+      await tester.tap(find.text('Seguir editando'));
+      await tester.pumpAndSettle();
+      expect(find.text('12.5'), findsOneWidget);
+    });
+
+    testWidgets('a changed date also counts as unsaved data', (tester) async {
+      await openForm(tester);
+
+      await tester.enterText(find.byType(TextField).first, '01/01/2026');
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(find.text('¿Descartar los datos cargados?'), findsOneWidget);
+    });
+  });
 }
