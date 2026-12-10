@@ -75,6 +75,45 @@ void main() {
     expect(machines.single.id, 'machine-1');
   });
 
+  group('H29 — machines in maintenance', () {
+    Machine machine(String id, MachineStatus status) => Machine(
+          id: id,
+          companyId: 'company-1',
+          name: 'Machine $id',
+          status: status,
+          createdAt: DateTime(2026, 1, 1),
+          updatedAt: DateTime(2026, 1, 1),
+          version: 1,
+          deleted: false,
+        );
+
+    test('are not offered for the active company', () async {
+      machineReader.seed(machine('machine-2', MachineStatus.MAINTENANCE));
+
+      final machines = await viewModel.machines.first;
+
+      expect(machines.map((m) => m.id), ['machine-1']);
+    });
+
+    test('are not offered without an active company', () async {
+      machineReader.seed(machine('machine-2', MachineStatus.MAINTENANCE));
+      viewModel.setCompany(null);
+
+      final machines = await viewModel.machines.first;
+
+      expect(machines.map((m) => m.id), ['machine-1']);
+    });
+
+    test('machines out of service are not offered either: the server '
+        'accepts only active ones', () async {
+      machineReader.seed(machine('machine-3', MachineStatus.OUT_OF_SERVICE));
+
+      final machines = await viewModel.machines.first;
+
+      expect(machines.map((m) => m.id), ['machine-1']);
+    });
+  });
+
   test('registra el uso y apaga isSaving', () async {
     expect(viewModel.isSaving, isFalse);
 

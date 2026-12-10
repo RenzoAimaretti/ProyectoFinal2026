@@ -63,4 +63,125 @@ void main() {
     await pumpForm(tester);
     expect(find.text('Tarea task-lon'), findsWidgets);
   });
+
+  // Fields in order: Fecha, Horas de uso, Hectáreas, Observaciones.
+  ({MachineUsageFormViewModel viewModel, FakeMachineUsageRepository repository})
+      buildViewModel() {
+    final tasks = FakeTaskReader()
+      ..seed(const Task(
+        id: 'task-1',
+        lotId: 'lot-1',
+        laborTypeId: 'labor-1',
+        status: TaskStatus.IN_PROGRESS,
+      ));
+    final machines = FakeMachineReader()
+      ..seed(Machine(
+        id: 'machine-1', companyId: 'company-1', name: 'Tractor',
+        status: MachineStatus.ACTIVE, createdAt: now, updatedAt: now,
+        version: 1, deleted: false,
+      ));
+    final repository = FakeMachineUsageRepository();
+    final viewModel = MachineUsageFormViewModel(
+      registerUseCase: RegisterMachineUsageUseCase(repository, tasks),
+      taskReader: tasks,
+      machineReader: machines,
+      operatorId: 'operator-1',
+    );
+    return (viewModel: viewModel, repository: repository);
+  }
+
+  testWidgets('H43: hours typed with a decimal comma are saved as a decimal',
+      (tester) async {
+    final setup = buildViewModel();
+    await tester.pumpWidget(MaterialApp(
+      home: MachineUsageFormView(viewModel: setup.viewModel),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Seleccionar tarea...'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tarea task-1').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Seleccionar máquina...'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tractor').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).at(0), '01/03/2026');
+    await tester.enterText(find.byType(TextField).at(1), '12,5');
+    await tester.enterText(find.byType(TextField).at(2), '3,75');
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Guardar uso'));
+    await tester.tap(find.text('Guardar uso'));
+    await tester.pumpAndSettle();
+
+    expect(setup.repository.usages, hasLength(1));
+    expect(setup.repository.usages.single.usageHours, 12.5);
+    expect(setup.repository.usages.single.hectares, 3.75);
+  });
+
+  group('H13 — leaving the machine usage form', () {
+    Future<void> openForm(WidgetTester tester) async {
+      final setup = buildViewModel();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        MachineUsageFormView(viewModel: setup.viewModel),
+                  ),
+                ),
+                child: const Text('Abrir'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Abrir'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('an untouched form closes without asking', (tester) async {
+      await openForm(tester);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('Uso de Maquinaria'), findsNothing);
+    });
+
+    testWidgets('typed hours make back ask before discarding',
+        (tester) async {
+      await openForm(tester);
+
+      await tester.enterText(find.byType(TextField).at(1), '12.5');
+      await tester.pumpAndSettle();
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      expect(find.text('¿Descartar los datos cargados?'), findsOneWidget);
+      expect(find.text('Uso de Maquinaria'), findsOneWidget);
+
+      await tester.tap(find.text('Seguir editando'));
+      await tester.pumpAndSettle();
+      expect(find.text('12.5'), findsOneWidget);
+    });
+
+    testWidgets('a selected machine also counts as unsaved data',
+        (tester) async {
+      await openForm(tester);
+
+      await tester.tap(find.text('Seleccionar máquina...'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tractor').last);
+      await tester.pumpAndSettle();
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      expect(find.text('¿Descartar los datos cargados?'), findsOneWidget);
+    });
+  });
 }

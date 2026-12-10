@@ -103,5 +103,107 @@ void main() {
       expect(find.text('Mantenimiento'), findsOneWidget);
       expect(find.text('Reparación'), findsOneWidget);
     });
+
+    testWidgets('H43: a cost typed with a decimal comma is saved as a decimal',
+        (tester) async {
+      machineReader.seed(Machine(
+        id: 'm-1',
+        companyId: 'c-1',
+        name: 'Tractor New Holland',
+        status: MachineStatus.ACTIVE,
+        createdAt: DateTime(2026, 1, 1),
+        updatedAt: DateTime(2026, 1, 1),
+        version: 1,
+        deleted: false,
+      ));
+      await tester.pumpWidget(_buildTestable(viewModel));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Seleccionar máquina...'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tractor New Holland').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Mantenimiento'));
+      await tester.pumpAndSettle();
+      // Fields in order: Fecha, Costo, Descripción, Observaciones.
+      await tester.enterText(find.byType(TextField).at(0), '01/03/2026');
+      await tester.enterText(find.byType(TextField).at(1), '1500,5');
+      await tester.enterText(find.byType(TextField).at(2), 'Cambio de filtro');
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byType(PrimaryButton));
+      await tester.tap(find.byType(PrimaryButton));
+      await tester.pumpAndSettle();
+
+      final saved = await activityRepo.watchAll().first;
+      expect(saved, hasLength(1));
+      expect(saved.single.cost, 1500.5);
+    });
+  });
+
+  group('H13 — leaving the machine activity form', () {
+    Future<void> openForm(WidgetTester tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        MachineActivityFormView(viewModel: viewModel),
+                  ),
+                ),
+                child: const Text('Abrir'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Abrir'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('an untouched form closes without asking', (tester) async {
+      await openForm(tester);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('Actividad de Maquinaria'), findsNothing);
+    });
+
+    testWidgets('a typed cost makes back ask before discarding',
+        (tester) async {
+      await openForm(tester);
+
+      await tester.tap(find.text('Mantenimiento'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).at(1), '1500.5');
+      await tester.pumpAndSettle();
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      expect(find.text('¿Descartar los datos cargados?'), findsOneWidget);
+      expect(find.text('Actividad de Maquinaria'), findsOneWidget);
+
+      await tester.tap(find.text('Seguir editando'));
+      await tester.pumpAndSettle();
+      expect(find.text('1500.5'), findsOneWidget);
+    });
+
+    testWidgets('typed observations alone also count as unsaved data',
+        (tester) async {
+      await openForm(tester);
+
+      // Without a type: Fecha, Observaciones.
+      await tester.enterText(find.byType(TextField).at(1), 'Ruido en motor');
+      await tester.pumpAndSettle();
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      expect(find.text('¿Descartar los datos cargados?'), findsOneWidget);
+    });
   });
 }

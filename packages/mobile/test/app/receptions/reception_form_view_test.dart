@@ -4,11 +4,23 @@ import 'package:mobile/app/receptions/reception_form_view.dart';
 import 'package:mobile/app/receptions/reception_form_view_model.dart';
 import 'package:mobile/core/theme/app_theme.dart';
 import 'package:mobile/domain/models/catalogs.dart';
+import 'package:mobile/domain/models/reception.dart';
 import 'package:mobile/domain/usecases/add_photo_usecase.dart';
 import 'package:mobile/domain/usecases/create_reception_usecase.dart';
 import 'package:mobile/presentation/components/buttons/primary_button.dart';
 
 import '../../domain/usecases/fakes.dart';
+
+/// Keeps the items of the last created reception (the shared fake drops them).
+class _RecordingReceptionRepository extends FakeReceptionRepository {
+  List<ReceptionItem> lastItems = const [];
+
+  @override
+  Future<String> create(Reception reception, List<ReceptionItem> items) {
+    lastItems = items;
+    return super.create(reception, items);
+  }
+}
 
 Widget _buildTestable(ReceptionFormViewModel vm) {
   return MaterialApp(
@@ -18,7 +30,7 @@ Widget _buildTestable(ReceptionFormViewModel vm) {
 }
 
 void main() {
-  late FakeReceptionRepository receptionRepo;
+  late _RecordingReceptionRepository receptionRepo;
   late FakeClientReader clientReader;
   late FakeInputReader inputReader;
   late FakePhotoRepository photoRepo;
@@ -26,7 +38,7 @@ void main() {
   late ReceptionFormViewModel viewModel;
 
   setUp(() {
-    receptionRepo = FakeReceptionRepository();
+    receptionRepo = _RecordingReceptionRepository();
     clientReader = FakeClientReader();
     inputReader = FakeInputReader();
     photoRepo = FakePhotoRepository();
@@ -124,6 +136,117 @@ void main() {
       final pending = await receptionRepo.watchPending().first;
       expect(pending, hasLength(1));
       expect(pending.first.clientId, 'client-1');
+    });
+
+    testWidgets('H43: a quantity typed with a decimal comma is saved',
+        (tester) async {
+      clientReader.seed(Client(
+        id: 'client-1',
+        name: 'Agropecuaria Sur',
+        active: true,
+        createdAt: DateTime(2026, 1, 1),
+        updatedAt: DateTime(2026, 1, 1),
+        version: 1,
+        deleted: false,
+      ));
+      inputReader.seed(Input(
+        id: 'input-1',
+        name: 'Glifosato',
+        unit: 'L',
+        active: true,
+        createdAt: DateTime(2026, 1, 1),
+        updatedAt: DateTime(2026, 1, 1),
+        version: 1,
+        deleted: false,
+      ));
+      await tester.pumpWidget(_buildTestable(viewModel));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Seleccionar cliente...'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Agropecuaria Sur').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Agregar insumo'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Seleccionar insumo...'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Glifosato').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '12,5');
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byType(PrimaryButton));
+      await tester.tap(find.byType(PrimaryButton));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Las cantidades de los insumos deben ser mayores a 0'),
+        findsNothing,
+      );
+      expect(receptionRepo.lastItems.single.quantity, 12.5);
+    });
+  });
+
+  group('H13 — leaving the reception form', () {
+    Future<void> openForm(WidgetTester tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => ReceptionFormView(viewModel: viewModel),
+                  ),
+                ),
+                child: const Text('Abrir'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Abrir'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('an untouched form closes without asking', (tester) async {
+      await openForm(tester);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('Recepción de Insumos'), findsNothing);
+    });
+
+    testWidgets('a typed quantity makes back ask before discarding',
+        (tester) async {
+      await openForm(tester);
+
+      await tester.tap(find.text('Agregar insumo'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '12.5');
+      await tester.pumpAndSettle();
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      expect(find.text('¿Descartar los datos cargados?'), findsOneWidget);
+      expect(find.text('Recepción de Insumos'), findsOneWidget);
+
+      await tester.tap(find.text('Seguir editando'));
+      await tester.pumpAndSettle();
+      expect(find.text('12.5'), findsOneWidget);
+    });
+
+    testWidgets('picked photos also count as unsaved data', (tester) async {
+      await openForm(tester);
+
+      viewModel.setPickedPhotos(['/tmp/remito_1.jpg']);
+      await tester.pumpAndSettle();
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      expect(find.text('¿Descartar los datos cargados?'), findsOneWidget);
     });
   });
 }

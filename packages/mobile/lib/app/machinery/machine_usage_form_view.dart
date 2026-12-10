@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/decimal_parser.dart';
 import '../../domain/models/catalogs.dart';
 import '../../domain/models/machine_usage.dart';
 import '../../presentation/components/buttons/primary_button.dart';
+import '../../presentation/components/dialogs/unsaved_changes_guard.dart';
 import '../../presentation/components/inputs/custom_dropdown.dart';
 import '../../presentation/components/inputs/custom_text_field.dart';
 import '../../presentation/components/inputs/date_field.dart';
@@ -31,6 +33,22 @@ class _MachineUsageFormViewState extends State<MachineUsageFormView> {
   final _hectareasController = TextEditingController();
   final _observacionesController = TextEditingController();
 
+  late final List<TextEditingController> _textControllers = [
+    _fechaController,
+    _horasController,
+    _hectareasController,
+    _observacionesController,
+  ];
+
+  /// Rebuilds the leave guard while the operator types.
+  late final Listenable _textFields = Listenable.merge(_textControllers);
+
+  /// Whether the operator entered anything that leaving would discard.
+  bool get _hasUnsavedData =>
+      _taskId != null ||
+      _machineId != null ||
+      _textControllers.any((controller) => controller.text.trim().isNotEmpty);
+
   @override
   void dispose() {
     _fechaController.dispose();
@@ -56,8 +74,8 @@ class _MachineUsageFormViewState extends State<MachineUsageFormView> {
     if (!isValidDate(_fechaController.text)) {
       return fechaInvalidaMensaje;
     }
-    final horas = double.tryParse(_horasController.text.trim());
-    final hectareas = double.tryParse(_hectareasController.text.trim());
+    final horas = parseDecimal(_horasController.text);
+    final hectareas = parseDecimal(_hectareasController.text);
     if (horas == null && hectareas == null) {
       return 'Cargá las horas de uso o las hectáreas trabajadas.';
     }
@@ -83,8 +101,8 @@ class _MachineUsageFormViewState extends State<MachineUsageFormView> {
           taskId: _taskId!,
           machineId: _machineId!,
           operatorId: widget.viewModel.operatorId,
-          usageHours: double.tryParse(_horasController.text.trim()),
-          hectares: double.tryParse(_hectareasController.text.trim()),
+          usageHours: parseDecimal(_horasController.text),
+          hectares: parseDecimal(_hectareasController.text),
           workDate: _parseDate(_fechaController.text),
           observations: _orNull(_observacionesController.text),
         ),
@@ -111,6 +129,17 @@ class _MachineUsageFormViewState extends State<MachineUsageFormView> {
 
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: _textFields,
+      builder: (context, child) => UnsavedChangesGuard(
+        hasUnsavedChanges: _hasUnsavedData,
+        child: child!,
+      ),
+      child: _buildForm(),
+    );
+  }
+
+  Widget _buildForm() {
     return ListenableBuilder(
       listenable: widget.viewModel,
       builder: (context, _) {

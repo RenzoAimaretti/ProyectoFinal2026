@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/decimal_parser.dart';
 import '../../domain/models/catalogs.dart';
 import '../../domain/models/enums.dart';
 import '../../domain/models/machine_activity.dart';
 import '../../presentation/components/buttons/primary_button.dart';
+import '../../presentation/components/dialogs/unsaved_changes_guard.dart';
 import '../../presentation/components/inputs/custom_dropdown.dart';
 import '../../presentation/components/inputs/custom_text_field.dart';
 import '../../presentation/components/inputs/date_field.dart';
@@ -48,6 +50,27 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
   final _hectareasController = TextEditingController();
   final _observacionesController = TextEditingController();
 
+  late final List<TextEditingController> _textControllers = [
+    _fechaController,
+    _litrosController,
+    _comprobanteController,
+    _costoController,
+    _descripcionController,
+    _horasController,
+    _hectareasController,
+    _observacionesController,
+  ];
+
+  /// Rebuilds the leave guard while the operator types.
+  late final Listenable _textFields = Listenable.merge(_textControllers);
+
+  /// Whether the operator entered anything that leaving would discard.
+  bool get _hasUnsavedData =>
+      _machineId != null ||
+      _type != null ||
+      _companyId != null ||
+      _textControllers.any((controller) => controller.text.trim().isNotEmpty);
+
   @override
   void dispose() {
     _fechaController.dispose();
@@ -82,7 +105,7 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
     }
     switch (_type!) {
       case MachineActivityType.FUEL:
-        final litros = double.tryParse(_litrosController.text);
+        final litros = parseDecimal(_litrosController.text);
         if (litros == null || litros <= 0) {
           return 'Los litros de combustible deben ser mayores a 0.';
         }
@@ -92,7 +115,7 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
         break;
       case MachineActivityType.MAINTENANCE:
       case MachineActivityType.REPAIR:
-        final costo = double.tryParse(_costoController.text);
+        final costo = parseDecimal(_costoController.text);
         if (costo == null || costo <= 0) {
           return 'El costo debe ser mayor a 0.';
         }
@@ -101,11 +124,11 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
         }
         break;
       case MachineActivityType.FIELD_USAGE:
-        final horas = double.tryParse(_horasController.text);
+        final horas = parseDecimal(_horasController.text);
         if (horas == null || horas <= 0) {
           return 'Las horas de uso deben ser mayores a 0.';
         }
-        final hectareas = double.tryParse(_hectareasController.text);
+        final hectareas = parseDecimal(_hectareasController.text);
         if (hectareas == null || hectareas <= 0) {
           return 'Las hectáreas deben ser mayores a 0.';
         }
@@ -137,18 +160,16 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
       machineId: _machineId!,
       type: _type!,
       date: _parseDate(_fechaController.text),
-      liters: _parseDouble(_litrosController.text),
+      liters: parseDecimal(_litrosController.text),
       receipt: _orNull(_comprobanteController.text),
-      cost: _parseDouble(_costoController.text),
+      cost: parseDecimal(_costoController.text),
       spareParts: _orNull(_descripcionController.text),
-      usageHours: _parseDouble(_horasController.text),
-      hectares: _parseDouble(_hectareasController.text),
+      usageHours: parseDecimal(_horasController.text),
+      hectares: parseDecimal(_hectareasController.text),
       companyId: _companyId,
       observations: _orNull(_observacionesController.text),
     );
   }
-
-  static double? _parseDouble(String value) => double.tryParse(value.trim());
 
   static String? _orNull(String value) {
     final trimmed = value.trim();
@@ -294,6 +315,17 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
 
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: _textFields,
+      builder: (context, child) => UnsavedChangesGuard(
+        hasUnsavedChanges: _hasUnsavedData,
+        child: child!,
+      ),
+      child: _buildForm(),
+    );
+  }
+
+  Widget _buildForm() {
     return ListenableBuilder(
       listenable: widget.viewModel,
       builder: (context, _) {

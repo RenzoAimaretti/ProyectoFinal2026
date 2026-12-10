@@ -1,0 +1,48 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile/core/theme/app_theme.dart';
+import 'package:mobile/presentation/components/inputs/input_items_editor.dart';
+
+void main() {
+  Future<List<InputItemValue>> typeQuantity(
+    WidgetTester tester,
+    String quantity,
+  ) async {
+    var items = <InputItemValue>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: InputItemsEditor(onItemsChanged: (value) => items = value),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Agregar insumo'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), quantity);
+    await tester.pumpAndSettle();
+    return items;
+  }
+
+  group('H43 — InputItemsEditor quantity', () {
+    testWidgets('a decimal comma is parsed as a decimal', (tester) async {
+      final items = await typeQuantity(tester, '12,5');
+
+      expect(items.single.quantity, 12.5);
+    });
+
+    testWidgets('a decimal point still parses', (tester) async {
+      final items = await typeQuantity(tester, '12.5');
+
+      expect(items.single.quantity, 12.5);
+    });
+
+    testWidgets('non-numeric text still becomes 0', (tester) async {
+      final items = await typeQuantity(tester, 'abc');
+
+      expect(items.single.quantity, 0);
+    });
+  });
+}

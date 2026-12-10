@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/app/machinery/machine_activity_form_view_model.dart';
+import 'package:mobile/domain/models/catalogs.dart';
 import 'package:mobile/domain/models/enums.dart';
 import 'package:mobile/domain/models/machine_activity.dart';
 import 'package:mobile/domain/usecases/register_machine_activity_usecase.dart';
@@ -87,5 +88,23 @@ void main() {
   test('companies expone stream del CompanyReader', () async {
     final result = await sut.companies.first;
     expect(result, isEmpty);
+  });
+
+  test('H29: keeps offering machines in maintenance (a maintenance '
+      'activity is recorded on them)', () async {
+    machineReader.seed(Machine(
+      id: 'm-maint',
+      companyId: 'c-1',
+      name: 'Agrale 5020',
+      status: MachineStatus.MAINTENANCE,
+      createdAt: DateTime(2026, 1, 1),
+      updatedAt: DateTime(2026, 1, 1),
+      version: 1,
+      deleted: false,
+    ));
+
+    final machines = await sut.machines.first;
+
+    expect(machines.map((m) => m.id), ['m-maint']);
   });
 }

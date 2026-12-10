@@ -4,6 +4,7 @@ import '../../core/theme/app_colors.dart';
 import '../../domain/models/catalogs.dart';
 import '../../domain/models/reception.dart';
 import '../../presentation/components/buttons/primary_button.dart';
+import '../../presentation/components/dialogs/unsaved_changes_guard.dart';
 import '../../presentation/components/inputs/custom_dropdown.dart';
 import '../../presentation/components/inputs/input_items_editor.dart';
 import '../../presentation/components/photos/photo_picker_grid.dart';
@@ -28,6 +29,13 @@ class ReceptionFormView extends StatefulWidget {
 class _ReceptionFormViewState extends State<ReceptionFormView> {
   String? _clientId;
   List<InputItemValue> _items = const [];
+
+  /// Whether the operator entered anything that leaving would discard: a
+  /// client, an input line (even an empty one) or a picked photo.
+  bool get _hasUnsavedData =>
+      _clientId != null ||
+      _items.isNotEmpty ||
+      widget.viewModel.pickedPhotoPaths.isNotEmpty;
 
   @override
   void initState() {
@@ -83,58 +91,61 @@ class _ReceptionFormViewState extends State<ReceptionFormView> {
     return ListenableBuilder(
       listenable: widget.viewModel,
       builder: (context, _) {
-        return Scaffold(
-          backgroundColor: AppColors.surface,
-          appBar: AppBar(title: const Text('Recepción de Insumos')),
-          body: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Cliente',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.onSurface,
+        return UnsavedChangesGuard(
+          hasUnsavedChanges: _hasUnsavedData,
+          child: Scaffold(
+            backgroundColor: AppColors.surface,
+            appBar: AppBar(title: const Text('Recepción de Insumos')),
+            body: SingleChildScrollView(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Cliente',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.onSurface,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Seleccioná el cliente que entrega los insumos.',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: AppColors.onSurfaceVariant,
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Seleccioná el cliente que entrega los insumos.',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: AppColors.onSurfaceVariant,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 16),
-                _clientDropdown(),
-                const SizedBox(height: 24),
-                const Text(
-                  'Insumos recibidos',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.onSurface,
+                  const SizedBox(height: 16),
+                  _clientDropdown(),
+                  const SizedBox(height: 24),
+                  const Text(
+                    'Insumos recibidos',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.onSurface,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                _inputsEditor(),
-                const SizedBox(height: 24),
-                PhotoPickerGrid(
-                  photoPickerService: widget.viewModel.photoPickerService,
-                  initialPaths: widget.viewModel.pickedPhotoPaths,
-                  onPathsChanged: widget.viewModel.setPickedPhotos,
-                ),
-                const SizedBox(height: 32),
-                PrimaryButton(
-                  label: 'Guardar recepción',
-                  icon: Icons.check,
-                  isFullWidth: true,
-                  isLoading: widget.viewModel.isSaving,
-                  onPressed: _save,
-                ),
-              ],
+                  const SizedBox(height: 12),
+                  _inputsEditor(),
+                  const SizedBox(height: 24),
+                  PhotoPickerGrid(
+                    photoPickerService: widget.viewModel.photoPickerService,
+                    initialPaths: widget.viewModel.pickedPhotoPaths,
+                    onPathsChanged: widget.viewModel.setPickedPhotos,
+                  ),
+                  const SizedBox(height: 32),
+                  PrimaryButton(
+                    label: 'Guardar recepción',
+                    icon: Icons.check,
+                    isFullWidth: true,
+                    isLoading: widget.viewModel.isSaving,
+                    onPressed: _save,
+                  ),
+                ],
+              ),
             ),
           ),
         );

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/decimal_parser.dart';
 import '../buttons/secondary_button.dart';
 import 'custom_dropdown.dart';
 import 'custom_text_field.dart';
@@ -126,7 +127,7 @@ class _InputItemsEditorState extends State<InputItemsEditor> {
             (l) => InputItemValue(
               inputId: l.inputId ?? '',
               unit: l.unit ?? '',
-              quantity: double.tryParse(l.quantity) ?? 0,
+              quantity: parseDecimal(l.quantity) ?? 0,
             ),
           )
           .toList(),
