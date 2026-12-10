@@ -81,4 +81,42 @@ void main() {
     expect(localData.clearAllCalled, isTrue);
     expect(sessionRepository.clearCalled, isTrue);
   });
+
+  test('with rejected records only: warns with the rejected count and touches nothing',
+      () async {
+    localData.rejected = 1;
+
+    await expectLater(
+      sut.execute(),
+      throwsA(isA<PendingSyncOnLogoutException>()
+          .having((e) => e.pendingCount, 'pendingCount', 0)
+          .having((e) => e.rejectedCount, 'rejectedCount', 1)),
+    );
+    expect(authRepository.logoutCalled, isFalse);
+    expect(localData.clearAllCalled, isFalse);
+    expect(sessionRepository.clearCalled, isFalse);
+  });
+
+  test('with pending and rejected records: reports both counts separately',
+      () async {
+    localData.pending = 2;
+    localData.rejected = 1;
+
+    await expectLater(
+      sut.execute(),
+      throwsA(isA<PendingSyncOnLogoutException>()
+          .having((e) => e.pendingCount, 'pendingCount', 2)
+          .having((e) => e.rejectedCount, 'rejectedCount', 1)),
+    );
+  });
+
+  test('with rejected records and confirmed discard: clears data and closes the session',
+      () async {
+    localData.rejected = 1;
+
+    await sut.execute(discardPending: true);
+
+    expect(localData.clearAllCalled, isTrue);
+    expect(sessionRepository.clearCalled, isTrue);
+  });
 }

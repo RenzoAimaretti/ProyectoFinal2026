@@ -17,14 +17,50 @@ class SyncQueueDao extends DatabaseAccessor<AppDatabase>
         .watch();
   }
 
-  /// Cantidad de filas `PENDING` (badge "pendientes de sincronización").
-  Stream<int> watchPendingCount() {
+  /// Rows still waiting to be sent, `PENDING` or `PROCESSING` (badge
+  /// "pendientes de sincronización" and the logout warning).
+  Stream<int> watchPendingCount() => _countWithStatus(_unsent).watchSingle();
+
+  /// Rows still waiting to be sent, `PENDING` or `PROCESSING`.
+  Future<int> countPending() => _countWithStatus(_unsent).getSingle();
+
+  /// Rows the server rejected for good (`FAILED`).
+  Stream<int> watchFailedCount() => _countWithStatus({'FAILED'}).watchSingle();
+
+  /// Rows the server rejected for good (`FAILED`).
+  Future<int> countFailed() => _countWithStatus({'FAILED'}).getSingle();
+
+  /// `FAILED` rows in FIFO order (`createdAt` ascending).
+  Stream<List<SyncQueueEntry>> watchFailed() {
+    return (select(syncQueue)
+          ..where((t) => t.status.equals('FAILED'))
+          ..orderBy([(t) => OrderingTerm.asc(t.createdAt)]))
+        .watch();
+  }
+
+  /// Puts a `FAILED` row back in the queue: `PENDING`, attempts 0 and no
+  /// error. Any other row is left untouched.
+  Future<void> retryFailed(String id) {
+    return (update(syncQueue)
+          ..where((t) => t.id.equals(id) & t.status.equals('FAILED')))
+        .write(
+          SyncQueueCompanion(
+            status: const Value('PENDING'),
+            attempts: const Value(0),
+            lastError: const Value(null),
+            updatedAt: Value(DateTime.now()),
+          ),
+        );
+  }
+
+  static const _unsent = {'PENDING', 'PROCESSING'};
+
+  Selectable<int> _countWithStatus(Set<String> statuses) {
     final countExp = syncQueue.id.count();
     return (selectOnly(syncQueue)
           ..addColumns([countExp])
-          ..where(syncQueue.status.equals('PENDING')))
-        .map((row) => row.read(countExp) ?? 0)
-        .watchSingle();
+          ..where(syncQueue.status.isIn(statuses)))
+        .map((row) => row.read(countExp) ?? 0);
   }
 
   /// Cantidad total de filas del outbox, en cualquier estado. Solo sube cuando

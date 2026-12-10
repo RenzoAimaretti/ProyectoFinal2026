@@ -96,9 +96,22 @@ class SyncUnauthorizedException extends DomainException {
 /// Logout con registros del outbox sin enviar: si se cierra la sesión se
 /// descartan (nunca se envían con el token de otro usuario). La UI pide
 /// confirmación explícita antes de reintentar con `discardPending: true`.
+///
+/// [pendingCount] counts records still waiting to be sent (the same number as
+/// the pending badge); [rejectedCount] counts the ones the server rejected.
 class PendingSyncOnLogoutException extends DomainException {
-  PendingSyncOnLogoutException(this.pendingCount)
-      : super('Hay $pendingCount registros sin sincronizar');
+  PendingSyncOnLogoutException(this.pendingCount, {this.rejectedCount = 0})
+    : super(
+        rejectedCount == 0
+            ? 'Hay $pendingCount registros sin sincronizar'
+            : pendingCount == 0
+            ? 'Hay $rejectedCount '
+                  '${rejectedCount == 1 ? 'registro' : 'registros'} con '
+                  'error sin sincronizar'
+            : 'Hay $pendingCount registros pendientes y $rejectedCount '
+                  'con error sin sincronizar',
+      );
 
   final int pendingCount;
+  final int rejectedCount;
 }

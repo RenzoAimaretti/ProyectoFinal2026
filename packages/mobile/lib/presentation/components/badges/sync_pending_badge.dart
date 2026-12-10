@@ -7,7 +7,8 @@ import '../../../core/theme/app_colors.dart';
 /// Badge "pendientes de sincronización" (design §7).
 ///
 /// Componente standalone y reutilizable: recibe un [Stream<int>] con la
-/// cantidad de filas `PENDING` en `SyncQueue` y no importa drift ni la base.
+/// cantidad de filas `PENDING` o `PROCESSING` en `SyncQueue` (la misma que
+/// el aviso de logout) y no importa drift ni la base.
 /// Cuando no hay pendientes no renderiza nada.
 class SyncPendingBadge extends StatelessWidget {
   const SyncPendingBadge({super.key, required this.pendingCount});

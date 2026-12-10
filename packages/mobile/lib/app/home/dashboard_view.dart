@@ -8,6 +8,7 @@ import '../../domain/models/session.dart';
 import '../../domain/models/task.dart';
 import '../../domain/models/weather_reading.dart';
 import '../../presentation/components/badges/sync_pending_badge.dart';
+import '../../presentation/components/badges/sync_rejected_badge.dart';
 import '../../presentation/components/selectors/multi_firma_selector.dart';
 import '../machinery/machine_activities_view.dart';
 import '../machinery/machine_activities_view_model.dart';
@@ -23,6 +24,8 @@ import '../reports/daily_report_form_view.dart';
 import '../reports/daily_report_form_view_model.dart';
 import '../reports/daily_reports_view.dart';
 import '../reports/daily_reports_view_model.dart';
+import '../sync/rejected_sync_view.dart';
+import '../sync/rejected_sync_view_model.dart';
 import '../tasks/tasks_view.dart';
 import '../tasks/tasks_view_model.dart';
 import 'logout_button.dart';
@@ -46,6 +49,8 @@ class DashboardView extends StatefulWidget {
     required this.companies,
     required this.onFirmChanged,
     required this.pendingSyncCount,
+    required this.rejectedSyncCount,
+    required this.rejectedSyncViewModel,
     required this.onLogout,
     required this.tasksViewModel,
     required this.dailyReportsViewModel,
@@ -69,6 +74,12 @@ class DashboardView extends StatefulWidget {
 
   /// Cantidad de operaciones pendientes de sincronización (`SyncQueue`).
   final Stream<int> pendingSyncCount;
+
+  /// Records the server rejected (`FAILED` rows): red "N con error" badge.
+  final Stream<int> rejectedSyncCount;
+
+  /// "Envíos con error" screen, opened from the red badge.
+  final RejectedSyncViewModel rejectedSyncViewModel;
 
   final Future<void> Function({required bool discardPending}) onLogout;
 
@@ -139,6 +150,17 @@ class _DashboardViewState extends State<DashboardView> {
           task: task,
           companyId: companyId,
           operatorId: widget.session.userId,
+        ),
+      ),
+    );
+  }
+
+  /// Opens "Envíos con error" (records the server rejected).
+  void _openRejectedSync() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => RejectedSyncView(
+          viewModel: widget.rejectedSyncViewModel,
         ),
       ),
     );
@@ -264,6 +286,10 @@ class _DashboardViewState extends State<DashboardView> {
           ],
         ),
         actions: [
+          SyncRejectedBadge(
+            rejectedCount: widget.rejectedSyncCount,
+            onTap: _openRejectedSync,
+          ),
           SyncPendingBadge(pendingCount: widget.pendingSyncCount),
           const SizedBox(width: 4),
           LogoutButton(onLogout: widget.onLogout),

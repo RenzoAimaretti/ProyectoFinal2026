@@ -14,6 +14,7 @@ import 'app/receptions/reception_form_view_model.dart';
 import 'app/receptions/receptions_view_model.dart';
 import 'app/reports/daily_report_form_view_model.dart';
 import 'app/reports/daily_reports_view_model.dart';
+import 'app/sync/rejected_sync_view_model.dart';
 import 'app/tasks/tasks_view_model.dart';
 import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
@@ -25,6 +26,7 @@ import 'data/repositories/drift_field_catalog_repository.dart';
 import 'data/repositories/drift_machine_usage_repository.dart';
 import 'data/repositories/drift_photo_repository.dart';
 import 'data/repositories/drift_reception_repository.dart';
+import 'data/repositories/drift_rejected_sync_repository.dart';
 import 'data/repositories/drift_session_repository.dart';
 import 'data/repositories/drift_sync_queue_store.dart';
 import 'data/repositories/machine_activity_sync_handler.dart';
@@ -58,6 +60,7 @@ import 'domain/usecases/create_daily_report_usecase.dart';
 import 'domain/usecases/create_reception_usecase.dart';
 import 'domain/usecases/delete_photo_usecase.dart';
 import 'domain/usecases/demo_login_usecase.dart';
+import 'domain/usecases/discard_rejected_sync_usecase.dart';
 import 'domain/usecases/get_weather_usecase.dart';
 import 'domain/usecases/list_assigned_tasks_usecase.dart';
 import 'domain/usecases/list_daily_reports_usecase.dart';
@@ -72,6 +75,8 @@ import 'domain/services/outbox_sync_trigger.dart';
 import 'domain/usecases/refresh_field_catalog_usecase.dart';
 import 'domain/usecases/register_machine_usage_usecase.dart';
 import 'domain/usecases/restore_session_usecase.dart';
+import 'domain/usecases/retry_rejected_sync_usecase.dart';
+import 'domain/usecases/watch_rejected_sync_usecase.dart';
 import 'presentation/preview/components_preview_screen.dart';
 
 /// Flag para validación de prototipos (showroom). En `false` (default) muestra
@@ -119,6 +124,10 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
 
   /// Pendientes de sincronización (badge del dashboard).
   late final Stream<int> _pendingSyncCount;
+
+  /// Records the server rejected: red badge and "Envíos con error" screen.
+  late final Stream<int> _rejectedSyncCount;
+  late final RejectedSyncViewModel _rejectedSyncViewModel;
 
   /// Razones sociales reales (catálogo) para el selector global de firma.
   late final Stream<List<domain.Company>> _companies;
@@ -203,6 +212,22 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     addPhotoUseCase = AddPhotoUseCase(photoRepository, photoStorage);
     deletePhotoUseCase = DeletePhotoUseCase(photoRepository, photoStorage);
     photoPickerService = PhotoPickerService();
+
+    // Server rejections (H28): red badge + list with Reintentar / Descartar.
+    // A retry does not change the queue size, so it starts the cycle itself.
+    final rejectedSyncRepository = DriftRejectedSyncRepository(_database);
+    _rejectedSyncCount = rejectedSyncRepository.watchRejectedCount();
+    _rejectedSyncViewModel = RejectedSyncViewModel(
+      watchUseCase: WatchRejectedSyncUseCase(rejectedSyncRepository),
+      retryUseCase: RetryRejectedSyncUseCase(
+        rejectedSyncRepository,
+        runSync: _maybeRunSync,
+      ),
+      discardUseCase: DiscardRejectedSyncUseCase(
+        rejectedSyncRepository,
+        photoStorage,
+      ),
+    );
 
     // Catálogos (readers drift) para los selectores de CUU05/06/08.
     final companyReader = DriftCompanyReader(_database);
@@ -529,6 +554,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
                       companies: _companies,
                       onFirmChanged: _handleFirmChanged,
                       pendingSyncCount: _pendingSyncCount,
+                      rejectedSyncCount: _rejectedSyncCount,
+                      rejectedSyncViewModel: _rejectedSyncViewModel,
                       onLogout: _handleLogout,
                       tasksViewModel: _tasksViewModel,
                       dailyReportsViewModel: _dailyReportsViewModel,

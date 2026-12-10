@@ -6,11 +6,12 @@ import 'package:mobile/domain/errors.dart';
 void main() {
   late List<bool> calls;
   late int pending;
+  late int rejected;
 
   Future<void> onLogout({required bool discardPending}) async {
     calls.add(discardPending);
-    if (!discardPending && pending > 0) {
-      throw PendingSyncOnLogoutException(pending);
+    if (!discardPending && pending + rejected > 0) {
+      throw PendingSyncOnLogoutException(pending, rejectedCount: rejected);
     }
   }
 
@@ -27,6 +28,7 @@ void main() {
   setUp(() {
     calls = [];
     pending = 0;
+    rejected = 0;
   });
 
   testWidgets('sin pendientes cierra sesión directo, sin diálogo', (tester) async {
@@ -82,5 +84,41 @@ void main() {
 
     expect(calls, [false]);
     expect(find.byType(AlertDialog), findsNothing);
+  });
+
+  testWidgets('with pending and rejected records reports both counts separately',
+      (tester) async {
+    pending = 2;
+    rejected = 1;
+    await pumpButton(tester);
+
+    await tester.tap(find.byTooltip('Cerrar sesión'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Hay 2 registros pendientes y 1 con error sin sincronizar. '
+          'Si cierra la sesión ahora, se descartarán y no se enviarán.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('with rejected records only names them as errors and still discards on confirm',
+      (tester) async {
+    rejected = 1;
+    await pumpButton(tester);
+
+    await tester.tap(find.byTooltip('Cerrar sesión'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Hay 1 registro con error sin sincronizar. Si cierra la '
+          'sesión ahora, se descartará y no se enviará.'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Descartar y salir'));
+    await tester.pumpAndSettle();
+
+    expect(calls, [false, true]);
   });
 }

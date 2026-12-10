@@ -21,14 +21,14 @@ El motor MUST drenar la outbox en orden FIFO: lee filas `PENDING` vía `SyncQueu
 - **THEN** queda PENDING sin procesarse (habilitación futura sin tocar el engine).
 
 #### Requirement: Ciclo de vida de la cola
-Una fila de outbox MUST transicionar `PENDING → PROCESSING → DONE | FAILED`. Las filas `DONE` se **borran** (sin retención de auditoría). Las filas `FAILED` se **conservan** con `attempts+1` y `lastError`. El badge de sync cuenta **solo** `PENDING`.
+Una fila de outbox MUST transicionar `PENDING → PROCESSING → DONE | FAILED`. Las filas `DONE` se **borran** (sin retención de auditoría). Las filas `FAILED` se **conservan** con `attempts+1` y `lastError`. El badge de pendientes cuenta las filas `PENDING` y `PROCESSING` (las que todavía se van a enviar); las `FAILED` se muestran aparte (ver "Rechazos del servidor visibles y resolubles").
 
 - **GIVEN** una fila PENDING enviada con éxito
 - **WHEN** el backend confirma la creación
 - **THEN** la fila se elimina y no aparece en el badge.
 - **GIVEN** una fila con error permanente (4xx)
 - **WHEN** el motor la marca FAILED
-- **THEN** se conserva con `attempts+1` y `lastError` descriptivo, y no cuenta en el badge.
+- **THEN** se conserva con `attempts+1` y `lastError` descriptivo, y no cuenta en el badge de pendientes.
 
 #### Requirement: Retry con backoff y poison message
 El motor MUST distinguir errores retriables de permanentes: **5xx/red** reintenta con backoff exponencial (máx. 5 intentos por ciclo; agotados, la fila queda `PENDING` y el ciclo termina hasta el próximo disparo, nunca `FAILED`); **4xx** marca `FAILED` inmediato (poison message: no reintenta ni bloquea la cola).
@@ -153,13 +153,27 @@ El móvil MUST descargar el catálogo al restaurar la sesión, al iniciar sesió
 El catálogo ficticio MUST cargarse únicamente al entrar en modo demo, nunca al arrancar la app ni con una sesión real.
 
 #### Requirement: Cierre de sesión con datos sin sincronizar
-Al cerrar sesión, el móvil MUST borrar los datos de negocio locales (catálogo, registros y outbox) además de la sesión, para que el próximo usuario no herede datos ni envíos pendientes de otro. Si quedan registros sin sincronizar, MUST avisar cuántos hay y ofrecer "Descartar y salir"; sin esa confirmación no cierra la sesión.
+Al cerrar sesión, el móvil MUST borrar los datos de negocio locales (catálogo, registros y outbox) además de la sesión, para que el próximo usuario no herede datos ni envíos pendientes de otro. Si quedan registros sin sincronizar, MUST avisar cuántos hay, separando los pendientes (el mismo número que el badge de pendientes) de los rechazados con error, y ofrecer "Descartar y salir"; sin esa confirmación no cierra la sesión.
 
 - **GIVEN** un operario con 3 registros sin sincronizar
 - **WHEN** toca "Cerrar sesión"
 - **THEN** ve el aviso "Hay 3 registros sin sincronizar" con "Cancelar" y "Descartar y salir".
 - **WHEN** elige "Descartar y salir"
 - **THEN** se borran los pendientes y el catálogo local, y la sesión se cierra.
+- **GIVEN** un operario con 2 registros pendientes y 1 rechazado por el servidor
+- **WHEN** toca "Cerrar sesión"
+- **THEN** ve el aviso "Hay 2 registros pendientes y 1 con error sin sincronizar".
+
+#### Requirement: Rechazos del servidor visibles y resolubles
+Un registro que el servidor rechaza (fila `FAILED`) MUST quedar visible y resoluble: junto al badge de pendientes, un indicador rojo "N con error" (sin rechazos no se muestra nada). Al tocarlo se abre "Envíos con error", que lista cada registro rechazado con su tipo ("Parte diario", "Uso de maquinaria", "Recepción", "Actividad de maquinaria"), su fecha cuando la tiene y el motivo del servidor (`lastError`). Cada registro ofrece dos acciones; el registro no se edita.
+
+- **GIVEN** un uso de maquinaria rechazado con "Machine esta en mantenimiento o inactiva"
+- **WHEN** el operario abre "Envíos con error"
+- **THEN** ve "Uso de maquinaria", la fecha del uso y ese motivo.
+- **WHEN** toca "Reintentar"
+- **THEN** la fila vuelve a `PENDING` con `attempts` en 0 y sin `lastError`, se dispara un ciclo de sync y el registro sale de la lista.
+- **WHEN** toca "Descartar" y confirma
+- **THEN** en una sola transacción se borran el registro local, sus ítems, sus fotos (filas y sus filas `PHOTO` de la cola) y su fila de la cola; los archivos de las fotos se borran después, best-effort. El registro desaparece de su lista y de "Envíos con error".
 
 ## Pendientes / Fuera de alcance
 

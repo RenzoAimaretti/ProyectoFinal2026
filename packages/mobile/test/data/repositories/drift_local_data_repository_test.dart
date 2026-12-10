@@ -65,6 +65,19 @@ void main() {
     expect(await repository.countPendingSync(), 2);
   });
 
+  test('countPendingSync leaves rejected rows out and countRejectedSync counts them',
+      () async {
+    await addPendingDailyReport('report-1');
+    await addPendingDailyReport('report-2');
+    await addPendingDailyReport('report-3');
+    final rows = await db.select(db.syncQueue).get();
+    await db.syncQueueDao.markProcessing(rows[0].id);
+    await db.syncQueueDao.markFailed(rows[1].id, 'rechazado');
+
+    expect(await repository.countPendingSync(), 2);
+    expect(await repository.countRejectedSync(), 1);
+  });
+
   test('clearAll vacía catálogo, registros locales y outbox, sin tocar la sesión', () async {
     await addPendingDailyReport('report-1');
     await addSession();

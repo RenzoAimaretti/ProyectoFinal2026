@@ -10,6 +10,7 @@ import 'package:mobile/domain/models/machine_usage.dart';
 import 'package:mobile/domain/models/photo.dart';
 import 'package:mobile/domain/models/reception.dart';
 import 'package:mobile/domain/models/reception_summary.dart';
+import 'package:mobile/domain/models/rejected_sync_item.dart';
 import 'package:mobile/domain/models/session.dart';
 import 'package:mobile/domain/models/stock.dart';
 import 'package:mobile/domain/models/task.dart';
@@ -28,6 +29,7 @@ import 'package:mobile/domain/repositories/labor_type_category_reader.dart';
 import 'package:mobile/domain/repositories/lot_reader.dart';
 import 'package:mobile/domain/repositories/machine_reader.dart';
 import 'package:mobile/domain/repositories/reception_repository.dart';
+import 'package:mobile/domain/repositories/rejected_sync_repository.dart';
 import 'package:mobile/domain/repositories/recipe_reader.dart';
 import 'package:mobile/data/services/photo_picker_service.dart';
 import 'package:mobile/domain/repositories/session_repository.dart';
@@ -97,15 +99,52 @@ class FakeSessionRepository implements SessionRepository {
 
 class FakeLocalDataRepository implements LocalDataRepository {
   int pending = 0;
+  int rejected = 0;
   bool clearAllCalled = false;
 
   @override
   Future<int> countPendingSync() async => pending;
 
   @override
+  Future<int> countRejectedSync() async => rejected;
+
+  @override
   Future<void> clearAll() async {
     clearAllCalled = true;
     pending = 0;
+    rejected = 0;
+  }
+}
+
+class FakeRejectedSyncRepository implements RejectedSyncRepository {
+  final _items = StreamController<List<RejectedSyncItem>>.broadcast();
+  final List<String> retried = [];
+  final List<String> discarded = [];
+
+  /// Photo paths [discard] returns, per queue row id.
+  final Map<String, List<String>> photoPathsByQueueId = {};
+
+  void emit(List<RejectedSyncItem> items) => _items.add(items);
+
+  @override
+  Stream<List<RejectedSyncItem>> watchRejected() => _items.stream;
+
+  @override
+  Stream<int> watchRejectedCount() =>
+      _items.stream.map((items) => items.length);
+
+  @override
+  Future<void> retry(String queueId) async => retried.add(queueId);
+
+  /// When set, [discard] throws it instead of deleting.
+  Object? discardError;
+
+  @override
+  Future<List<String>> discard(String queueId) async {
+    final error = discardError;
+    if (error != null) throw error;
+    discarded.add(queueId);
+    return photoPathsByQueueId[queueId] ?? const [];
   }
 }
 
