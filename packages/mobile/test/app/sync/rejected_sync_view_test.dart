@@ -147,4 +147,50 @@ void main() {
     expect(find.text('Registro descartado'), findsNothing);
     expect(repository.discarded, isEmpty);
   });
+
+  group('H60 — the discard warning mentions photos only when they exist', () {
+    Future<String> discardText(
+      WidgetTester tester,
+      RejectedSyncItem item,
+    ) async {
+      await pumpView(tester);
+      repository.emit([item]);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(TextButton, 'Descartar').first);
+      await tester.pumpAndSettle();
+      final dialog = tester.widget<AlertDialog>(find.byType(AlertDialog));
+      return (dialog.content! as Text).data!;
+    }
+
+    for (final kind in [
+      RejectedSyncKind.machineUsage,
+      RejectedSyncKind.machineActivity,
+    ]) {
+      testWidgets('a ${kind.name} has no photos to delete', (tester) async {
+        final text = await discardText(
+          tester,
+          RejectedSyncItem(queueId: 'q', kind: kind),
+        );
+
+        expect(text, isNot(contains('fotos')));
+        expect(text, contains('No se puede deshacer.'));
+      });
+    }
+
+    for (final kind in [
+      RejectedSyncKind.dailyReport,
+      RejectedSyncKind.reception,
+    ]) {
+      testWidgets('a ${kind.name} warns that its photos go too', (
+        tester,
+      ) async {
+        final text = await discardText(
+          tester,
+          RejectedSyncItem(queueId: 'q', kind: kind),
+        );
+
+        expect(text, contains('con sus fotos'));
+      });
+    }
+  });
 }

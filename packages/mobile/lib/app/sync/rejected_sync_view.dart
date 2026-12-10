@@ -35,13 +35,20 @@ class _RejectedSyncViewState extends State<RejectedSyncView> {
 
   Future<void> _discard(RejectedSyncItem item) async {
     final kind = rejectedSyncKindLabel(item.kind);
+    // Only daily reports and receptions carry photos (H60).
+    final hasPhotos =
+        item.kind == RejectedSyncKind.dailyReport ||
+        item.kind == RejectedSyncKind.reception;
+    final what = hasPhotos
+        ? 'este registro ($kind) con sus fotos'
+        : 'este registro ($kind)';
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Descartar registro'),
         content: Text(
-          'Se borrará del dispositivo este registro ($kind) con sus fotos y '
-          'no se enviará. No se puede deshacer.',
+          'Se borrará del dispositivo $what y no se enviará. '
+          'No se puede deshacer.',
         ),
         actions: [
           TextButton(
