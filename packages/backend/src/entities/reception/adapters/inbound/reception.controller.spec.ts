@@ -358,6 +358,45 @@ describe('ReceptionController', () => {
       expect(repository.create).not.toHaveBeenCalled();
     });
 
+    it('answers 400 for a client of another tenant, without creating (H58)', async () => {
+      const repository = {
+        create: jest.fn(),
+        findByIdForClient: jest.fn(),
+        findAllByClient: jest.fn(),
+        findAllByTenant: jest.fn(),
+        findByIdForTenant: jest.fn(),
+      };
+      const clientReader = {
+        findById: jest
+          .fn()
+          .mockResolvedValue({ id: 'client-9', tenantId: 'tenant-2' }),
+      };
+      const inputReader = { findExistingForTenant: jest.fn() };
+      const realController = new ReceptionController(
+        new CreateReceptionUseCase(repository, clientReader, inputReader),
+        findByTenant,
+        findByClient,
+        findOneByTenant,
+        validateReception,
+        rejectReception,
+        clientUserReader as never,
+      );
+
+      const attempt = realController.create(
+        { user: { ...mockUser, role: 'OPERARIO' } } as never,
+        {
+          clientId: 'client-9',
+          date: '2026-04-01T00:00:00.000Z',
+          items: [{ inputId: 'input-1', quantity: 10 }],
+        },
+      );
+
+      await expect(attempt).rejects.toThrow(BadRequestException);
+      await expect(attempt).rejects.toThrow('Client with id client-9 not found');
+      expect(inputReader.findExistingForTenant).not.toHaveBeenCalled();
+      expect(repository.create).not.toHaveBeenCalled();
+    });
+
     it('translates InvalidRelationError to 400', async () => {
       createReception.execute.mockRejectedValue(
         new InvalidRelationError('Client with id client-9 not found'),

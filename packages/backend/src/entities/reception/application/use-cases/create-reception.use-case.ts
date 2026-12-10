@@ -15,8 +15,10 @@ import {
 } from '../reception.validation';
 
 /**
- * Creates a reception pending validation. `tenantId` is the caller tenant: when
- * the client sends its own id, a retry of that id only resolves to the stored
+ * Creates a reception pending validation. `tenantId` is the caller tenant: the
+ * client must belong to it (a client of another tenant is reported exactly like
+ * a missing one, so ids of other tenants are not disclosed), and when the
+ * client sends its own id, a retry of that id only resolves to the stored
  * reception inside this tenant.
  */
 export class CreateReceptionUseCase {
@@ -29,7 +31,7 @@ export class CreateReceptionUseCase {
   async execute(
     clientId: string,
     data: CreateReceptionInput,
-    tenantId?: string,
+    tenantId: string,
   ): Promise<ReceptionRecord> {
     const id = assertOptionalUuid(data.id, 'id');
     const client = assertRequiredString(clientId, 'clientId');
@@ -37,7 +39,7 @@ export class CreateReceptionUseCase {
     const declaredItems = normalizeReceptionItems(data.items);
 
     const clientRecord = await this.clientReader.findById(client);
-    if (!clientRecord) {
+    if (!clientRecord || clientRecord.tenantId !== tenantId) {
       throw new InvalidRelationError(`Client with id ${client} not found`);
     }
 
