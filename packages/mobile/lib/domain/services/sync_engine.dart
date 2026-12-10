@@ -105,6 +105,11 @@ class SyncEngine {
           // PENDING and stop until the operator logs back in.
           await _queue.requeue(item.id, e.message);
           return;
+        } catch (e) {
+          // A bug (a mapper, an unknown enum value in a local row) fails the
+          // same way on every try: mark the row FAILED so the operator sees it
+          // and the rows after it still go out (H39).
+          await _queue.markFailed(item.id, 'Error inesperado: $e');
         }
       }
     }

@@ -439,7 +439,15 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     final session = _session;
     if (session == null || session.token.isEmpty) return;
     if (!await _isConnected()) return;
-    await _syncEngine?.runCycle();
+    // Every caller fires this with `unawaited`: an error the engine cannot
+    // pin on a row (for example the local database failing) is logged here
+    // instead of escaping as an uncaught error. Rows left PROCESSING are
+    // recovered at the start of the next cycle (H39).
+    try {
+      await _syncEngine?.runCycle();
+    } catch (e, stack) {
+      debugPrint('Sync cycle failed: $e\n$stack');
+    }
   }
 
   Future<bool> _isConnected() async {

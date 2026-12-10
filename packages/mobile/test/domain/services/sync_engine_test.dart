@@ -154,6 +154,44 @@ void main() {
       expect(queue.lastErrorOf('a'), 'no session');
     });
 
+    test('an unexpected handler error marks the row FAILED and the cycle '
+        'goes on with the next rows (H39)', () async {
+      queue.seed(id: 'a', entity: 'DAILY_REPORT', entityId: 'r1',
+          createdAt: DateTime(2026, 1, 1));
+      queue.seed(id: 'b', entity: 'DAILY_REPORT', entityId: 'r2',
+          createdAt: DateTime(2026, 1, 2));
+
+      final handler = FakeHandler((item) async {
+        if (item.entityId == 'r1') {
+          throw ArgumentError('No enum value with that name: "BROKEN"');
+        }
+      });
+
+      await buildEngine({'DAILY_REPORT': handler}).runCycle();
+
+      expect(handler.handled.map((i) => i.id), ['a', 'b']);
+      expect(delayer.delays, isEmpty);
+      expect(queue.failedIds, ['a']);
+      expect(queue.attemptsOf('a'), 1);
+      expect(queue.lastErrorOf('a'), startsWith('Error inesperado'));
+      expect(queue.lastErrorOf('a'), contains('BROKEN'));
+      // b was sent and deleted.
+      expect(queue.rows.map((r) => r.id), ['a']);
+    });
+
+    test('after an unexpected error a new cycle can run (H39)', () async {
+      queue.seed(id: 'a', entity: 'DAILY_REPORT', entityId: 'r1');
+      final engine = buildEngine({
+        'DAILY_REPORT': FakeHandler((_) async => throw StateError('boom')),
+      });
+
+      await engine.runCycle();
+      queue.seed(id: 'b', entity: 'DAILY_REPORT', entityId: 'r2');
+      await engine.runCycle();
+
+      expect(queue.failedIds, ['a', 'b']);
+    });
+
     test('recoverInterrupted corre al inicio del ciclo', () async {
       queue.seed(id: 'a', entity: 'DAILY_REPORT', entityId: 'r1',
           status: 'PROCESSING');
