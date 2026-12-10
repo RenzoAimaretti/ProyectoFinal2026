@@ -12,4 +12,11 @@ targets:
   $default:
     builders:
       drift_dev:
-        options: {}
+        options:
+          # Schema snapshots for `dart run drift_dev make-migrations` (H49):
+          # run it after bumping `schemaVersion` to save the new version and
+          # regenerate the upgrade test helpers under `test/drift/`.
+          databases:
+            app_database: lib/data/services/app_database.dart
+          schema_dir: drift_schemas/
+          test_dir: test/drift/

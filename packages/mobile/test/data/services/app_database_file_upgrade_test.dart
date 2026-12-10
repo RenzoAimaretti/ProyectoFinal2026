@@ -1,13 +1,15 @@
 import 'dart:io';
 
 import 'package:drift/native.dart';
+import 'package:drift_dev/api/migrations_native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/data/services/app_database.dart';
 
-/// Probe: a real v6 database FILE (user_version = 6, no operator columns,
-/// FKs on) reopened by the v7 AppDatabase runs onUpgrade through drift's own
-/// open path, keeps every row, backfills the session user, and leaves
-/// foreign keys intact.
+/// A real version 6 database FILE (user_version = 6, no operator columns,
+/// rows in several tables) reopened by the current [AppDatabase] goes through
+/// drift's own open path. Version 7 is the oldest supported schema (H49), so
+/// the file is rebuilt: same schema as a fresh install, no old rows, foreign
+/// keys on.
 Future<File> buildV6File(Directory dir, {required bool withSession}) async {
   final file = File('${dir.path}/v6.sqlite');
   final seed = AppDatabase.forTesting(NativeDatabase(file));
@@ -56,7 +58,8 @@ void main() {
   });
 
   for (final withSession in [true, false]) {
-    test('v6 file reopened at v7 (session: $withSession)', () async {
+    test('v6 file reopened at v7 is rebuilt (session: $withSession)',
+        () async {
       final file = await buildV6File(dir, withSession: withSession);
       final db = AppDatabase.forTesting(NativeDatabase(file));
       addTearDown(db.close);
@@ -64,24 +67,30 @@ void main() {
       final version =
           await db.customSelect('PRAGMA user_version').getSingle();
       expect(version.data.values.single, 7);
+      await db.validateDatabaseSchema();
 
-      final rec = await db.customSelect(
-          "SELECT operator_id FROM receptions WHERE id='rec-1'").getSingle();
-      final act = await db.customSelect(
-          "SELECT operator_id FROM machine_activities WHERE id='act-1'")
-          .getSingle();
-      expect(rec.data['operator_id'], withSession ? 'user-1' : null);
-      expect(act.data['operator_id'], withSession ? 'user-1' : null);
+      for (final table in [
+        'sessions',
+        'clients',
+        'receptions',
+        'reception_items',
+        'machine_activities',
+      ]) {
+        final count = await db
+            .customSelect('SELECT COUNT(*) AS c FROM $table')
+            .getSingle();
+        expect(count.data['c'], 0, reason: table);
+      }
 
-      final items = await db.customSelect(
-          "SELECT COUNT(*) AS c FROM reception_items").getSingle();
-      expect(items.data['c'], 1);
-      final fk = await db.customSelect('PRAGMA foreign_key_check').get();
-      expect(fk, isEmpty);
+      final foreignKeys =
+          await db.customSelect('PRAGMA foreign_keys').getSingle();
+      expect(foreignKeys.data['foreign_keys'], 1);
 
-      // Typed read through drift works on the migrated rows.
-      final typed = await db.select(db.receptions).getSingle();
-      expect(typed.operatorId, withSession ? 'user-1' : null);
+      // Typed writes and reads through drift work on the rebuilt schema.
+      await db.customStatement(
+          "INSERT INTO clients (id, name, active, created_at, updated_at) "
+          "VALUES ('client-1', 'Cliente', 1, 0, 0)");
+      expect(await db.select(db.clients).get(), hasLength(1));
     });
   }
 }

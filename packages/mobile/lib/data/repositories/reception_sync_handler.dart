@@ -51,7 +51,7 @@ class ReceptionSyncHandler implements SyncEntityHandler {
         'No hay sesión activa para sincronizar',
       );
     }
-    // A null operator (pre-v7 row with no session to backfill from) never
+    // A null operator (the column is nullable) never
     // matches the session user either.
     if (row.operatorId != session!.userId) {
       throw const SyncPermanentException(
