@@ -8,6 +8,7 @@ import 'package:mobile/data/services/weather_api_service.dart';
 import 'package:mobile/domain/errors.dart';
 import 'package:mobile/domain/models/session.dart';
 import 'package:mobile/domain/models/weather_reading.dart';
+import 'package:mobile/domain/repositories/access_token_refresher.dart';
 import 'package:mobile/domain/repositories/session_repository.dart';
 import 'package:mobile/domain/repositories/weather_repository.dart';
 
@@ -23,6 +24,18 @@ class _FakeSessionRepository implements SessionRepository {
 
   @override
   Future<void> clear() async => session = null;
+}
+
+class _FakeRefresher implements AccessTokenRefresher {
+  int calls = 0;
+  Object? error;
+
+  @override
+  Future<String> refreshAccessToken() async {
+    calls++;
+    if (error != null) throw error!;
+    return 'renewed';
+  }
 }
 
 class _FakeStore implements WeatherReadingStore {
@@ -55,10 +68,12 @@ String _body() => jsonEncode({
 void main() {
   late _FakeSessionRepository sessions;
   late _FakeStore store;
+  late _FakeRefresher refresher;
 
   setUp(() {
     sessions = _FakeSessionRepository();
     store = _FakeStore();
+    refresher = _FakeRefresher();
   });
 
   HttpWeatherRepository makeRepository(MockClient client) =>
@@ -66,6 +81,7 @@ void main() {
         apiService: WeatherApiService(client: client, baseUrl: 'http://t.api'),
         cache: store,
         sessionRepository: sessions,
+        tokenRefresher: refresher,
       );
 
   test('fetchForLot persiste la lectura en el cache local', () async {
@@ -118,5 +134,104 @@ void main() {
       () => repository.fetchForLot(lotId: 'lot-1'),
       throwsA(isA<SyncUnauthorizedException>()),
     );
+  });
+
+  group('refresh on 401 (H31)', () {
+    setUp(() {
+      sessions.session = Session(
+        userId: 'u-1',
+        email: 'o@a.com',
+        fullName: 'Op',
+        role: 'operario',
+        token: 'expired',
+        lastAccessedAt: DateTime(2026, 1, 1),
+      );
+    });
+
+    MockClient expiredThenOk(List<String> auths, String okBody) => MockClient((
+      request,
+    ) async {
+      final auth = request.headers['Authorization']!;
+      auths.add(auth);
+      if (auth == 'Bearer expired') {
+        return http.Response(jsonEncode({'message': 'Token inválido'}), 401);
+      }
+      return http.Response(okBody, 200);
+    });
+
+    test(
+      'fetchForLot refreshes once and retries with the renewed token',
+      () async {
+        final auths = <String>[];
+        final repository = makeRepository(expiredThenOk(auths, _body()));
+
+        final reading = await repository.fetchForLot(lotId: 'lot-1');
+
+        expect(reading.windSpeedKnots, 12.5);
+        expect(refresher.calls, 1);
+        expect(auths, ['Bearer expired', 'Bearer renewed']);
+        expect(store.saves, 1);
+      },
+    );
+
+    test(
+      'fetchCurrent refreshes once and retries with the renewed token',
+      () async {
+        final auths = <String>[];
+        final repository = makeRepository(expiredThenOk(auths, _body()));
+
+        final reading = await repository.fetchCurrent(lat: -31.4, lon: -64.2);
+
+        expect(reading.windSpeedKnots, 12.5);
+        expect(refresher.calls, 1);
+        expect(auths, ['Bearer expired', 'Bearer renewed']);
+      },
+    );
+
+    test(
+      'defaultLotId refreshes once and retries with the renewed token',
+      () async {
+        final auths = <String>[];
+        final lots = jsonEncode([
+          {'id': 'lot-9', 'coords': '-31.4,-64.2'},
+        ]);
+        final repository = makeRepository(expiredThenOk(auths, lots));
+
+        final lotId = await repository.defaultLotId();
+
+        expect(lotId, 'lot-9');
+        expect(refresher.calls, 1);
+        expect(auths, ['Bearer expired', 'Bearer renewed']);
+      },
+    );
+
+    test('a second 401 is not retried again', () async {
+      var requests = 0;
+      final repository = makeRepository(
+        MockClient((request) async {
+          requests++;
+          return http.Response(jsonEncode({'message': 'Token inválido'}), 401);
+        }),
+      );
+
+      await expectLater(
+        repository.fetchForLot(lotId: 'lot-1'),
+        throwsA(isA<SyncUnauthorizedException>()),
+      );
+      expect(refresher.calls, 1);
+      expect(requests, 2);
+      expect(store.saves, 0);
+    });
+
+    test('a failed refresh surfaces its error and saves nothing', () async {
+      refresher.error = const SyncPermanentException('Sesión expirada');
+      final repository = makeRepository(expiredThenOk(<String>[], _body()));
+
+      await expectLater(
+        repository.fetchForLot(lotId: 'lot-1'),
+        throwsA(isA<SyncPermanentException>()),
+      );
+      expect(store.saves, 0);
+    });
   });
 }

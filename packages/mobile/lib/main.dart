@@ -155,6 +155,9 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     final authRepository = HttpAuthRepository(apiService: authApiService);
     final sessionRepository = DriftSessionRepository(_database);
     _sessionRepository = sessionRepository;
+    // One refresher for every caller (catalog, sync handlers, weather): its
+    // single-flight guard only works if they share it (H37).
+    final tokenRefresher = TokenRefresher(authApiService, sessionRepository);
 
     final loginUseCase = LoginUseCase(authRepository, sessionRepository);
     final demoLoginUseCase = DemoLoginUseCase(
@@ -188,7 +191,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     ).start();
 
     // Motor de sincronización (Sprint 2): composition root del outbox.
-    _setupSyncEngine(authApiService, sessionRepository);
+    _setupSyncEngine(sessionRepository, tokenRefresher);
 
     // Gate/trigger de conectividad: al recuperar señal dispara un ciclo de push
     // y un pull del catálogo. La conectividad es heurística de trigger; la
@@ -252,6 +255,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       apiService: weatherApiService,
       cache: weatherCache,
       sessionRepository: sessionRepository,
+      tokenRefresher: tokenRefresher,
     );
     final getWeatherUseCase = GetWeatherUseCase(weatherRepository);
     _weatherViewModel = WeatherViewModel(
@@ -345,7 +349,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       source: FieldCatalogApiService(),
       store: DriftFieldCatalogRepository(_database),
       sessionRepository: sessionRepository,
-      tokenRefresher: TokenRefresher(authApiService, sessionRepository),
+      tokenRefresher: tokenRefresher,
     );
   }
 
@@ -388,12 +392,11 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   /// `SyncEngine` es genérico y vive en `domain/`; aquí se cablea el store
   /// drift, el handler concreto `DAILY_REPORT` y el delayer real.
   void _setupSyncEngine(
-    AuthApiService authApiService,
     DriftSessionRepository sessionRepository,
+    TokenRefresher tokenRefresher,
   ) {
     final store = DriftSyncQueueStore(_database);
     final remoteRepository = HttpDailyReportRepository();
-    final tokenRefresher = TokenRefresher(authApiService, sessionRepository);
     final dailyReportHandler = DailyReportSyncHandler(
       db: _database,
       remoteRepository: remoteRepository,

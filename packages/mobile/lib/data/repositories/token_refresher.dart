@@ -10,15 +10,33 @@ import '../services/auth_api_service.dart';
 /// sesión y lanza [SyncPermanentException]: la fila queda `FAILED` y el
 /// próximo arranque va a login (spec C2). A network failure or a 5xx keeps the
 /// session and throws [SyncRetriableException].
+///
+/// Single-flight (H37): the backend rotates the refresh token and revokes the
+/// used one, so two concurrent refreshes would make the loser get a 401 and
+/// wipe the session the winner just renewed. Calls made while a refresh is in
+/// flight share its result. The app must use one instance for every caller.
 class TokenRefresher implements AccessTokenRefresher {
   TokenRefresher(this._apiService, this._sessionRepository);
 
   final AuthApiService _apiService;
   final SessionRepository _sessionRepository;
 
+  Future<String>? _inFlight;
+
   /// Devuelve el access token renovado.
   @override
-  Future<String> refreshAccessToken() async {
+  Future<String> refreshAccessToken() {
+    final running = _inFlight;
+    if (running != null) return running;
+    final refresh = _refresh();
+    _inFlight = refresh;
+    // Clear once settled, success or failure, so the next call refreshes with
+    // the rotated token instead of reusing a stale result.
+    refresh.whenComplete(() => _inFlight = null).ignore();
+    return refresh;
+  }
+
+  Future<String> _refresh() async {
     final session = await _sessionRepository.current();
     final refreshToken = session?.refreshToken;
     if (session == null || refreshToken == null || refreshToken.isEmpty) {

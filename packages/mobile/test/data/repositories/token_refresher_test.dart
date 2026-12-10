@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -117,6 +118,102 @@ void main() {
         throwsA(isA<SyncPermanentException>()),
       );
       expect(sessionRepo.clearCalled, isTrue);
+    });
+
+    // Like the backend: every refresh token works once (rotation), a reused
+    // one is answered 401.
+    MockClient rotatingServer(List<String> received, {Completer<void>? gate}) {
+      var issued = 0;
+      return MockClient((request) async {
+        final sent =
+            (jsonDecode(request.body) as Map<String, dynamic>)['refreshToken']
+                as String;
+        if (received.contains(sent)) {
+          received.add(sent);
+          return http.Response(jsonEncode({'message': 'revoked'}), 401);
+        }
+        received.add(sent);
+        if (gate != null) await gate.future;
+        issued++;
+        return http.Response(
+          jsonEncode({
+            'accessToken': 'access-$issued',
+            'refreshToken': 'ref-$issued',
+          }),
+          200,
+        );
+      });
+    }
+
+    test(
+      'concurrent calls share one refresh and keep the session (H37)',
+      () async {
+        final sessionRepo = _FakeSessionRepository()
+          ..seed(sessionWithRefresh());
+        final received = <String>[];
+        final gate = Completer<void>();
+        final sut = TokenRefresher(
+          AuthApiService(
+            client: rotatingServer(received, gate: gate),
+            baseUrl: 'http://test.api',
+          ),
+          sessionRepo,
+        );
+
+        final first = sut.refreshAccessToken();
+        final second = sut.refreshAccessToken();
+        gate.complete();
+
+        expect(await Future.wait([first, second]), ['access-1', 'access-1']);
+        expect(received, ['old-ref']);
+        expect(sessionRepo.clearCalled, isFalse);
+        expect(sessionRepo.saved!.refreshToken, 'ref-1');
+      },
+    );
+
+    test(
+      'a later call refreshes again with the rotated refresh token',
+      () async {
+        final sessionRepo = _FakeSessionRepository()
+          ..seed(sessionWithRefresh());
+        final received = <String>[];
+        final sut = TokenRefresher(
+          AuthApiService(
+            client: rotatingServer(received),
+            baseUrl: 'http://test.api',
+          ),
+          sessionRepo,
+        );
+
+        expect(await sut.refreshAccessToken(), 'access-1');
+        expect(await sut.refreshAccessToken(), 'access-2');
+        expect(received, ['old-ref', 'ref-1']);
+        expect(sessionRepo.saved!.refreshToken, 'ref-2');
+      },
+    );
+
+    test('a failed refresh does not stay cached for the next call', () async {
+      final sessionRepo = _FakeSessionRepository()..seed(sessionWithRefresh());
+      var calls = 0;
+      final mock = MockClient((request) async {
+        calls++;
+        if (calls == 1) return http.Response('<html>503</html>', 503);
+        return http.Response(
+          jsonEncode({'accessToken': 'new-token', 'refreshToken': 'new-ref'}),
+          200,
+        );
+      });
+      final sut = TokenRefresher(
+        AuthApiService(client: mock, baseUrl: 'http://test.api'),
+        sessionRepo,
+      );
+
+      await expectLater(
+        sut.refreshAccessToken(),
+        throwsA(isA<SyncRetriableException>()),
+      );
+      expect(await sut.refreshAccessToken(), 'new-token');
+      expect(calls, 2);
     });
   });
 }
