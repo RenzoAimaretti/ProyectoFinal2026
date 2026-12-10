@@ -6,6 +6,7 @@ import '../../core/config/api_config.dart';
 import '../../domain/errors.dart';
 import '../../domain/models/enums.dart';
 import '../models/enum_wire_mapper.dart';
+import 'resilient_http_client.dart';
 
 /// Respuesta wire de un parte diario (GET de reconciliación, spec B2).
 ///
@@ -34,7 +35,7 @@ class DailyReportWire {
 /// 4xx → [SyncPermanentException], 5xx/red → [SyncRetriableException].
 class DailyReportApiService {
   DailyReportApiService({http.Client? client, String? baseUrl})
-      : _client = client ?? http.Client(),
+      : _client = client ?? ResilientHttpClient(),
         _baseUrl = baseUrl ?? ApiConfig.baseUrl;
 
   final http.Client _client;

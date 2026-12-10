@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 
 import '../../core/config/api_config.dart';
 import '../../domain/errors.dart';
+import 'resilient_http_client.dart';
 
 /// API service of the machine activity (CUU08): `POST /machine-activities`.
 ///
@@ -16,14 +17,11 @@ class MachineActivityApiService {
   MachineActivityApiService({
     http.Client? client,
     String? baseUrl,
-    Duration timeout = const Duration(seconds: 20),
-  })  : _client = client ?? http.Client(),
-        _baseUrl = baseUrl ?? ApiConfig.baseUrl,
-        _timeout = timeout;
+  })  : _client = client ?? ResilientHttpClient(),
+        _baseUrl = baseUrl ?? ApiConfig.baseUrl;
 
   final http.Client _client;
   final String _baseUrl;
-  final Duration _timeout;
 
   Future<void> create({
     required String token,
@@ -31,16 +29,14 @@ class MachineActivityApiService {
   }) async {
     final url = Uri.parse('$_baseUrl/machine-activities');
     try {
-      final response = await _client
-          .post(
-            url,
-            headers: {
-              'Content-Type': 'application/json; charset=UTF-8',
-              'Authorization': 'Bearer $token',
-            },
-            body: jsonEncode(payload),
-          )
-          .timeout(_timeout);
+      final response = await _client.post(
+        url,
+        headers: {
+          'Content-Type': 'application/json; charset=UTF-8',
+          'Authorization': 'Bearer $token',
+        },
+        body: jsonEncode(payload),
+      );
       _throwOnError(response);
     } on DomainException {
       rethrow;

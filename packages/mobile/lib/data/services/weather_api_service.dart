@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import '../../core/config/api_config.dart';
 import '../../domain/errors.dart';
 import '../../domain/models/weather_reading.dart';
+import 'resilient_http_client.dart';
 
 /// Servicio API del clima (design §2.8/§2.12, spec A12).
 ///
@@ -13,7 +14,7 @@ import '../../domain/models/weather_reading.dart';
 /// 5xx/red → [SyncRetriableException].
 class WeatherApiService {
   WeatherApiService({http.Client? client, String? baseUrl})
-      : _client = client ?? http.Client(),
+      : _client = client ?? ResilientHttpClient(),
         _baseUrl = baseUrl ?? ApiConfig.baseUrl;
 
   final http.Client _client;

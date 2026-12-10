@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../../core/config/api_config.dart';
 import '../models/login_response_model.dart';
+import 'resilient_http_client.dart';
 
 class AuthException implements Exception {
   const AuthException(this.message, [this.statusCode]);
@@ -26,7 +27,7 @@ class AccountLockedException extends AuthException {
 /// Servicio API de autenticación que interactúa con los endpoints de NestJS.
 class AuthApiService {
   AuthApiService({http.Client? client, String? baseUrl})
-      : _client = client ?? http.Client(),
+      : _client = client ?? ResilientHttpClient(),
         _baseUrl = baseUrl ?? ApiConfig.baseUrl;
 
   final http.Client _client;

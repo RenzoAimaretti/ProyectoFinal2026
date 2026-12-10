@@ -7,6 +7,7 @@ import '../../domain/errors.dart';
 import '../../domain/models/field_catalog.dart';
 import '../../domain/repositories/field_catalog_source.dart';
 import '../models/enum_wire_mapper.dart';
+import 'resilient_http_client.dart';
 
 /// Servicio API del catálogo de campo (`GET /catalog/field`).
 ///
@@ -15,7 +16,7 @@ import '../models/enum_wire_mapper.dart';
 /// "vacía" (eso borraría datos locales).
 class FieldCatalogApiService implements FieldCatalogSource {
   FieldCatalogApiService({http.Client? client, String? baseUrl})
-      : _client = client ?? http.Client(),
+      : _client = client ?? ResilientHttpClient(),
         _baseUrl = baseUrl ?? ApiConfig.baseUrl;
 
   final http.Client _client;

@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:mobile/data/repositories/http_machine_activity_repository.dart';
 import 'package:mobile/data/services/machine_activity_api_service.dart';
+import 'package:mobile/data/services/resilient_http_client.dart';
 import 'package:mobile/domain/errors.dart';
 import 'package:mobile/domain/models/enums.dart';
 import 'package:mobile/domain/models/machine_activity.dart';
@@ -17,12 +18,13 @@ import 'package:mobile/domain/models/machine_activity.dart';
 void main() {
   MachineActivityApiService serviceFor(
     MockClient mock, {
-    Duration timeout = const Duration(seconds: 20),
+    Duration? idleTimeout,
   }) =>
       MachineActivityApiService(
-        client: mock,
+        client: idleTimeout == null
+            ? mock
+            : ResilientHttpClient(inner: mock, idleTimeout: idleTimeout),
         baseUrl: 'http://test.api',
-        timeout: timeout,
       );
 
   Future<Map<String, dynamic>> bodySentFor(MachineActivity activity) async {
@@ -147,9 +149,15 @@ void main() {
     final mock = MockClient((_) => never.future);
 
     await expectLater(
-      serviceFor(mock, timeout: const Duration(milliseconds: 10))
+      serviceFor(mock, idleTimeout: const Duration(milliseconds: 10))
           .create(token: 'tok', payload: const {}),
-      throwsA(isA<SyncRetriableException>()),
+      throwsA(
+        isA<SyncRetriableException>().having(
+          (e) => e.message,
+          'message',
+          'El servidor no respondió a tiempo. Se reintentará.',
+        ),
+      ),
     );
   });
 }

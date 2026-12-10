@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 
 import '../../core/config/api_config.dart';
 import '../../domain/errors.dart';
+import 'resilient_http_client.dart';
 
 /// Servicio API del uso de maquinaria por tarea (CUU08, R021).
 ///
@@ -13,7 +14,7 @@ import '../../domain/errors.dart';
 /// [SyncRetriableException].
 class MachineUsageApiService {
   MachineUsageApiService({http.Client? client, String? baseUrl})
-      : _client = client ?? http.Client(),
+      : _client = client ?? ResilientHttpClient(),
         _baseUrl = baseUrl ?? ApiConfig.baseUrl;
 
   final http.Client _client;
