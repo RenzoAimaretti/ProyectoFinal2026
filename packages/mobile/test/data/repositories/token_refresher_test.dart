@@ -4,12 +4,19 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:mobile/data/repositories/drift_session_repository.dart';
 import 'package:mobile/data/repositories/token_refresher.dart';
+import 'package:mobile/data/services/app_database.dart';
 import 'package:mobile/data/services/auth_api_service.dart';
 import 'package:mobile/domain/errors.dart';
 import 'package:mobile/domain/models/enums.dart';
 import 'package:mobile/domain/models/session.dart';
 import 'package:mobile/domain/repositories/session_repository.dart';
+import 'package:mobile/domain/usecases/logout_usecase.dart';
+
+import '../../domain/usecases/fakes.dart'
+    show FakeAuthRepository, FakeLocalDataRepository;
+import 'drift_test_helper.dart';
 
 /// 6.4 — `TokenRefresher`: ok persiste sesión nueva / falla limpia sesión.
 void main() {
@@ -192,6 +199,126 @@ void main() {
       },
     );
 
+    group('logout while a refresh is in flight (H56)', () {
+      late AppDatabase db;
+      late DriftSessionRepository sessions;
+
+      setUp(() async {
+        db = createTestDatabase();
+        sessions = DriftSessionRepository(db);
+        await sessions.save(sessionWithRefresh());
+      });
+      tearDown(() => db.close());
+
+      test('a refresh that completes after logout does not save the session '
+          'again', () async {
+        final gate = Completer<void>();
+        final received = <String>[];
+        final sut = TokenRefresher(
+          AuthApiService(
+            client: rotatingServer(received, gate: gate),
+            baseUrl: 'http://test.api',
+          ),
+          sessions,
+        );
+
+        final refresh = sut.refreshAccessToken();
+        while (received.isEmpty) {
+          await Future<void>.delayed(Duration.zero);
+        }
+        await LogoutUseCase(
+          FakeAuthRepository(),
+          sessions,
+          FakeLocalDataRepository(),
+        ).execute();
+        gate.complete();
+
+        await expectLater(
+          refresh,
+          throwsA(isA<SyncSessionUnavailableException>()),
+        );
+        expect(await sessions.current(), isNull);
+      });
+
+      test('a logout issued while the refresher checks the stored session '
+          'still ends logged out', () async {
+        // The logout's clear() is issued right after the refresher's first
+        // repository access once the reply arrived: between its check and
+        // its save, if those are two steps.
+        final racing = _ClearDuringCheck(sessions);
+        final sut = TokenRefresher(
+          AuthApiService(
+            client: rotatingServer(<String>[]),
+            baseUrl: 'http://test.api',
+          ),
+          racing,
+        );
+
+        try {
+          await sut.refreshAccessToken();
+        } on SyncSessionUnavailableException {
+          // Either outcome is fine; the session must not come back.
+        }
+
+        expect(racing.clearIssued, isTrue);
+        expect(await sessions.current(), isNull);
+      });
+
+      test('a refresh that completes after another login keeps the new '
+          'session', () async {
+        final gate = Completer<void>();
+        final received = <String>[];
+        final sut = TokenRefresher(
+          AuthApiService(
+            client: rotatingServer(received, gate: gate),
+            baseUrl: 'http://test.api',
+          ),
+          sessions,
+        );
+        final other = Session(
+          userId: 'u2',
+          email: 'o@e.com',
+          fullName: 'O',
+          role: UserRole.operario,
+          token: 'other-token',
+          refreshToken: 'other-ref',
+          lastAccessedAt: DateTime(2026, 1, 2),
+        );
+
+        final refresh = sut.refreshAccessToken();
+        while (received.isEmpty) {
+          await Future<void>.delayed(Duration.zero);
+        }
+        await sessions.clear();
+        await sessions.save(other);
+        gate.complete();
+
+        await expectLater(
+          refresh,
+          throwsA(isA<SyncSessionUnavailableException>()),
+        );
+        final stored = await sessions.current();
+        expect(stored!.userId, 'u2');
+        expect(stored.token, 'other-token');
+        expect(stored.refreshToken, 'other-ref');
+      });
+
+      test('without a logout, the refreshed session is saved', () async {
+        final sut = TokenRefresher(
+          AuthApiService(
+            client: rotatingServer(<String>[]),
+            baseUrl: 'http://test.api',
+          ),
+          sessions,
+        );
+
+        expect(await sut.refreshAccessToken(), 'access-1');
+        final stored = await sessions.current();
+        expect(stored!.token, 'access-1');
+        expect(stored.refreshToken, 'ref-1');
+      });
+    });
+
     test('a failed refresh does not stay cached for the next call', () async {
       final sessionRepo = _FakeSessionRepository()..seed(sessionWithRefresh());
       var calls = 0;
@@ -219,6 +346,22 @@ void main() {
 }
 
 class _FakeSessionRepository implements SessionRepository {
+  @override
+  Future<bool> replaceIfCurrent(
+    Session updated, {
+    required String userId,
+    required String? refreshToken,
+  }) async {
+    final stored = await current();
+    if (stored == null ||
+        stored.userId != userId ||
+        stored.refreshToken != refreshToken) {
+      return false;
+    }
+    await save(updated);
+    return true;
+  }
+
   Session? _session;
   bool clearCalled = false;
   Session? saved;
@@ -239,4 +382,51 @@ class _FakeSessionRepository implements SessionRepository {
     clearCalled = true;
     _session = null;
   }
+}
+
+/// Issues the logout's `clear()` (without awaiting it) right after the
+/// refresher's second repository access, which is its check of the stored
+/// session once the server replied.
+class _ClearDuringCheck implements SessionRepository {
+  _ClearDuringCheck(this._inner);
+
+  final DriftSessionRepository _inner;
+  int _accesses = 0;
+  bool clearIssued = false;
+
+  void _afterAccess() {
+    _accesses += 1;
+    if (_accesses == 2) {
+      clearIssued = true;
+      unawaited(_inner.clear());
+    }
+  }
+
+  @override
+  Future<Session?> current() {
+    final result = _inner.current();
+    _afterAccess();
+    return result;
+  }
+
+  @override
+  Future<bool> replaceIfCurrent(
+    Session updated, {
+    required String userId,
+    required String? refreshToken,
+  }) {
+    final result = _inner.replaceIfCurrent(
+      updated,
+      userId: userId,
+      refreshToken: refreshToken,
+    );
+    _afterAccess();
+    return result;
+  }
+
+  @override
+  Future<void> save(Session session) => _inner.save(session);
+
+  @override
+  Future<void> clear() => _inner.clear();
 }

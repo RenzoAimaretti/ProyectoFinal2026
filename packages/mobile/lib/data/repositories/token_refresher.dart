@@ -9,7 +9,9 @@ import '../services/auth_api_service.dart';
 /// no hay `refreshToken` o el servidor rechaza el refresh (4xx), limpia la
 /// sesión y lanza [SyncPermanentException]: la fila queda `FAILED` y el
 /// próximo arranque va a login (spec C2). A network failure or a 5xx keeps the
-/// session and throws [SyncRetriableException].
+/// session and throws [SyncRetriableException]. If the session was closed or
+/// replaced while the request was in flight, nothing is saved and it throws
+/// [SyncSessionUnavailableException] (H56).
 ///
 /// Single-flight (H37): the backend rotates the refresh token and revokes the
 /// used one, so two concurrent refreshes would make the loser get a 401 and
@@ -52,7 +54,19 @@ class TokenRefresher implements AccessTokenRefresher {
         token: tokens['accessToken']!,
         refreshToken: tokens['refreshToken'],
       );
-      await _sessionRepository.save(updated);
+      // A logout (or a new login) during the request replaced the session we
+      // refreshed: saving would bring the closed session back (H56). Check
+      // and save happen in one atomic step, so a logout cannot land between.
+      final saved = await _sessionRepository.replaceIfCurrent(
+        updated,
+        userId: session.userId,
+        refreshToken: refreshToken,
+      );
+      if (!saved) {
+        throw const SyncSessionUnavailableException(
+          'Sesión cerrada durante la renovación del token',
+        );
+      }
       return updated.token;
     } on AuthException catch (e) {
       final status = e.statusCode;

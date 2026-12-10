@@ -228,6 +228,22 @@ class _FakeRemote implements MachineUsageRemoteRepository {
 }
 
 class _FakeSessions implements SessionRepository {
+  @override
+  Future<bool> replaceIfCurrent(
+    Session updated, {
+    required String userId,
+    required String? refreshToken,
+  }) async {
+    final stored = await current();
+    if (stored == null ||
+        stored.userId != userId ||
+        stored.refreshToken != refreshToken) {
+      return false;
+    }
+    await save(updated);
+    return true;
+  }
+
   Session? _session;
 
   void seed(String token) {

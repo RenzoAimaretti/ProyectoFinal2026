@@ -54,4 +54,51 @@ void main() {
 
     expect(await db.syncQueueDao.watchPendingCount().first, 2);
   });
+
+  group('nextPendingBatch FIFO within the same second (H56)', () {
+    // created_at is stored with second resolution: a report and its photos
+    // saved in the same second tie on it. The tie still resolves in insertion
+    // order: the query reads idx_sync_queue_status_created, whose entries
+    // with equal keys are ordered by rowid.
+    final sameSecond = DateTime(2026, 1, 1, 12, 0, 0);
+
+    Future<void> enqueueAt(String id, String entity) {
+      return db.into(db.syncQueue).insert(
+            SyncQueueCompanion.insert(
+              id: Value(id),
+              entity: entity,
+              entityId: 'e-$id',
+              operation: 'CREATE',
+              createdAt: Value(sameSecond),
+            ),
+          );
+    }
+
+    test('rows created in the same second come out in insertion order',
+        () async {
+      // Ids sort opposite to insertion order, so an id tie-break would fail.
+      await enqueueAt('z-report', 'DAILY_REPORT');
+      await enqueueAt('y-photo-1', 'PHOTO');
+      await enqueueAt('x-photo-2', 'PHOTO');
+
+      final batch = await db.syncQueueDao.nextPendingBatch();
+
+      expect(batch.map((r) => r.id), ['z-report', 'y-photo-1', 'x-photo-2']);
+    });
+
+    test('insertion order holds with an entity filter and after a row is '
+        'requeued', () async {
+      await enqueueAt('z-report', 'DAILY_REPORT');
+      await enqueueAt('y-photo', 'PHOTO');
+      await enqueueAt('x-usage', 'MACHINE_USAGE');
+      await db.syncQueueDao.markProcessing('z-report');
+      await db.syncQueueDao.requeue('z-report', 'sin red');
+
+      final batch = await db.syncQueueDao.nextPendingBatch(
+        entities: {'DAILY_REPORT', 'MACHINE_USAGE'},
+      );
+
+      expect(batch.map((r) => r.id), ['z-report', 'x-usage']);
+    });
+  });
 }

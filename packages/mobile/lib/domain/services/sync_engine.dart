@@ -63,16 +63,28 @@ class SyncEngine {
   final SyncBackoffPolicy _backoff;
 
   bool _running = false;
+  bool _rerunRequested = false;
 
   /// Ejecuta un ciclo de sincronización. Guard contra reentrancia: si ya hay
-  /// un ciclo en curso, esta llamada retorna sin hacer nada.
+  /// un ciclo en curso, esta llamada retorna enseguida.
+  ///
+  /// A call made while a cycle runs is not dropped (H56): it may come after
+  /// the cycle's last empty read, so the running cycle runs once more when it
+  /// finishes. Several such calls collapse into one extra run.
   Future<void> runCycle() async {
-    if (_running) return;
+    if (_running) {
+      _rerunRequested = true;
+      return;
+    }
     _running = true;
     try {
-      await _run();
+      do {
+        _rerunRequested = false;
+        await _run();
+      } while (_rerunRequested);
     } finally {
       _running = false;
+      _rerunRequested = false;
     }
   }
 

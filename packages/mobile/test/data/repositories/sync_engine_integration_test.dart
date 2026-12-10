@@ -231,6 +231,22 @@ class _Ok implements DailyReportRemoteRepository {
 }
 
 class _Sessions implements SessionRepository {
+  @override
+  Future<bool> replaceIfCurrent(
+    Session updated, {
+    required String userId,
+    required String? refreshToken,
+  }) async {
+    final stored = await current();
+    if (stored == null ||
+        stored.userId != userId ||
+        stored.refreshToken != refreshToken) {
+      return false;
+    }
+    await save(updated);
+    return true;
+  }
+
   Session? s;
   bool cleared = false;
   @override

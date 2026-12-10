@@ -14,6 +14,22 @@ import 'package:mobile/domain/repositories/weather_repository.dart';
 
 /// 10.8 — `HttpWeatherRepository`: token desde la sesión + persistencia local.
 class _FakeSessionRepository implements SessionRepository {
+  @override
+  Future<bool> replaceIfCurrent(
+    Session updated, {
+    required String userId,
+    required String? refreshToken,
+  }) async {
+    final stored = await current();
+    if (stored == null ||
+        stored.userId != userId ||
+        stored.refreshToken != refreshToken) {
+      return false;
+    }
+    await save(updated);
+    return true;
+  }
+
   Session? session;
 
   @override

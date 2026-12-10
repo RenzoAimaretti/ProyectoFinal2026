@@ -35,4 +35,25 @@ class DriftSessionRepository implements SessionRepository {
   Future<void> clear() {
     return _db.delete(_db.sessions).go();
   }
+
+  @override
+  Future<bool> replaceIfCurrent(
+    domain.Session updated, {
+    required String userId,
+    required String? refreshToken,
+  }) {
+    // One transaction: a `clear()` issued meanwhile runs entirely before
+    // (nothing to replace) or after it (the session is still cleared).
+    return _db.transaction(() async {
+      final stored = await current();
+      if (stored == null ||
+          stored.userId != userId ||
+          stored.refreshToken != refreshToken) {
+        return false;
+      }
+      await _db.delete(_db.sessions).go();
+      await _db.into(_db.sessions).insert(updated.fromDomain());
+      return true;
+    });
+  }
 }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/domain/errors.dart';
 import 'package:mobile/domain/models/enums.dart';
@@ -192,6 +194,105 @@ void main() {
       expect(queue.failedIds, ['a', 'b']);
     });
 
+    test('a trigger that arrives after the last empty read is not lost: the '
+        'running cycle runs once more (H56)', () async {
+      final racing = _EmptyReadHookQueue();
+      racing.seed(id: 'a', entity: 'DAILY_REPORT', entityId: 'r1');
+      final handler = FakeHandler((_) async {});
+      final engine = SyncEngine(
+        queue: racing,
+        handlers: {'DAILY_REPORT': handler},
+        delayer: delayer,
+      );
+      // A new record is saved (and triggers a sync) after the cycle read an
+      // empty batch but before it finished.
+      racing.onEmptyRead = () {
+        racing.seed(id: 'b', entity: 'DAILY_REPORT', entityId: 'r2');
+        engine.runCycle();
+      };
+
+      await engine.runCycle();
+
+      expect(handler.handled.map((i) => i.id), ['a', 'b']);
+      expect(racing.rows, isEmpty);
+    });
+
+    test('without a trigger during the cycle, the cycle runs only once (H56)',
+        () async {
+      queue.seed(id: 'a', entity: 'DAILY_REPORT', entityId: 'r1');
+
+      await buildEngine({'DAILY_REPORT': FakeHandler((_) async {})})
+          .runCycle();
+
+      expect(queue.recoverCount, 1);
+    });
+
+    test('several triggers during a cycle collapse into one rerun and their '
+        'calls return at once (H56)', () async {
+      queue.seed(id: 'a', entity: 'DAILY_REPORT', entityId: 'r1');
+      final gate = Completer<void>();
+      final engine =
+          buildEngine({'DAILY_REPORT': FakeHandler((_) => gate.future)});
+
+      final first = engine.runCycle();
+      await Future<void>.delayed(Duration.zero);
+      await Future.wait([
+        engine.runCycle(),
+        engine.runCycle(),
+        engine.runCycle(),
+      ]).timeout(const Duration(seconds: 1));
+      gate.complete();
+      await first.timeout(const Duration(seconds: 1));
+
+      expect(queue.recoverCount, 2);
+      await engine.runCycle();
+      expect(queue.recoverCount, 3);
+    });
+
+    test('an error escaping a cycle resets the guard, so the next call runs '
+        '(H56)', () async {
+      final failing = _ThrowOnceQueue()
+        ..seed(id: 'a', entity: 'DAILY_REPORT', entityId: 'r1');
+      late SyncEngine engine;
+      failing.onRead = () {
+        unawaited(engine.runCycle());
+        failing.throwNext = true;
+      };
+      engine = SyncEngine(
+        queue: failing,
+        handlers: {'DAILY_REPORT': FakeHandler((_) async {})},
+        delayer: delayer,
+      );
+
+      await expectLater(engine.runCycle(), throwsStateError);
+      expect(failing.recoverCount, 1);
+      await engine.runCycle();
+      expect(failing.recoverCount, 2);
+      expect(failing.rows, isEmpty);
+    });
+
+    test('a trigger during a no-session stop reruns once and stops again, '
+        'with no backoff (H56)', () async {
+      queue.seed(id: 'a', entity: 'DAILY_REPORT', entityId: 'r1');
+      late SyncEngine engine;
+      var fired = false;
+      final handler = FakeHandler((_) async {
+        if (!fired) {
+          fired = true;
+          unawaited(engine.runCycle());
+        }
+        throw const SyncSessionUnavailableException('no session');
+      });
+      engine = buildEngine({'DAILY_REPORT': handler});
+
+      await engine.runCycle().timeout(const Duration(seconds: 1));
+
+      expect(handler.handled, hasLength(2));
+      expect(delayer.delays, isEmpty);
+      expect(queue.pendingIds, ['a']);
+      expect(queue.failedIds, isEmpty);
+    });
+
     test('recoverInterrupted corre al inicio del ciclo', () async {
       queue.seed(id: 'a', entity: 'DAILY_REPORT', entityId: 'r1',
           status: 'PROCESSING');
@@ -340,5 +441,48 @@ class FakeSyncQueue implements SyncQueuePort {
     for (final row in _rows.where((r) => r.status == 'PROCESSING')) {
       row.status = 'PENDING';
     }
+  }
+}
+
+/// Runs [onEmptyRead] once, the first time a read finds no pending rows,
+/// before that empty batch reaches the engine.
+class _EmptyReadHookQueue extends FakeSyncQueue {
+  void Function()? onEmptyRead;
+
+  @override
+  Future<List<SyncQueueItem>> nextPendingBatch({
+    int limit = 10,
+    Set<String>? entities,
+  }) async {
+    final batch =
+        await super.nextPendingBatch(limit: limit, entities: entities);
+    final hook = onEmptyRead;
+    if (batch.isEmpty && hook != null) {
+      onEmptyRead = null;
+      hook();
+    }
+    return batch;
+  }
+}
+
+/// Calls [onRead] once on the next read, then throws once if [throwNext] is
+/// set: a cycle that fails outside any row (for example the database).
+class _ThrowOnceQueue extends FakeSyncQueue {
+  bool throwNext = false;
+  void Function()? onRead;
+
+  @override
+  Future<List<SyncQueueItem>> nextPendingBatch({
+    int limit = 10,
+    Set<String>? entities,
+  }) async {
+    final hook = onRead;
+    onRead = null;
+    hook?.call();
+    if (throwNext) {
+      throwNext = false;
+      throw StateError('database unavailable');
+    }
+    return super.nextPendingBatch(limit: limit, entities: entities);
   }
 }
