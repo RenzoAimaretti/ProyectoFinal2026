@@ -184,4 +184,61 @@ void main() {
       expect(find.text('¿Descartar los datos cargados?'), findsOneWidget);
     });
   });
+
+  group('H57 — happy-path save', () {
+    testWidgets('valid data is saved through the use case and the form closes',
+        (tester) async {
+      final setup = buildViewModel();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        MachineUsageFormView(viewModel: setup.viewModel),
+                  ),
+                ),
+                child: const Text('Abrir'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Abrir'));
+      await tester.pumpAndSettle();
+
+      // Dropdowns in order: Tarea, Máquina.
+      final dropdowns = find.byType(DropdownButtonFormField<String>);
+      await tester.tap(dropdowns.first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tarea task-1').last);
+      await tester.pumpAndSettle();
+      await tester.tap(dropdowns.at(1));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tractor').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).at(0), '01/03/2026');
+      await tester.enterText(find.byType(TextField).at(1), '8');
+      await tester.enterText(find.byType(TextField).at(2), '20');
+      await tester.enterText(find.byType(TextField).at(3), '  Sin novedades  ');
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Guardar uso'));
+      await tester.tap(find.text('Guardar uso'));
+      await tester.pumpAndSettle();
+
+      final usage = setup.repository.usages.single;
+      expect(usage.taskId, 'task-1');
+      expect(usage.machineId, 'machine-1');
+      expect(usage.operatorId, 'operator-1');
+      expect(usage.workDate, DateTime(2026, 3, 1));
+      expect(usage.usageHours, 8);
+      expect(usage.hectares, 20);
+      expect(usage.observations, 'Sin novedades');
+
+      expect(find.text('Uso de Maquinaria'), findsNothing);
+      expect(find.text('Abrir'), findsOneWidget);
+    });
+  });
 }

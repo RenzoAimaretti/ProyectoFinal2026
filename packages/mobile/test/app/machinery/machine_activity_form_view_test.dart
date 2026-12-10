@@ -206,4 +206,91 @@ void main() {
       expect(find.text('¿Descartar los datos cargados?'), findsOneWidget);
     });
   });
+
+  group('H57 — happy-path save', () {
+    testWidgets('a fuel load is saved through the use case and the form closes',
+        (tester) async {
+      machineReader.seed(Machine(
+        id: 'm-1',
+        companyId: 'c-1',
+        name: 'Tractor New Holland',
+        status: MachineStatus.ACTIVE,
+        createdAt: DateTime(2026, 1, 1),
+        updatedAt: DateTime(2026, 1, 1),
+        version: 1,
+        deleted: false,
+      ));
+      companyReader.seed(Company(
+        id: 'c-1',
+        name: 'Agro Norte SA',
+        cuit: '30-12345678-9',
+        active: true,
+        createdAt: DateTime(2026, 1, 1),
+        updatedAt: DateTime(2026, 1, 1),
+        version: 1,
+        deleted: false,
+      ));
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        MachineActivityFormView(viewModel: viewModel),
+                  ),
+                ),
+                child: const Text('Abrir'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Abrir'));
+      await tester.pumpAndSettle();
+
+      // Dropdowns in order: Máquina, then Firma once the fuel type is chosen.
+      final dropdowns = find.byType(DropdownButtonFormField<String>);
+      await tester.tap(dropdowns.first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tractor New Holland').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Combustible'));
+      await tester.pumpAndSettle();
+      // Fields in order: Fecha, Litros, Comprobante, Observaciones.
+      await tester.enterText(find.byType(TextField).at(0), '01/03/2026');
+      await tester.enterText(find.byType(TextField).at(1), '120,5');
+      await tester.enterText(find.byType(TextField).at(2), ' R-001 ');
+      await tester.enterText(find.byType(TextField).at(3), 'Tanque lleno');
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(dropdowns.at(1));
+      await tester.pumpAndSettle();
+      await tester.tap(dropdowns.at(1));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Agro Norte SA').last);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byType(PrimaryButton));
+      await tester.tap(find.byType(PrimaryButton));
+      await tester.pumpAndSettle();
+
+      final activity = (await activityRepo.watchAll().first).single;
+      expect(activity.machineId, 'm-1');
+      expect(activity.type, MachineActivityType.FUEL);
+      expect(activity.date, DateTime(2026, 3, 1));
+      expect(activity.liters, 120.5);
+      expect(activity.receipt, 'R-001');
+      expect(activity.companyId, 'c-1');
+      expect(activity.operatorId, 'op-1');
+      expect(activity.observations, 'Tanque lleno');
+      expect(activity.cost, isNull);
+      expect(activity.spareParts, isNull);
+      expect(activity.usageHours, isNull);
+      expect(activity.hectares, isNull);
+
+      expect(find.text('Actividad de Maquinaria'), findsNothing);
+      expect(find.text('Abrir'), findsOneWidget);
+    });
+  });
 }

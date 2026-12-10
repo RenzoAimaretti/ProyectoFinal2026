@@ -4,6 +4,7 @@ import 'package:mobile/app/receptions/reception_form_view.dart';
 import 'package:mobile/app/receptions/reception_form_view_model.dart';
 import 'package:mobile/core/theme/app_theme.dart';
 import 'package:mobile/domain/models/catalogs.dart';
+import 'package:mobile/domain/models/enums.dart';
 import 'package:mobile/domain/models/reception.dart';
 import 'package:mobile/domain/usecases/add_photo_usecase.dart';
 import 'package:mobile/domain/usecases/create_reception_usecase.dart';
@@ -247,6 +248,84 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('¿Descartar los datos cargados?'), findsOneWidget);
+    });
+  });
+
+  group('H57 — happy-path save', () {
+    testWidgets('valid data is saved through the use case and the form closes',
+        (tester) async {
+      clientReader.seed(Client(
+        id: 'client-1',
+        name: 'Agropecuaria Sur',
+        active: true,
+        createdAt: DateTime(2026, 1, 1),
+        updatedAt: DateTime(2026, 1, 1),
+        version: 1,
+        deleted: false,
+      ));
+      inputReader.seed(Input(
+        id: 'input-1',
+        name: 'Glifosato',
+        unit: 'L',
+        active: true,
+        createdAt: DateTime(2026, 1, 1),
+        updatedAt: DateTime(2026, 1, 1),
+        version: 1,
+        deleted: false,
+      ));
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => ReceptionFormView(viewModel: viewModel),
+                  ),
+                ),
+                child: const Text('Abrir'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Abrir'));
+      await tester.pumpAndSettle();
+
+      // Dropdowns in order: Cliente, then each line's Insumo and Unidad.
+      final dropdowns = find.byType(DropdownButtonFormField<String>);
+      await tester.tap(dropdowns.first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Agropecuaria Sur').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Agregar insumo'));
+      await tester.pumpAndSettle();
+      await tester.tap(dropdowns.at(1));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Glifosato').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '40');
+      await tester.pumpAndSettle();
+      final before = DateTime.now();
+      await tester.ensureVisible(find.byType(PrimaryButton));
+      await tester.tap(find.byType(PrimaryButton));
+      await tester.pumpAndSettle();
+      final after = DateTime.now();
+
+      final reception = (await receptionRepo.watchAll().first).single;
+      expect(reception.operatorId, 'op-1');
+      expect(reception.clientId, 'client-1');
+      expect(reception.status, ReceptionStatus.PENDING_VALIDATION);
+      expect(reception.date.isBefore(before), isFalse);
+      expect(reception.date.isAfter(after), isFalse);
+      final item = receptionRepo.lastItems.single;
+      expect(item.inputId, 'input-1');
+      expect(item.quantity, 40);
+      expect(item.unit, 'L');
+
+      expect(find.text('Recepción de Insumos'), findsNothing);
+      expect(find.text('Abrir'), findsOneWidget);
     });
   });
 }

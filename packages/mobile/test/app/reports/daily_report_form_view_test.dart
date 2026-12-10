@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/app/reports/daily_report_form_view.dart';
 import 'package:mobile/app/reports/daily_report_form_view_model.dart';
 import 'package:mobile/core/theme/app_theme.dart';
+import 'package:mobile/domain/models/catalogs.dart';
+import 'package:mobile/domain/models/daily_report.dart';
 import 'package:mobile/domain/models/enums.dart';
 import 'package:mobile/domain/models/task.dart';
 import 'package:mobile/domain/usecases/add_photo_usecase.dart';
@@ -23,8 +25,19 @@ Widget _buildTestable(DailyReportFormViewModel vm, Task task) {
   );
 }
 
+/// Keeps the items of the last created report, which the shared fake drops.
+class _RecordingDailyReportRepository extends FakeDailyReportRepository {
+  List<DailyReportItem>? lastItems;
+
+  @override
+  Future<String> create(DailyReport report, List<DailyReportItem> items) {
+    lastItems = items;
+    return super.create(report, items);
+  }
+}
+
 void main() {
-  late FakeDailyReportRepository reportRepo;
+  late _RecordingDailyReportRepository reportRepo;
   late FakeRecipeReader recipeReader;
   late FakeTaskReader taskReader;
   late FakeInputReader inputReader;
@@ -42,7 +55,7 @@ void main() {
   );
 
   setUp(() {
-    reportRepo = FakeDailyReportRepository();
+    reportRepo = _RecordingDailyReportRepository();
     recipeReader = FakeRecipeReader();
     taskReader = FakeTaskReader();
     inputReader = FakeInputReader();
@@ -175,6 +188,104 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('¿Descartar los datos cargados?'), findsOneWidget);
+    });
+  });
+
+  group('H57 — happy-path save', () {
+    testWidgets('valid data is saved through the use case and the form closes',
+        (tester) async {
+      taskReader.seed(task);
+      recipeReader.seedRecipe(
+        Recipe(
+          id: 'recipe-1',
+          lotId: 'l-1',
+          date: DateTime(2026),
+          status: 'ACTIVE',
+          createdAt: DateTime(2026),
+          updatedAt: DateTime(2026),
+        ),
+      );
+      inputReader.seed(
+        Input(
+          id: 'inp-1',
+          name: 'Glifosato',
+          unit: 'L',
+          active: true,
+          createdAt: DateTime(2026),
+          updatedAt: DateTime(2026),
+          version: 1,
+          deleted: false,
+        ),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => DailyReportFormView(
+                      viewModel: viewModel,
+                      task: task,
+                      companyId: 'comp-1',
+                      operatorId: 'op-1',
+                    ),
+                  ),
+                ),
+                child: const Text('Abrir'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Abrir'));
+      await tester.pumpAndSettle();
+
+      // Step 1 — Jornada: Fecha (today), Hectáreas, Horas.
+      await tester.enterText(find.byType(TextField).at(1), '12,5');
+      await tester.enterText(find.byType(TextField).at(2), '8');
+      await tester.pump();
+      await tester.tap(find.text('Siguiente'));
+      await tester.pumpAndSettle();
+
+      // Step 2 — Insumos: one line with Glifosato, 3,5 L.
+      await tester.tap(find.text('Agregar insumo'));
+      await tester.pumpAndSettle();
+      // The line's first dropdown is "Insumo", the second one "Unidad".
+      await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Glifosato').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, '3,5');
+      await tester.pump();
+      await tester.tap(find.text('Siguiente'));
+      await tester.pumpAndSettle();
+
+      // Step 3 — Fotos y resumen: save.
+      await tester.tap(find.text('Guardar'));
+      await tester.pumpAndSettle();
+
+      final report = reportRepo.reports.single;
+      final today = DateTime.now();
+      expect(report.operatorId, 'op-1');
+      expect(report.companyId, 'comp-1');
+      expect(report.taskId, 'task-1');
+      expect(report.lotId, 'l-1');
+      expect(report.laborTypeId, 'labor-1');
+      expect(report.date, DateTime(today.year, today.month, today.day));
+      expect(report.hectares, 12.5);
+      expect(report.hours, 8);
+      expect(report.status, DailyReportStatus.PENDING_APPROVAL);
+      final items = reportRepo.lastItems!;
+      expect(items, hasLength(1));
+      expect(items.single.inputId, 'inp-1');
+      expect(items.single.quantity, 3.5);
+      expect(items.single.unit, 'L');
+
+      expect(find.text('Parte Diario'), findsNothing);
+      expect(find.text('Abrir'), findsOneWidget);
     });
   });
 }
