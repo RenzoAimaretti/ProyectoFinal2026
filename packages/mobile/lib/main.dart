@@ -14,6 +14,7 @@ import 'app/receptions/reception_form_view_model.dart';
 import 'app/receptions/receptions_view_model.dart';
 import 'app/reports/daily_report_form_view_model.dart';
 import 'app/reports/daily_reports_view_model.dart';
+import 'app/session/session_controller.dart';
 import 'app/sync/rejected_sync_view_model.dart';
 import 'app/tasks/tasks_view_model.dart';
 import 'core/theme/app_colors.dart';
@@ -99,7 +100,7 @@ class MyApp extends StatefulWidget {
 
 class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   late final AppDatabase _database;
-  late final DriftSessionRepository _sessionRepository;
+  late final SessionController _sessionController;
   late final LoginViewModel _loginViewModel;
   late final LogoutUseCase _logoutUseCase;
   late final TasksViewModel _tasksViewModel;
@@ -139,7 +140,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   late final DeletePhotoUseCase deletePhotoUseCase;
   late final PhotoPickerService photoPickerService;
 
-  Session? _session;
+  /// The session on screen; [_sessionController] owns it (H42, H64).
+  Session? get _session => _sessionController.session;
 
   /// true mientras se resuelve la restauración de sesión al arranque (CUU00).
   bool _restoringSession = true;
@@ -154,7 +156,17 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     final authApiService = AuthApiService();
     final authRepository = HttpAuthRepository(apiService: authApiService);
     final sessionRepository = DriftSessionRepository(_database);
-    _sessionRepository = sessionRepository;
+    // Single source of the session on screen and of the firm filter (H42):
+    // restore, login, firm change and logout all go through it. Closures, so
+    // the view models created below are read only when a session arrives.
+    _sessionController = SessionController(
+      sessionRepository: sessionRepository,
+      companyFilters: [
+        (companyId) => _dailyReportsViewModel.setCompany(companyId),
+        (companyId) => _machineActivitiesViewModel.setCompany(companyId),
+        (companyId) => _machineUsageFormViewModel.setCompany(companyId),
+      ],
+    )..addListener(_onSessionChanged);
     // One refresher for every caller (catalog, sync handlers, weather): its
     // single-flight guard only works if they share it (H37).
     final tokenRefresher = TokenRefresher(authApiService, sessionRepository);
@@ -475,16 +487,13 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   Future<void> _restoreSession() async {
     final session = await _restoreSessionUseCase.execute();
     if (mounted) {
-      setState(() {
-        _session = session;
-        _restoringSession = false;
-      });
       if (session != null) {
+        _sessionController.adopt(session);
         _receptionFormViewModel.setOperator(session.userId);
         _machineActivityFormViewModel.setOperator(session.userId);
         _machineUsageFormViewModel.setOperator(session.userId);
-        _machineUsageFormViewModel.setCompany(session.companyId);
       }
+      setState(() => _restoringSession = false);
     }
     unawaited(_maybeRunSync());
     unawaited(_refreshFieldCatalog());
@@ -505,6 +514,9 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _connectivitySubscription?.cancel();
     _outboxTriggerSubscription?.cancel();
+    _sessionController
+      ..removeListener(_onSessionChanged)
+      ..dispose();
     _loginViewModel.dispose();
     _dailyReportsViewModel.dispose();
     _machineActivitiesViewModel.dispose();
@@ -519,18 +531,25 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     super.dispose();
   }
 
-  /// Cambio de firma global (post-login): persiste `Session.companyId` y
-  /// refresca las listas que se filtran por firma (partes + maquinaria).
+  /// Rebuilds the app when [_sessionController] adopts, changes or drops the
+  /// session.
+  void _onSessionChanged() {
+    if (mounted) setState(() {});
+  }
+
+  /// Cambio de firma global (post-login): persiste `Session.companyId` sobre la
+  /// sesión guardada (H64) y refresca las listas filtradas por firma (H42).
+  /// Persistencia best-effort: no bloquea la UI.
   void _handleFirmChanged(String companyId) {
-    final session = _session;
-    if (session == null || session.companyId == companyId) return;
-    final updated = session.copyWith(companyId: companyId);
-    _dailyReportsViewModel.setCompany(companyId);
-    _machineActivitiesViewModel.setCompany(companyId);
-    _machineUsageFormViewModel.setCompany(companyId);
-    setState(() => _session = updated);
-    // Persistencia local best-effort: no bloquea la UI.
-    unawaited(_sessionRepository.save(updated));
+    unawaited(_changeFirm(companyId));
+  }
+
+  Future<void> _changeFirm(String companyId) async {
+    try {
+      await _sessionController.changeCompany(companyId);
+    } catch (e, stack) {
+      debugPrint('Firm change failed: $e\n$stack');
+    }
   }
 
   /// Logout (CUU00): con pendientes sin confirmar el use case lanza
@@ -544,9 +563,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     // The login form renders empty: no credential of the previous user may
     // remain in its view model (H36).
     _loginViewModel.reset();
-    if (mounted) {
-      setState(() => _session = null);
-    }
+    // Drops the session and resets the firm filters for the next user (H42).
+    _sessionController.clear();
   }
 
   @override
@@ -583,12 +601,11 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
                       onLoginSuccess: () {
                         final session = _loginViewModel.session;
                         if (session != null) {
-                          setState(() => _session = session);
+                          _sessionController.adopt(session);
                           _receptionFormViewModel.setOperator(session.userId);
                           _machineActivityFormViewModel
                               .setOperator(session.userId);
                           _machineUsageFormViewModel.setOperator(session.userId);
-                          _machineUsageFormViewModel.setCompany(session.companyId);
                           unawaited(_maybeRunSync());
                           unawaited(_refreshFieldCatalog());
                         }
