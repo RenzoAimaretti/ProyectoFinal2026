@@ -51,6 +51,8 @@ dependencies:
 
   # Gate/trigger de conectividad para el motor de sincronización (Sprint 2).
   connectivity_plus: ^6.1.0
+  flutter_localizations:
+    sdk: flutter
 
 dev_dependencies:
   flutter_test:

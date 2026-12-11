@@ -17,6 +17,7 @@ import 'app/reports/daily_reports_view_model.dart';
 import 'app/session/session_controller.dart';
 import 'app/sync/rejected_sync_view_model.dart';
 import 'app/tasks/tasks_view_model.dart';
+import 'core/config/app_locale.dart';
 import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
 import 'data/repositories/daily_report_sync_handler.dart';
@@ -572,6 +573,10 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     return MaterialApp(
       title: 'Agrolify',
       debugShowCheckedModeBanner: false,
+      // Argentine Spanish for Material widgets (date picker, dialogs) (H65).
+      locale: appLocale,
+      supportedLocales: appSupportedLocales,
+      localizationsDelegates: appLocalizationsDelegates,
       theme: AppTheme.lightTheme,
       home: kShowDesignSystem
           ? const ComponentsPreviewScreen()
