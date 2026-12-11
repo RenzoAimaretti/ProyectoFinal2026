@@ -138,10 +138,9 @@ void main() {
     });
 
     test(
-      '5xx with a non-JSON body is reported as a connection failure',
+      '5xx with a non-JSON body keeps its status and says the server is down '
+      '(H67)',
       () async {
-        // The body is decoded before the status is checked, so an HTML error
-        // page lands in the generic catch and loses its status code.
         final repository = _repository(
           (_) async => http.Response('<html>Bad Gateway</html>', 502),
         );
@@ -150,11 +149,12 @@ void main() {
           repository.login(email: 'a@b.c', password: 'x'),
           throwsA(
             isA<AuthException>()
-                .having((e) => e.statusCode, 'statusCode', isNull)
+                .having((e) => e.statusCode, 'statusCode', 502)
                 .having(
                   (e) => e.message,
                   'message',
-                  'No se pudo conectar con el servidor. Verifique su conexión.',
+                  'El servidor no está disponible. Intente nuevamente más '
+                      'tarde.',
                 ),
           ),
         );

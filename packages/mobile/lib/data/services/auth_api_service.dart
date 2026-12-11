@@ -39,41 +39,50 @@ class AuthApiService {
     required String password,
   }) async {
     final url = Uri.parse('$_baseUrl/auth/login');
+    final http.Response response;
     try {
-      final response = await _client.post(
+      response = await _client.post(
         url,
         headers: const {'Content-Type': 'application/json; charset=UTF-8'},
         body: jsonEncode({'email': email, 'password': password}),
       );
-
-      final dynamic data = jsonDecode(response.body);
-      final Map<String, dynamic> jsonMap =
-          data is Map<String, dynamic> ? data : {};
-
-      if (response.statusCode == 200) {
-        return LoginResponseModel.fromJson(jsonMap);
-      } else if (response.statusCode == 423) {
-        final message = jsonMap['message']?.toString() ??
-            'Cuenta bloqueada temporalmente por exceso de intentos fallidos';
-        final remainingSeconds = jsonMap['remainingSeconds'] as int?;
-        throw AccountLockedException(
-          message,
-          remainingSeconds: remainingSeconds,
-        );
-      } else if (response.statusCode == 401) {
-        final message = jsonMap['message']?.toString() ??
-            'Usuario o contraseña incorrectos';
-        throw AuthException(message, 401);
-      } else {
-        final message =
-            jsonMap['message']?.toString() ?? 'Error de autenticación';
-        throw AuthException(message, response.statusCode);
-      }
-    } on AuthException {
-      rethrow;
-    } catch (e) {
-      throw AuthException('No se pudo conectar con el servidor. Verifique su conexión.');
+    } catch (_) {
+      throw const AuthException(
+        'No se pudo conectar con el servidor. Verifique su conexión.',
+      );
     }
+
+    // The status decides the error, not whether the body is JSON: a proxy
+    // can answer a 5xx with an HTML page (H67).
+    final jsonMap = _jsonMapFrom(response.body);
+    final message = jsonMap?['message']?.toString();
+    final status = response.statusCode;
+
+    if (status == 200) {
+      try {
+        return LoginResponseModel.fromJson(jsonMap ?? const {});
+      } catch (_) {
+        throw const AuthException('Respuesta inválida del servidor');
+      }
+    } else if (status == 423) {
+      throw AccountLockedException(
+        message ??
+            'Cuenta bloqueada temporalmente por exceso de intentos fallidos',
+        remainingSeconds: switch (jsonMap?['remainingSeconds']) {
+          final int seconds => seconds,
+          _ => null,
+        },
+      );
+    } else if (status == 401) {
+      throw AuthException(message ?? 'Usuario o contraseña incorrectos', 401);
+    } else if (status >= 500) {
+      throw AuthException(
+        message ??
+            'El servidor no está disponible. Intente nuevamente más tarde.',
+        status,
+      );
+    }
+    throw AuthException(message ?? 'Error de autenticación', status);
   }
 
   /// Ejecuta POST /auth/refresh
@@ -116,10 +125,15 @@ class AuthApiService {
 
   /// The `message` field of a JSON error body, or null when the body is not
   /// JSON (for example an HTML page from a proxy).
-  String? _messageFrom(String body) {
+  String? _messageFrom(String body) =>
+      _jsonMapFrom(body)?['message']?.toString();
+
+  /// The body as a JSON object, or null when it is not one (for example an
+  /// HTML page from a proxy).
+  Map<String, dynamic>? _jsonMapFrom(String body) {
     try {
       final decoded = jsonDecode(body);
-      if (decoded is Map<String, dynamic>) return decoded['message']?.toString();
+      if (decoded is Map<String, dynamic>) return decoded;
     } catch (_) {}
     return null;
   }
