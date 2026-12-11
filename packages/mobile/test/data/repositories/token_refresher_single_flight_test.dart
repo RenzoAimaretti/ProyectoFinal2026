@@ -502,8 +502,8 @@ String _weatherBody() => jsonEncode({
 
 class _Sessions implements SessionRepository {
   @override
-  Future<bool> replaceIfCurrent(
-    Session updated, {
+  Future<Session?> replaceIfCurrent(
+    Session Function(Session stored) update, {
     required String userId,
     required String? refreshToken,
   }) async {
@@ -511,10 +511,11 @@ class _Sessions implements SessionRepository {
     if (stored == null ||
         stored.userId != userId ||
         stored.refreshToken != refreshToken) {
-      return false;
+      return null;
     }
+    final updated = update(stored);
     await save(updated);
-    return true;
+    return updated;
   }
 
   Session? s;

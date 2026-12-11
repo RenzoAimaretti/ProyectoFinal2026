@@ -10,12 +10,15 @@ abstract class SessionRepository {
 
   Future<void> clear();
 
-  /// Saves [updated] only if the stored session is still the one for
-  /// [userId] with [refreshToken], in one atomic step, and returns whether it
-  /// saved. A token refresh uses it so a logout or a new login that lands
-  /// while the request is in flight is never overwritten (H56).
-  Future<bool> replaceIfCurrent(
-    Session updated, {
+  /// Applies [update] to the stored session and saves the result, only if the
+  /// stored session is still the one for [userId] with [refreshToken], in one
+  /// atomic step. Returns the saved session, or null when nothing was saved.
+  ///
+  /// [update] receives the session stored at that moment, so a change saved
+  /// meanwhile by someone else (a firm change, H66) is kept, and a logout or
+  /// a new login that landed meanwhile is never overwritten (H56).
+  Future<Session?> replaceIfCurrent(
+    Session Function(Session stored) update, {
     required String userId,
     required String? refreshToken,
   });

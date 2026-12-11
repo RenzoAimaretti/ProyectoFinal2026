@@ -50,24 +50,25 @@ class TokenRefresher implements AccessTokenRefresher {
 
     try {
       final tokens = await _apiService.refresh(refreshToken);
-      final updated = session.copyWith(
-        token: tokens['accessToken']!,
-        refreshToken: tokens['refreshToken'],
-      );
       // A logout (or a new login) during the request replaced the session we
       // refreshed: saving would bring the closed session back (H56). Check
       // and save happen in one atomic step, so a logout cannot land between.
+      // Only the tokens are written, on top of the session stored at that
+      // moment, so a firm change made during the request is kept (H66).
       final saved = await _sessionRepository.replaceIfCurrent(
-        updated,
+        (stored) => stored.copyWith(
+          token: tokens['accessToken']!,
+          refreshToken: tokens['refreshToken'],
+        ),
         userId: session.userId,
         refreshToken: refreshToken,
       );
-      if (!saved) {
+      if (saved == null) {
         throw const SyncSessionUnavailableException(
           'Sesión cerrada durante la renovación del token',
         );
       }
-      return updated.token;
+      return saved.token;
     } on AuthException catch (e) {
       final status = e.statusCode;
       if (status != null && status >= 400 && status < 500) {

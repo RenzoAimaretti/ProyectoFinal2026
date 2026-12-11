@@ -60,15 +60,14 @@ class SessionController extends ChangeNotifier {
       if (generation != _generation) return;
       if (stored == null || stored.userId != shown.userId) return;
 
-      final updated = stored.copyWith(companyId: companyId);
       final saved = await _sessionRepository.replaceIfCurrent(
-        updated,
+        (current) => current.copyWith(companyId: companyId),
         userId: stored.userId,
         refreshToken: stored.refreshToken,
       );
       if (generation != _generation) return;
-      if (saved) {
-        _setSession(updated);
+      if (saved != null) {
+        _setSession(saved);
         return;
       }
     }

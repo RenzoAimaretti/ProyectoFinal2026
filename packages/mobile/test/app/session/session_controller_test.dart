@@ -33,8 +33,8 @@ class _ScriptedSessionRepository implements SessionRepository {
   Future<void> clear() async => stored = null;
 
   @override
-  Future<bool> replaceIfCurrent(
-    Session updated, {
+  Future<Session?> replaceIfCurrent(
+    Session Function(Session stored) update, {
     required String userId,
     required String? refreshToken,
   }) async {
@@ -42,10 +42,11 @@ class _ScriptedSessionRepository implements SessionRepository {
     if (current == null ||
         current.userId != userId ||
         current.refreshToken != refreshToken) {
-      return false;
+      return null;
     }
+    final updated = update(current);
     await save(updated);
-    return true;
+    return updated;
   }
 }
 

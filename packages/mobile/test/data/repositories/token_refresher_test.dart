@@ -303,6 +303,33 @@ void main() {
         expect(stored.refreshToken, 'other-ref');
       });
 
+      test('a firm change landing while the refresh is in flight is kept '
+          '(H66)', () async {
+        final gate = Completer<void>();
+        final received = <String>[];
+        final sut = TokenRefresher(
+          AuthApiService(
+            client: rotatingServer(received, gate: gate),
+            baseUrl: 'http://test.api',
+          ),
+          sessions,
+        );
+
+        final refresh = sut.refreshAccessToken();
+        while (received.isEmpty) {
+          await Future<void>.delayed(Duration.zero);
+        }
+        final before = await sessions.current();
+        await sessions.save(before!.copyWith(companyId: 'firm-b'));
+        gate.complete();
+
+        expect(await refresh, 'access-1');
+        final stored = await sessions.current();
+        expect(stored!.companyId, 'firm-b');
+        expect(stored.token, 'access-1');
+        expect(stored.refreshToken, 'ref-1');
+      });
+
       test('without a logout, the refreshed session is saved', () async {
         final sut = TokenRefresher(
           AuthApiService(
@@ -347,8 +374,8 @@ void main() {
 
 class _FakeSessionRepository implements SessionRepository {
   @override
-  Future<bool> replaceIfCurrent(
-    Session updated, {
+  Future<Session?> replaceIfCurrent(
+    Session Function(Session stored) update, {
     required String userId,
     required String? refreshToken,
   }) async {
@@ -356,10 +383,11 @@ class _FakeSessionRepository implements SessionRepository {
     if (stored == null ||
         stored.userId != userId ||
         stored.refreshToken != refreshToken) {
-      return false;
+      return null;
     }
+    final updated = update(stored);
     await save(updated);
-    return true;
+    return updated;
   }
 
   Session? _session;
@@ -410,13 +438,13 @@ class _ClearDuringCheck implements SessionRepository {
   }
 
   @override
-  Future<bool> replaceIfCurrent(
-    Session updated, {
+  Future<Session?> replaceIfCurrent(
+    Session Function(Session stored) update, {
     required String userId,
     required String? refreshToken,
   }) {
     final result = _inner.replaceIfCurrent(
-      updated,
+      update,
       userId: userId,
       refreshToken: refreshToken,
     );

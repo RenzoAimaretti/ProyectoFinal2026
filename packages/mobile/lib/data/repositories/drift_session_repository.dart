@@ -37,8 +37,8 @@ class DriftSessionRepository implements SessionRepository {
   }
 
   @override
-  Future<bool> replaceIfCurrent(
-    domain.Session updated, {
+  Future<domain.Session?> replaceIfCurrent(
+    domain.Session Function(domain.Session stored) update, {
     required String userId,
     required String? refreshToken,
   }) {
@@ -49,11 +49,12 @@ class DriftSessionRepository implements SessionRepository {
       if (stored == null ||
           stored.userId != userId ||
           stored.refreshToken != refreshToken) {
-        return false;
+        return null;
       }
+      final updated = update(stored);
       await _db.delete(_db.sessions).go();
       await _db.into(_db.sessions).insert(updated.fromDomain());
-      return true;
+      return updated;
     });
   }
 }
