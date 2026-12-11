@@ -55,8 +55,9 @@ void main() {
     expect(jsonDecode(sent.body), {
       'id': 'report-1',
       'taskId': 'task-1',
-      // The local date is sent as is, without a UTC conversion.
-      'date': DateTime(2026, 3, 15).toIso8601String(),
+      // An explicit UTC instant, like receptions and machine activities: a
+      // string without offset is read in the server's time zone (H68).
+      'date': DateTime(2026, 3, 15).toUtc().toIso8601String(),
       'hectares': 12.5,
       'hours': 7.25,
       'items': [

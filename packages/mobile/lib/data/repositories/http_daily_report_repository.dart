@@ -31,7 +31,9 @@ class HttpDailyReportRepository implements DailyReportRemoteRepository {
       payload: {
         'id': id,
         'taskId': report.taskId,
-        'date': report.date.toIso8601String(),
+        // An explicit UTC instant: the backend parses a string without an
+        // offset in the server's time zone, which can shift the day (H68).
+        'date': report.date.toUtc().toIso8601String(),
         'hectares': report.hectares,
         'hours': report.hours,
         'items': [
