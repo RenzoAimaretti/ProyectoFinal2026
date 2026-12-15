@@ -329,6 +329,10 @@ export function listDailyReportPhotos(id: string): Promise<PhotoDTO[]> {
 export type FarmDTO = {
   id: string;
   companyId: string;
+  /** Owning client of the farm; present on tenant-wide reads. */
+  clientId?: string;
+  /** Human name of the owning client, enriched by the backend list. */
+  clientName?: string | null;
   name: string;
   location: string | null;
   surface: number;

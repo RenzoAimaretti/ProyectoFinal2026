@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/primitives";
 import { Alert, useToast } from "@/components/ui/feedback";
 import { SelectField, TextField } from "@/components/ui/form";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Pager, SearchField, useFilteredPagination } from "@/components/ui/pagination";
 import { Skeleton } from "@/components/ui/skeleton";
 import { isAdminRole, navItems } from "@/components/ui/nav";
@@ -495,7 +496,12 @@ export default function ProduccionPage() {
   const [creating, setCreating] = useState(false);
 
   const farmOptions = useMemo(
-    () => farms.map((farm) => ({ value: farm.id, label: farm.name })),
+    () =>
+      farms.map((farm) => ({
+        value: farm.id,
+        label: farm.name,
+        hint: farm.clientName,
+      })),
     [farms],
   );
   const lotOptions = useMemo(
@@ -917,15 +923,15 @@ export default function ProduccionPage() {
             {createError && <Alert tone="error">{createError}</Alert>}
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <SelectField
+              <SearchableSelect
                 label="Campo"
                 value={createFarmId}
-                onChange={(e) => {
-                  setCreateFarmId(e.target.value);
+                options={farmOptions}
+                onSelect={(value) => {
+                  setCreateFarmId(value);
                   setCreateLotId("");
                 }}
-                options={farmOptions}
-                placeholder="Seleccioná un campo"
+                placeholder="Buscar campo o cliente…"
                 disabled={creating || farms.length === 0}
                 required
               />

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Button } from "@/components/ui/primitives";
 import { SearchIcon } from "./icons";
 
@@ -32,8 +32,8 @@ export function usePagination<T>(items: T[]) {
  * case-insensitive substring of `getText(item)` and slices the result into
  * pages of `PAGE_SIZE`, resetting to page 1 whenever the query changes.
  *
- * `getText` is read through a ref so callers may pass an inline mapper without
- * forcing the memo to recompute on every unrelated render.
+ * `getText` is a memo dependency. Callers that pass an inline mapper accept a
+ * cheap re-filter per render; callers that care can wrap it in `useCallback`.
  */
 export function useFilteredPagination<T>(
   items: T[],
@@ -42,16 +42,13 @@ export function useFilteredPagination<T>(
   const [query, setQueryState] = useState("");
   const [page, setPage] = useState(1);
 
-  const getTextRef = useRef(getText);
-  getTextRef.current = getText;
-
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return items;
     return items.filter((item) =>
-      getTextRef.current(item).toLowerCase().includes(q),
+      getText(item).toLowerCase().includes(q),
     );
-  }, [items, query]);
+  }, [items, query, getText]);
 
   const total = filtered.length;
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));

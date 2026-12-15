@@ -21,6 +21,7 @@ import {
   RefreshIcon,
   SearchIcon,
 } from "@/components/ui/icons";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { isClientRole, navItems } from "@/components/ui/nav";
 import { useAuth } from "@/components/ui/auth";
 import {
@@ -583,20 +584,18 @@ export default function MiCampoPage() {
           </div>
 
           {esAdmin && farms.length > 1 ? (
-            <label className="flex flex-col gap-1">
-              <span className="op-label">Cambiar establecimiento</span>
-              <select
-                value={currentFarm.id}
-                onChange={(e) => onFarmChange(e.target.value)}
-                className="op-input min-w-[12rem]"
-              >
-                {farms.map((f) => (
-                  <option key={f.id} value={f.id}>
-                    {f.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <SearchableSelect
+              className="min-w-[14rem]"
+              label="Cambiar establecimiento"
+              value={currentFarm.id}
+              options={farms.map((farm) => ({
+                value: farm.id,
+                label: farm.name,
+                hint: farm.clientName,
+              }))}
+              onSelect={onFarmChange}
+              placeholder="Buscar campo o cliente…"
+            />
           ) : null}
         </div>
 

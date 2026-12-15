@@ -162,13 +162,13 @@ export default function CategoriasPage() {
     <DashboardLayout title="Categorías" sidebarItems={navItems} breadcrumb="Catálogo de insumos">
       <PageHeader title="Categorías" subtitle="Organizá los insumos por categoría." action={<Button onClick={() => openForm(null)}>Nueva categoría</Button>} />
       {loadError && <Alert tone="error" className="mb-5">{loadError} <Button variant="secondary" onClick={refresh}>Reintentar</Button></Alert>}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <SearchField value={categoryList.query} onChange={categoryList.setQuery} label="Buscar categoría" placeholder="Buscar categoría…" />
-        <span className="text-sm text-ink-soft">
-          {categoryList.total} {categoryList.total === 1 ? "categoría" : "categorías"}
-        </span>
-      </div>
       <Card className="overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-agro-border px-5 py-4">
+          <SearchField value={categoryList.query} onChange={categoryList.setQuery} label="Buscar categoría" placeholder="Buscar categoría…" />
+          <span className="text-sm text-ink-soft">
+            {categoryList.total} {categoryList.total === 1 ? "categoría" : "categorías"}
+          </span>
+        </div>
         <DataTable
           columns={columns}
           data={categoryList.rows}

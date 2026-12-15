@@ -8,6 +8,8 @@ export type FarmRecord = {
   updatedAt: Date;
   version: number;
   deleted: boolean;
+  /** Human name of the owning client, when the read enriches it. */
+  clientName?: string | null;
 };
 
 export type CreateFarmInput = {

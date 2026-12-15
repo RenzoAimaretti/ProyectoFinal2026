@@ -142,12 +142,19 @@ export default function LaboresPage() {
     <DashboardLayout title="Labores" sidebarItems={navItems} breadcrumb="Tipos de labor">
       <PageHeader title="Labores" subtitle="Administrá los tipos de labor y sus categorías de insumos." action={<Button onClick={() => openForm(null)}>Nueva labor</Button>} />
       {loadError && <Alert tone="error" className="mb-5">{loadError} <Button variant="secondary" onClick={refresh}>Reintentar</Button></Alert>}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <SearchField value={laborList.query} onChange={laborList.setQuery} label="Buscar labor" placeholder="Buscar labor…" />
-        <span className="text-sm text-ink-soft">{laborList.total} {laborList.total === 1 ? "labor" : "labores"}</span>
-      </div>
       <Card className="overflow-hidden">
-        <DataTable columns={columns} data={laborList.rows} rowKey={(row) => row.id} loading={loading} emptyState={<EmptyState icon={<ProductionIcon />} title="Sin labores" subtitle="Creá una labor para comenzar." />} />
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-agro-border px-5 py-4">
+          <SearchField value={laborList.query} onChange={laborList.setQuery} label="Buscar labor" placeholder="Buscar labor…" />
+          <span className="text-sm text-ink-soft">{laborList.total} {laborList.total === 1 ? "labor" : "labores"}</span>
+        </div>
+        <DataTable
+          columns={columns}
+          data={laborList.rows}
+          rowKey={(row) => row.id}
+          loading={loading}
+          className="rounded-none border-0"
+          emptyState={<EmptyState icon={<ProductionIcon />} title="Sin labores" subtitle="Creá una labor para comenzar." />}
+        />
         <Pager {...laborList} loading={loading} />
       </Card>
       <Modal open={formOpen} onClose={() => { if (!busy) setFormOpen(false); }} title={editing ? "Editar labor" : "Nueva labor"} footer={<div className="flex justify-end gap-2"><Button variant="secondary" disabled={busy} onClick={() => setFormOpen(false)}>Cancelar</Button><Button disabled={busy} onClick={() => void save()}>{busy ? "Guardando…" : "Guardar"}</Button></div>}>
