@@ -4,11 +4,16 @@ import '../../core/config/api_config.dart';
 import '../models/login_response_model.dart';
 import 'resilient_http_client.dart';
 
+/// A transport error of the auth endpoints. It stays in `data`: the auth
+/// adapter translates it before it reaches the `AuthRepository` port (H47).
 class AuthException implements Exception {
-  const AuthException(this.message, [this.statusCode]);
+  const AuthException(this.message, [this.statusCode, this.serverMessage]);
 
   final String message;
   final int? statusCode;
+
+  /// The `message` of the backend's JSON error body, when it sent one.
+  final String? serverMessage;
 
   @override
   String toString() => message;
@@ -19,18 +24,27 @@ class AccountLockedException extends AuthException {
     String message, {
     this.remainingSeconds,
     int? statusCode = 423,
-  }) : super(message, statusCode);
+    String? serverMessage,
+  }) : super(message, statusCode, serverMessage);
 
   final int? remainingSeconds;
+}
+
+/// The request never got an answer (no network, timeout). It has no status.
+class AuthConnectionException extends AuthException {
+  const AuthConnectionException()
+      : super('No se pudo conectar con el servidor. Verifique su conexión.');
 }
 
 /// Servicio API de autenticación que interactúa con los endpoints de NestJS.
 class AuthApiService {
   AuthApiService({http.Client? client, String? baseUrl})
-      : _client = client ?? ResilientHttpClient(),
+      : _ownsClient = client == null,
+        _client = client ?? ResilientHttpClient(),
         _baseUrl = baseUrl ?? ApiConfig.baseUrl;
 
   final http.Client _client;
+  final bool _ownsClient;
   final String _baseUrl;
 
   /// Ejecuta POST /auth/login
@@ -47,9 +61,7 @@ class AuthApiService {
         body: jsonEncode({'email': email, 'password': password}),
       );
     } catch (_) {
-      throw const AuthException(
-        'No se pudo conectar con el servidor. Verifique su conexión.',
-      );
+      throw const AuthConnectionException();
     }
 
     // The status decides the error, not whether the body is JSON: a proxy
@@ -72,17 +84,23 @@ class AuthApiService {
           final int seconds => seconds,
           _ => null,
         },
+        serverMessage: message,
       );
     } else if (status == 401) {
-      throw AuthException(message ?? 'Usuario o contraseña incorrectos', 401);
+      throw AuthException(
+        message ?? 'Usuario o contraseña incorrectos',
+        401,
+        message,
+      );
     } else if (status >= 500) {
       throw AuthException(
         message ??
             'El servidor no está disponible. Intente nuevamente más tarde.',
         status,
+        message,
       );
     }
-    throw AuthException(message ?? 'Error de autenticación', status);
+    throw AuthException(message ?? 'Error de autenticación', status, message);
   }
 
   /// Ejecuta POST /auth/refresh
@@ -100,9 +118,7 @@ class AuthApiService {
         body: jsonEncode({'refreshToken': refreshToken}),
       );
     } catch (_) {
-      throw const AuthException(
-        'No se pudo conectar con el servidor. Verifique su conexión.',
-      );
+      throw const AuthConnectionException();
     }
 
     if (response.statusCode == 200) {
@@ -117,9 +133,11 @@ class AuthApiService {
       }
     }
 
+    final serverMessage = _messageFrom(response.body);
     throw AuthException(
-      _messageFrom(response.body) ?? 'Error al renovar token',
+      serverMessage ?? 'Error al renovar token',
       response.statusCode,
+      serverMessage,
     );
   }
 
@@ -150,5 +168,11 @@ class AuthApiService {
     } catch (_) {
       // Silenciar errores durante logout
     }
+  }
+
+  /// Closes the HTTP client when this service created it. An injected client
+  /// belongs to whoever passed it, so it is left open.
+  void close() {
+    if (_ownsClient) _client.close();
   }
 }

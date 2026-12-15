@@ -12,9 +12,16 @@ import '../services/reception_api_service.dart';
 /// and the user from the token.
 class HttpReceptionRepository implements ReceptionRemoteRepository {
   HttpReceptionRepository({ReceptionApiService? apiService})
-      : _apiService = apiService ?? ReceptionApiService();
+      : _ownsService = apiService == null,
+        _apiService = apiService ?? ReceptionApiService();
 
   final ReceptionApiService _apiService;
+  final bool _ownsService;
+
+  /// Closes the API service when this repository created it.
+  void close() {
+    if (_ownsService) _apiService.close();
+  }
 
   @override
   Future<void> push(

@@ -1,4 +1,5 @@
 import '../../domain/models/auth_user.dart';
+import 'auth_user_mapper.dart';
 
 /// Modelo de respuesta del endpoint /auth/login.
 class LoginResponseModel {
@@ -16,7 +17,7 @@ class LoginResponseModel {
     return LoginResponseModel(
       accessToken: json['accessToken'] as String,
       refreshToken: json['refreshToken'] as String,
-      user: AuthUser.fromJson(json['user'] as Map<String, dynamic>),
+      user: authUserFromJson(json['user'] as Map<String, dynamic>),
     );
   }
 

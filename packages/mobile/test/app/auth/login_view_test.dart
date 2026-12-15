@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/app/auth/login_view.dart';
 import 'package:mobile/app/auth/login_view_model.dart';
 import 'package:mobile/core/theme/app_theme.dart';
+import 'package:mobile/domain/errors.dart';
 import 'package:mobile/domain/models/session.dart';
 import 'package:mobile/domain/usecases/demo_login_usecase.dart';
 import 'package:mobile/domain/usecases/login_usecase.dart';
@@ -19,7 +20,10 @@ class FakeLoginUseCase implements LoginUseCase {
     required String password,
   }) async {
     if (shouldFail) {
-      throw Exception('Credenciales inválidas');
+      throw LoginFailedException(
+        LoginFailure.invalidCredentials,
+        serverMessage: 'Credenciales inválidas',
+      );
     }
     return Session(
       userId: 'u-1',

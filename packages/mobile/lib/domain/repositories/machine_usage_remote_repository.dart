@@ -1,12 +1,10 @@
+import '../models/machine_usage.dart';
+
 /// Puerto remoto del uso de maquinaria ligado a tarea (push al backend).
 ///
-/// El adaptador HTTP envía `{id, machineId, taskId, operatorId, usageHours,
-/// hectares, workDate, observations}` con el UUID local, que el backend usa
-/// para no duplicar horas al reintentar. Lanza las excepciones de sync ante
-/// 401/4xx/5xx/red.
+/// The HTTP adapter builds the wire payload from [MachineUsage] with the local
+/// UUID, which the backend uses so a retry does not duplicate hours. Lanza las
+/// excepciones de sync ante 401/4xx/5xx/red.
 abstract class MachineUsageRemoteRepository {
-  Future<void> push(
-    Map<String, dynamic> payload, {
-    required String token,
-  });
+  Future<void> push(MachineUsage usage, {required String token});
 }

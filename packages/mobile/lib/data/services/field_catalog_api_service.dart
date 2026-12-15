@@ -7,6 +7,7 @@ import '../../domain/errors.dart';
 import '../../domain/models/field_catalog.dart';
 import '../../domain/repositories/field_catalog_source.dart';
 import '../models/enum_wire_mapper.dart';
+import 'api_response_errors.dart';
 import 'resilient_http_client.dart';
 
 /// Servicio API del catálogo de campo (`GET /catalog/field`).
@@ -16,10 +17,12 @@ import 'resilient_http_client.dart';
 /// "vacía" (eso borraría datos locales).
 class FieldCatalogApiService implements FieldCatalogSource {
   FieldCatalogApiService({http.Client? client, String? baseUrl})
-      : _client = client ?? ResilientHttpClient(),
+      : _ownsClient = client == null,
+        _client = client ?? ResilientHttpClient(),
         _baseUrl = baseUrl ?? ApiConfig.baseUrl;
 
   final http.Client _client;
+  final bool _ownsClient;
   final String _baseUrl;
 
   static const _collections = [
@@ -47,7 +50,7 @@ class FieldCatalogApiService implements FieldCatalogSource {
           'Authorization': 'Bearer $token',
         },
       );
-      _throwOnError(response);
+      throwOnErrorStatus(response);
       final data = jsonDecode(response.body);
       if (data is! Map<String, dynamic> ||
           _collections.any((key) => data[key] is! List)) {
@@ -61,29 +64,6 @@ class FieldCatalogApiService implements FieldCatalogSource {
         'No se pudo conectar con el servidor. Verifique su conexión.',
       );
     }
-  }
-
-  void _throwOnError(http.Response response) {
-    final status = response.statusCode;
-    if (status >= 200 && status < 300) return;
-    final message = _extractMessage(response);
-    if (status == 401) throw SyncUnauthorizedException(message);
-    if (status >= 400 && status < 500) {
-      throw SyncPermanentException(message);
-    }
-    throw SyncRetriableException(message);
-  }
-
-  String _extractMessage(http.Response response) {
-    try {
-      final data = jsonDecode(response.body);
-      if (data is Map && data['message'] != null) {
-        return data['message'].toString();
-      }
-    } catch (_) {
-      // body no JSON.
-    }
-    return 'Error del servidor (${response.statusCode})';
   }
 
   FieldCatalog _parse(Map<String, dynamic> json) {
@@ -198,5 +178,11 @@ class FieldCatalogApiService implements FieldCatalogSource {
           ),
       ],
     );
+  }
+
+  /// Closes the HTTP client when this service created it. An injected client
+  /// belongs to whoever passed it, so it is left open.
+  void close() {
+    if (_ownsClient) _client.close();
   }
 }

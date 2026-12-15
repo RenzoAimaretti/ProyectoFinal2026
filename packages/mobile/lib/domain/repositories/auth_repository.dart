@@ -1,11 +1,13 @@
 import 'dart:async';
 
+import '../errors.dart';
 import '../models/session.dart';
 
 /// Puerto de autenticación (contrato movido desde `data/repositories` — D10).
 ///
 /// `login` devuelve la sesión ya lista para persistir; el adaptador HTTP mapea
-/// la respuesta del backend a [Session].
+/// la respuesta del backend a [Session]. A failed login throws
+/// [LoginFailedException]; no transport error crosses this port.
 abstract class AuthRepository {
   Future<Session> login({
     required String email,

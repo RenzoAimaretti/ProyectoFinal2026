@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:mobile/data/repositories/http_auth_repository.dart';
 import 'package:mobile/data/services/auth_api_service.dart';
+import 'package:mobile/domain/errors.dart';
 
 /// H57 — `HttpAuthRepository` through the real `AuthApiService` over a
 /// `MockClient`: login mapping to `Session`, error mapping and logout.
@@ -71,7 +72,7 @@ void main() {
       expect(session.fullName, 'operario');
     });
 
-    test('401 throws AuthException with the server message', () async {
+    test('401 throws invalidCredentials with the server message', () async {
       final repository = _repository(
         (_) async => http.Response(jsonEncode({'message': 'Bad login'}), 401),
       );
@@ -79,15 +80,30 @@ void main() {
       await expectLater(
         repository.login(email: 'a@b.c', password: 'x'),
         throwsA(
-          isA<AuthException>()
-              .having((e) => e.statusCode, 'statusCode', 401)
-              .having((e) => e.message, 'message', 'Bad login'),
+          isA<LoginFailedException>()
+              .having(
+                (e) => e.failure,
+                'failure',
+                LoginFailure.invalidCredentials,
+              )
+              .having((e) => e.serverMessage, 'serverMessage', 'Bad login'),
         ),
       );
     });
 
+    test('the transport error never crosses the port (H47)', () async {
+      final repository = _repository(
+        (_) async => http.Response(jsonEncode({'message': 'Bad login'}), 401),
+      );
+
+      await expectLater(
+        repository.login(email: 'a@b.c', password: 'x'),
+        throwsA(isNot(isA<AuthException>())),
+      );
+    });
+
     test(
-      '423 throws AccountLockedException with the remaining seconds',
+      '423 throws accountLocked with the remaining seconds',
       () async {
         final repository = _repository(
           (_) async => http.Response(
@@ -99,17 +115,16 @@ void main() {
         await expectLater(
           repository.login(email: 'a@b.c', password: 'x'),
           throwsA(
-            isA<AccountLockedException>().having(
-              (e) => e.remainingSeconds,
-              'remainingSeconds',
-              90,
-            ),
+            isA<LoginFailedException>()
+                .having((e) => e.failure, 'failure', LoginFailure.accountLocked)
+                .having((e) => e.remainingSeconds, 'remainingSeconds', 90)
+                .having((e) => e.serverMessage, 'serverMessage', 'Locked'),
           ),
         );
       },
     );
 
-    test('another 4xx throws AuthException with its status', () async {
+    test('another 4xx throws rejected with the server message', () async {
       final repository = _repository(
         (_) async => http.Response(jsonEncode({'message': 'Invalid'}), 400),
       );
@@ -117,14 +132,14 @@ void main() {
       await expectLater(
         repository.login(email: 'a@b.c', password: 'x'),
         throwsA(
-          isA<AuthException>()
-              .having((e) => e.statusCode, 'statusCode', 400)
-              .having((e) => e.message, 'message', 'Invalid'),
+          isA<LoginFailedException>()
+              .having((e) => e.failure, 'failure', LoginFailure.rejected)
+              .having((e) => e.serverMessage, 'serverMessage', 'Invalid'),
         ),
       );
     });
 
-    test('5xx with a JSON body throws AuthException with its status', () async {
+    test('5xx with a JSON body throws serverUnavailable', () async {
       final repository = _repository(
         (_) async => http.Response(jsonEncode({'message': 'Down'}), 500),
       );
@@ -132,13 +147,17 @@ void main() {
       await expectLater(
         repository.login(email: 'a@b.c', password: 'x'),
         throwsA(
-          isA<AuthException>().having((e) => e.statusCode, 'statusCode', 500),
+          isA<LoginFailedException>().having(
+            (e) => e.failure,
+            'failure',
+            LoginFailure.serverUnavailable,
+          ),
         ),
       );
     });
 
     test(
-      '5xx with a non-JSON body keeps its status and says the server is down '
+      '5xx with a non-JSON body says the server is down, not the network '
       '(H67)',
       () async {
         final repository = _repository(
@@ -148,20 +167,19 @@ void main() {
         await expectLater(
           repository.login(email: 'a@b.c', password: 'x'),
           throwsA(
-            isA<AuthException>()
-                .having((e) => e.statusCode, 'statusCode', 502)
+            isA<LoginFailedException>()
                 .having(
-                  (e) => e.message,
-                  'message',
-                  'El servidor no está disponible. Intente nuevamente más '
-                      'tarde.',
-                ),
+                  (e) => e.failure,
+                  'failure',
+                  LoginFailure.serverUnavailable,
+                )
+                .having((e) => e.serverMessage, 'serverMessage', isNull),
           ),
         );
       },
     );
 
-    test('a network exception throws AuthException without status', () async {
+    test('a network exception throws noConnection', () async {
       final repository = _repository(
         (_) async => throw const SocketException('offline'),
       );
@@ -169,10 +187,27 @@ void main() {
       await expectLater(
         repository.login(email: 'a@b.c', password: 'x'),
         throwsA(
-          isA<AuthException>().having(
-            (e) => e.statusCode,
-            'statusCode',
-            isNull,
+          isA<LoginFailedException>().having(
+            (e) => e.failure,
+            'failure',
+            LoginFailure.noConnection,
+          ),
+        ),
+      );
+    });
+
+    test('an unreadable 200 body throws invalidResponse', () async {
+      final repository = _repository(
+        (_) async => http.Response('<html>ok</html>', 200),
+      );
+
+      await expectLater(
+        repository.login(email: 'a@b.c', password: 'x'),
+        throwsA(
+          isA<LoginFailedException>().having(
+            (e) => e.failure,
+            'failure',
+            LoginFailure.invalidResponse,
           ),
         ),
       );

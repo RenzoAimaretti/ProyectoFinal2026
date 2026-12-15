@@ -5,22 +5,24 @@ import 'package:http/http.dart' as http;
 
 import '../../core/config/api_config.dart';
 import '../../domain/errors.dart';
+import 'api_response_errors.dart';
 import 'resilient_http_client.dart';
 
 /// API service of the machine activity (CUU08): `POST /machine-activities`.
 ///
-/// Maps the HTTP outcome to the domain sync exceptions: 401 →
-/// [SyncUnauthorizedException], other 4xx (including the 403 an operator gets
-/// for a non-fuel activity) → [SyncPermanentException] with the backend
-/// message, 5xx, network errors and timeouts → [SyncRetriableException].
+/// Maps the HTTP outcome through [throwOnErrorStatus] (the 403 an operator
+/// gets for a non-fuel activity is [SyncPermanentException] with the backend
+/// message); network errors and timeouts are [SyncRetriableException].
 class MachineActivityApiService {
   MachineActivityApiService({
     http.Client? client,
     String? baseUrl,
-  })  : _client = client ?? ResilientHttpClient(),
+  })  : _ownsClient = client == null,
+        _client = client ?? ResilientHttpClient(),
         _baseUrl = baseUrl ?? ApiConfig.baseUrl;
 
   final http.Client _client;
+  final bool _ownsClient;
   final String _baseUrl;
 
   Future<void> create({
@@ -37,7 +39,7 @@ class MachineActivityApiService {
         },
         body: jsonEncode(payload),
       );
-      _throwOnError(response);
+      throwOnErrorStatus(response);
     } on DomainException {
       rethrow;
     } on TimeoutException {
@@ -51,29 +53,9 @@ class MachineActivityApiService {
     }
   }
 
-  void _throwOnError(http.Response response) {
-    final status = response.statusCode;
-    if (status >= 200 && status < 300) return;
-
-    final message = _extractMessage(response);
-    if (status == 401) {
-      throw SyncUnauthorizedException(message);
-    }
-    if (status >= 400 && status < 500) {
-      throw SyncPermanentException(message);
-    }
-    throw SyncRetriableException(message);
-  }
-
-  String _extractMessage(http.Response response) {
-    try {
-      final data = jsonDecode(response.body);
-      if (data is Map && data['message'] != null) {
-        return data['message'].toString();
-      }
-    } catch (_) {
-      // Non-JSON body: fall back to a generic message.
-    }
-    return 'Error del servidor (${response.statusCode})';
+  /// Closes the HTTP client when this service created it. An injected client
+  /// belongs to whoever passed it, so it is left open.
+  void close() {
+    if (_ownsClient) _client.close();
   }
 }

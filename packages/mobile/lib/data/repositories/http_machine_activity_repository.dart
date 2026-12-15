@@ -12,9 +12,16 @@ import '../services/machine_activity_api_service.dart';
 /// both from the token.
 class HttpMachineActivityRepository implements MachineActivityRemoteRepository {
   HttpMachineActivityRepository({MachineActivityApiService? apiService})
-      : _apiService = apiService ?? MachineActivityApiService();
+      : _ownsService = apiService == null,
+        _apiService = apiService ?? MachineActivityApiService();
 
   final MachineActivityApiService _apiService;
+  final bool _ownsService;
+
+  /// Closes the API service when this repository created it.
+  void close() {
+    if (_ownsService) _apiService.close();
+  }
 
   @override
   Future<void> push(domain.MachineActivity activity, {required String token}) {

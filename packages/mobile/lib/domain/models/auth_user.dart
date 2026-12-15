@@ -1,4 +1,7 @@
 /// Modelo de dominio para el usuario autenticado.
+///
+/// Plain data: its wire shape lives in `data/models/auth_user_mapper.dart`
+/// (H47).
 class AuthUser {
   const AuthUser({
     required this.id,
@@ -11,22 +14,4 @@ class AuthUser {
   final String email;
   final String role;
   final String firmaId;
-
-  factory AuthUser.fromJson(Map<String, dynamic> json) {
-    return AuthUser(
-      id: json['id'] as String,
-      email: json['email'] as String,
-      role: json['role'] as String,
-      firmaId: json['firmaId'] as String,
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return {
-      'id': id,
-      'email': email,
-      'role': role,
-      'firmaId': firmaId,
-    };
-  }
 }

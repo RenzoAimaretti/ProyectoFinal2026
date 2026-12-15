@@ -10,9 +10,16 @@ import '../services/daily_report_api_service.dart';
 /// delega el transporte en [DailyReportApiService].
 class HttpDailyReportRepository implements DailyReportRemoteRepository {
   HttpDailyReportRepository({DailyReportApiService? apiService})
-      : _apiService = apiService ?? DailyReportApiService();
+      : _ownsService = apiService == null,
+        _apiService = apiService ?? DailyReportApiService();
 
   final DailyReportApiService _apiService;
+  final bool _ownsService;
+
+  /// Closes the API service when this repository created it.
+  void close() {
+    if (_ownsService) _apiService.close();
+  }
 
   @override
   Future<void> push(

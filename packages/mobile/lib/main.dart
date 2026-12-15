@@ -142,6 +142,9 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   late final DeletePhotoUseCase deletePhotoUseCase;
   late final PhotoPicker photoPickerService;
 
+  /// Closes the HTTP clients this composition root created (H48).
+  final _closeHttpClients = <void Function()>[];
+
   /// The session on screen; [_sessionController] owns it (H42, H64).
   Session? get _session => _sessionController.session;
 
@@ -156,6 +159,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     // Los widgets NO instancian repositorios ni servicios.
     _database = widget.database ?? AppDatabase();
     final authApiService = AuthApiService();
+    _closeHttpClients.add(authApiService.close);
     final authRepository = HttpAuthRepository(apiService: authApiService);
     final sessionRepository = DriftSessionRepository(_database);
     // Single source of the session on screen and of the firm filter (H42):
@@ -264,6 +268,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     // Clima y viento (spec A12): servicio HTTP → cache drift → repositorio →
     // use case → ViewModel. Los widgets NO instancian nada de esto.
     final weatherApiService = WeatherApiService();
+    _closeHttpClients.add(weatherApiService.close);
     final weatherCache = DriftWeatherCacheRepository(_database);
     final weatherRepository = HttpWeatherRepository(
       apiService: weatherApiService,
@@ -359,8 +364,10 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       operatorId: _session?.userId ?? 'demo-operario',
     );
 
+    final fieldCatalogApiService = FieldCatalogApiService();
+    _closeHttpClients.add(fieldCatalogApiService.close);
     _refreshFieldCatalogUseCase = RefreshFieldCatalogUseCase(
-      source: FieldCatalogApiService(),
+      source: fieldCatalogApiService,
       store: DriftFieldCatalogRepository(_database),
       sessionRepository: sessionRepository,
       tokenRefresher: tokenRefresher,
@@ -411,6 +418,15 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   ) {
     final store = DriftSyncQueueStore(_database);
     final remoteRepository = HttpDailyReportRepository();
+    final machineUsageRemote = HttpMachineUsageRepository();
+    final receptionRemote = HttpReceptionRepository();
+    final machineActivityRemote = HttpMachineActivityRepository();
+    _closeHttpClients.addAll([
+      remoteRepository.close,
+      machineUsageRemote.close,
+      receptionRemote.close,
+      machineActivityRemote.close,
+    ]);
     final dailyReportHandler = DailyReportSyncHandler(
       db: _database,
       remoteRepository: remoteRepository,
@@ -419,19 +435,19 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     );
     final machineUsageHandler = MachineUsageSyncHandler(
       db: _database,
-      remoteRepository: HttpMachineUsageRepository(),
+      remoteRepository: machineUsageRemote,
       sessionRepository: sessionRepository,
       tokenRefresher: tokenRefresher,
     );
     final receptionHandler = ReceptionSyncHandler(
       db: _database,
-      remoteRepository: HttpReceptionRepository(),
+      remoteRepository: receptionRemote,
       sessionRepository: sessionRepository,
       tokenRefresher: tokenRefresher,
     );
     final machineActivityHandler = MachineActivitySyncHandler(
       db: _database,
-      remoteRepository: HttpMachineActivityRepository(),
+      remoteRepository: machineActivityRemote,
       sessionRepository: sessionRepository,
       tokenRefresher: tokenRefresher,
     );
@@ -529,6 +545,9 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     _machineUsageFormViewModel.dispose();
     if (widget.database == null) {
       _database.close();
+    }
+    for (final close in _closeHttpClients) {
+      close();
     }
     super.dispose();
   }

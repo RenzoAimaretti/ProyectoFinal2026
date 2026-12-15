@@ -64,14 +64,16 @@ void main() {
     expect(remote.calls, hasLength(1));
     final call = remote.calls.single;
     expect(call.token, 'tok');
-    expect(call.payload['id'], 'usage-1');
-    expect(call.payload['machineId'], 'machine-1');
-    expect(call.payload['taskId'], 'task-1');
-    expect(call.payload['operatorId'], 'u1');
-    expect(call.payload['usageHours'], 2);
-    expect(call.payload['hectares'], 7);
-    expect(call.payload['workDate'], '2026-03-08');
-    expect(call.payload['observations'], 'Turno noche');
+    // The port takes the domain usage (H47); the wire payload is built and
+    // pinned in http_machine_usage_repository_test.dart.
+    expect(call.usage.id, 'usage-1');
+    expect(call.usage.machineId, 'machine-1');
+    expect(call.usage.taskId, 'task-1');
+    expect(call.usage.operatorId, 'u1');
+    expect(call.usage.usageHours, 2);
+    expect(call.usage.hectares, 7);
+    expect(call.usage.workDate.toUtc(), DateTime.utc(2026, 3, 8));
+    expect(call.usage.observations, 'Turno noche');
   });
 
   test('401 → refresca el token y reintenta UNA vez', () async {
@@ -204,8 +206,8 @@ Future<void> _seedCatalog(AppDatabase db) async {
 }
 
 class _Call {
-  _Call(this.payload, this.token);
-  final Map<String, dynamic> payload;
+  _Call(this.usage, this.token);
+  final MachineUsage usage;
   final String token;
 }
 
@@ -214,11 +216,8 @@ class _FakeRemote implements MachineUsageRemoteRepository {
   Exception? firstError;
 
   @override
-  Future<void> push(
-    Map<String, dynamic> payload, {
-    required String token,
-  }) async {
-    calls.add(_Call(payload, token));
+  Future<void> push(MachineUsage usage, {required String token}) async {
+    calls.add(_Call(usage, token));
     if (firstError != null) {
       final error = firstError!;
       firstError = null;

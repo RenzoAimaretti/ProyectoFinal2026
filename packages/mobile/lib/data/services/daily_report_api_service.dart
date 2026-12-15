@@ -6,6 +6,7 @@ import '../../core/config/api_config.dart';
 import '../../domain/errors.dart';
 import '../../domain/models/enums.dart';
 import '../models/enum_wire_mapper.dart';
+import 'api_response_errors.dart';
 import 'resilient_http_client.dart';
 
 /// Respuesta wire de un parte diario (GET de reconciliación, spec B2).
@@ -30,15 +31,17 @@ class DailyReportWire {
   final DailyReportStatus? status;
 }
 
-/// Servicio API de partes diarios. Clasifica la respuesta HTTP en las
-/// excepciones de sync del dominio: 401 → [SyncUnauthorizedException],
-/// 4xx → [SyncPermanentException], 5xx/red → [SyncRetriableException].
+/// Servicio API de partes diarios. Maps the HTTP outcome to the domain sync
+/// exceptions through [throwOnErrorStatus]; a network failure is
+/// [SyncRetriableException].
 class DailyReportApiService {
   DailyReportApiService({http.Client? client, String? baseUrl})
-      : _client = client ?? ResilientHttpClient(),
+      : _ownsClient = client == null,
+        _client = client ?? ResilientHttpClient(),
         _baseUrl = baseUrl ?? ApiConfig.baseUrl;
 
   final http.Client _client;
+  final bool _ownsClient;
   final String _baseUrl;
 
   /// POST /daily-reports — push idempotente por `id` cliente.
@@ -53,7 +56,7 @@ class DailyReportApiService {
         headers: _headers(token),
         body: jsonEncode(payload),
       );
-      _throwOnError(response);
+      throwOnErrorStatus(response);
     } on DomainException {
       rethrow;
     } catch (_) {
@@ -68,7 +71,7 @@ class DailyReportApiService {
     final url = Uri.parse('$_baseUrl/daily-reports');
     try {
       final response = await _client.get(url, headers: _headers(token));
-      _throwOnError(response);
+      throwOnErrorStatus(response);
       final data = jsonDecode(response.body);
       if (data is! List) return const [];
       return data
@@ -92,7 +95,7 @@ class DailyReportApiService {
     final url = Uri.parse('$_baseUrl/daily-reports/$id');
     try {
       final response = await _client.get(url, headers: _headers(token));
-      _throwOnError(response);
+      throwOnErrorStatus(response);
       final data = jsonDecode(response.body);
       if (data is! Map<String, dynamic>) return null;
       return _parseWire(data);
@@ -110,33 +113,6 @@ class DailyReportApiService {
         'Authorization': 'Bearer $token',
       };
 
-  /// Lanza la excepción de sync correspondiente si la respuesta no es 2xx.
-  void _throwOnError(http.Response response) {
-    final status = response.statusCode;
-    if (status >= 200 && status < 300) return;
-
-    final message = _extractMessage(response);
-    if (status == 401) {
-      throw SyncUnauthorizedException(message);
-    }
-    if (status >= 400 && status < 500) {
-      throw SyncPermanentException(message);
-    }
-    throw SyncRetriableException(message);
-  }
-
-  String _extractMessage(http.Response response) {
-    try {
-      final data = jsonDecode(response.body);
-      if (data is Map && data['message'] != null) {
-        return data['message'].toString();
-      }
-    } catch (_) {
-      // body no JSON: usar un mensaje genérico.
-    }
-    return 'Error del servidor (${response.statusCode})';
-  }
-
   DailyReportWire _parseWire(Map<String, dynamic> json) {
     return DailyReportWire(
       id: json['id'] as String,
@@ -148,5 +124,11 @@ class DailyReportApiService {
           ? dailyReportStatusFromWire(json['status'] as String)
           : null,
     );
+  }
+
+  /// Closes the HTTP client when this service created it. An injected client
+  /// belongs to whoever passed it, so it is left open.
+  void close() {
+    if (_ownsClient) _client.close();
   }
 }

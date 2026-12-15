@@ -5,19 +5,21 @@ import 'package:http/http.dart' as http;
 import '../../core/config/api_config.dart';
 import '../../domain/errors.dart';
 import '../../domain/models/weather_reading.dart';
+import 'api_response_errors.dart';
 import 'resilient_http_client.dart';
 
 /// Servicio API del clima (design §2.8/§2.12, spec A12).
 ///
-/// Clasifica la respuesta HTTP igual que [DailyReportApiService]: 401 →
-/// [SyncUnauthorizedException], otro 4xx → [SyncPermanentException],
-/// 5xx/red → [SyncRetriableException].
+/// Maps the HTTP outcome through [throwOnErrorStatus], like every API
+/// service; a network failure is [SyncRetriableException].
 class WeatherApiService {
   WeatherApiService({http.Client? client, String? baseUrl})
-      : _client = client ?? ResilientHttpClient(),
+      : _ownsClient = client == null,
+        _client = client ?? ResilientHttpClient(),
         _baseUrl = baseUrl ?? ApiConfig.baseUrl;
 
   final http.Client _client;
+  final bool _ownsClient;
   final String _baseUrl;
 
   /// GET /weather/current?lat=&lon=
@@ -78,7 +80,7 @@ class WeatherApiService {
           'Authorization': 'Bearer $token',
         },
       );
-      _throwOnError(response);
+      throwOnErrorStatus(response);
       return jsonDecode(response.body);
     } on DomainException {
       rethrow;
@@ -87,33 +89,6 @@ class WeatherApiService {
         'No se pudo conectar con el servidor. Verifique su conexión.',
       );
     }
-  }
-
-  /// Lanza la excepción de sync correspondiente si la respuesta no es 2xx.
-  void _throwOnError(http.Response response) {
-    final status = response.statusCode;
-    if (status >= 200 && status < 300) return;
-
-    final message = _extractMessage(response);
-    if (status == 401) {
-      throw SyncUnauthorizedException(message);
-    }
-    if (status >= 400 && status < 500) {
-      throw SyncPermanentException(message);
-    }
-    throw SyncRetriableException(message);
-  }
-
-  String _extractMessage(http.Response response) {
-    try {
-      final data = jsonDecode(response.body);
-      if (data is Map && data['message'] != null) {
-        return data['message'].toString();
-      }
-    } catch (_) {
-      // body no JSON: usar un mensaje genérico.
-    }
-    return 'Error del servidor (${response.statusCode})';
   }
 
   WeatherReading _parse(Map<String, dynamic> json) {
@@ -149,5 +124,11 @@ class WeatherApiService {
   double _requiredDouble(Object? value, String field) {
     if (value is num) return value.toDouble();
     throw SyncRetriableException('Respuesta de clima inválida (falta $field)');
+  }
+
+  /// Closes the HTTP client when this service created it. An injected client
+  /// belongs to whoever passed it, so it is left open.
+  void close() {
+    if (_ownsClient) _client.close();
   }
 }
