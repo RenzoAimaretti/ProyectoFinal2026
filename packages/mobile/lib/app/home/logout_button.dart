@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../domain/errors.dart';
 
+/// Shown when logging out fails (for example, clearing the local data): the
+/// session stays open, so the operator can try again (H51).
+const logoutFailedMessage = 'No se pudo cerrar la sesión. Intentá de nuevo.';
+
 /// Cierra la sesión; si quedan registros sin sincronizar (pendientes o con
 /// error), pide confirmar el descarte antes de salir (nunca se envían con otro
 /// usuario).
@@ -11,6 +15,18 @@ class LogoutButton extends StatelessWidget {
   final Future<void> Function({required bool discardPending}) onLogout;
 
   Future<void> _logout(BuildContext context) async {
+    try {
+      await _confirmAndLogout(context);
+    } catch (error, stackTrace) {
+      debugPrint('Logout failed: $error\n$stackTrace');
+      if (!context.mounted) return;
+      ScaffoldMessenger.maybeOf(context)
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text(logoutFailedMessage)));
+    }
+  }
+
+  Future<void> _confirmAndLogout(BuildContext context) async {
     try {
       await onLogout(discardPending: false);
     } on PendingSyncOnLogoutException catch (e) {

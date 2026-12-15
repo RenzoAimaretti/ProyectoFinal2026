@@ -1,13 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile/app/common/user_message.dart';
 import 'package:mobile/app/machinery/machine_usage_form_view.dart';
 import 'package:mobile/app/machinery/machine_usage_form_view_model.dart';
 import 'package:mobile/domain/models/catalogs.dart';
 import 'package:mobile/domain/models/enums.dart';
+import 'package:mobile/domain/models/machine_usage.dart';
 import 'package:mobile/domain/models/task.dart';
 import 'package:mobile/domain/usecases/register_machine_usage_usecase.dart';
 
 import '../../domain/usecases/fakes.dart';
+import '../common/save_gate.dart';
+
+/// Usage repository whose save can fail or wait, through a [SaveGate].
+class _GatedMachineUsageRepository extends FakeMachineUsageRepository {
+  final gate = SaveGate();
+
+  @override
+  Future<void> create(MachineUsage usage) async {
+    await gate.pass();
+    await super.create(usage);
+  }
+}
 
 void main() {
   final now = DateTime(2026, 1, 1);
@@ -66,7 +80,7 @@ void main() {
 
   // Fields in order: Fecha, Horas de uso, Hectáreas, Observaciones.
   ({MachineUsageFormViewModel viewModel, FakeMachineUsageRepository repository})
-      buildViewModel() {
+      buildViewModel({FakeMachineUsageRepository? repository}) {
     final tasks = FakeTaskReader()
       ..seed(const Task(
         id: 'task-1',
@@ -80,7 +94,7 @@ void main() {
         status: MachineStatus.ACTIVE, createdAt: now, updatedAt: now,
         version: 1, deleted: false,
       ));
-    final repository = FakeMachineUsageRepository();
+    repository ??= FakeMachineUsageRepository();
     final viewModel = MachineUsageFormViewModel(
       registerUseCase: RegisterMachineUsageUseCase(repository, tasks),
       taskReader: tasks,
@@ -237,6 +251,83 @@ void main() {
       expect(usage.hectares, 20);
       expect(usage.observations, 'Sin novedades');
 
+      expect(find.text('Uso de Maquinaria'), findsNothing);
+      expect(find.text('Abrir'), findsOneWidget);
+    });
+  });
+
+  group('H44/H51 — saving fails or takes a while', () {
+    Future<_GatedMachineUsageRepository> openFilledForm(
+      WidgetTester tester,
+    ) async {
+      final repository = _GatedMachineUsageRepository();
+      final setup = buildViewModel(repository: repository);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        MachineUsageFormView(viewModel: setup.viewModel),
+                  ),
+                ),
+                child: const Text('Abrir'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Abrir'));
+      await tester.pumpAndSettle();
+
+      final dropdowns = find.byType(DropdownButtonFormField<String>);
+      await tester.tap(dropdowns.first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tarea task-1').last);
+      await tester.pumpAndSettle();
+      await tester.tap(dropdowns.at(1));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tractor').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).at(0), '01/03/2026');
+      await tester.enterText(find.byType(TextField).at(1), '8');
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Guardar uso'));
+      return repository;
+    }
+
+    testWidgets('a raw storage error shows the generic message, no path',
+        (tester) async {
+      final repository = await openFilledForm(tester);
+      repository.gate.error = rawStorageError;
+
+      await tester.tap(find.text('Guardar uso'));
+      await tester.pumpAndSettle();
+
+      expect(find.text(genericErrorMessage), findsOneWidget);
+      expect(find.textContaining(rawStoragePath), findsNothing);
+      expect(find.text('Uso de Maquinaria'), findsOneWidget);
+    });
+
+    testWidgets('back is blocked while saving and the save completes',
+        (tester) async {
+      final repository = await openFilledForm(tester);
+      repository.gate.hold();
+
+      await tester.tap(find.text('Guardar uso'));
+      await tester.pump();
+      await tester.pageBack();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('Uso de Maquinaria'), findsOneWidget);
+
+      repository.gate.release();
+      await tester.pumpAndSettle();
+
+      expect(repository.usages, hasLength(1));
       expect(find.text('Uso de Maquinaria'), findsNothing);
       expect(find.text('Abrir'), findsOneWidget);
     });

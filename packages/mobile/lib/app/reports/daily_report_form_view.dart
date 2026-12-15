@@ -12,6 +12,7 @@ import '../../presentation/components/inputs/input_items_editor.dart';
 import '../../presentation/components/photos/photo_picker_grid.dart';
 import '../../presentation/components/dialogs/unsaved_changes_guard.dart';
 import '../../presentation/components/steppers/wizard_stepper.dart';
+import '../common/user_message.dart';
 import 'daily_report_form_view_model.dart';
 
 /// Formulario de alta de parte diario (CUU05) como wizard de 3 pasos.
@@ -200,9 +201,10 @@ class _DailyReportFormViewState extends State<DailyReportFormView> {
         items: items,
       );
       if (mounted) Navigator.pop(context);
-    } catch (e) {
-      final message = e.toString().replaceAll('Exception: ', '');
-      _showMessage(message);
+    } catch (error, stackTrace) {
+      // The form may have been closed while saving (H51).
+      if (!mounted) return;
+      _showMessage(userMessage(error, stackTrace));
     }
   }
 
@@ -217,6 +219,7 @@ class _DailyReportFormViewState extends State<DailyReportFormView> {
 
         return UnsavedChangesGuard(
           hasUnsavedChanges: _hasUnsavedData,
+          isSaving: widget.viewModel.isSaving,
           child: Scaffold(
             appBar: AppBar(title: const Text('Parte Diario')),
             body: Column(
@@ -252,7 +255,9 @@ class _DailyReportFormViewState extends State<DailyReportFormView> {
                         label: 'Atrás',
                         icon: Icons.arrow_back,
                         isFullWidth: true,
-                        onPressed: _back,
+                        // Changing step mid-save is blocked too (H51).
+                        onPressed:
+                            widget.viewModel.isSaving ? null : _back,
                       ),
                     ),
                     const SizedBox(width: 12),

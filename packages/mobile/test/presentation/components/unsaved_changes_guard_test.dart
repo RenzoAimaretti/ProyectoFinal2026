@@ -7,6 +7,7 @@ import 'package:mobile/presentation/components/dialogs/unsaved_changes_guard.dar
 Future<void> _openGuardedPage(
   WidgetTester tester, {
   required bool hasUnsavedChanges,
+  bool isSaving = false,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
@@ -17,6 +18,7 @@ Future<void> _openGuardedPage(
               MaterialPageRoute<void>(
                 builder: (pageContext) => UnsavedChangesGuard(
                   hasUnsavedChanges: hasUnsavedChanges,
+                  isSaving: isSaving,
                   child: Scaffold(
                     appBar: AppBar(title: const Text('Form')),
                     body: TextButton(
@@ -103,6 +105,38 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('Open'), findsOneWidget);
+    });
+    testWidgets('H51: while saving, back is blocked and nothing is asked', (
+      tester,
+    ) async {
+      await _openGuardedPage(
+        tester,
+        hasUnsavedChanges: true,
+        isSaving: true,
+      );
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('Form'), findsOneWidget);
+    });
+
+    testWidgets('H51: while saving, the page can still close itself', (
+      tester,
+    ) async {
+      await _openGuardedPage(
+        tester,
+        hasUnsavedChanges: true,
+        isSaving: true,
+      );
+
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+
       expect(find.text('Open'), findsOneWidget);
     });
   });

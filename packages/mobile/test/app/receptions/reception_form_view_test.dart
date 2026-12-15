@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile/app/common/user_message.dart';
 import 'package:mobile/app/receptions/reception_form_view.dart';
 import 'package:mobile/app/receptions/reception_form_view_model.dart';
 import 'package:mobile/core/theme/app_theme.dart';
@@ -11,13 +12,20 @@ import 'package:mobile/domain/usecases/create_reception_usecase.dart';
 import 'package:mobile/presentation/components/buttons/primary_button.dart';
 
 import '../../domain/usecases/fakes.dart';
+import '../common/save_gate.dart';
 
 /// Keeps the items of the last created reception (the shared fake drops them).
+/// Its save can also fail or wait, through [gate].
 class _RecordingReceptionRepository extends FakeReceptionRepository {
   List<ReceptionItem> lastItems = const [];
+  final gate = SaveGate();
 
   @override
-  Future<String> create(Reception reception, List<ReceptionItem> items) {
+  Future<String> create(
+    Reception reception,
+    List<ReceptionItem> items,
+  ) async {
+    await gate.pass();
     lastItems = items;
     return super.create(reception, items);
   }
@@ -324,6 +332,79 @@ void main() {
       expect(item.quantity, 40);
       expect(item.unit, 'L');
 
+      expect(find.text('Recepción de Insumos'), findsNothing);
+      expect(find.text('Abrir'), findsOneWidget);
+    });
+  });
+
+  group('H44/H51 — saving fails or takes a while', () {
+    Future<void> openFilledForm(WidgetTester tester) async {
+      clientReader.seed(Client(
+        id: 'client-1',
+        name: 'Agropecuaria Sur',
+        active: true,
+        createdAt: DateTime(2026, 1, 1),
+        updatedAt: DateTime(2026, 1, 1),
+        version: 1,
+        deleted: false,
+      ));
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => ReceptionFormView(viewModel: viewModel),
+                  ),
+                ),
+                child: const Text('Abrir'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Abrir'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Agropecuaria Sur').last);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byType(PrimaryButton));
+    }
+
+    testWidgets('a raw storage error shows the generic message, no path',
+        (tester) async {
+      receptionRepo.gate.error = rawStorageError;
+      await openFilledForm(tester);
+
+      await tester.tap(find.byType(PrimaryButton));
+      await tester.pumpAndSettle();
+
+      expect(find.text(genericErrorMessage), findsOneWidget);
+      expect(find.textContaining(rawStoragePath), findsNothing);
+      expect(find.text('Recepción de Insumos'), findsOneWidget);
+    });
+
+    testWidgets('back is blocked while saving and the save completes',
+        (tester) async {
+      await openFilledForm(tester);
+      receptionRepo.gate.hold();
+
+      await tester.tap(find.byType(PrimaryButton));
+      await tester.pump();
+      await tester.pageBack();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('Recepción de Insumos'), findsOneWidget);
+
+      receptionRepo.gate.release();
+      await tester.pumpAndSettle();
+
+      expect(await receptionRepo.watchAll().first, hasLength(1));
       expect(find.text('Recepción de Insumos'), findsNothing);
       expect(find.text('Abrir'), findsOneWidget);
     });

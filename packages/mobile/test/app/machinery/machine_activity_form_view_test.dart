@@ -1,15 +1,29 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile/app/common/user_message.dart';
 import 'package:mobile/app/machinery/machine_activity_form_view.dart';
 import 'package:mobile/app/machinery/machine_activity_form_view_model.dart';
 import 'package:mobile/core/theme/app_theme.dart';
 import 'package:mobile/domain/models/catalogs.dart';
 import 'package:mobile/domain/models/enums.dart';
+import 'package:mobile/domain/models/machine_activity.dart';
 import 'package:mobile/domain/usecases/register_machine_activity_usecase.dart';
 import 'package:mobile/presentation/components/buttons/primary_button.dart';
 import 'package:mobile/presentation/components/selectors/activity_type_selector.dart';
 
 import '../../domain/usecases/fakes.dart';
+import '../common/save_gate.dart';
+
+/// Activity repository whose save can fail or wait, through a [SaveGate].
+class _GatedMachineActivityRepository extends FakeMachineActivityRepository {
+  final gate = SaveGate();
+
+  @override
+  Future<void> create(MachineActivity activity) async {
+    await gate.pass();
+    await super.create(activity);
+  }
+}
 
 Widget _buildTestable(MachineActivityFormViewModel vm) {
   return MaterialApp(
@@ -19,13 +33,13 @@ Widget _buildTestable(MachineActivityFormViewModel vm) {
 }
 
 void main() {
-  late FakeMachineActivityRepository activityRepo;
+  late _GatedMachineActivityRepository activityRepo;
   late FakeMachineReader machineReader;
   late FakeCompanyReader companyReader;
   late MachineActivityFormViewModel viewModel;
 
   setUp(() {
-    activityRepo = FakeMachineActivityRepository();
+    activityRepo = _GatedMachineActivityRepository();
     machineReader = FakeMachineReader();
     companyReader = FakeCompanyReader();
     final registerUseCase = RegisterMachineActivityUseCase(activityRepo);
@@ -289,6 +303,88 @@ void main() {
       expect(activity.usageHours, isNull);
       expect(activity.hectares, isNull);
 
+      expect(find.text('Actividad de Maquinaria'), findsNothing);
+      expect(find.text('Abrir'), findsOneWidget);
+    });
+  });
+
+  group('H44/H51 — saving fails or takes a while', () {
+    Future<void> openFilledForm(WidgetTester tester) async {
+      machineReader.seed(Machine(
+        id: 'm-1',
+        companyId: 'c-1',
+        name: 'Tractor New Holland',
+        status: MachineStatus.ACTIVE,
+        createdAt: DateTime(2026, 1, 1),
+        updatedAt: DateTime(2026, 1, 1),
+        version: 1,
+        deleted: false,
+      ));
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        MachineActivityFormView(viewModel: viewModel),
+                  ),
+                ),
+                child: const Text('Abrir'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Abrir'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tractor New Holland').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Mantenimiento'));
+      await tester.pumpAndSettle();
+      // Fields in order: Fecha, Costo, Descripción del trabajo, Observaciones.
+      await tester.enterText(find.byType(TextField).at(0), '01/03/2026');
+      await tester.enterText(find.byType(TextField).at(1), '1500');
+      await tester.enterText(find.byType(TextField).at(2), 'Cambio de aceite');
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byType(PrimaryButton));
+    }
+
+    testWidgets('a raw storage error shows the generic message, no path',
+        (tester) async {
+      activityRepo.gate.error = rawStorageError;
+      await openFilledForm(tester);
+
+      await tester.tap(find.byType(PrimaryButton));
+      await tester.pumpAndSettle();
+
+      expect(find.text(genericErrorMessage), findsOneWidget);
+      expect(find.textContaining(rawStoragePath), findsNothing);
+      expect(find.text('Actividad de Maquinaria'), findsOneWidget);
+    });
+
+    testWidgets('back is blocked while saving and the save completes',
+        (tester) async {
+      await openFilledForm(tester);
+      activityRepo.gate.hold();
+
+      await tester.tap(find.byType(PrimaryButton));
+      await tester.pump();
+      await tester.pageBack();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('Actividad de Maquinaria'), findsOneWidget);
+
+      activityRepo.gate.release();
+      await tester.pumpAndSettle();
+
+      expect(await activityRepo.watchAll().first, hasLength(1));
       expect(find.text('Actividad de Maquinaria'), findsNothing);
       expect(find.text('Abrir'), findsOneWidget);
     });

@@ -4,13 +4,20 @@ import 'package:flutter/material.dart';
 ///
 /// Covers the app bar back arrow and the system back button or gesture. A
 /// pop the page makes itself with `Navigator.pop` (for example after saving)
-/// is not intercepted, so a saved form still closes at once.
+/// is not intercepted, so a saved form still closes at once. While
+/// [isSaving], back does nothing at all.
 class UnsavedChangesGuard extends StatelessWidget {
   const UnsavedChangesGuard({
     super.key,
     required this.hasUnsavedChanges,
+    this.isSaving = false,
     required this.child,
   });
+
+  /// Whether a save is running: back is blocked, with no dialog, so the save
+  /// is never abandoned half-way (H51). The page still closes itself with
+  /// `Navigator.pop` once the save ends.
+  final bool isSaving;
 
   /// Whether leaving now would lose data the operator entered.
   final bool hasUnsavedChanges;
@@ -46,9 +53,9 @@ class UnsavedChangesGuard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PopScope<Object?>(
-      canPop: !hasUnsavedChanges,
+      canPop: !hasUnsavedChanges && !isSaving,
       onPopInvokedWithResult: (didPop, _) {
-        if (didPop) return;
+        if (didPop || isSaving) return;
         _confirmLeave(context);
       },
       child: child,

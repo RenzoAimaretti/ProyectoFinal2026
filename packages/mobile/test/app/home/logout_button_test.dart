@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/app/home/logout_button.dart';
@@ -120,5 +122,51 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(calls, [false, true]);
+  });
+
+  group('H51 — a failing logout', () {
+    Future<void> pumpFailing(
+      WidgetTester tester,
+      Future<void> Function({required bool discardPending}) failing,
+    ) {
+      return tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            appBar: AppBar(actions: [LogoutButton(onLogout: failing)]),
+          ),
+        ),
+      );
+    }
+
+    testWidgets('clearAll failing shows a message instead of staying silent',
+        (tester) async {
+      await pumpFailing(tester, ({required bool discardPending}) async {
+        throw const FileSystemException(
+          'Cannot delete file',
+          '/data/user/0/com.agrolify.mobile/app_flutter/agrolify.sqlite',
+        );
+      });
+
+      await tester.tap(find.byTooltip('Cerrar sesión'));
+      await tester.pumpAndSettle();
+
+      expect(find.text(logoutFailedMessage), findsOneWidget);
+      expect(find.textContaining('/data'), findsNothing);
+    });
+
+    testWidgets('a failure after confirming the discard also shows a message',
+        (tester) async {
+      await pumpFailing(tester, ({required bool discardPending}) async {
+        if (!discardPending) throw PendingSyncOnLogoutException(2);
+        throw StateError('clearAll failed');
+      });
+
+      await tester.tap(find.byTooltip('Cerrar sesión'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Descartar y salir'));
+      await tester.pumpAndSettle();
+
+      expect(find.text(logoutFailedMessage), findsOneWidget);
+    });
   });
 }

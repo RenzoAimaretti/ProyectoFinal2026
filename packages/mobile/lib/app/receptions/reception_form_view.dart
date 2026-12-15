@@ -8,6 +8,7 @@ import '../../presentation/components/dialogs/unsaved_changes_guard.dart';
 import '../../presentation/components/inputs/custom_dropdown.dart';
 import '../../presentation/components/inputs/input_items_editor.dart';
 import '../../presentation/components/photos/photo_picker_grid.dart';
+import '../common/user_message.dart';
 import 'reception_form_view_model.dart';
 
 /// Formulario de alta de recepción de insumos (CUU06).
@@ -80,9 +81,10 @@ class _ReceptionFormViewState extends State<ReceptionFormView> {
         items: items,
       );
       if (mounted) Navigator.pop(context);
-    } catch (e) {
-      final message = e.toString().replaceAll('Exception: ', '');
-      _showMessage(message);
+    } catch (error, stackTrace) {
+      // The form may have been closed while saving (H51).
+      if (!mounted) return;
+      _showMessage(userMessage(error, stackTrace));
     }
   }
 
@@ -93,6 +95,7 @@ class _ReceptionFormViewState extends State<ReceptionFormView> {
       builder: (context, _) {
         return UnsavedChangesGuard(
           hasUnsavedChanges: _hasUnsavedData,
+          isSaving: widget.viewModel.isSaving,
           child: Scaffold(
             backgroundColor: AppColors.surface,
             appBar: AppBar(title: const Text('Recepción de Insumos')),

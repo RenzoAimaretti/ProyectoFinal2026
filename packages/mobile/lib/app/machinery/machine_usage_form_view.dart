@@ -9,6 +9,7 @@ import '../../presentation/components/dialogs/unsaved_changes_guard.dart';
 import '../../presentation/components/inputs/custom_dropdown.dart';
 import '../../presentation/components/inputs/custom_text_field.dart';
 import '../../presentation/components/inputs/date_field.dart';
+import '../common/user_message.dart';
 import 'machine_usage_form_view_model.dart';
 
 /// Formulario de uso de maquinaria ligado a una tarea (CUU08, R021).
@@ -108,8 +109,10 @@ class _MachineUsageFormViewState extends State<MachineUsageFormView> {
         ),
       );
       if (mounted) Navigator.pop(context);
-    } catch (e) {
-      _showMessage(e.toString().replaceAll('Exception: ', ''));
+    } catch (error, stackTrace) {
+      // The form may have been closed while saving (H51).
+      if (!mounted) return;
+      _showMessage(userMessage(error, stackTrace));
     }
   }
 
@@ -130,9 +133,11 @@ class _MachineUsageFormViewState extends State<MachineUsageFormView> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: _textFields,
+      // The guard follows the typed text and the saving state (H51).
+      listenable: Listenable.merge([_textFields, widget.viewModel]),
       builder: (context, child) => UnsavedChangesGuard(
         hasUnsavedChanges: _hasUnsavedData,
+        isSaving: widget.viewModel.isSaving,
         child: child!,
       ),
       child: _buildForm(),
