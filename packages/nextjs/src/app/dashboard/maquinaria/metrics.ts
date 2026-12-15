@@ -10,6 +10,17 @@ export function summarizeUsage(machineId: string, usages: Pick<MachineUsageDTO, 
   }, { usageHours: 0, hectares: 0 });
 }
 
+/**
+ * `dd/mm/aaaa` of a date-only value such as a machine usage `workDate`. The
+ * API returns it as UTC midnight (`2026-12-09T00:00:00.000Z`), so it is read
+ * from the date part of the string instead of being converted to the browser
+ * time zone, which west of UTC would show the previous day.
+ */
+export function formatCalendarDay(value: string | null | undefined): string {
+  const match = typeof value === "string" ? /^(\d{4})-(\d{2})-(\d{2})/.exec(value) : null;
+  return match ? `${match[3]}/${match[2]}/${match[1]}` : "—";
+}
+
 export function canManageFleet(role?: string | null): boolean {
   return role === 'ADMIN';
 }
