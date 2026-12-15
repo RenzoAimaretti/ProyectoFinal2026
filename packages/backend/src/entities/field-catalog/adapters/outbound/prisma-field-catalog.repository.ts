@@ -80,8 +80,16 @@ export class PrismaFieldCatalogRepository implements FieldCatalogRepositoryPort 
         },
         orderBy: { name: 'asc' },
       }),
+      // Every task of the tenant that is not completed, of any operator: the
+      // app still lets the operator report on another operator's task, while
+      // completed history stays on the server instead of growing the payload.
       this.prisma.task.findMany({
-        where: { deleted: false, lot: liveLot, laborType: { deleted: false } },
+        where: {
+          deleted: false,
+          status: { not: 'FINALIZADA' },
+          lot: liveLot,
+          laborType: { deleted: false },
+        },
         select: {
           id: true,
           lotId: true,

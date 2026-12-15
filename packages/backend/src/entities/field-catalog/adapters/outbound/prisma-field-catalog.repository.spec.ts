@@ -104,11 +104,28 @@ describe('PrismaFieldCatalogRepository', () => {
       expect.objectContaining({
         where: {
           deleted: false,
+          status: { not: 'FINALIZADA' },
           lot: tenantLot,
           laborType: { deleted: false },
         },
       }),
     );
+  });
+
+  it('sends every task of the tenant that is not completed, of any operator', async () => {
+    await repository.findCatalog({
+      tenantId: 'tenant-1',
+      companyId: 'company-1',
+    });
+
+    const [taskQuery] = prisma.task.findMany.mock.calls[0] as [
+      { where: Record<string, unknown>; select: Record<string, unknown> },
+    ];
+    // Completed tasks stay on the server; any other status travels.
+    expect(taskQuery.where.status).toEqual({ not: 'FINALIZADA' });
+    // No operator filter: "Cargar sobre otra tarea" needs other operators' tasks.
+    expect(taskQuery.where).not.toHaveProperty('operators');
+    expect(taskQuery.select.operators).toEqual({ select: { id: true } });
   });
 
   it('excludes deleted rows and rows whose parent is deleted', async () => {

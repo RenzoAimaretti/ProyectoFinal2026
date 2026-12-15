@@ -36,6 +36,12 @@ const INGENIERO_PASSWORD = requireSeedIngenieroPassword();
 const PRODUCTOR_EMAIL = process.env.SEED_PRODUCTOR_EMAIL ?? 'productor@agrolify.local';
 const PRODUCTOR_USERNAME = process.env.SEED_PRODUCTOR_USERNAME ?? 'productor';
 const PRODUCTOR_PASSWORD = process.env.SEED_PRODUCTOR_PASSWORD?.trim() || ADMIN_PASSWORD;
+// Field operator (OPERARIO): the mobile app's actor. Like the productor, an
+// unset SEED_OPERARIO_PASSWORD falls back to the admin password, so existing
+// environments keep seeding without a new required variable.
+const OPERARIO_EMAIL = process.env.SEED_OPERARIO_EMAIL ?? 'operario@agrolify.local';
+const OPERARIO_USERNAME = process.env.SEED_OPERARIO_USERNAME ?? 'operario';
+const OPERARIO_PASSWORD = process.env.SEED_OPERARIO_PASSWORD?.trim() || ADMIN_PASSWORD;
 
 function requireSeedAdminPassword(): string {
   const value = process.env.SEED_ADMIN_PASSWORD;
@@ -93,6 +99,10 @@ const INGENIERO_USER_ID = did(6);
 const INGENIERO_USER_COMPANY_ID = did(7);
 const PRODUCTOR_USER_ID = did(8);
 const PRODUCTOR_USER_COMPANY_ID = did(9);
+// The field operator takes 5 and 10, the remaining free ids below the demo
+// range.
+const OPERARIO_USER_ID = did(5);
+const OPERARIO_USER_COMPANY_ID = did(10);
 
 const lotPolygon = (
   latDeg: number,
@@ -256,7 +266,35 @@ async function main(): Promise<void> {
       },
     });
 
-    // --- Catalogos (tenant-owned) ------------------------------------------
+    // Bootstrap the field operator so the mobile app can be tested with a real
+    // login; some of today's open tasks below are assigned to this user.
+    const operarioPasswordHash = await argon2.hash(OPERARIO_PASSWORD);
+
+    await prisma.user.upsert({
+      where: { id: OPERARIO_USER_ID },
+      update: { tenantId: TENANT_ID, passwordHash: operarioPasswordHash, active: true },
+      create: {
+        id: OPERARIO_USER_ID,
+        tenantId: TENANT_ID,
+        email: OPERARIO_EMAIL,
+        username: OPERARIO_USERNAME,
+        passwordHash: operarioPasswordHash,
+        role: 'OPERARIO',
+      },
+    });
+
+    await prisma.userCompany.upsert({
+      where: { userId_companyId: { userId: OPERARIO_USER_ID, companyId: COMPANY_ID } },
+      update: { role: 'OPERARIO', active: true },
+      create: {
+        id: OPERARIO_USER_COMPANY_ID,
+        userId: OPERARIO_USER_ID,
+        companyId: COMPANY_ID,
+        role: 'OPERARIO',
+      },
+    });
+
+    // --- Catalogos (tenant-owned)------------------------------------------
     const clientEliggi = await prisma.client.create({
       data: {
         id: did(101),
@@ -934,7 +972,9 @@ async function main(): Promise<void> {
     // --- Tareas de hoy (tablero en vivo) ----------------------------------
     // Dates are computed at seed time so the board always shows current-day
     // tasks, regardless of when the seed runs. Mixed statuses across both
-    // campos keep the operator assignment visible in the board.
+    // campos keep the operator assignment visible in the board. did(271),
+    // did(274) and did(531) are also assigned to the field operator, so the
+    // mobile app has open tasks (one with a recipe) after a real login.
     const todayAt = (hours: number, minutes: number): Date => {
       const date = new Date();
       date.setHours(hours, minutes, 0, 0);
@@ -961,7 +1001,7 @@ async function main(): Promise<void> {
         laborTypeId: laborTypeFertilizacion.id,
         status: 'EN_PROGRESO',
         startedAt: todayAt(8, 30),
-        operators: { connect: [{ id: USER_ID }] },
+        operators: { connect: [{ id: USER_ID }, { id: OPERARIO_USER_ID }] },
       },
     });
     await prisma.task.create({
@@ -992,7 +1032,7 @@ async function main(): Promise<void> {
         laborTypeId: laborTypePesaje.id,
         status: 'PENDIENTE',
         startedAt: todayAt(13, 0),
-        operators: { connect: [{ id: USER_ID }] },
+        operators: { connect: [{ id: USER_ID }, { id: OPERARIO_USER_ID }] },
       },
     });
     await prisma.task.create({
@@ -1014,7 +1054,7 @@ async function main(): Promise<void> {
         status: 'EN_PROGRESO',
         prescriptionStatus: 'CON_RECETA',
         startedAt: todayAt(9, 45),
-        operators: { connect: [{ id: USER_ID }] },
+        operators: { connect: [{ id: USER_ID }, { id: OPERARIO_USER_ID }] },
       },
     });
     await prisma.task.create({
