@@ -36,6 +36,12 @@ const INGENIERO_PASSWORD = requireSeedIngenieroPassword();
 const PRODUCTOR_EMAIL = process.env.SEED_PRODUCTOR_EMAIL ?? 'productor@agrolify.local';
 const PRODUCTOR_USERNAME = process.env.SEED_PRODUCTOR_USERNAME ?? 'productor';
 const PRODUCTOR_PASSWORD = process.env.SEED_PRODUCTOR_PASSWORD?.trim() || ADMIN_PASSWORD;
+const SUPERVISOR_EMAIL = process.env.SEED_SUPERVISOR_EMAIL ?? 'supervisor@agrolify.local';
+const SUPERVISOR_USERNAME = process.env.SEED_SUPERVISOR_USERNAME ?? 'supervisor';
+const SUPERVISOR_PASSWORD = process.env.SEED_SUPERVISOR_PASSWORD?.trim() || ADMIN_PASSWORD;
+const OPERARIO_EMAIL = process.env.SEED_OPERARIO_EMAIL ?? 'operario@agrolify.local';
+const OPERARIO_USERNAME = process.env.SEED_OPERARIO_USERNAME ?? 'operario';
+const OPERARIO_PASSWORD = process.env.SEED_OPERARIO_PASSWORD?.trim() || ADMIN_PASSWORD;
 
 function requireSeedAdminPassword(): string {
   const value = process.env.SEED_ADMIN_PASSWORD;
@@ -93,6 +99,11 @@ const INGENIERO_USER_ID = did(6);
 const INGENIERO_USER_COMPANY_ID = did(7);
 const PRODUCTOR_USER_ID = did(8);
 const PRODUCTOR_USER_COMPANY_ID = did(9);
+// 10..13 are also free: supervisor and operario bootstraps (user manuals).
+const SUPERVISOR_USER_ID = did(10);
+const SUPERVISOR_USER_COMPANY_ID = did(11);
+const OPERARIO_USER_ID = did(12);
+const OPERARIO_USER_COMPANY_ID = did(13);
 
 const lotPolygon = (
   latDeg: number,
@@ -255,6 +266,53 @@ async function main(): Promise<void> {
         role: 'PRODUCTOR',
       },
     });
+
+    // Supervisor (administrative data entry) and field operator, so every
+    // staff role has a login. Same pattern as the productor bootstrap.
+    for (const staff of [
+      {
+        userId: SUPERVISOR_USER_ID,
+        userCompanyId: SUPERVISOR_USER_COMPANY_ID,
+        email: SUPERVISOR_EMAIL,
+        username: SUPERVISOR_USERNAME,
+        password: SUPERVISOR_PASSWORD,
+        role: 'SUPERVISOR' as const,
+      },
+      {
+        userId: OPERARIO_USER_ID,
+        userCompanyId: OPERARIO_USER_COMPANY_ID,
+        email: OPERARIO_EMAIL,
+        username: OPERARIO_USERNAME,
+        password: OPERARIO_PASSWORD,
+        role: 'OPERARIO' as const,
+      },
+    ]) {
+      const staffPasswordHash = await argon2.hash(staff.password);
+
+      await prisma.user.upsert({
+        where: { id: staff.userId },
+        update: { tenantId: TENANT_ID, passwordHash: staffPasswordHash, active: true },
+        create: {
+          id: staff.userId,
+          tenantId: TENANT_ID,
+          email: staff.email,
+          username: staff.username,
+          passwordHash: staffPasswordHash,
+          role: staff.role,
+        },
+      });
+
+      await prisma.userCompany.upsert({
+        where: { userId_companyId: { userId: staff.userId, companyId: COMPANY_ID } },
+        update: { role: staff.role, active: true },
+        create: {
+          id: staff.userCompanyId,
+          userId: staff.userId,
+          companyId: COMPANY_ID,
+          role: staff.role,
+        },
+      });
+    }
 
     // --- Catalogos (tenant-owned) ------------------------------------------
     const clientEliggi = await prisma.client.create({
@@ -2095,6 +2153,8 @@ async function main(): Promise<void> {
     console.log(`[seed] firma  : ${COMPANY_NAME} (${COMPANY_ID})`);
     console.log(`[seed] login  : ${ADMIN_EMAIL} / ${ADMIN_PASSWORD}`);
     console.log(`[seed] cliente: ${PRODUCTOR_EMAIL} / ${PRODUCTOR_PASSWORD}`);
+    console.log(`[seed] supervisor: ${SUPERVISOR_EMAIL}`);
+    console.log(`[seed] operario  : ${OPERARIO_EMAIL}`);
     console.log(
       `[seed] demo   : clients=${clientCount} inputs=${inputCount} laborTypes=${laborTypeCount} ` +
         `farms=${farmCount} lots=${lotCount} tasks=${taskCount} dailyReports=${reportCount} stocks=${stockCount}`,
