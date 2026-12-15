@@ -3,6 +3,7 @@ import {
   ReceptionPhotoRecord,
   ReceptionRecord,
 } from '../../application/reception.types';
+import { receptionPhotoUrl } from '../../application/reception-photo-url';
 import { itemQuantityVariance } from '../../domain/reception.rules';
 import { ReceptionStatus } from '../../domain/reception-status';
 
@@ -72,7 +73,7 @@ export function toReceptionRecord(reception: ReceptionRow): ReceptionRecord {
     photos: (reception.photos ?? []).map(
       (photo): ReceptionPhotoRecord => ({
         id: photo.id,
-        url: photo.localPath,
+        url: receptionPhotoUrl(reception.id, photo.id),
         orderIndex: photo.orderIndex,
       }),
     ),

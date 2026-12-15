@@ -8,7 +8,7 @@ import { TextField, TextareaField } from "@/components/ui/form";
 import { CheckIcon, XIcon } from "@/components/ui/icons";
 import {
   ApiError,
-  assetUrl,
+  downloadReceptionPhoto,
   listReceptionPhotos,
   rejectReception,
   validateReception,
@@ -101,34 +101,93 @@ export function ReceptionPhotoGallery({
 
   return (
     <div className="flex flex-wrap gap-3">
-      {ordered.map((photo, index) => {
-        const resolved = assetUrl(photo.url);
-        const img = (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={resolved}
-            alt={`Foto ${index + 1} del ingreso`}
-            className="h-32 w-44 rounded-lg border border-agro-border object-cover transition-opacity hover:opacity-90"
-          />
-        );
-
-        if (photo.url.startsWith("data:")) {
-          return <div key={photo.id}>{img}</div>;
-        }
-
-        return (
-          <a
-            key={photo.id}
-            href={resolved}
-            target="_blank"
-            rel="noopener noreferrer"
-            title="Abrir foto en tamaño completo"
-          >
-            {img}
-          </a>
-        );
-      })}
+      {ordered.map((photo, index) => (
+        <ReceptionPhotoTile key={photo.id} photo={photo} index={index} />
+      ))}
     </div>
+  );
+}
+
+type PhotoSource =
+  | { status: "loading" }
+  | { status: "ready"; src: string }
+  | { status: "error" };
+
+/**
+ * A local `data:`/`blob:` preview is shown as is. A server photo sits behind an
+ * authenticated route, so it is fetched with the bearer token and shown through
+ * an object URL, revoked when the tile unmounts (the gallery closes or the photo
+ * leaves the list) or its URL changes.
+ */
+function useReceptionPhotoSource(url: string): PhotoSource {
+  const isLocal = url.startsWith("data:") || url.startsWith("blob:");
+  const [remote, setRemote] = useState<{ url: string; source: PhotoSource } | null>(null);
+
+  useEffect(() => {
+    if (isLocal) return;
+    let alive = true;
+    let objectUrl: string | null = null;
+    downloadReceptionPhoto(url)
+      .then((blob) => {
+        objectUrl = URL.createObjectURL(blob);
+        if (alive) {
+          setRemote({ url, source: { status: "ready", src: objectUrl } });
+        } else {
+          URL.revokeObjectURL(objectUrl);
+        }
+      })
+      .catch(() => {
+        if (alive) setRemote({ url, source: { status: "error" } });
+      });
+    return () => {
+      alive = false;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [url, isLocal]);
+
+  if (isLocal) return { status: "ready", src: url };
+  return remote?.url === url ? remote.source : { status: "loading" };
+}
+
+function ReceptionPhotoTile({ photo, index }: { photo: ReceptionPhotoDTO; index: number }) {
+  const source = useReceptionPhotoSource(photo.url);
+  const [broken, setBroken] = useState(false);
+  const tileClass = "h-32 w-44 rounded-lg border border-agro-border";
+
+  if (source.status === "loading") {
+    return <div className={`skeleton ${tileClass}`} aria-hidden="true" />;
+  }
+
+  if (source.status === "error" || broken) {
+    return (
+      <div
+        className={`${tileClass} flex items-center justify-center border-dashed px-3 text-center text-xs text-ink-soft`}
+        role="img"
+        aria-label={`Foto ${index + 1} del ingreso no disponible`}
+      >
+        No se pudo cargar la foto.
+      </div>
+    );
+  }
+
+  const img = (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={source.src}
+      alt={`Foto ${index + 1} del ingreso`}
+      onError={() => setBroken(true)}
+      className={`${tileClass} object-cover transition-opacity hover:opacity-90`}
+    />
+  );
+
+  if (photo.url.startsWith("data:")) {
+    return <div>{img}</div>;
+  }
+
+  return (
+    <a href={source.src} target="_blank" rel="noopener noreferrer" title="Abrir foto en tamaño completo">
+      {img}
+    </a>
   );
 }
 

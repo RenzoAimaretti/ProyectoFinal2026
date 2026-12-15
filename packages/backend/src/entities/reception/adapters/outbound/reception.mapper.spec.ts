@@ -65,7 +65,7 @@ describe('toReceptionRecord', () => {
     expect(record.items[0].quantity).toBe(10);
   });
 
-  it('maps the attached photos to their public URL and order', () => {
+  it('maps the attached photos to their authenticated URL and order (H63)', () => {
     const record = toReceptionRecord({
       ...baseRow,
       photos: [
@@ -83,8 +83,16 @@ describe('toReceptionRecord', () => {
     });
 
     expect(record.photos).toEqual([
-      { id: 'photo-1', url: '/uploads/receptions/a.png', orderIndex: 0 },
-      { id: 'photo-2', url: '/uploads/receptions/b.png', orderIndex: 1 },
+      {
+        id: 'photo-1',
+        url: '/receptions/reception-1/photos/photo-1/file',
+        orderIndex: 0,
+      },
+      {
+        id: 'photo-2',
+        url: '/receptions/reception-1/photos/photo-2/file',
+        orderIndex: 1,
+      },
     ]);
   });
 

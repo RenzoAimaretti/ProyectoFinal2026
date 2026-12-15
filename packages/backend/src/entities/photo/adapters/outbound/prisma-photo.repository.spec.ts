@@ -23,6 +23,7 @@ describe('PrismaPhotoRepository', () => {
   const prisma = {
     photo: {
       findMany: jest.fn(),
+      findFirst: jest.fn(),
       deleteMany: jest.fn(),
     },
   };
@@ -52,6 +53,30 @@ describe('PrismaPhotoRepository', () => {
     await expect(
       repository.findByEntity('RECEPCION', 'reception-1'),
     ).resolves.toEqual([]);
+  });
+
+  it('finds one photo only inside the given album (H63)', async () => {
+    prisma.photo.findFirst.mockResolvedValue(persistedPhoto);
+
+    await expect(
+      repository.findInEntity('photo-1', 'PARTE_DIARIO', 'report-1'),
+    ).resolves.toEqual(expectedRecord);
+
+    expect(prisma.photo.findFirst).toHaveBeenCalledWith({
+      where: {
+        id: 'photo-1',
+        entityType: 'PARTE_DIARIO',
+        entityId: 'report-1',
+      },
+    });
+  });
+
+  it('finds nothing for a photo outside the album', async () => {
+    prisma.photo.findFirst.mockResolvedValue(null);
+
+    await expect(
+      repository.findInEntity('photo-1', 'PARTE_DIARIO', 'report-9'),
+    ).resolves.toBeNull();
   });
 
   it('deletes only a photo that belongs to the given album', async () => {

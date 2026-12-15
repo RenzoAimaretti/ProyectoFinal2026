@@ -23,6 +23,7 @@ const baseRecord: PhotoRecord = {
 function createRepository(): jest.Mocked<PhotoRepositoryPort> {
   return {
     findByEntity: jest.fn(),
+    findInEntity: jest.fn(),
     deleteFromEntity: jest.fn(),
   };
 }
@@ -40,11 +41,13 @@ describe('Photo use cases', () => {
       'domain/errors.ts',
       'domain/photo-entity-type.ts',
       'domain/photo.rules.ts',
+      'domain/image-signature.ts',
       'application/photo.ports.ts',
       'application/photo.types.ts',
       'application/use-cases/attach-photo.use-case.ts',
       'application/use-cases/attach-photo-from-data-url.use-case.ts',
       'application/use-cases/list-entity-photos.use-case.ts',
+      'application/use-cases/read-entity-photo.use-case.ts',
       'application/use-cases/remove-photo.use-case.ts',
     ];
 

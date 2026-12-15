@@ -1,4 +1,5 @@
 import { InvalidInputError, PhotoLimitExceededError } from './errors';
+import { SignedImageMimeType, matchesImageSignature } from './image-signature';
 import { PHOTO_ENTITY_TYPES, PhotoEntityType } from './photo-entity-type';
 
 /**
@@ -74,6 +75,28 @@ export const ALLOWED_PHOTO_MIME_TYPES: Readonly<Record<string, string>> = {
   'image/webp': 'webp',
 };
 
+/**
+ * The signature each accepted mime type is checked against; `image/jpg` is an
+ * alias of `image/jpeg`.
+ */
+const SIGNATURE_OF_PHOTO_MIME_TYPE: Readonly<
+  Record<string, SignedImageMimeType>
+> = {
+  'image/png': 'image/png',
+  'image/jpeg': 'image/jpeg',
+  'image/jpg': 'image/jpeg',
+  'image/webp': 'image/webp',
+};
+
+/** Content type each stored file extension is served with. */
+const MIME_TYPE_OF_PHOTO_EXTENSION: Readonly<
+  Record<string, SignedImageMimeType>
+> = {
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  webp: 'image/webp',
+};
+
 /** Maximum size of the decoded image, in bytes (6 MB). */
 export const MAX_PHOTO_BYTES = 6 * 1024 * 1024;
 
@@ -83,7 +106,7 @@ const BASE64_DATA_URL_PATTERN =
 export type ParsedPhotoDataUrl = {
   mimeType: string;
   extension: string;
-  base64: string;
+  bytes: Uint8Array;
   byteLength: number;
 };
 
@@ -98,10 +121,26 @@ function base64ByteLength(base64: string): number {
 }
 
 /**
+ * Decodes an already validated base64 payload with the standard `atob`, so the
+ * domain stays free of Node `Buffer`.
+ */
+function decodeBase64(base64: string): Uint8Array {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+
+  for (let index = 0; index < binary.length; index += 1) {
+    bytes[index] = binary.charCodeAt(index);
+  }
+
+  return bytes;
+}
+
+/**
  * Parses and validates the base64 image data URL a client sends when attaching
  * a photo. It accepts only png, jpeg, jpg and webp, rejects anything that is not
- * a well-formed base64 data URL, and refuses payloads above `MAX_PHOTO_BYTES`
- * once decoded. Every rejection is an `InvalidInputError` so the inbound adapter
+ * a well-formed base64 data URL, refuses payloads above `MAX_PHOTO_BYTES` once
+ * decoded, and refuses bytes that do not carry the file signature of the
+ * declared type (H63), with the same check cheque photos use. Every rejection is an `InvalidInputError` so the inbound adapter
  * can answer 400.
  */
 export function parsePhotoDataUrl(value: unknown): ParsedPhotoDataUrl {
@@ -135,10 +174,33 @@ export function parsePhotoDataUrl(value: unknown): ParsedPhotoDataUrl {
     );
   }
 
+  const bytes = decodeBase64(base64);
+
+  if (!matchesImageSignature(SIGNATURE_OF_PHOTO_MIME_TYPE[mimeType], bytes)) {
+    throw new InvalidInputError(
+      'dataUrl content does not match its image type',
+    );
+  }
+
   return {
     mimeType,
     extension: ALLOWED_PHOTO_MIME_TYPES[mimeType],
-    base64,
+    bytes,
     byteLength,
   };
+}
+
+/**
+ * Content type of a stored photo, taken from the extension of its stored path,
+ * or `null` when the path is not one of the image files this module writes.
+ */
+export function photoMimeTypeForPath(
+  localPath: string,
+): SignedImageMimeType | null {
+  const extension = /\.([a-z]+)$/.exec(localPath)?.[1];
+
+  return extension !== undefined &&
+    Object.hasOwn(MIME_TYPE_OF_PHOTO_EXTENSION, extension)
+    ? MIME_TYPE_OF_PHOTO_EXTENSION[extension]
+    : null;
 }

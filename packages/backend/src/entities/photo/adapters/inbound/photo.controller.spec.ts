@@ -12,6 +12,8 @@ import { FindReceptionByTenantUseCase } from '../../../reception/application/use
 import { FindReceptionUseCase } from '../../../reception/application/use-cases/find-reception.use-case';
 import { AttachPhotoFromDataUrlUseCase } from '../../application/use-cases/attach-photo-from-data-url.use-case';
 import { ListEntityPhotosUseCase } from '../../application/use-cases/list-entity-photos.use-case';
+import { ReadEntityPhotoUseCase } from '../../application/use-cases/read-entity-photo.use-case';
+import { EntityNotFoundError as ReceptionNotFoundError } from '../../../reception/domain/errors';
 import {
   EntityNotFoundError,
   InvalidInputError,
@@ -38,7 +40,7 @@ const expectedResponse = {
   id: 'photo-1',
   entityType: 'RECEPCION',
   entityId: 'reception-1',
-  url: '/uploads/receptions/photo-1.png',
+  url: '/receptions/reception-1/photos/photo-1/file',
   orderIndex: 0,
   createdAt: new Date('2026-10-01T10:00:00.000Z'),
 };
@@ -49,6 +51,7 @@ describe('PhotoController', () => {
   let controller: PhotoController;
   let attachPhoto: jest.Mocked<AttachPhotoFromDataUrlUseCase>;
   let listPhotos: jest.Mocked<ListEntityPhotosUseCase>;
+  let readPhoto: jest.Mocked<ReadEntityPhotoUseCase>;
   let findReception: jest.Mocked<FindReceptionUseCase>;
   let findReceptionByTenant: jest.Mocked<FindReceptionByTenantUseCase>;
   let clientUserReader: { findClientIdByUserId: jest.Mock };
@@ -60,6 +63,9 @@ describe('PhotoController', () => {
     listPhotos = {
       execute: jest.fn(),
     } as unknown as jest.Mocked<ListEntityPhotosUseCase>;
+    readPhoto = {
+      execute: jest.fn(),
+    } as unknown as jest.Mocked<ReadEntityPhotoUseCase>;
     findReception = {
       execute: jest.fn(),
     } as unknown as jest.Mocked<FindReceptionUseCase>;
@@ -71,6 +77,7 @@ describe('PhotoController', () => {
     controller = new PhotoController(
       attachPhoto,
       listPhotos,
+      readPhoto,
       findReception,
       findReceptionByTenant,
       clientUserReader as never,
@@ -78,7 +85,7 @@ describe('PhotoController', () => {
   });
 
   it('protects every route with JwtAuthGuard and RolesGuard and excludes INGENIERO', () => {
-    for (const method of ['attach', 'list'] as const) {
+    for (const method of ['attach', 'list', 'file'] as const) {
       const guards = Reflect.getMetadata(
         GUARDS_METADATA,
         PhotoController.prototype[method],
@@ -236,6 +243,79 @@ describe('PhotoController', () => {
       ).rejects.toThrow(NotFoundException);
 
       expect(listPhotos.execute).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('GET /receptions/:id/photos/:photoId/file (H63)', () => {
+    const pngBytes = Buffer.from('89504e470d0a1a0a', 'hex');
+    const response = () => ({ setHeader: jest.fn() });
+
+    it('streams the photo of a reception of the caller tenant without caching it', async () => {
+      findReceptionByTenant.execute.mockResolvedValue({
+        id: 'reception-1',
+      } as never);
+      readPhoto.execute.mockResolvedValue({
+        mimeType: 'image/png',
+        bytes: pngBytes,
+      });
+      const res = response();
+
+      const file = await controller.file(
+        'reception-1',
+        'photo-1',
+        { user: mockUser } as never,
+        res as never,
+      );
+
+      expect(file.getStream().read()).toEqual(pngBytes);
+      expect(readPhoto.execute).toHaveBeenCalledWith(
+        'RECEPCION',
+        'reception-1',
+        'photo-1',
+      );
+      expect(res.setHeader).toHaveBeenCalledWith('Content-Type', 'image/png');
+      expect(res.setHeader).toHaveBeenCalledWith(
+        'Cache-Control',
+        'private, no-store',
+      );
+      expect(res.setHeader).toHaveBeenCalledWith(
+        'X-Content-Type-Options',
+        'nosniff',
+      );
+    });
+
+    it('answers 404 for a reception of another tenant and reads nothing', async () => {
+      findReceptionByTenant.execute.mockRejectedValue(
+        new ReceptionNotFoundError('Reception with id reception-9 not found'),
+      );
+
+      await expect(
+        controller.file(
+          'reception-9',
+          'photo-1',
+          { user: mockUser } as never,
+          response() as never,
+        ),
+      ).rejects.toThrow(NotFoundException);
+      expect(readPhoto.execute).not.toHaveBeenCalled();
+    });
+
+    it('answers 404 for a photo outside the album', async () => {
+      findReceptionByTenant.execute.mockResolvedValue({
+        id: 'reception-1',
+      } as never);
+      readPhoto.execute.mockRejectedValue(
+        new EntityNotFoundError('Photo not found'),
+      );
+
+      await expect(
+        controller.file(
+          'reception-1',
+          'photo-9',
+          { user: mockUser } as never,
+          response() as never,
+        ),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 });

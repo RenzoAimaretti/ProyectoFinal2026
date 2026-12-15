@@ -13,6 +13,7 @@ import {
 import { AttachPhotoFromDataUrlUseCase } from './application/use-cases/attach-photo-from-data-url.use-case';
 import { AttachPhotoUseCase } from './application/use-cases/attach-photo.use-case';
 import { ListEntityPhotosUseCase } from './application/use-cases/list-entity-photos.use-case';
+import { ReadEntityPhotoUseCase } from './application/use-cases/read-entity-photo.use-case';
 import { RemovePhotoUseCase } from './application/use-cases/remove-photo.use-case';
 import { PhotoController } from './adapters/inbound/photo.controller';
 import { LocalPhotoStorageAdapter } from './adapters/outbound/local-photo-storage.adapter';
@@ -40,6 +41,14 @@ import { PrismaPhotoRepository } from './adapters/outbound/prisma-photo.reposito
       useFactory: (repository: PhotoRepositoryPort) =>
         new ListEntityPhotosUseCase(repository),
       inject: [PHOTO_REPOSITORY],
+    },
+    {
+      provide: ReadEntityPhotoUseCase,
+      useFactory: (
+        repository: PhotoRepositoryPort,
+        storage: PhotoStoragePort,
+      ) => new ReadEntityPhotoUseCase(repository, storage),
+      inject: [PHOTO_REPOSITORY, PHOTO_STORAGE],
     },
     {
       provide: RemovePhotoUseCase,

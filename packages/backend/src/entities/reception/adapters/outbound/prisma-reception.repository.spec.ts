@@ -172,8 +172,16 @@ describe('PrismaReceptionRepository', () => {
     ).resolves.toEqual({
       ...expectedRecord,
       photos: [
-        { id: 'photo-1', url: '/uploads/receptions/a.png', orderIndex: 0 },
-        { id: 'photo-2', url: '/uploads/receptions/b.png', orderIndex: 1 },
+        {
+          id: 'photo-1',
+          url: '/receptions/reception-1/photos/photo-1/file',
+          orderIndex: 0,
+        },
+        {
+          id: 'photo-2',
+          url: '/receptions/reception-1/photos/photo-2/file',
+          orderIndex: 1,
+        },
       ],
     });
 

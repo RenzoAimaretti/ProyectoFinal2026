@@ -23,7 +23,10 @@ export type ReceptionItemRecord = {
 
 export type ReceptionPhotoRecord = {
   id: string;
-  /** Public path the photo is served from; the client prefixes the API base. */
+  /**
+   * Authenticated route the photo is served from (H63); the client prefixes
+   * the API base and sends its bearer token. See `receptionPhotoUrl`.
+   */
   url: string;
   orderIndex: number;
 };

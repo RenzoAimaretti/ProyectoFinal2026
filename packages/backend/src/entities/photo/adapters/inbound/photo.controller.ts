@@ -9,8 +9,11 @@ import {
   Param,
   Post,
   Req,
+  Res,
+  StreamableFile,
   UseGuards,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { JwtAuthGuard } from '../../../../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../../../../auth/guards/roles.guard';
 import { Roles } from '../../../../auth/decorators/roles.decorator';
@@ -20,9 +23,15 @@ import {
 } from '../../../client/application/client.ports';
 import { FindReceptionByTenantUseCase } from '../../../reception/application/use-cases/find-reception-by-tenant.use-case';
 import { FindReceptionUseCase } from '../../../reception/application/use-cases/find-reception.use-case';
+import { receptionPhotoUrl } from '../../../reception/application/reception-photo-url';
+import {
+  EntityNotFoundError as ReceptionNotFoundError,
+  InvalidInputError as ReceptionInvalidInputError,
+} from '../../../reception/domain/errors';
 import { PhotoRecord } from '../../application/photo.types';
 import { AttachPhotoFromDataUrlUseCase } from '../../application/use-cases/attach-photo-from-data-url.use-case';
 import { ListEntityPhotosUseCase } from '../../application/use-cases/list-entity-photos.use-case';
+import { ReadEntityPhotoUseCase } from '../../application/use-cases/read-entity-photo.use-case';
 import {
   EntityNotFoundError,
   InvalidInputError,
@@ -52,12 +61,17 @@ const RECEPTION_ENTITY_TYPE = 'RECEPCION';
  * tenant scope, while a PRODUCTOR is limited to the reception of their own
  * linked client, resolved through the same `ClientUserReaderPort` the reception
  * controller uses.
+ *
+ * Photo files are never public (H63): their bytes are served only by
+ * `GET /receptions/:id/photos/:photoId/file`, after the same scope check, and
+ * every response points `url` at that route.
  */
 @Controller('receptions')
 export class PhotoController {
   constructor(
     private readonly attachPhoto: AttachPhotoFromDataUrlUseCase,
     private readonly listPhotos: ListEntityPhotosUseCase,
+    private readonly readPhoto: ReadEntityPhotoUseCase,
     private readonly findReception: FindReceptionUseCase,
     private readonly findReceptionByTenant: FindReceptionByTenantUseCase,
     @Inject(CLIENT_USER_READER)
@@ -105,6 +119,38 @@ export class PhotoController {
     }
   }
 
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN', 'SUPERVISOR', 'OPERARIO', 'PRODUCTOR')
+  @Get(':id/photos/:photoId/file')
+  async file(
+    @Param('id') id: string,
+    @Param('photoId') photoId: string,
+    @Req() req: RequestWithUser,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<StreamableFile> {
+    try {
+      await this.assertReceptionInScope(id, req.user);
+
+      const photo = await this.readPhoto.execute(
+        RECEPTION_ENTITY_TYPE,
+        id,
+        photoId,
+      );
+
+      response.setHeader('Content-Type', photo.mimeType);
+      response.setHeader(
+        'Content-Disposition',
+        'inline; filename="reception-photo"',
+      );
+      response.setHeader('Cache-Control', 'private, no-store');
+      response.setHeader('X-Content-Type-Options', 'nosniff');
+
+      return new StreamableFile(photo.bytes);
+    } catch (error) {
+      this.translate(error);
+    }
+  }
+
   private async assertReceptionInScope(
     id: string,
     user: RequestWithUser['user'],
@@ -137,14 +183,17 @@ export class PhotoController {
       id: photo.id,
       entityType: photo.entityType,
       entityId: photo.entityId,
-      url: photo.localPath,
+      url: receptionPhotoUrl(photo.entityId, photo.id),
       orderIndex: photo.orderIndex,
       createdAt: photo.createdAt,
     };
   }
 
   private translate(error: unknown): never {
-    if (error instanceof EntityNotFoundError) {
+    if (
+      error instanceof EntityNotFoundError ||
+      error instanceof ReceptionNotFoundError
+    ) {
       throw new NotFoundException(error.message);
     }
 
@@ -152,7 +201,10 @@ export class PhotoController {
       throw new ConflictException(error.message);
     }
 
-    if (error instanceof InvalidInputError) {
+    if (
+      error instanceof InvalidInputError ||
+      error instanceof ReceptionInvalidInputError
+    ) {
       throw new BadRequestException(error.message);
     }
 
