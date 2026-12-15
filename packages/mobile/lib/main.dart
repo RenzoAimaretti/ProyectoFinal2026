@@ -54,6 +54,7 @@ import 'data/services/photo_picker_service.dart';
 import 'data/services/weather_api_service.dart';
 import 'domain/models/catalogs.dart' as domain;
 import 'domain/models/session.dart';
+import 'domain/repositories/photo_picker.dart';
 import 'domain/repositories/session_repository.dart';
 import 'domain/repositories/task_reader.dart';
 import 'domain/repositories/weather_repository.dart';
@@ -139,7 +140,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   /// linter no marca como no usados los campos públicos.
   late final AddPhotoUseCase addPhotoUseCase;
   late final DeletePhotoUseCase deletePhotoUseCase;
-  late final PhotoPickerService photoPickerService;
+  late final PhotoPicker photoPickerService;
 
   /// The session on screen; [_sessionController] owns it (H42, H64).
   Session? get _session => _sessionController.session;

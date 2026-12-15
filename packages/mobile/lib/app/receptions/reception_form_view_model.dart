@@ -1,11 +1,11 @@
 import 'package:flutter/foundation.dart';
 
-import '../../data/services/photo_picker_service.dart';
 import '../../domain/models/catalogs.dart';
 import '../../domain/models/enums.dart';
 import '../../domain/models/reception.dart';
 import '../../domain/repositories/client_reader.dart';
 import '../../domain/repositories/input_reader.dart';
+import '../../domain/repositories/photo_picker.dart';
 import '../../domain/usecases/add_photo_usecase.dart';
 import '../../domain/usecases/create_reception_usecase.dart';
 
@@ -22,7 +22,7 @@ class ReceptionFormViewModel extends ChangeNotifier {
     required ClientReader clientReader,
     required InputReader inputReader,
     required AddPhotoUseCase addPhotoUseCase,
-    required PhotoPickerService photoPickerService,
+    required PhotoPicker photoPickerService,
     required String operatorId,
   })  : _createUseCase = createUseCase,
         _operatorId = operatorId,
@@ -35,7 +35,7 @@ class ReceptionFormViewModel extends ChangeNotifier {
   final ClientReader _clientReader;
   final InputReader _inputReader;
   final AddPhotoUseCase _addPhotoUseCase;
-  final PhotoPickerService _photoPickerService;
+  final PhotoPicker _photoPickerService;
   String _operatorId;
 
   /// Operario de la sesión a cuyo nombre se registra la recepción.
@@ -62,9 +62,9 @@ class ReceptionFormViewModel extends ChangeNotifier {
   /// Rutas de fotos ya capturadas (archivos temporales del picker).
   List<String> get pickedPhotoPaths => List.unmodifiable(_pickedPhotoPaths);
 
-  /// Servicio de captura, expuesto para que `PhotoPickerGrid` lo use sin que
-  /// la vista lo instancie.
-  PhotoPickerService get photoPickerService => _photoPickerService;
+  /// Photo source port, exposed so `PhotoPickerGrid` uses it without the
+  /// view creating one.
+  PhotoPicker get photoPickerService => _photoPickerService;
 
   void setPickedPhotos(List<String> paths) {
     _pickedPhotoPaths

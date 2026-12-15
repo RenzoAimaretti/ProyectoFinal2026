@@ -2,55 +2,104 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-/// 8.5 — Import-boundary: domain/ NO importa `package:drift` ni
-/// `package:flutter`.
+/// Import boundaries from `docs/hexagonal-conventions.md` (Flutter layout).
 ///
-/// Verifica las reglas de dependencia de `hexagonal-conventions.md`:
-/// el dominio solo importa `dart:*` y código propio del domain.
+/// - `lib/domain` imports only `dart:*` and domain-local code: no Flutter,
+///   no persistence, HTTP or platform plugins, and no `data/`, `app/` or
+///   `presentation/` layer.
+/// - `lib/app` (ViewModels and views) and `lib/presentation` (widgets) depend
+///   on use cases and domain ports, never on concrete adapters in `lib/data`
+///   nor on infrastructure packages ("Widgets do not instantiate repositories
+///   or services").
+/// - `lib/main.dart` is the composition root and is exempt: it wires the
+///   concrete implementations.
+///
+/// Both `import` and `export` directives count, with any relative depth or the
+/// `package:mobile/` form.
 void main() {
-  test('domain/ no importa package:drift', () {
-    final violations = _findViolations('package:drift');
-    expect(violations, isEmpty,
-        reason: 'domain/ no debe importar package:drift:\n'
-            '${violations.join('\n')}');
+  group('lib/domain', () {
+    for (final package in [
+      'flutter',
+      'drift',
+      'http',
+      'path_provider',
+      'image_picker',
+      'connectivity_plus',
+    ]) {
+      test('does not import package:$package', () {
+        _expectNoViolations('lib/domain', _packageImport(package));
+      });
+    }
+
+    test('does not import data/, app/ or presentation/', () {
+      _expectNoViolations(
+        'lib/domain',
+        _layerImport(['data', 'app', 'presentation']),
+      );
+    });
   });
 
-  test('domain/ no importa package:flutter', () {
-    final violations = _findViolations('package:flutter');
-    expect(violations, isEmpty,
-        reason: 'domain/ no debe importar package:flutter:\n'
-            '${violations.join('\n')}');
-  });
+  for (final dir in ['lib/app', 'lib/presentation']) {
+    group(dir, () {
+      test('does not import data/ (concrete adapters)', () {
+        _expectNoViolations(dir, _layerImport(['data']));
+      });
 
-  test('domain/ no importa data/ ni app/', () {
-    // Cualquier profundidad relativa ('../data/', '../../data/', ...) o el
-    // import por paquete (package:mobile/data/...).
-    final layerImport = RegExp(r"""['"](?:(?:\.\./)+|package:mobile/)(?:data|app)/""");
-    final all = _findViolations(layerImport);
-    expect(all, isEmpty,
-        reason: 'domain/ no debe importar data/ ni app/:\n'
-            '${all.join('\n')}');
-  });
+      for (final package in [
+        'http',
+        'drift',
+        'path_provider',
+        'image_picker',
+        'connectivity_plus',
+      ]) {
+        test('does not import package:$package', () {
+          _expectNoViolations(dir, _packageImport(package));
+        });
+      }
+    });
+  }
 }
 
-/// Busca archivos `.dart` en `lib/domain/` que contengan [pattern] en una
-/// sentencia import. Devuelve las violaciones como `file:line`.
-List<String> _findViolations(Pattern pattern) {
-  final domainDir = Directory('lib/domain');
-  if (!domainDir.existsSync()) {
-    fail('lib/domain/ no existe');
-  }
+/// Known violations that another task fixes, as `path:line` keys with the
+/// finding that tracks them. Keep empty unless a violation is being routed;
+/// every entry must name its finding.
+const Map<String, String> _allowlist = {};
+
+final RegExp _directive = RegExp(r'''^\s*(?:import|export)\s+['"]([^'"]+)['"]''');
+
+/// Matches `package:<name>/...`.
+bool Function(String uri) _packageImport(String name) =>
+    (uri) => uri.startsWith('package:$name/');
+
+/// Matches a relative (`../data/...`) or package (`package:mobile/data/...`)
+/// import of any of [layers].
+bool Function(String uri) _layerImport(List<String> layers) {
+  final pattern = RegExp(
+    '^(?:(?:\\.\\./)+|package:mobile/)(?:${layers.join('|')})/',
+  );
+  return pattern.hasMatch;
+}
+
+void _expectNoViolations(String root, bool Function(String uri) forbidden) {
+  final dir = Directory(root);
+  if (!dir.existsSync()) fail('$root does not exist');
 
   final violations = <String>[];
-  for (final entity in domainDir.listSync(recursive: true)) {
+  for (final entity in dir.listSync(recursive: true)) {
     if (entity is! File || !entity.path.endsWith('.dart')) continue;
+    final path = entity.path.replaceAll(r'\', '/');
     final lines = entity.readAsLinesSync();
     for (var i = 0; i < lines.length; i++) {
-      final line = lines[i].trim();
-      if (line.startsWith('import') && line.contains(pattern)) {
-        violations.add('  ${entity.path}:${i + 1} → $line');
-      }
+      final match = _directive.firstMatch(lines[i]);
+      if (match == null || !forbidden(match.group(1)!)) continue;
+      final key = '$path:${i + 1}';
+      if (_allowlist.containsKey(key)) continue;
+      violations.add('  $key -> ${lines[i].trim()}');
     }
   }
-  return violations;
+  expect(
+    violations,
+    isEmpty,
+    reason: 'Forbidden imports in $root:\n${violations.join('\n')}',
+  );
 }

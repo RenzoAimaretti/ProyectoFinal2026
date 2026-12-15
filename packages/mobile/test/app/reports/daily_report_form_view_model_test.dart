@@ -8,6 +8,7 @@ import 'package:mobile/domain/usecases/add_photo_usecase.dart';
 import 'package:mobile/domain/usecases/create_daily_report_usecase.dart';
 
 import '../../domain/usecases/fakes.dart';
+import '../photo_picker_fakes.dart';
 
 void main() {
   late FakeDailyReportRepository reportRepo;
@@ -19,7 +20,7 @@ void main() {
   late FakeLaborTypeCategoryReader laborTypeCategoryReader;
   late FakePhotoRepository photoRepo;
   late FakePhotoStorageRepository photoStorage;
-  late FakePhotoPickerService photoPicker;
+  late FakePhotoPicker photoPicker;
   late DailyReportFormViewModel sut;
 
   setUp(() {
@@ -32,7 +33,7 @@ void main() {
     laborTypeCategoryReader = FakeLaborTypeCategoryReader();
     photoRepo = FakePhotoRepository();
     photoStorage = FakePhotoStorageRepository();
-    photoPicker = FakePhotoPickerService();
+    photoPicker = FakePhotoPicker();
 
     final createUseCase =
         CreateDailyReportUseCase(reportRepo, recipeReader, taskReader);

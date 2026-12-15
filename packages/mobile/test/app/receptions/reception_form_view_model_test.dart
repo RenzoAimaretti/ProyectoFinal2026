@@ -6,6 +6,7 @@ import 'package:mobile/domain/usecases/add_photo_usecase.dart';
 import 'package:mobile/domain/usecases/create_reception_usecase.dart';
 
 import '../../domain/usecases/fakes.dart';
+import '../photo_picker_fakes.dart';
 
 void main() {
   late FakeReceptionRepository receptionRepo;
@@ -13,7 +14,7 @@ void main() {
   late FakeInputReader inputReader;
   late FakePhotoRepository photoRepo;
   late FakePhotoStorageRepository photoStorage;
-  late FakePhotoPickerService photoPicker;
+  late FakePhotoPicker photoPicker;
   late ReceptionFormViewModel sut;
 
   setUp(() {
@@ -22,7 +23,7 @@ void main() {
     inputReader = FakeInputReader();
     photoRepo = FakePhotoRepository();
     photoStorage = FakePhotoStorageRepository();
-    photoPicker = FakePhotoPickerService();
+    photoPicker = FakePhotoPicker();
 
     final createUseCase = CreateReceptionUseCase(receptionRepo);
     final addPhotoUseCase = AddPhotoUseCase(photoRepo, photoStorage);

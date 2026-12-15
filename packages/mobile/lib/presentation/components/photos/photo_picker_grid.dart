@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../data/services/photo_picker_service.dart';
+import '../../../domain/repositories/photo_picker.dart';
 
 const double _tileSize = 80;
 
@@ -10,7 +10,7 @@ enum _PhotoSource { camera, gallery }
 
 /// Grilla de fotos del Design System Agropecuario (máx 5 por entidad, R008).
 ///
-/// Captura fotos reales (cámara/galería) vía [PhotoPickerService], muestra
+/// Captura fotos reales (cámara/galería) vía el puerto [PhotoPicker], muestra
 /// miniaturas con `Image.file` y notifica la lista de rutas seleccionadas por
 /// [onPathsChanged]. La persistencia en drift (vía `AddPhotoUseCase`) la
 /// coordina el ViewModel del formulario al guardar: esta grilla solo gestiona
@@ -27,8 +27,10 @@ class PhotoPickerGrid extends StatefulWidget {
   /// Máximo de fotos permitidas (R008).
   final int maxPhotos;
 
-  /// Servicio opcional; si es null se crea uno interno.
-  final PhotoPickerService? photoPickerService;
+  /// Photo source injected from the composition root. When null the grid only
+  /// shows the given photos and the add tile stays disabled: the widget never
+  /// creates a concrete picker.
+  final PhotoPicker? photoPickerService;
 
   /// Rutas ya seleccionadas (modo controlado desde el ViewModel).
   final List<String> initialPaths;
@@ -42,9 +44,6 @@ class PhotoPickerGrid extends StatefulWidget {
 }
 
 class _PhotoPickerGridState extends State<PhotoPickerGrid> {
-  late final PhotoPickerService _service =
-      widget.photoPickerService ?? PhotoPickerService();
-
   late List<String> _paths;
 
   @override
@@ -93,17 +92,44 @@ class _PhotoPickerGridState extends State<PhotoPickerGrid> {
       ),
     );
 
-    if (source == null || !mounted) return;
+    final picker = widget.photoPickerService;
+    if (source == null || picker == null || !mounted) return;
 
-    final path = source == _PhotoSource.camera
-        ? await _service.pickFromCamera()
-        : await _service.pickFromGallery();
+    final String? path;
+    try {
+      path = source == _PhotoSource.camera
+          ? await picker.pickFromCamera()
+          : await picker.pickFromGallery();
+    } on PhotoPickFailure catch (e) {
+      if (mounted) _showError(_failureMessage(source, e));
+      return;
+    } catch (_) {
+      // Any other plugin error must not escape as an uncaught exception.
+      if (mounted) _showError(_genericError);
+      return;
+    }
 
     // Usuario canceló la captura.
-    if (path == null || !mounted) return;
+    final picked = path;
+    if (picked == null || !mounted) return;
 
-    setState(() => _paths.add(path));
+    setState(() => _paths.add(picked));
     widget.onPathsChanged?.call(List.unmodifiable(_paths));
+  }
+
+  static const _genericError = 'No se pudo obtener la foto. Intentá de nuevo.';
+
+  String _failureMessage(_PhotoSource source, PhotoPickFailure failure) {
+    if (!failure.permissionDenied) return _genericError;
+    final target = source == _PhotoSource.camera ? 'la cámara' : 'la galería';
+    return 'No hay permiso para usar $target. '
+        'Se puede habilitar desde los ajustes del teléfono.';
+  }
+
+  void _showError(String message) {
+    ScaffoldMessenger.maybeOf(context)
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   void _removePhoto(String path) {
@@ -114,6 +140,7 @@ class _PhotoPickerGridState extends State<PhotoPickerGrid> {
   @override
   Widget build(BuildContext context) {
     final isFull = _paths.length >= widget.maxPhotos;
+    final canAdd = !isFull && widget.photoPickerService != null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -150,7 +177,7 @@ class _PhotoPickerGridState extends State<PhotoPickerGrid> {
           children: [
             for (final path in _paths)
               _PhotoTile(path: path, onRemove: () => _removePhoto(path)),
-            _AddTile(enabled: !isFull, onTap: isFull ? null : _addPhoto),
+            _AddTile(enabled: canAdd, onTap: canAdd ? _addPhoto : null),
           ],
         ),
       ],

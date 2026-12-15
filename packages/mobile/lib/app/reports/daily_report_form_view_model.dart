@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
-import '../../data/services/photo_picker_service.dart';
 import '../../domain/models/catalogs.dart';
 import '../../domain/models/daily_report.dart';
 import '../../domain/models/enums.dart';
@@ -11,6 +10,7 @@ import '../../domain/repositories/input_reader.dart';
 import '../../domain/repositories/labor_type_reader.dart';
 import '../../domain/repositories/labor_type_category_reader.dart';
 import '../../domain/repositories/lot_reader.dart';
+import '../../domain/repositories/photo_picker.dart';
 import '../../domain/usecases/add_photo_usecase.dart';
 import '../../domain/usecases/create_daily_report_usecase.dart';
 
@@ -31,7 +31,7 @@ class DailyReportFormViewModel extends ChangeNotifier {
     required LaborTypeReader laborTypeReader,
     required LaborTypeCategoryReader laborTypeCategoryReader,
     required AddPhotoUseCase addPhotoUseCase,
-    required PhotoPickerService photoPickerService,
+    required PhotoPicker photoPickerService,
   })  : _createUseCase = createUseCase,
         _inputReader = inputReader,
         _lotReader = lotReader,
@@ -46,7 +46,7 @@ class DailyReportFormViewModel extends ChangeNotifier {
   final LaborTypeReader _laborTypeReader;
   final LaborTypeCategoryReader _laborTypeCategoryReader;
   final AddPhotoUseCase _addPhotoUseCase;
-  final PhotoPickerService _photoPickerService;
+  final PhotoPicker _photoPickerService;
 
   // ── Catálogos (streams de drift) ────────────────────────────────────────
 
@@ -107,9 +107,9 @@ class DailyReportFormViewModel extends ChangeNotifier {
   /// Rutas de fotos ya capturadas (archivos temporales del picker).
   List<String> get pickedPhotoPaths => List.unmodifiable(_pickedPhotoPaths);
 
-  /// Servicio de captura, expuesto para que `PhotoPickerGrid` lo use sin que
-  /// la vista lo instancie.
-  PhotoPickerService get photoPickerService => _photoPickerService;
+  /// Photo source port, exposed so `PhotoPickerGrid` uses it without the
+  /// view creating one.
+  PhotoPicker get photoPickerService => _photoPickerService;
 
   void setPickedPhotos(List<String> paths) {
     _pickedPhotoPaths
