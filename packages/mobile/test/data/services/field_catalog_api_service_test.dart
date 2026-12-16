@@ -116,6 +116,42 @@ void main() {
     );
   });
 
+  test('a body that is not an object → SyncPermanentException', () async {
+    final mock = MockClient((request) async => http.Response('[]', 200));
+    final service = FieldCatalogApiService(client: mock, baseUrl: 'http://test.api');
+
+    await expectLater(
+      service.fetch(token: 'tok'),
+      throwsA(isA<SyncPermanentException>()),
+    );
+  });
+
+  test('malformed JSON or a malformed row → SyncRetriableException', () async {
+    final complete = {
+      for (final key in [
+        'companies', 'clients', 'farms', 'lots', 'laborTypes', 'machines',
+        'tasks', 'inputCategories', 'inputs', 'laborTypeCategories', 'recipes',
+      ])
+        key: <Object>[],
+    };
+    final badRow = {
+      ...complete,
+      'lots': [
+        {'id': 'lot-1', 'farmId': 'farm-1', 'name': 'Lote 1', 'area': 'cincuenta'},
+      ],
+    };
+    for (final body in ['{not json', jsonEncode(badRow)]) {
+      final mock = MockClient((request) async => http.Response(body, 200));
+      final service = FieldCatalogApiService(client: mock, baseUrl: 'http://test.api');
+
+      await expectLater(
+        service.fetch(token: 'tok'),
+        throwsA(isA<SyncRetriableException>()),
+        reason: body,
+      );
+    }
+  });
+
   test('401 → SyncUnauthorizedException', () async {
     final mock = MockClient((request) async =>
         http.Response(jsonEncode({'message': 'Token inválido'}), 401));

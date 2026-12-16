@@ -21,6 +21,9 @@ const _activeRecipeStatus = 'ACTIVE';
 ///    registro local (parte, recepción, stock, uso de máquina) lo referencie.
 ///    Una tarea retirada pierde sus operarios aunque se conserve, así deja de
 ///    figurar como asignada.
+///
+/// All writes go into one Drift batch (H52): the statements are prepared once
+/// and run in the order they were added, instead of one round trip per row.
 class DriftFieldCatalogRepository implements FieldCatalogStore {
   DriftFieldCatalogRepository(this._db);
 
@@ -29,253 +32,246 @@ class DriftFieldCatalogRepository implements FieldCatalogStore {
   @override
   Future<void> replaceWith(FieldCatalog catalog) {
     return _db.transaction(() async {
-      await _upsert(catalog);
-      await _prune(catalog);
+      // The upsert only writes ids the snapshot keeps, so the rows to prune
+      // can be read before any write.
+      final absent = await _absentIds(catalog);
+      await _db.batch((batch) {
+        _upsert(batch, catalog);
+        _prune(batch, absent);
+      });
     });
   }
 
-  Future<void> _upsert(FieldCatalog catalog) async {
-    for (final company in catalog.companies) {
-      await _db.into(_db.companies).insertOnConflictUpdate(
-            CompaniesCompanion.insert(
-              id: Value(company.id),
-              name: company.name,
-              cuit: company.cuit,
-            ),
-          );
-    }
+  void _upsert(Batch batch, FieldCatalog catalog) {
+    batch.insertAllOnConflictUpdate(_db.companies, [
+      for (final company in catalog.companies)
+        CompaniesCompanion.insert(
+          id: Value(company.id),
+          name: company.name,
+          cuit: company.cuit,
+        ),
+    ]);
 
-    for (final client in catalog.clients) {
-      await _db.into(_db.clients).insertOnConflictUpdate(
-            ClientsCompanion.insert(id: Value(client.id), name: client.name),
-          );
-    }
+    batch.insertAllOnConflictUpdate(_db.clients, [
+      for (final client in catalog.clients)
+        ClientsCompanion.insert(id: Value(client.id), name: client.name),
+    ]);
 
-    for (final farm in catalog.farms) {
-      await _db.into(_db.farms).insertOnConflictUpdate(
-            FarmsCompanion.insert(
-              id: Value(farm.id),
-              clientId: farm.clientId,
-              name: farm.name,
-              surface: farm.surface,
-            ),
-          );
-    }
+    batch.insertAllOnConflictUpdate(_db.farms, [
+      for (final farm in catalog.farms)
+        FarmsCompanion.insert(
+          id: Value(farm.id),
+          clientId: farm.clientId,
+          name: farm.name,
+          surface: farm.surface,
+        ),
+    ]);
 
-    for (final lot in catalog.lots) {
-      await _db.into(_db.lots).insertOnConflictUpdate(
-            LotsCompanion.insert(
-              id: Value(lot.id),
-              farmId: lot.farmId,
-              name: lot.name,
-              area: lot.area,
-            ),
-          );
-    }
+    batch.insertAllOnConflictUpdate(_db.lots, [
+      for (final lot in catalog.lots)
+        LotsCompanion.insert(
+          id: Value(lot.id),
+          farmId: lot.farmId,
+          name: lot.name,
+          area: lot.area,
+        ),
+    ]);
 
-    for (final laborType in catalog.laborTypes) {
-      await _db.into(_db.laborTypes).insertOnConflictUpdate(
-            LaborTypesCompanion.insert(
-              id: Value(laborType.id),
-              name: laborType.name,
-            ),
-          );
-    }
+    batch.insertAllOnConflictUpdate(_db.laborTypes, [
+      for (final laborType in catalog.laborTypes)
+        LaborTypesCompanion.insert(
+          id: Value(laborType.id),
+          name: laborType.name,
+        ),
+    ]);
 
-    for (final category in catalog.inputCategories) {
-      await _db.into(_db.inputCategories).insertOnConflictUpdate(
-            InputCategoriesCompanion.insert(
-              id: Value(category.id),
-              name: category.name,
-              active: Value(category.active),
-            ),
-          );
-    }
+    batch.insertAllOnConflictUpdate(_db.inputCategories, [
+      for (final category in catalog.inputCategories)
+        InputCategoriesCompanion.insert(
+          id: Value(category.id),
+          name: category.name,
+          active: Value(category.active),
+        ),
+    ]);
 
-    for (final input in catalog.inputs) {
-      await _db.into(_db.inputs).insertOnConflictUpdate(
-            InputsCompanion.insert(
-              id: Value(input.id),
-              name: input.name,
-              unit: input.unit,
-              categoryId: Value(input.categoryId),
-              active: Value(input.active),
-            ),
-          );
-    }
+    batch.insertAllOnConflictUpdate(_db.inputs, [
+      for (final input in catalog.inputs)
+        InputsCompanion.insert(
+          id: Value(input.id),
+          name: input.name,
+          unit: input.unit,
+          categoryId: Value(input.categoryId),
+          active: Value(input.active),
+        ),
+    ]);
 
     // Tabla puente pura: nada local la referencia, se reemplaza completa.
-    await _db.delete(_db.laborTypeCategories).go();
-    for (final link in catalog.laborTypeCategories) {
-      await _db.into(_db.laborTypeCategories).insert(
-            LaborTypeCategoriesCompanion.insert(
-              laborTypeId: link.laborTypeId,
-              categoryId: link.categoryId,
-            ),
-          );
-    }
+    batch.deleteAll(_db.laborTypeCategories);
+    batch.insertAll(_db.laborTypeCategories, [
+      for (final link in catalog.laborTypeCategories)
+        LaborTypeCategoriesCompanion.insert(
+          laborTypeId: link.laborTypeId,
+          categoryId: link.categoryId,
+        ),
+    ]);
 
-    for (final machine in catalog.machines) {
-      await _db.into(_db.machines).insertOnConflictUpdate(
-            MachinesCompanion.insert(
-              id: Value(machine.id),
-              companyId: machine.companyId,
-              name: machine.name,
-              brand: Value(machine.brand),
-              status: machineStatusToText(machine.status),
-            ),
-          );
-    }
+    batch.insertAllOnConflictUpdate(_db.machines, [
+      for (final machine in catalog.machines)
+        MachinesCompanion.insert(
+          id: Value(machine.id),
+          companyId: machine.companyId,
+          name: machine.name,
+          brand: Value(machine.brand),
+          status: machineStatusToText(machine.status),
+        ),
+    ]);
 
     for (final task in catalog.tasks) {
-      await _db.into(_db.tasks).insertOnConflictUpdate(
-            TasksCompanion.insert(
-              id: Value(task.id),
-              lotId: task.lotId,
-              laborTypeId: task.laborTypeId,
-              status: taskStatusToText(task.status),
-            ),
-          );
-      await _unassign(task.id);
-      for (final operatorId in task.operatorIds) {
-        await _db.into(_db.taskOperators).insert(
-              TaskOperatorsCompanion.insert(
-                taskId: task.id,
-                operatorId: operatorId,
-              ),
-            );
-      }
+      batch.insertAllOnConflictUpdate(_db.tasks, [
+        TasksCompanion.insert(
+          id: Value(task.id),
+          lotId: task.lotId,
+          laborTypeId: task.laborTypeId,
+          status: taskStatusToText(task.status),
+        ),
+      ]);
+      _unassign(batch, task.id);
+      batch.insertAll(_db.taskOperators, [
+        for (final operatorId in task.operatorIds)
+          TaskOperatorsCompanion.insert(
+            taskId: task.id,
+            operatorId: operatorId,
+          ),
+      ]);
     }
 
     for (final recipe in catalog.recipes) {
-      await _db.into(_db.recipes).insertOnConflictUpdate(
-            RecipesCompanion.insert(
-              id: Value(recipe.id),
-              lotId: recipe.lotId,
-              date: recipe.date,
-              status: _activeRecipeStatus,
-              observations: Value(recipe.observations),
-            ),
-          );
-      await _clearRecipeItems(recipe.id);
-      for (final item in recipe.items) {
-        await _db.into(_db.recipeItems).insert(
-              RecipeItemsCompanion.insert(
-                id: Value(item.id),
-                recipeId: recipe.id,
-                inputId: item.inputId,
-                dose: item.dose,
-                unit: Value(item.unit),
-                loadOrder: item.loadOrder,
-              ),
-            );
-      }
+      batch.insertAllOnConflictUpdate(_db.recipes, [
+        RecipesCompanion.insert(
+          id: Value(recipe.id),
+          lotId: recipe.lotId,
+          date: recipe.date,
+          status: _activeRecipeStatus,
+          observations: Value(recipe.observations),
+        ),
+      ]);
+      _clearRecipeItems(batch, recipe.id);
+      batch.insertAll(_db.recipeItems, [
+        for (final item in recipe.items)
+          RecipeItemsCompanion.insert(
+            id: Value(item.id),
+            recipeId: recipe.id,
+            inputId: item.inputId,
+            dose: item.dose,
+            unit: Value(item.unit),
+            loadOrder: item.loadOrder,
+          ),
+      ]);
     }
   }
 
-  Future<void> _prune(FieldCatalog catalog) async {
-    final taskIds = {for (final t in catalog.tasks) t.id};
-    for (final id in await _ids(_db.tasks, _db.tasks.id)) {
-      if (!taskIds.contains(id)) await _unassign(id);
+  /// Ids stored locally that [catalog] no longer carries, per prunable table.
+  Future<_AbsentIds> _absentIds(FieldCatalog catalog) async {
+    Future<List<String>> absent(
+      TableInfo table,
+      GeneratedColumn<String> id,
+      Iterable<String> keep,
+    ) async {
+      final kept = keep.toSet();
+      return [
+        for (final candidate in await _ids(table, id))
+          if (!kept.contains(candidate)) candidate,
+      ];
     }
-    await _deleteAbsent(_db.tasks, _db.tasks.id, taskIds, [
+
+    return (
+      tasks: await absent(
+          _db.tasks, _db.tasks.id, catalog.tasks.map((t) => t.id)),
+      recipes: await absent(
+          _db.recipes, _db.recipes.id, catalog.recipes.map((r) => r.id)),
+      machines: await absent(
+          _db.machines, _db.machines.id, catalog.machines.map((m) => m.id)),
+      inputs: await absent(
+          _db.inputs, _db.inputs.id, catalog.inputs.map((i) => i.id)),
+      inputCategories: await absent(_db.inputCategories,
+          _db.inputCategories.id, catalog.inputCategories.map((c) => c.id)),
+      lots: await absent(_db.lots, _db.lots.id, catalog.lots.map((l) => l.id)),
+      farms: await absent(
+          _db.farms, _db.farms.id, catalog.farms.map((f) => f.id)),
+      clients: await absent(
+          _db.clients, _db.clients.id, catalog.clients.map((c) => c.id)),
+      laborTypes: await absent(_db.laborTypes, _db.laborTypes.id,
+          catalog.laborTypes.map((l) => l.id)),
+      companies: await absent(_db.companies, _db.companies.id,
+          catalog.companies.map((c) => c.id)),
+    );
+  }
+
+  void _prune(Batch batch, _AbsentIds absent) {
+    for (final id in absent.tasks) {
+      _unassign(batch, id);
+    }
+    _deleteAbsent(batch, _db.tasks, _db.tasks.id, absent.tasks, [
       (_db.dailyReports, _db.dailyReports.taskId),
       (_db.machineUsages, _db.machineUsages.taskId),
     ]);
 
-    final recipeIds = {for (final r in catalog.recipes) r.id};
-    for (final id in await _ids(_db.recipes, _db.recipes.id)) {
-      if (!recipeIds.contains(id)) await _clearRecipeItems(id);
+    for (final id in absent.recipes) {
+      _clearRecipeItems(batch, id);
     }
-    await _deleteAbsent(_db.recipes, _db.recipes.id, recipeIds, const []);
+    _deleteAbsent(batch, _db.recipes, _db.recipes.id, absent.recipes, const []);
 
-    await _deleteAbsent(
-      _db.machines,
-      _db.machines.id,
-      {for (final m in catalog.machines) m.id},
-      [
-        (_db.machineActivities, _db.machineActivities.machineId),
-        (_db.machineUsages, _db.machineUsages.machineId),
-      ],
-    );
-    await _deleteAbsent(
-      _db.inputs,
-      _db.inputs.id,
-      {for (final i in catalog.inputs) i.id},
-      [
-        (_db.recipeItems, _db.recipeItems.inputId),
-        (_db.dailyReportItems, _db.dailyReportItems.inputId),
-        (_db.receptionItems, _db.receptionItems.inputId),
-        (_db.stocks, _db.stocks.inputId),
-      ],
-    );
-    await _deleteAbsent(
+    _deleteAbsent(batch, _db.machines, _db.machines.id, absent.machines, [
+      (_db.machineActivities, _db.machineActivities.machineId),
+      (_db.machineUsages, _db.machineUsages.machineId),
+    ]);
+    _deleteAbsent(batch, _db.inputs, _db.inputs.id, absent.inputs, [
+      (_db.recipeItems, _db.recipeItems.inputId),
+      (_db.dailyReportItems, _db.dailyReportItems.inputId),
+      (_db.receptionItems, _db.receptionItems.inputId),
+      (_db.stocks, _db.stocks.inputId),
+    ]);
+    _deleteAbsent(
+      batch,
       _db.inputCategories,
       _db.inputCategories.id,
-      {for (final c in catalog.inputCategories) c.id},
+      absent.inputCategories,
       [
         (_db.inputs, _db.inputs.categoryId),
         (_db.laborTypeCategories, _db.laborTypeCategories.categoryId),
       ],
     );
-    await _deleteAbsent(
-      _db.lots,
-      _db.lots.id,
-      {for (final l in catalog.lots) l.id},
-      [
-        (_db.tasks, _db.tasks.lotId),
-        (_db.recipes, _db.recipes.lotId),
-        (_db.dailyReports, _db.dailyReports.lotId),
-      ],
-    );
-    await _deleteAbsent(
-      _db.farms,
-      _db.farms.id,
-      {for (final f in catalog.farms) f.id},
-      [(_db.lots, _db.lots.farmId)],
-    );
-    await _deleteAbsent(
-      _db.clients,
-      _db.clients.id,
-      {for (final c in catalog.clients) c.id},
-      [
-        (_db.farms, _db.farms.clientId),
-        (_db.receptions, _db.receptions.clientId),
-        (_db.stocks, _db.stocks.clientId),
-      ],
-    );
-    await _deleteAbsent(
-      _db.laborTypes,
-      _db.laborTypes.id,
-      {for (final l in catalog.laborTypes) l.id},
-      [
-        (_db.tasks, _db.tasks.laborTypeId),
-        (_db.dailyReports, _db.dailyReports.laborTypeId),
-        (_db.laborTypeCategories, _db.laborTypeCategories.laborTypeId),
-      ],
-    );
-    await _deleteAbsent(
-      _db.companies,
-      _db.companies.id,
-      {for (final c in catalog.companies) c.id},
-      [
-        (_db.machines, _db.machines.companyId),
-        (_db.machineActivities, _db.machineActivities.companyId),
-        (_db.dailyReports, _db.dailyReports.companyId),
-      ],
-    );
+    _deleteAbsent(batch, _db.lots, _db.lots.id, absent.lots, [
+      (_db.tasks, _db.tasks.lotId),
+      (_db.recipes, _db.recipes.lotId),
+      (_db.dailyReports, _db.dailyReports.lotId),
+    ]);
+    _deleteAbsent(batch, _db.farms, _db.farms.id, absent.farms, [
+      (_db.lots, _db.lots.farmId),
+    ]);
+    _deleteAbsent(batch, _db.clients, _db.clients.id, absent.clients, [
+      (_db.farms, _db.farms.clientId),
+      (_db.receptions, _db.receptions.clientId),
+      (_db.stocks, _db.stocks.clientId),
+    ]);
+    _deleteAbsent(batch, _db.laborTypes, _db.laborTypes.id, absent.laborTypes, [
+      (_db.tasks, _db.tasks.laborTypeId),
+      (_db.dailyReports, _db.dailyReports.laborTypeId),
+      (_db.laborTypeCategories, _db.laborTypeCategories.laborTypeId),
+    ]);
+    _deleteAbsent(batch, _db.companies, _db.companies.id, absent.companies, [
+      (_db.machines, _db.machines.companyId),
+      (_db.machineActivities, _db.machineActivities.companyId),
+      (_db.dailyReports, _db.dailyReports.companyId),
+    ]);
   }
 
-  Future<void> _unassign(String taskId) {
-    return (_db.delete(_db.taskOperators)
-          ..where((row) => row.taskId.equals(taskId)))
-        .go();
+  void _unassign(Batch batch, String taskId) {
+    batch.deleteWhere(_db.taskOperators, (row) => row.taskId.equals(taskId));
   }
 
-  Future<void> _clearRecipeItems(String recipeId) {
-    return (_db.delete(_db.recipeItems)
-          ..where((row) => row.recipeId.equals(recipeId)))
-        .go();
+  void _clearRecipeItems(Batch batch, String recipeId) {
+    batch.deleteWhere(_db.recipeItems, (row) => row.recipeId.equals(recipeId));
   }
 
   Future<List<String>> _ids(TableInfo table, GeneratedColumn<String> id) async {
@@ -288,14 +284,16 @@ class DriftFieldCatalogRepository implements FieldCatalogStore {
     return [for (final row in rows) row.read<String>('id')];
   }
 
-  /// Borra las filas de [table] cuyo id no está en [keep] y que ninguna de las
-  /// columnas [referencedBy] apunta.
-  Future<void> _deleteAbsent(
+  /// Borra las filas [candidates] de [table] que ninguna de las columnas
+  /// [referencedBy] apunta. The check runs when the batch executes, after the
+  /// statements added before it.
+  void _deleteAbsent(
+    Batch batch,
     TableInfo table,
     GeneratedColumn<String> id,
-    Set<String> keep,
+    List<String> candidates,
     List<(TableInfo, GeneratedColumn<String>)> referencedBy,
-  ) async {
+  ) {
     final sql = [
       'DELETE FROM ${table.actualTableName} WHERE ${id.name} = ?1',
       for (final (refTable, refColumn) in referencedBy)
@@ -303,17 +301,30 @@ class DriftFieldCatalogRepository implements FieldCatalogStore {
             'WHERE ${refColumn.name} = ?1)',
     ].join(' AND ');
 
-    for (final candidate in await _ids(table, id)) {
-      if (keep.contains(candidate)) continue;
-      await _db.customUpdate(
+    for (final candidate in candidates) {
+      batch.customStatement(
         sql,
-        variables: [Variable.withString(candidate)],
-        updates: {table},
-        updateKind: UpdateKind.delete,
+        [candidate],
+        [TableUpdate.onTable(table, kind: UpdateKind.delete)],
       );
     }
   }
 }
+
+/// Local ids missing from the snapshot, per table [DriftFieldCatalogRepository]
+/// prunes.
+typedef _AbsentIds = ({
+  List<String> tasks,
+  List<String> recipes,
+  List<String> machines,
+  List<String> inputs,
+  List<String> inputCategories,
+  List<String> lots,
+  List<String> farms,
+  List<String> clients,
+  List<String> laborTypes,
+  List<String> companies,
+});
 
 /// Estado local de una máquina a partir del wire (compatibilidad).
 String machineStatusWireToLocalText(String wire) =>

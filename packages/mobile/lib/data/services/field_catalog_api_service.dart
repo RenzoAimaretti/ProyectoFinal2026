@@ -1,12 +1,11 @@
-import 'dart:convert';
-
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../../core/config/api_config.dart';
 import '../../domain/errors.dart';
 import '../../domain/models/field_catalog.dart';
 import '../../domain/repositories/field_catalog_source.dart';
-import '../models/enum_wire_mapper.dart';
+import '../models/field_catalog_decoder.dart';
 import 'api_response_errors.dart';
 import 'resilient_http_client.dart';
 
@@ -25,20 +24,6 @@ class FieldCatalogApiService implements FieldCatalogSource {
   final bool _ownsClient;
   final String _baseUrl;
 
-  static const _collections = [
-    'companies',
-    'clients',
-    'farms',
-    'lots',
-    'laborTypes',
-    'machines',
-    'tasks',
-    'inputCategories',
-    'inputs',
-    'laborTypeCategories',
-    'recipes',
-  ];
-
   @override
   Future<FieldCatalog> fetch({required String token}) async {
     final url = Uri.parse('$_baseUrl/catalog/field');
@@ -51,12 +36,13 @@ class FieldCatalogApiService implements FieldCatalogSource {
         },
       );
       throwOnErrorStatus(response);
-      final data = jsonDecode(response.body);
-      if (data is! Map<String, dynamic> ||
-          _collections.any((key) => data[key] is! List)) {
+      // Decoding runs on a background isolate (H52); a malformed body still
+      // ends up as a retriable error below, as before.
+      final catalog = await compute(decodeFieldCatalog, response.body);
+      if (catalog == null) {
         throw const SyncPermanentException('Catálogo inválido del servidor');
       }
-      return _parse(data);
+      return catalog;
     } on DomainException {
       rethrow;
     } catch (_) {
@@ -64,120 +50,6 @@ class FieldCatalogApiService implements FieldCatalogSource {
         'No se pudo conectar con el servidor. Verifique su conexión.',
       );
     }
-  }
-
-  FieldCatalog _parse(Map<String, dynamic> json) {
-    List<Map<String, dynamic>> list(String key) {
-      final value = json[key];
-      if (value is! List) return const [];
-      return value.whereType<Map<String, dynamic>>().toList();
-    }
-
-    double number(Object? value) => (value as num).toDouble();
-
-    return FieldCatalog(
-      companies: [
-        for (final row in list('companies'))
-          (id: row['id'] as String, name: row['name'] as String, cuit: (row['cuit'] as String?) ?? ''),
-      ],
-      clients: [
-        for (final row in list('clients'))
-          (id: row['id'] as String, name: row['name'] as String),
-      ],
-      farms: [
-        for (final row in list('farms'))
-          (
-            id: row['id'] as String,
-            clientId: row['clientId'] as String,
-            name: row['name'] as String,
-            surface: (row['surface'] as num).toDouble(),
-          ),
-      ],
-      lots: [
-        for (final row in list('lots'))
-          (
-            id: row['id'] as String,
-            farmId: row['farmId'] as String,
-            name: row['name'] as String,
-            area: (row['area'] as num).toDouble(),
-          ),
-      ],
-      laborTypes: [
-        for (final row in list('laborTypes'))
-          (id: row['id'] as String, name: row['name'] as String),
-      ],
-      machines: [
-        for (final row in list('machines'))
-          if (machineStatusFromWire(row['status'] as String? ?? '') case final status?)
-            (
-              id: row['id'] as String,
-              companyId: row['companyId'] as String,
-              name: row['name'] as String,
-              brand: row['brand'] as String?,
-              status: status,
-            ),
-      ],
-      tasks: [
-        for (final row in list('tasks'))
-          if (taskStatusFromWire(row['status'] as String? ?? '') case final status?)
-            (
-              id: row['id'] as String,
-              lotId: row['lotId'] as String,
-              laborTypeId: row['laborTypeId'] as String,
-              status: status,
-              operatorIds: [
-                for (final operator in (row['operators'] as List? ?? const []))
-                  if (operator is Map && operator['id'] is String)
-                    operator['id'] as String,
-              ],
-            ),
-      ],
-      inputCategories: [
-        for (final row in list('inputCategories'))
-          (
-            id: row['id'] as String,
-            name: row['name'] as String,
-            active: (row['active'] as bool?) ?? true,
-          ),
-      ],
-      inputs: [
-        for (final row in list('inputs'))
-          (
-            id: row['id'] as String,
-            name: row['name'] as String,
-            unit: row['unit'] as String,
-            categoryId: row['categoryId'] as String,
-            active: (row['active'] as bool?) ?? true,
-          ),
-      ],
-      laborTypeCategories: [
-        for (final row in list('laborTypeCategories'))
-          (
-            laborTypeId: row['laborTypeId'] as String,
-            categoryId: row['categoryId'] as String,
-          ),
-      ],
-      recipes: [
-        for (final row in list('recipes'))
-          (
-            id: row['id'] as String,
-            lotId: row['lotId'] as String,
-            date: DateTime.parse(row['date'] as String),
-            observations: row['observations'] as String?,
-            items: [
-              for (final item in (row['items'] as List? ?? const []))
-                if (item is Map<String, dynamic>)
-                  (
-                    id: item['id'] as String,
-                    inputId: item['inputId'] as String,
-                    dose: number(item['dose']),
-                    unit: item['unit'] as String?,
-                    loadOrder: (item['loadOrder'] as num).toInt(),
-                  ),
-            ],
-          ),
-      ],
-    );
   }
 
   /// Closes the HTTP client when this service created it. An injected client
