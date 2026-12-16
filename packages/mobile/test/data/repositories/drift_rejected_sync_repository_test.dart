@@ -215,6 +215,63 @@ void main() {
     },
   );
 
+  test(
+    'H59: watchRejected names each record: its id and what it is',
+    () async {
+      await addDailyReport('report-1', date: DateTime.utc(2026, 12, 2));
+      await addMachineUsage('usage-1', workDate: DateTime.utc(2026, 12, 3));
+      await addReception('reception-1', date: DateTime.utc(2026, 12, 4));
+      await addMachineActivity('activity-1', date: DateTime.utc(2026, 12, 5));
+      for (final (entity, id) in [
+        ('DAILY_REPORT', 'report-1'),
+        ('MACHINE_USAGE', 'usage-1'),
+        ('RECEPTION', 'reception-1'),
+        ('MACHINE_ACTIVITY', 'activity-1'),
+      ]) {
+        await enqueue(
+          entity,
+          id,
+          createdAt: DateTime.utc(2026, 12, 1),
+          failedWith: 'Rechazado',
+        );
+      }
+      final task = await (db.select(db.tasks)..limit(1)).getSingle();
+      final lot = await (db.select(
+        db.lots,
+      )..where((t) => t.id.equals(task.lotId))).getSingle();
+      final labor = await (db.select(
+        db.laborTypes,
+      )..where((t) => t.id.equals(task.laborTypeId))).getSingle();
+      final machine = await (db.select(db.machines)..limit(1)).getSingle();
+      final client = await (db.select(db.clients)..limit(1)).getSingle();
+
+      final items = await sut.watchRejected().first;
+      final byRecord = {for (final i in items) i.recordId: i.detail};
+
+      expect(byRecord, {
+        'report-1': '${labor.name} · ${lot.name}',
+        'usage-1': '${machine.name} · ${labor.name} · ${lot.name}',
+        'reception-1': client.name,
+        'activity-1': machine.name,
+      });
+    },
+  );
+
+  test('H59: a record that no longer exists has no detail', () async {
+    await enqueue(
+      'MACHINE_USAGE',
+      'gone',
+      createdAt: DateTime.utc(2026, 12, 1),
+      failedWith: 'Rechazado',
+    );
+
+    final item = (await sut.watchRejected().first).single;
+
+    expect(item.recordId, 'gone');
+    expect(item.detail, isNull);
+    expect(item.date, isNull);
+  });
+
   test('watchRejectedCount counts FAILED rows only', () async {
     await addMachineUsage('usage-1', workDate: DateTime.utc(2026, 12, 3));
     await enqueue(

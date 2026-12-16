@@ -41,10 +41,12 @@ class MachineActivityFormViewModel extends ChangeNotifier {
 
   // ── Catálogos (streams de drift) ────────────────────────────────────────
 
-  /// Máquinas para el selector (todas, demo).
+  /// Máquinas para el selector (todas, demo). Each read opens a new stream:
+  /// the form keeps the one it opened (H52).
   Stream<List<Machine>> get machines => _machineReader.watchAll();
 
-  /// Firmas/razones sociales para discriminar el costo de combustible (R019).
+  /// Firmas/razones sociales, to show the name of the global firm (R019).
+  /// Each read opens a new stream: the form keeps the one it opened (H52).
   Stream<List<Company>> get companies => _companyReader.watchAll();
 
   // ── Guardado ────────────────────────────────────────────────────────────

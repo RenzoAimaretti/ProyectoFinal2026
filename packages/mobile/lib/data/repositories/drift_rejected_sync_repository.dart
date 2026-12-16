@@ -20,12 +20,7 @@ class DriftRejectedSyncRepository implements RejectedSyncRepository {
     return _db.syncQueueDao.watchFailed().asyncMap((rows) async {
       return [
         for (final row in rows)
-          RejectedSyncItem(
-            queueId: row.id,
-            kind: _kindOf(row.entity),
-            date: await _recordDate(row.entity, row.entityId),
-            message: row.lastError,
-          ),
+          await _item(row),
       ];
     });
   }
@@ -114,25 +109,87 @@ class DriftRejectedSyncRepository implements RejectedSyncRepository {
     _ => RejectedSyncKind.other,
   };
 
-  /// Date of the queued record, or null when it has none or no longer exists.
-  Future<DateTime?> _recordDate(String entity, String id) async {
+  Future<RejectedSyncItem> _item(SyncQueueEntry row) async {
+    final (date, detail) = await _describe(row.entity, row.entityId);
+    return RejectedSyncItem(
+      queueId: row.id,
+      kind: _kindOf(row.entity),
+      recordId: row.entityId,
+      date: date,
+      detail: detail,
+      message: row.lastError,
+    );
+  }
+
+  /// Date and a short description of the queued record (H59): what the
+  /// operator recognizes it by. Both are null when the record no longer
+  /// exists; a missing name is left out.
+  Future<(DateTime?, String?)> _describe(String entity, String id) async {
     switch (entity) {
       case SyncEntity.dailyReport:
         final query = _db.select(_db.dailyReports)
           ..where((t) => t.id.equals(id));
-        return (await query.getSingleOrNull())?.date;
+        final report = await query.getSingleOrNull();
+        if (report == null) return (null, null);
+        return (
+          report.date,
+          _join([
+            await _laborName(report.laborTypeId),
+            await _lotName(report.lotId),
+          ]),
+        );
       case SyncEntity.reception:
         final query = _db.select(_db.receptions)..where((t) => t.id.equals(id));
-        return (await query.getSingleOrNull())?.date;
+        final reception = await query.getSingleOrNull();
+        if (reception == null) return (null, null);
+        final client = await (_db.select(
+          _db.clients,
+        )..where((t) => t.id.equals(reception.clientId))).getSingleOrNull();
+        return (reception.date, client?.name);
       case SyncEntity.machineUsage:
         final query = _db.select(_db.machineUsages)
           ..where((t) => t.id.equals(id));
-        return (await query.getSingleOrNull())?.workDate;
+        final usage = await query.getSingleOrNull();
+        if (usage == null) return (null, null);
+        final task = await (_db.select(
+          _db.tasks,
+        )..where((t) => t.id.equals(usage.taskId))).getSingleOrNull();
+        return (
+          usage.workDate,
+          _join([
+            await _machineName(usage.machineId),
+            if (task != null) await _laborName(task.laborTypeId),
+            if (task != null) await _lotName(task.lotId),
+          ]),
+        );
       case SyncEntity.machineActivity:
         final query = _db.select(_db.machineActivities)
           ..where((t) => t.id.equals(id));
-        return (await query.getSingleOrNull())?.date;
+        final activity = await query.getSingleOrNull();
+        if (activity == null) return (null, null);
+        return (activity.date, await _machineName(activity.machineId));
     }
-    return null;
+    return (null, null);
+  }
+
+  Future<String?> _machineName(String id) async => (await (_db.select(
+    _db.machines,
+  )..where((t) => t.id.equals(id))).getSingleOrNull())?.name;
+
+  Future<String?> _laborName(String id) async => (await (_db.select(
+    _db.laborTypes,
+  )..where((t) => t.id.equals(id))).getSingleOrNull())?.name;
+
+  Future<String?> _lotName(String id) async => (await (_db.select(
+    _db.lots,
+  )..where((t) => t.id.equals(id))).getSingleOrNull())?.name;
+
+  /// "A · B · C" from the names found; null when there is none.
+  static String? _join(List<String?> parts) {
+    final names = [
+      for (final part in parts)
+        if (part != null && part.trim().isNotEmpty) part.trim(),
+    ];
+    return names.isEmpty ? null : names.join(' · ');
   }
 }

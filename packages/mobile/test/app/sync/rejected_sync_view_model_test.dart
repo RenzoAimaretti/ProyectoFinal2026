@@ -66,4 +66,19 @@ void main() {
       'Actividad de maquinaria',
     );
   });
+
+  test('H59: watchRejectedRecordIds streams the ids of rejected records', () async {
+    final next = sut.watchRejectedRecordIds().first;
+
+    repository.emit(const [
+      RejectedSyncItem(
+        queueId: 'q-1',
+        kind: RejectedSyncKind.reception,
+        recordId: 'rec-1',
+      ),
+      RejectedSyncItem(queueId: 'q-2', kind: RejectedSyncKind.other),
+    ]);
+
+    expect(await next, {'rec-1'});
+  });
 }

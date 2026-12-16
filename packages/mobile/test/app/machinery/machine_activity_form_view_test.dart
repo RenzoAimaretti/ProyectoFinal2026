@@ -12,6 +12,7 @@ import 'package:mobile/presentation/components/buttons/primary_button.dart';
 import 'package:mobile/presentation/components/selectors/activity_type_selector.dart';
 
 import '../../domain/usecases/fakes.dart';
+import '../ux_fakes.dart';
 import '../common/save_gate.dart';
 
 /// Activity repository whose save can fail or wait, through a [SaveGate].
@@ -101,9 +102,13 @@ void main() {
       await tester.tap(find.text('Combustible'));
       await tester.pumpAndSettle();
 
-      // Debe mostrar los campos de combustible (Litros y Firma obligatoria - R019).
+      // Debe mostrar los campos de combustible. La firma (R019) es la global;
+      // sin firma en el dashboard, el form dice dónde elegirla (H24).
       expect(find.text('Litros'), findsOneWidget);
-      expect(find.text('Firma'), findsOneWidget);
+      expect(
+        find.textContaining('Elegí una firma en la pantalla principal'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('ya no ofrece uso en campo: ese uso se carga sobre una tarea',
@@ -252,8 +257,10 @@ void main() {
               body: TextButton(
                 onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) =>
-                        MachineActivityFormView(viewModel: viewModel),
+                    builder: (_) => MachineActivityFormView(
+                      viewModel: viewModel,
+                      companyId: 'c-1',
+                    ),
                   ),
                 ),
                 child: const Text('Abrir'),
@@ -265,7 +272,7 @@ void main() {
       await tester.tap(find.text('Abrir'));
       await tester.pumpAndSettle();
 
-      // Dropdowns in order: Máquina, then Firma once the fuel type is chosen.
+      // H24: the only dropdown is Máquina; the firm comes from the dashboard.
       final dropdowns = find.byType(DropdownButtonFormField<String>);
       await tester.tap(dropdowns.first);
       await tester.pumpAndSettle();
@@ -279,12 +286,8 @@ void main() {
       await tester.enterText(find.byType(TextField).at(2), ' R-001 ');
       await tester.enterText(find.byType(TextField).at(3), 'Tanque lleno');
       await tester.pumpAndSettle();
-      await tester.ensureVisible(dropdowns.at(1));
-      await tester.pumpAndSettle();
-      await tester.tap(dropdowns.at(1));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Agro Norte SA').last);
-      await tester.pumpAndSettle();
+      expect(dropdowns, findsOneWidget);
+      expect(find.text('Agro Norte SA'), findsOneWidget);
       await tester.ensureVisible(find.byType(PrimaryButton));
       await tester.tap(find.byType(PrimaryButton));
       await tester.pumpAndSettle();
@@ -387,6 +390,134 @@ void main() {
       expect(await activityRepo.watchAll().first, hasLength(1));
       expect(find.text('Actividad de Maquinaria'), findsNothing);
       expect(find.text('Abrir'), findsOneWidget);
+    });
+  });
+
+  group('T41 — global firm and catalog streams', () {
+    late CountingMachineReader countingMachines;
+    late CountingCompanyReader countingCompanies;
+    late MachineActivityFormViewModel countingViewModel;
+
+    setUp(() {
+      countingMachines = CountingMachineReader()
+        ..seed(
+          Machine(
+            id: 'm-1',
+            companyId: 'c-1',
+            name: 'Tractor New Holland',
+            status: MachineStatus.ACTIVE,
+            createdAt: DateTime(2026, 1, 1),
+            updatedAt: DateTime(2026, 1, 1),
+            version: 1,
+            deleted: false,
+          ),
+        );
+      countingCompanies = CountingCompanyReader()
+        ..seed(testCompany('c-1', 'Agro Norte SA'));
+      countingViewModel = MachineActivityFormViewModel(
+        registerUseCase: RegisterMachineActivityUseCase(activityRepo),
+        operatorId: 'op-1',
+        machineReader: countingMachines,
+        companyReader: countingCompanies,
+      );
+    });
+
+    Future<void> pumpForm(WidgetTester tester, {String? companyId}) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: MachineActivityFormView(
+            viewModel: countingViewModel,
+            companyId: companyId,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> fillFuel(WidgetTester tester) async {
+      await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tractor New Holland').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Combustible'));
+      await tester.pumpAndSettle();
+      // Fields in order: Fecha, Litros, Comprobante, Observaciones.
+      await tester.enterText(find.byType(TextField).at(0), '01/03/2026');
+      await tester.enterText(find.byType(TextField).at(1), '40');
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byType(PrimaryButton));
+      await tester.tap(find.byType(PrimaryButton));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('H24: fuel uses the global firm without asking for it', (
+      tester,
+    ) async {
+      await pumpForm(tester, companyId: 'c-1');
+
+      await fillFuel(tester);
+
+      expect(find.text('Seleccionar firma...'), findsNothing);
+      final activity = (await activityRepo.watchAll().first).single;
+      expect(activity.companyId, 'c-1');
+    });
+
+    testWidgets('H24: maintenance also stores the global firm', (
+      tester,
+    ) async {
+      await pumpForm(tester, companyId: 'c-1');
+
+      await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tractor New Holland').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Mantenimiento'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).at(0), '01/03/2026');
+      await tester.enterText(find.byType(TextField).at(1), '1500');
+      await tester.enterText(find.byType(TextField).at(2), 'Cambio de aceite');
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byType(PrimaryButton));
+      await tester.tap(find.byType(PrimaryButton));
+      await tester.pumpAndSettle();
+
+      final activity = (await activityRepo.watchAll().first).single;
+      expect(activity.companyId, 'c-1');
+    });
+
+    testWidgets('H24: without a global firm fuel says where to choose it', (
+      tester,
+    ) async {
+      await pumpForm(tester);
+
+      await fillFuel(tester);
+
+      expect(
+        find.text(
+          'Elegí una firma en la pantalla principal para cargar combustible.',
+        ),
+        findsWidgets,
+      );
+      expect(await activityRepo.watchAll().first, isEmpty);
+    });
+
+    testWidgets('H52: rebuilding the form does not reopen catalog streams', (
+      tester,
+    ) async {
+      await pumpForm(tester, companyId: 'c-1');
+
+      await tester.tap(find.text('Combustible'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Mantenimiento'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Combustible'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).at(1), '12');
+      await tester.pumpAndSettle();
+
+      expect(countingMachines.allCalls, 1);
+      expect(countingCompanies.allCalls, lessThanOrEqualTo(1));
     });
   });
 }

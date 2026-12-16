@@ -129,6 +129,23 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   SyncEngine? _syncEngine;
   late final Connectivity _connectivity;
   StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
+
+  /// Online state for the dashboard status strip (H17). Created once and
+  /// replays the last value, because the dashboard is rebuilt on each login.
+  final _onlineController = StreamController<bool>.broadcast();
+  bool? _lastOnline;
+  late final Stream<bool> _online = Stream<bool>.multi((controller) {
+    final last = _lastOnline;
+    if (last != null) controller.add(last);
+    final sub = _onlineController.stream.listen(controller.add);
+    controller.onCancel = sub.cancel;
+  });
+
+  void _publishOnline(List<ConnectivityResult> results) {
+    final online = results.any((r) => r != ConnectivityResult.none);
+    _lastOnline = online;
+    _onlineController.add(online);
+  }
   StreamSubscription<int>? _outboxTriggerSubscription;
 
   /// Pendientes de sincronización (badge del dashboard).
@@ -229,8 +246,15 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     // y un pull del catálogo. La conectividad es heurística de trigger; la
     // sonda real es el intento HTTP.
     _connectivity = Connectivity();
+    unawaited(
+      _connectivity.checkConnectivity().then(
+        _publishOnline,
+        onError: (Object _) {},
+      ),
+    );
     _connectivitySubscription = _connectivity.onConnectivityChanged.listen(
       (results) {
+        _publishOnline(results);
         if (results.any((r) => r != ConnectivityResult.none)) {
           unawaited(_maybeRunSync());
           unawaited(_refreshFieldCatalog());
@@ -551,6 +575,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _connectivitySubscription?.cancel();
+    _onlineController.close();
     _outboxTriggerSubscription?.cancel();
     _sessionController
       ..removeListener(_onSessionChanged)
@@ -624,6 +649,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
               ? const _SessionLoadingView()
               : _session != null
                   ? DashboardView(
+                      online: _online,
                       session: _session!,
                       companies: _companies,
                       onFirmChanged: _handleFirmChanged,

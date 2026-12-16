@@ -4,18 +4,27 @@ import '../../core/theme/app_colors.dart';
 import '../../domain/models/daily_report_summary.dart';
 import '../../domain/models/enums.dart';
 import '../../presentation/components/badges/status_badge.dart';
+import '../../presentation/components/badges/sync_rejected_badge.dart';
 import '../../presentation/components/empty_state.dart';
 import 'daily_reports_view_model.dart';
 import '../../presentation/components/cards/list_item_tile.dart';
+import '../sync/rejected_ids_builder.dart';
 
 /// Bandeja de partes diarios (CUU05).
 ///
 /// Lista los [DailyReportSummary] vía `StreamBuilder` sobre el ViewModel. El
 /// lote y la labor se muestran por su NOMBRE resuelto (join D2), no por id.
 class DailyReportsView extends StatelessWidget {
-  const DailyReportsView({super.key, required this.viewModel});
+  const DailyReportsView({
+    super.key,
+    required this.viewModel,
+    this.rejectedIds,
+  });
 
   final DailyReportsViewModel viewModel;
+
+  /// Ids of the records the server rejected, marked in the list (H59).
+  final Stream<Set<String>>? rejectedIds;
 
   @override
   Widget build(BuildContext context) {
@@ -41,12 +50,17 @@ class DailyReportsView extends StatelessWidget {
               );
             }
 
-            return ListView.separated(
-              padding: const EdgeInsets.all(16),
-              itemCount: reports.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 8),
-              itemBuilder: (context, index) =>
-                  _DailyReportTile(report: reports[index]),
+            return RejectedIdsBuilder(
+              rejectedIds: rejectedIds,
+              builder: (context, rejected) => ListView.separated(
+                padding: const EdgeInsets.all(16),
+                itemCount: reports.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 8),
+                itemBuilder: (context, index) => _DailyReportTile(
+                  report: reports[index],
+                  rejected: rejected.contains(reports[index].id),
+                ),
+              ),
             );
           },
         );
@@ -57,9 +71,12 @@ class DailyReportsView extends StatelessWidget {
 
 /// Fila de un parte: lote + labor (nombres), fecha, hectáreas y estado.
 class _DailyReportTile extends StatelessWidget {
-  const _DailyReportTile({required this.report});
+  const _DailyReportTile({required this.report, required this.rejected});
 
   final DailyReportSummary report;
+
+  /// The server rejected this record (H59): it never reached approval.
+  final bool rejected;
 
   @override
   Widget build(BuildContext context) {
@@ -91,7 +108,9 @@ class _DailyReportTile extends StatelessWidget {
           color: AppColors.onSurfaceVariant,
         ),
       ),
-      trailing: _statusBadge(report.status),
+      trailing: rejected
+          ? const RejectedRecordBadge()
+          : _statusBadge(report.status),
     );
   }
 

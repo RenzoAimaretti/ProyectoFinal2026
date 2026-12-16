@@ -113,7 +113,8 @@ class _RejectedSyncViewState extends State<RejectedSyncView> {
   }
 }
 
-/// One rejected record: kind, date when it has one, server message, actions.
+/// One rejected record: kind, date when it has one, which record it is,
+/// server message, actions.
 class _RejectedSyncCard extends StatelessWidget {
   const _RejectedSyncCard({
     required this.item,
@@ -168,6 +169,18 @@ class _RejectedSyncCard extends StatelessWidget {
                 const SizedBox(width: 6),
               ],
             ),
+            if (item.detail != null) ...[
+              const SizedBox(height: 4),
+              // Which record it is, so two of the same kind differ (H59).
+              Text(
+                item.detail!,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.onSurface,
+                ),
+              ),
+            ],
             const SizedBox(height: 6),
             Text(
               item.message ?? 'El servidor rechazó el envío',

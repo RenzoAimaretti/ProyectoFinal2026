@@ -54,6 +54,7 @@ class MultiFirmaSelector extends StatelessWidget {
     this.selectedId,
     this.onSelected,
     this.enabled = true,
+    this.prompt,
   });
 
   /// Lista de razones sociales disponibles.
@@ -67,6 +68,11 @@ class MultiFirmaSelector extends StatelessWidget {
 
   /// Si es false, el selector aparece deshabilitado.
   final bool enabled;
+
+  /// Short call to action shown next to the label (for example while no firm
+  /// is chosen). It is one line, so showing or hiding it never moves the
+  /// chips (H12).
+  final String? prompt;
 
   /// Constructor rápido con las razones sociales predefinidas.
   factory MultiFirmaSelector.predefined({
@@ -89,13 +95,32 @@ class MultiFirmaSelector extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         // ── Label ───────────────────────────────────────────────────────
-        const Text(
-          'Razón social / Firma',
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w500,
-            color: AppColors.onSurfaceVariant,
-          ),
+        Row(
+          children: [
+            const Text(
+              'Razón social / Firma',
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: AppColors.onSurfaceVariant,
+              ),
+            ),
+            if (prompt != null) ...[
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  prompt!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.pending,
+                  ),
+                ),
+              ),
+            ],
+          ],
         ),
         const SizedBox(height: 10),
 
@@ -137,7 +162,12 @@ class _FirmaChip extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         curve: Curves.easeInOut,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        // The selected border is 1 px thicker: the padding gives that pixel
+        // back so the chip content does not move when selected (H12).
+        padding: EdgeInsets.symmetric(
+          horizontal: isSelected ? 14 : 15,
+          vertical: isSelected ? 10 : 11,
+        ),
         decoration: BoxDecoration(
           color: isSelected
               ? razon.color.withValues(alpha: 0.1)

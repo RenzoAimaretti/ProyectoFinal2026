@@ -7,9 +7,8 @@ import '../../domain/models/catalogs.dart';
 import '../../domain/models/session.dart';
 import '../../domain/models/task.dart';
 import '../../domain/models/weather_reading.dart';
-import '../../presentation/components/badges/sync_pending_badge.dart';
-import '../../presentation/components/badges/sync_rejected_badge.dart';
 import '../../presentation/components/selectors/multi_firma_selector.dart';
+import '../../presentation/components/status/sync_status_bar.dart';
 import '../machinery/machine_activities_view.dart';
 import '../machinery/machine_activities_view_model.dart';
 import '../machinery/machine_activity_form_view.dart';
@@ -61,6 +60,7 @@ class DashboardView extends StatefulWidget {
     required this.machineActivityFormViewModel,
     required this.weatherViewModel,
     required this.machineUsageFormViewModel,
+    this.online,
   });
 
   final Session session;
@@ -77,6 +77,10 @@ class DashboardView extends StatefulWidget {
 
   /// Records the server rejected (`FAILED` rows): red "N con error" badge.
   final Stream<int> rejectedSyncCount;
+
+  /// Connectivity (`true` = online) for the main-screen status strip (H17).
+  /// Optional: without it the strip shows only the sync state.
+  final Stream<bool>? online;
 
   /// "Envíos con error" screen, opened from the red badge.
   final RejectedSyncViewModel rejectedSyncViewModel;
@@ -102,14 +106,48 @@ class DashboardView extends StatefulWidget {
 /// Pestaña principal (Tareas): la única que muestra la tarjeta de clima.
 const _homeTabIndex = 0;
 
+/// Horizontal page margin, shared with the lists (their 16 px padding).
+const _pageMargin = 16.0;
+
+/// The header (firms and weather) never takes more than this share of the
+/// body height; on short screens it scrolls and the tab keeps its room (H69).
+const _maxHeaderShare = 0.45;
+
 class _DashboardViewState extends State<DashboardView> {
   int _selectedIndex = _homeTabIndex;
+
+  /// Ids of the records the server rejected, one stream per list (H59). Made
+  /// once: a stream created in `build` would resubscribe on every rebuild.
+  late final Stream<Set<String>> _rejectedReportIds = widget
+      .rejectedSyncViewModel
+      .watchRejectedRecordIds();
+  late final Stream<Set<String>> _rejectedReceptionIds = widget
+      .rejectedSyncViewModel
+      .watchRejectedRecordIds();
+  late final Stream<Set<String>> _rejectedMachineryIds = widget
+      .rejectedSyncViewModel
+      .watchRejectedRecordIds();
+
+  /// Firm already preselected because it is the only one (H12), so it is
+  /// asked for once even if the session takes a frame to reflect it.
+  String? _preselectedFirmId;
 
   @override
   void initState() {
     super.initState();
     // Cache-first: publica la última lectura local y refresca si hay red.
     unawaited(widget.weatherViewModel.load());
+  }
+
+  /// With exactly one firm there is nothing to choose: select it (H12).
+  void _preselectSingleFirm(List<Company> companies) {
+    if (companies.length != 1 || widget.session.companyId != null) return;
+    final id = companies.single.id;
+    if (_preselectedFirmId == id) return;
+    _preselectedFirmId = id;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onFirmChanged(id);
+    });
   }
 
   void _showComingSoon() {
@@ -228,6 +266,8 @@ class _DashboardViewState extends State<DashboardView> {
               )
             : MachineActivityFormView(
                 viewModel: widget.machineActivityFormViewModel,
+                // Fuel and maintenance cost go to the global firm (H24).
+                companyId: widget.session.companyId,
               ),
       ),
     );
@@ -243,15 +283,20 @@ class _DashboardViewState extends State<DashboardView> {
         if (companies.isEmpty) {
           return const SizedBox.shrink();
         }
+        _preselectSingleFirm(companies);
         final razones = <FirmaRazonSocial>[
           for (var i = 0; i < companies.length; i++)
             _firmaFromCompany(companies[i], i),
         ];
+        final selectedId = widget.session.companyId;
         return Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
+          padding: const EdgeInsets.fromLTRB(_pageMargin, 12, _pageMargin, 4),
           child: MultiFirmaSelector(
             razonesSociales: razones,
-            selectedId: widget.session.companyId,
+            selectedId: selectedId,
+            prompt: selectedId == null && companies.length > 1
+                ? 'Elegí una firma para empezar'
+                : null,
             onSelected: (firma) => widget.onFirmChanged(firma.id),
           ),
         );
@@ -268,6 +313,7 @@ class _DashboardViewState extends State<DashboardView> {
         reading: widget.weatherViewModel.reading,
         isLoading: widget.weatherViewModel.isLoading,
         errorMessage: widget.weatherViewModel.errorMessage,
+        infoMessage: widget.weatherViewModel.infoMessage,
       ),
     );
   }
@@ -285,41 +331,68 @@ class _DashboardViewState extends State<DashboardView> {
             Text('Agrolify', style: TextStyle(fontWeight: FontWeight.bold)),
           ],
         ),
+        // Only the logout here: the sync badges live in the status strip so
+        // they never push the centered title aside (H27).
         actions: [
-          SyncRejectedBadge(
-            rejectedCount: widget.rejectedSyncCount,
-            onTap: _openRejectedSync,
-          ),
-          SyncPendingBadge(pendingCount: widget.pendingSyncCount),
-          const SizedBox(width: 4),
           LogoutButton(onLogout: widget.onLogout),
           const SizedBox(width: 4),
         ],
       ),
-      body: Column(
-        children: [
-          _buildFirmSelector(),
-          // El clima es contexto de la pantalla principal; en Partes,
-          // Recepciones y Maquinaria solo quitaría espacio a la lista.
-          if (_selectedIndex == _homeTabIndex) _buildWeatherCard(),
-          Expanded(
-            child: IndexedStack(
-              index: _selectedIndex,
-              children: [
-                TasksView(
-                  viewModel: widget.tasksViewModel,
-                  operatorId: widget.session.userId,
-                  onLoadTask: _openPartForm,
-                ),
-                DailyReportsView(viewModel: widget.dailyReportsViewModel),
-                ReceptionsView(viewModel: widget.receptionsViewModel),
-                MachineActivitiesView(
-                  viewModel: widget.machineActivitiesViewModel,
-                ),
-              ],
+      body: LayoutBuilder(
+        builder: (context, constraints) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Pantalla principal: estado online/offline y sincronización
+            // pendiente (vision §5.2.1, H17).
+            SyncStatusBar(
+              online: widget.online,
+              pendingCount: widget.pendingSyncCount,
+              rejectedCount: widget.rejectedSyncCount,
+              onRejectedTap: _openRejectedSync,
             ),
-          ),
-        ],
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: constraints.maxHeight * _maxHeaderShare,
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _buildFirmSelector(),
+                    // El clima es contexto de la pantalla principal; en
+                    // Partes, Recepciones y Maquinaria solo quitaría espacio
+                    // a la lista.
+                    if (_selectedIndex == _homeTabIndex) _buildWeatherCard(),
+                  ],
+                ),
+              ),
+            ),
+            Expanded(
+              child: IndexedStack(
+                index: _selectedIndex,
+                children: [
+                  TasksView(
+                    viewModel: widget.tasksViewModel,
+                    operatorId: widget.session.userId,
+                    onLoadTask: _openPartForm,
+                  ),
+                  DailyReportsView(
+                    viewModel: widget.dailyReportsViewModel,
+                    rejectedIds: _rejectedReportIds,
+                  ),
+                  ReceptionsView(
+                    viewModel: widget.receptionsViewModel,
+                    rejectedIds: _rejectedReceptionIds,
+                  ),
+                  MachineActivitiesView(
+                    viewModel: widget.machineActivitiesViewModel,
+                    rejectedIds: _rejectedMachineryIds,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: _onFabPressed,
@@ -366,6 +439,7 @@ class WeatherCard extends StatelessWidget {
     required this.reading,
     this.isLoading = false,
     this.errorMessage,
+    this.infoMessage,
   });
 
   /// Última lectura conocida (local o remota). `null` = sin datos todavía.
@@ -373,12 +447,16 @@ class WeatherCard extends StatelessWidget {
   final bool isLoading;
   final String? errorMessage;
 
+  /// Neutral note (for example, no server session in demo mode): shown in
+  /// the secondary text color, never as an error (H11).
+  final String? infoMessage;
+
   @override
   Widget build(BuildContext context) {
     final current = reading;
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+      margin: const EdgeInsets.fromLTRB(_pageMargin, 4, _pageMargin, 8),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.surfaceContainer,
@@ -477,6 +555,17 @@ class WeatherCard extends StatelessWidget {
               child: Text(
                 errorMessage!,
                 style: const TextStyle(fontSize: 12, color: AppColors.offline),
+              ),
+            )
+          else if (infoMessage != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                infoMessage!,
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppColors.onSurfaceVariant,
+                ),
               ),
             ),
         ],

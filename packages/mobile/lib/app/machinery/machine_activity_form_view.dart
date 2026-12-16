@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
@@ -17,7 +19,8 @@ import 'machine_activity_form_view_model.dart';
 /// Formulario de alta de actividad de maquinaria (CUU08).
 ///
 /// Formulario dinámico según el tipo de actividad seleccionado:
-/// - Combustible: litros + comprobante + firma (obligatoria, R019).
+/// - Combustible: litros + comprobante; la firma (obligatoria, R019) es la
+///   del selector global del dashboard (H24), como en el parte diario.
 /// - Mantenimiento / Reparación: costo + descripción del trabajo.
 /// - Uso en campo: horas de uso + hectáreas.
 ///
@@ -25,9 +28,17 @@ import 'machine_activity_form_view_model.dart';
 /// persistencia al ViewModel y al guardar vuelve a la lista (que se refresca
 /// vía stream).
 class MachineActivityFormView extends StatefulWidget {
-  const MachineActivityFormView({super.key, required this.viewModel});
+  const MachineActivityFormView({
+    super.key,
+    required this.viewModel,
+    this.companyId,
+  });
 
   final MachineActivityFormViewModel viewModel;
+
+  /// Firm selected on the dashboard (`Session.companyId`). The activity is
+  /// stored with it (R019); the form does not ask for it again (H24).
+  final String? companyId;
 
   @override
   State<MachineActivityFormView> createState() =>
@@ -38,8 +49,17 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
   String? _machineId;
   MachineActivityType? _type;
 
-  /// Firma/razón social que asume el costo de combustible (R019).
-  String? _companyId;
+  /// Catalog stream, opened once per form instead of on each build (H52).
+  late final Stream<List<Machine>> _machines = widget.viewModel.machines;
+
+  /// Name of the global firm, from one subscription kept for the form's life
+  /// (the firm row comes and goes with the activity type).
+  StreamSubscription<List<Company>>? _companiesSubscription;
+  String? _companyName;
+
+  /// Shown when fuel is chosen and the dashboard has no firm selected.
+  static const _noFirmMessage =
+      'Elegí una firma en la pantalla principal para cargar combustible.';
 
   // Controllers por campo (persisten el texto al alternar entre tipos).
   final _fechaController = TextEditingController();
@@ -69,11 +89,28 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
   bool get _hasUnsavedData =>
       _machineId != null ||
       _type != null ||
-      _companyId != null ||
       _textControllers.any((controller) => controller.text.trim().isNotEmpty);
 
   @override
+  void initState() {
+    super.initState();
+    final companyId = widget.companyId;
+    if (companyId != null) {
+      _companiesSubscription = widget.viewModel.companies.listen((companies) {
+        final name = companies
+            .where((c) => c.id == companyId)
+            .map((c) => c.name)
+            .firstOrNull;
+        if (mounted && name != _companyName) {
+          setState(() => _companyName = name);
+        }
+      });
+    }
+  }
+
+  @override
   void dispose() {
+    _companiesSubscription?.cancel();
     _fechaController.dispose();
     _litrosController.dispose();
     _comprobanteController.dispose();
@@ -110,8 +147,8 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
         if (litros == null || litros <= 0) {
           return 'Los litros de combustible deben ser mayores a 0.';
         }
-        if (_companyId == null) {
-          return 'Seleccioná la firma para discriminar el costo.';
+        if (widget.companyId == null) {
+          return _noFirmMessage;
         }
         break;
       case MachineActivityType.MAINTENANCE:
@@ -168,7 +205,7 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
       spareParts: _orNull(_descripcionController.text),
       usageHours: parseDecimal(_horasController.text),
       hectares: parseDecimal(_hectareasController.text),
-      companyId: _companyId,
+      companyId: widget.companyId,
       observations: _orNull(_observacionesController.text),
     );
   }
@@ -207,7 +244,7 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
             prefixIcon: Icons.receipt_long,
           ),
           const SizedBox(height: 16),
-          _firmaDropdown(),
+          _firmaInfo(),
         ];
       case MachineActivityType.MAINTENANCE:
       case MachineActivityType.REPAIR:
@@ -269,7 +306,7 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
 
   Widget _machineDropdown() {
     return StreamBuilder<List<Machine>>(
-      stream: widget.viewModel.machines,
+      stream: _machines,
       builder: (context, snapshot) {
         final machines = snapshot.data ?? const <Machine>[];
         return CustomDropdown<String>(
@@ -291,27 +328,55 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
     );
   }
 
-  Widget _firmaDropdown() {
-    return StreamBuilder<List<Company>>(
-      stream: widget.viewModel.companies,
-      builder: (context, snapshot) {
-        final companies = snapshot.data ?? const <Company>[];
-        return CustomDropdown<String>(
-          label: 'Firma',
-          hint: 'Seleccionar firma...',
-          items: companies
-              .map(
-                (c) => DropdownMenuItem<String>(
-                  value: c.id,
-                  child: Text(c.name),
+  /// Read-only firm that pays the fuel (R019): the dashboard's global firm.
+  Widget _firmaInfo() {
+    final companyId = widget.companyId;
+    if (companyId == null) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: AppColors.pendingBg,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: const Text(
+          _noFirmMessage,
+          style: TextStyle(fontSize: 13, color: AppColors.pending),
+        ),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Firma',
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w500,
+            color: AppColors.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            const Icon(
+              Icons.business,
+              size: 20,
+              color: AppColors.onSurfaceVariant,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                _companyName ?? 'Firma seleccionada',
+                style: const TextStyle(
+                  fontSize: 15,
+                  color: AppColors.onSurface,
                 ),
-              )
-              .toList(),
-          value: _companyId,
-          prefixIcon: Icons.business,
-          onChanged: (v) => setState(() => _companyId = v),
-        );
-      },
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 

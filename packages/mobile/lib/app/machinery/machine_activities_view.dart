@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../domain/models/enums.dart';
 import '../../domain/models/machine_history_entry.dart';
+import '../../presentation/components/badges/sync_rejected_badge.dart';
 import '../../presentation/components/empty_state.dart';
+import '../sync/rejected_ids_builder.dart';
 import 'machine_activities_view_model.dart';
 import '../../presentation/components/cards/list_item_tile.dart';
 
@@ -12,9 +14,16 @@ import '../../presentation/components/cards/list_item_tile.dart';
 /// Lista las [MachineHistoryEntry] vía `StreamBuilder` sobre el ViewModel.
 /// Cada fila muestra el NOMBRE de la máquina (join D2), tipo y fecha.
 class MachineActivitiesView extends StatelessWidget {
-  const MachineActivitiesView({super.key, required this.viewModel});
+  const MachineActivitiesView({
+    super.key,
+    required this.viewModel,
+    this.rejectedIds,
+  });
 
   final MachineActivitiesViewModel viewModel;
+
+  /// Ids of the records the server rejected, marked in the list (H59).
+  final Stream<Set<String>>? rejectedIds;
 
   @override
   Widget build(BuildContext context) {
@@ -40,13 +49,20 @@ class MachineActivitiesView extends StatelessWidget {
               );
             }
 
-            return ListView.separated(
-              padding: const EdgeInsets.all(16),
-              itemCount: activities.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 8),
-              itemBuilder: (context, index) {
-                return _ActivityTile(activity: activities[index]);
-              },
+            return RejectedIdsBuilder(
+              rejectedIds: rejectedIds,
+              builder: (context, rejected) => ListView.separated(
+                padding: const EdgeInsets.all(16),
+                itemCount: activities.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 8),
+                itemBuilder: (context, index) {
+                  final activity = activities[index];
+                  return _ActivityTile(
+                    activity: activity,
+                    rejected: rejected.contains(activity.id),
+                  );
+                },
+              ),
             );
           },
         );
@@ -57,9 +73,12 @@ class MachineActivitiesView extends StatelessWidget {
 
 /// Fila de una actividad: máquina (nombre), tipo y fecha.
 class _ActivityTile extends StatelessWidget {
-  const _ActivityTile({required this.activity});
+  const _ActivityTile({required this.activity, required this.rejected});
 
   final MachineHistoryEntry activity;
+
+  /// The server rejected this record (H59).
+  final bool rejected;
 
   @override
   Widget build(BuildContext context) {
@@ -91,6 +110,7 @@ class _ActivityTile extends StatelessWidget {
           color: AppColors.onSurfaceVariant,
         ),
       ),
+      trailing: rejected ? const RejectedRecordBadge() : null,
     );
   }
 

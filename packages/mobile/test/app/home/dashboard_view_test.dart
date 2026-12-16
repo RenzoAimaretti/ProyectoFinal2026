@@ -81,6 +81,9 @@ void main() {
     Session? session,
     int pending = 0,
     int rejected = 0,
+    List<Company>? companies,
+    Stream<bool>? online,
+    Size size = const Size(800, 1280),
   }) async {
     final taskReader = FakeTaskReader();
     final reportRepository = FakeDailyReportRepository();
@@ -114,7 +117,7 @@ void main() {
     // Taller than the default 800x600 surface: the dashboard stacks firms,
     // weather and a list. Kept 800 wide because the test font's square
     // glyphs overflow buttons on phone widths.
-    tester.view.physicalSize = const Size(800, 1280);
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
@@ -123,10 +126,14 @@ void main() {
         theme: AppTheme.lightTheme,
         home: DashboardView(
           session: session ?? _session(),
-          companies: Stream.value([
-            _company('c-1', 'Agro Norte SA'),
-            _company('c-2', 'Campos del Sur'),
-          ]),
+          companies: Stream.value(
+            companies ??
+                [
+                  _company('c-1', 'Agro Norte SA'),
+                  _company('c-2', 'Campos del Sur'),
+                ],
+          ),
+          online: online,
           onFirmChanged: firmChanges.add,
           pendingSyncCount: Stream.value(pending),
           rejectedSyncCount: Stream.value(rejected),
@@ -306,5 +313,110 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
 
     expect(find.text('Envíos con error'), findsOneWidget);
+  });
+
+  group('T41 — operator UX', () {
+    testWidgets('H12: a single firm is preselected', (tester) async {
+      await pumpDashboard(
+        tester,
+        session: _session(companyId: null),
+        companies: [_company('c-1', 'Agro Norte SA')],
+      );
+
+      expect(firmChanges, ['c-1']);
+    });
+
+    testWidgets('H12: with several firms none is preselected and it asks', (
+      tester,
+    ) async {
+      await pumpDashboard(tester, session: _session(companyId: null));
+
+      expect(firmChanges, isEmpty);
+      expect(find.text('Elegí una firma para empezar'), findsOneWidget);
+    });
+
+    testWidgets('H12: the firm row sits on the page margin and does not move '
+        'when a firm is selected', (tester) async {
+      await pumpDashboard(tester, session: _session(companyId: null));
+      final labelBefore = tester.getTopLeft(find.text('Razón social / Firma'));
+      final chipBefore = tester.getTopLeft(find.text('Agro Norte SA'));
+      final weatherBefore = tester.getTopLeft(find.text('Clima y viento'));
+
+      await pumpDashboard(tester, session: _session(companyId: 'c-1'));
+      final labelAfter = tester.getTopLeft(find.text('Razón social / Firma'));
+      final chipAfter = tester.getTopLeft(find.text('Agro Norte SA'));
+      final weatherAfter = tester.getTopLeft(find.text('Clima y viento'));
+
+      expect(labelBefore.dx, 16);
+      expect(labelAfter, labelBefore);
+      expect(chipAfter, chipBefore);
+      expect(weatherAfter, weatherBefore);
+    });
+
+    testWidgets('H17: shows online and the pending count on the main screen', (
+      tester,
+    ) async {
+      await pumpDashboard(tester, pending: 2, online: Stream.value(true));
+
+      expect(find.text('En línea'), findsOneWidget);
+      expect(find.text('2 pendientes'), findsOneWidget);
+    });
+
+    testWidgets('H17: shows offline and that nothing is pending', (
+      tester,
+    ) async {
+      await pumpDashboard(tester, online: Stream.value(false));
+
+      expect(find.text('Sin conexión'), findsOneWidget);
+      expect(find.text('Todo sincronizado'), findsOneWidget);
+    });
+
+    testWidgets('H27: the app bar title stays centered with sync badges', (
+      tester,
+    ) async {
+      await pumpDashboard(
+        tester,
+        pending: 12,
+        rejected: 3,
+        size: const Size(420, 1280),
+      );
+
+      final title = find.ancestor(
+        of: find.text('Agrolify'),
+        matching: find.byType(Row),
+      );
+      expect(tester.getCenter(title.first).dx, closeTo(210, 1));
+      expect(find.text('12 pendientes'), findsOneWidget);
+      expect(find.text('3 con error'), findsOneWidget);
+    });
+
+    testWidgets('H14: the home screen has no "Cargar sobre otra tarea"', (
+      tester,
+    ) async {
+      await pumpDashboard(tester);
+
+      expect(find.text('Cargar sobre otra tarea'), findsNothing);
+    });
+
+    testWidgets('H14: the "+" on Tareas still opens "Seleccionar tarea"', (
+      tester,
+    ) async {
+      await pumpDashboard(tester);
+
+      await tester.tap(find.byType(FloatingActionButton));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Seleccionar tarea'), findsOneWidget);
+    });
+
+    for (final size in const [Size(800, 600), Size(740, 360)]) {
+      testWidgets('H69: Tareas fits ${size.width.toInt()}x'
+          '${size.height.toInt()} without overflow', (tester) async {
+        await pumpDashboard(tester, size: size);
+
+        expect(tester.takeException(), isNull);
+        expect(find.text('No tenés tareas asignadas'), findsOneWidget);
+      });
+    }
   });
 }

@@ -132,4 +132,37 @@ void main() {
     expect(repository.fetchForLotCalls, 0);
     expect(sut.reading, isNull);
   });
+
+  test('H11: without a server session (demo) it informs, it does not fail', () async {
+    repository.remoteError = const SyncUnauthorizedException(
+      'No hay una sesión activa',
+    );
+    final sut = WeatherViewModel(
+      GetWeatherUseCase(repository),
+      resolveLocation: () async => const WeatherLocation(lotId: 'lot-1'),
+    );
+
+    await sut.load();
+
+    expect(sut.errorMessage, isNull);
+    expect(sut.infoMessage, 'El clima se actualiza al iniciar sesión con conexión');
+    expect(sut.isLoading, isFalse);
+  });
+
+  test('H11: a later successful refresh clears the info message', () async {
+    repository.remoteError = const SyncUnauthorizedException('sin sesión');
+    final sut = WeatherViewModel(
+      GetWeatherUseCase(repository),
+      resolveLocation: () async => const WeatherLocation(lotId: 'lot-1'),
+    );
+    await sut.load();
+
+    repository.remoteError = null;
+    repository.remote = _reading();
+    await sut.load();
+
+    expect(sut.infoMessage, isNull);
+    expect(sut.errorMessage, isNull);
+    expect(sut.reading, isNotNull);
+  });
 }

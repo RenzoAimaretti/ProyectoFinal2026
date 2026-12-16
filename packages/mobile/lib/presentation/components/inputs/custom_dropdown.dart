@@ -14,6 +14,7 @@ class CustomDropdown<T> extends StatelessWidget {
     required this.items,
     this.value,
     this.hint = 'Seleccionar...',
+    this.compactHint = 'Elegir',
     this.onChanged,
     this.enabled = true,
     this.prefixIcon,
@@ -31,6 +32,13 @@ class CustomDropdown<T> extends StatelessWidget {
 
   /// Texto placeholder cuando no hay selección.
   final String hint;
+
+  /// Short placeholder for narrow fields (for example the "Unidad" column),
+  /// where [hint] would be cut (H27).
+  final String compactHint;
+
+  /// Below this width the field uses [compactHint] and tighter padding.
+  static const double compactWidth = 160;
 
   /// Callback al seleccionar un ítem.
   final ValueChanged<T?>? onChanged;
@@ -62,64 +70,78 @@ class CustomDropdown<T> extends StatelessWidget {
         const SizedBox(height: 6),
 
         // ── Dropdown ────────────────────────────────────────────────────
-        DropdownButtonFormField<T>(
-          initialValue: value,
-          items: items,
-          onChanged: enabled ? onChanged : null,
-          isExpanded: true,
-          icon: const Icon(
-            Icons.keyboard_arrow_down_rounded,
-            color: AppColors.onSurfaceVariant,
+        LayoutBuilder(
+          builder: (context, constraints) => _buildField(
+            compact: constraints.maxWidth < compactWidth,
           ),
-          style: const TextStyle(
-            fontSize: 15,
-            color: AppColors.onSurface,
-          ),
-          decoration: InputDecoration(
-            hintText: hint,
-            filled: true,
-            fillColor: enabled
-                ? AppColors.surfaceContainer
-                : AppColors.surfaceContainerHigh,
-            prefixIcon: prefixIcon != null
-                ? Icon(
-                    prefixIcon,
-                    size: 20,
-                    color: AppColors.onSurfaceVariant,
-                  )
-                : null,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 14,
-            ),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColors.outline),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColors.outlineVariant),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(
-                color: AppColors.primary,
-                width: 2,
-              ),
-            ),
-            disabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColors.outlineVariant),
-            ),
-            errorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColors.offline),
-            ),
-            errorText: errorText,
-          ),
-          dropdownColor: AppColors.surface,
         ),
       ],
+    );
+  }
+
+  Widget _buildField({required bool compact}) {
+    return DropdownButtonFormField<T>(
+      initialValue: value,
+      items: items,
+      // The hint scales down instead of being cut when the field is
+      // narrower than the text.
+      hint: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: AlignmentDirectional.centerStart,
+        child: Text(compact ? compactHint : hint, maxLines: 1),
+      ),
+      onChanged: enabled ? onChanged : null,
+      isExpanded: true,
+      icon: const Icon(
+        Icons.keyboard_arrow_down_rounded,
+        color: AppColors.onSurfaceVariant,
+      ),
+      style: const TextStyle(
+        fontSize: 15,
+        color: AppColors.onSurface,
+      ),
+      decoration: InputDecoration(
+        filled: true,
+        fillColor: enabled
+            ? AppColors.surfaceContainer
+            : AppColors.surfaceContainerHigh,
+        prefixIcon: prefixIcon != null
+            ? Icon(
+                prefixIcon,
+                size: 20,
+                color: AppColors.onSurfaceVariant,
+              )
+            : null,
+        contentPadding: EdgeInsets.symmetric(
+          horizontal: compact ? 10 : 16,
+          vertical: 14,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.outline),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.outlineVariant),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(
+            color: AppColors.primary,
+            width: 2,
+          ),
+        ),
+        disabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.outlineVariant),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.offline),
+        ),
+        errorText: errorText,
+      ),
+      dropdownColor: AppColors.surface,
     );
   }
 }

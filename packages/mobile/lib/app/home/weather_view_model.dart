@@ -33,6 +33,7 @@ class WeatherViewModel extends ChangeNotifier {
   bool _loading = false;
   bool _hasLocation = false;
   String? _errorMessage;
+  String? _infoMessage;
   bool _disposed = false;
 
   WeatherReading? get reading => _reading;
@@ -43,6 +44,14 @@ class WeatherViewModel extends ChangeNotifier {
 
   /// Motivo del último refresco fallido (la lectura local sigue visible).
   String? get errorMessage => _errorMessage;
+
+  /// Neutral note when the weather cannot be refreshed for a normal reason,
+  /// such as no server session (demo mode). It is not an error (H11).
+  String? get infoMessage => _infoMessage;
+
+  /// Shown instead of an error when there is no server session to ask with.
+  static const noSessionMessage =
+      'El clima se actualiza al iniciar sesión con conexión';
 
   /// Lectura local inmediata + refresco remoto best-effort.
   Future<void> load() async {
@@ -67,9 +76,20 @@ class WeatherViewModel extends ChangeNotifier {
         lotId: location.lotId,
       );
       _errorMessage = null;
+      _infoMessage = null;
+    } on SyncUnauthorizedException {
+      // No token (demo mode, or a session the server no longer accepts):
+      // the card stays with the local reading and says so plainly.
+      _errorMessage = null;
+      _infoMessage = noSessionMessage;
+    } on SyncSessionUnavailableException {
+      _errorMessage = null;
+      _infoMessage = noSessionMessage;
     } on DomainException catch (error) {
+      _infoMessage = null;
       _errorMessage = error.message;
     } catch (_) {
+      _infoMessage = null;
       _errorMessage = 'No se pudo actualizar el clima';
     } finally {
       _loading = false;
@@ -82,6 +102,7 @@ class WeatherViewModel extends ChangeNotifier {
   void reset() {
     _reading = null;
     _errorMessage = null;
+    _infoMessage = null;
     _hasLocation = false;
     _notify();
   }

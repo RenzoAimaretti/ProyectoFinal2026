@@ -193,4 +193,42 @@ void main() {
       });
     }
   });
+
+  testWidgets('H59: two rejected usages show which machine and task each is', (
+    tester,
+  ) async {
+    final viewModel = RejectedSyncViewModel(
+      watchUseCase: WatchRejectedSyncUseCase(repository),
+      retryUseCase: RetryRejectedSyncUseCase(repository, runSync: () async {}),
+      discardUseCase: DiscardRejectedSyncUseCase(
+        repository,
+        FakePhotoStorageRepository(),
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(home: RejectedSyncView(viewModel: viewModel)),
+    );
+    repository.emit([
+      RejectedSyncItem(
+        queueId: 'q-1',
+        kind: RejectedSyncKind.machineUsage,
+        recordId: 'usage-1',
+        detail: 'Agrale 4100 · Siembra · Lote 4',
+        date: DateTime(2026, 12, 3),
+        message: 'Machine esta en mantenimiento o inactiva',
+      ),
+      RejectedSyncItem(
+        queueId: 'q-2',
+        kind: RejectedSyncKind.machineUsage,
+        recordId: 'usage-2',
+        detail: 'John Deere 6110 · Cosecha · Lote 7',
+        date: DateTime(2026, 12, 3),
+        message: 'Machine esta en mantenimiento o inactiva',
+      ),
+    ]);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Agrale 4100 · Siembra · Lote 4'), findsOneWidget);
+    expect(find.text('John Deere 6110 · Cosecha · Lote 7'), findsOneWidget);
+  });
 }

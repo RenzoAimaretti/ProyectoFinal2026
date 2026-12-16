@@ -4,7 +4,6 @@ import '../../core/theme/app_colors.dart';
 import '../../domain/models/enums.dart';
 import '../../domain/models/task.dart';
 import '../../presentation/components/badges/status_badge.dart';
-import '../../presentation/components/buttons/secondary_button.dart';
 import '../../presentation/components/empty_state.dart';
 import 'tasks_view_model.dart';
 import '../../presentation/components/cards/list_item_tile.dart';
@@ -12,10 +11,10 @@ import '../../presentation/components/cards/list_item_tile.dart';
 /// Pestaña "Tareas" (CUU08, lista).
 ///
 /// Lista las tareas asignadas al operario vía `StreamBuilder` sobre el
-/// ViewModel. Tocar una tarea carga el parte diario sobre ella; el botón
-/// "Cargar sobre otra tarea" (A4) abre el selector de TODAS las tareas (así el
-/// operario puede cargar sobre una tarea no asignada).
-class TasksView extends StatelessWidget {
+/// ViewModel. Tocar una tarea carga el parte diario sobre ella. Cargar sobre
+/// una tarea NO asignada (A4) es el botón "+" del dashboard, que abre
+/// [showTaskPickerSheet] (H14: una sola acción para eso).
+class TasksView extends StatefulWidget {
   const TasksView({
     super.key,
     required this.viewModel,
@@ -28,13 +27,36 @@ class TasksView extends StatelessWidget {
   /// `userId` de la sesión activa (operario).
   final String operatorId;
 
-  /// Callback al elegir una tarea (asignada o no): abre el parte diario.
+  /// Callback al elegir una tarea: abre el parte diario.
   final ValueChanged<Task> onLoadTask;
+
+  @override
+  State<TasksView> createState() => _TasksViewState();
+}
+
+class _TasksViewState extends State<TasksView> {
+  /// Opened once per operator, never in `build` (H52).
+  late Stream<List<Task>> _assigned;
+
+  @override
+  void initState() {
+    super.initState();
+    _assigned = widget.viewModel.watchAssignedTo(widget.operatorId);
+  }
+
+  @override
+  void didUpdateWidget(TasksView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.operatorId != widget.operatorId ||
+        oldWidget.viewModel != widget.viewModel) {
+      _assigned = widget.viewModel.watchAssignedTo(widget.operatorId);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<List<Task>>(
-      stream: viewModel.watchAssignedTo(operatorId),
+      stream: _assigned,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting &&
             !snapshot.hasData) {
@@ -42,45 +64,22 @@ class TasksView extends StatelessWidget {
         }
 
         final tasks = snapshot.data ?? const <Task>[];
-        return Column(
-          children: [
-            // Acceso A4: cargar sobre una tarea no asignada.
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-              child: SecondaryButton(
-                label: 'Cargar sobre otra tarea',
-                icon: Icons.playlist_add,
-                isFullWidth: true,
-                onPressed: () => showTaskPickerSheet(
-                  context: context,
-                  viewModel: viewModel,
-                  onSelected: onLoadTask,
-                ),
-              ),
-            ),
-            Expanded(
-              child: tasks.isEmpty
-                  ? const EmptyState(
-                      icon: Icons.assignment_outlined,
-                      title: 'No tenés tareas asignadas',
-                      subtitle:
-                          'Usá "Cargar sobre otra tarea" o el botón + para '
-                          'cargar un parte.',
-                    )
-                  : ListView.separated(
-                      padding: const EdgeInsets.all(16),
-                      itemCount: tasks.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 8),
-                      itemBuilder: (context, index) {
-                        final task = tasks[index];
-                        return _TaskTile(
-                          task: task,
-                          onTap: () => onLoadTask(task),
-                        );
-                      },
-                    ),
-            ),
-          ],
+        if (tasks.isEmpty) {
+          return const EmptyState(
+            icon: Icons.assignment_outlined,
+            title: 'No tenés tareas asignadas',
+            subtitle: 'Tocá el botón + para cargar un parte sobre cualquier '
+                'tarea.',
+          );
+        }
+        return ListView.separated(
+          padding: const EdgeInsets.all(16),
+          itemCount: tasks.length,
+          separatorBuilder: (_, __) => const SizedBox(height: 8),
+          itemBuilder: (context, index) {
+            final task = tasks[index];
+            return _TaskTile(task: task, onTap: () => widget.onLoadTask(task));
+          },
         );
       },
     );
@@ -94,6 +93,8 @@ Future<void> showTaskPickerSheet({
   required TasksViewModel viewModel,
   required ValueChanged<Task> onSelected,
 }) {
+  // Opened once for the sheet, not on each rebuild of its builder (H52).
+  final allTasks = viewModel.watchAll();
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -117,7 +118,7 @@ Future<void> showTaskPickerSheet({
               ),
               Expanded(
                 child: StreamBuilder<List<Task>>(
-                  stream: viewModel.watchAll(),
+                  stream: allTasks,
                   builder: (context, snapshot) {
                     final tasks = snapshot.data ?? const <Task>[];
                     if (tasks.isEmpty) {
@@ -152,7 +153,8 @@ Future<void> showTaskPickerSheet({
   );
 }
 
-/// Fila de una tarea: estado, "Labor · Lote" y badge de estado.
+/// Fila de una tarea: qué es (labor, y el lote debajo) y su estado una sola
+/// vez, en el badge (H10).
 class _TaskTile extends StatelessWidget {
   const _TaskTile({required this.task, required this.onTap});
 
@@ -161,76 +163,45 @@ class _TaskTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final status = task.status;
+    final labor = task.laborTypeName?.trim() ?? '';
+    final lot = task.lotName?.trim() ?? '';
+    // Without a labor name the title falls back to "Labor · Lote" or a short
+    // id (`displayLabel`), so the lot is not repeated below.
+    final title = labor.isNotEmpty ? labor : task.displayLabel;
+    final subtitle = labor.isNotEmpty && lot.isNotEmpty ? lot : null;
     return ListItemTile(
       leading: Container(
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: _statusColor(status).withValues(alpha: 0.12),
+          color: AppColors.primaryContainer,
           borderRadius: BorderRadius.circular(10),
         ),
-        child: Icon(_statusIcon(status), size: 20, color: _statusColor(status)),
+        child: const Icon(
+          Icons.assignment_outlined,
+          size: 20,
+          color: AppColors.primary,
+        ),
       ),
       title: Text(
-        _statusLabel(status),
+        title,
         style: const TextStyle(
           fontSize: 14,
           fontWeight: FontWeight.w600,
           color: AppColors.onSurface,
         ),
       ),
-      subtitle: Text(
-        task.displayLabel,
-        style: const TextStyle(
-          fontSize: 12,
-          color: AppColors.onSurfaceVariant,
-        ),
-      ),
-      trailing: _statusBadge(status),
+      subtitle: subtitle == null
+          ? null
+          : Text(
+              subtitle,
+              style: const TextStyle(
+                fontSize: 12,
+                color: AppColors.onSurfaceVariant,
+              ),
+            ),
+      trailing: _statusBadge(task.status),
       onTap: onTap,
     );
-  }
-}
-
-/// Etiqueta legible del estado de la tarea.
-String _statusLabel(TaskStatus status) {
-  switch (status) {
-    case TaskStatus.PENDING:
-      return 'Pendiente';
-    case TaskStatus.IN_PROGRESS:
-      return 'En curso';
-    case TaskStatus.COMPLETED:
-      return 'Completada';
-    case TaskStatus.CANCELLED:
-      return 'Cancelada';
-  }
-}
-
-/// Ícono asociado al estado de la tarea.
-IconData _statusIcon(TaskStatus status) {
-  switch (status) {
-    case TaskStatus.PENDING:
-      return Icons.schedule;
-    case TaskStatus.IN_PROGRESS:
-      return Icons.play_arrow;
-    case TaskStatus.COMPLETED:
-      return Icons.check_circle;
-    case TaskStatus.CANCELLED:
-      return Icons.cancel;
-  }
-}
-
-/// Color asociado al estado de la tarea.
-Color _statusColor(TaskStatus status) {
-  switch (status) {
-    case TaskStatus.PENDING:
-      return AppColors.pending;
-    case TaskStatus.IN_PROGRESS:
-      return AppColors.online;
-    case TaskStatus.COMPLETED:
-      return AppColors.approved;
-    case TaskStatus.CANCELLED:
-      return AppColors.offline;
   }
 }
 

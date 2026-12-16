@@ -24,36 +24,48 @@ class SyncPendingBadge extends StatelessWidget {
         if (count <= 0) {
           return const SizedBox.shrink();
         }
-        return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          decoration: BoxDecoration(
-            color: AppColors.pendingBg,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: AppColors.pending.withValues(alpha: 0.3),
+        return PendingCountPill(count: count);
+      },
+    );
+  }
+}
+
+/// The orange "N pendientes" pill, for a count already known (> 0).
+class PendingCountPill extends StatelessWidget {
+  const PendingCountPill({super.key, required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: AppColors.pendingBg,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: AppColors.pending.withValues(alpha: 0.3),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(
+            Icons.sync_rounded,
+            size: 14,
+            color: AppColors.pending,
+          ),
+          const SizedBox(width: 4),
+          Text(
+            '$count pendiente${count == 1 ? '' : 's'}',
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: AppColors.pending,
             ),
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.sync_rounded,
-                size: 14,
-                color: AppColors.pending,
-              ),
-              const SizedBox(width: 4),
-              Text(
-                '$count pendiente${count == 1 ? '' : 's'}',
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.pending,
-                ),
-              ),
-            ],
-          ),
-        );
-      },
+        ],
+      ),
     );
   }
 }

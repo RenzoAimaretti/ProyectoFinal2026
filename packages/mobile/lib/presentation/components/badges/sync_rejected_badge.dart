@@ -68,3 +68,38 @@ class SyncRejectedBadge extends StatelessWidget {
     );
   }
 }
+
+/// Marks a record of a list that the server rejected (H59). Its name differs
+/// from "Rechazado" (a supervisor's decision on the web) on purpose.
+class RejectedRecordBadge extends StatelessWidget {
+  const RejectedRecordBadge({super.key});
+
+  static const label = 'Error de envío';
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: AppColors.dangerBg,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.danger.withValues(alpha: 0.3)),
+      ),
+      child: const Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.error_outline_rounded, size: 14, color: AppColors.danger),
+          SizedBox(width: 4),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: AppColors.danger,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

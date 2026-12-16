@@ -24,6 +24,15 @@ class RejectedSyncViewModel {
   /// or discarded.
   Stream<List<RejectedSyncItem>> get items => _watchUseCase.execute();
 
+  /// Ids of the local records the server rejected, so each list can mark
+  /// them (H59). Every call opens a new stream: create it once per consumer.
+  Stream<Set<String>> watchRejectedRecordIds() => _watchUseCase.execute().map(
+    (items) => {
+      for (final item in items)
+        if (item.recordId != null) item.recordId!,
+    },
+  );
+
   /// Puts the record back in the queue and starts a sync cycle.
   Future<void> retry(String queueId) => _retryUseCase.execute(queueId);
 
