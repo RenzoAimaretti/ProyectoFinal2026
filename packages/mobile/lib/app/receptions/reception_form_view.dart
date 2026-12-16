@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/theme_context.dart';
 import '../../domain/models/catalogs.dart';
 import '../../domain/models/reception.dart';
 import '../../presentation/components/buttons/primary_button.dart';
@@ -90,38 +90,35 @@ class _ReceptionFormViewState extends State<ReceptionFormView> {
           hasUnsavedChanges: _hasUnsavedData,
           isSaving: widget.viewModel.isSaving,
           child: Scaffold(
-            backgroundColor: AppColors.surface,
+            backgroundColor: context.colorScheme.surface,
             appBar: AppBar(title: const Text('Recepción de Insumos')),
             body: SingleChildScrollView(
               padding: const EdgeInsets.all(20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'Cliente',
-                    style: TextStyle(
-                      fontSize: 16,
+                    style: context.textStyles.title.copyWith(
                       fontWeight: FontWeight.w700,
-                      color: AppColors.onSurface,
+                      color: context.colorScheme.onSurface,
                     ),
                   ),
                   const SizedBox(height: 4),
-                  const Text(
+                  Text(
                     'Seleccioná el cliente que entrega los insumos.',
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: AppColors.onSurfaceVariant,
+                    style: context.textStyles.label.copyWith(
+                      color: context.colorScheme.onSurfaceVariant,
                     ),
                   ),
                   const SizedBox(height: 16),
                   _clientDropdown(),
                   const SizedBox(height: 24),
-                  const Text(
+                  Text(
                     'Insumos recibidos',
-                    style: TextStyle(
-                      fontSize: 16,
+                    style: context.textStyles.title.copyWith(
                       fontWeight: FontWeight.w700,
-                      color: AppColors.onSurface,
+                      color: context.colorScheme.onSurface,
                     ),
                   ),
                   const SizedBox(height: 12),

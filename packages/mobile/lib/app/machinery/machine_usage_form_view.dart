@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/theme_context.dart';
 import '../../core/utils/decimal_parser.dart';
 import '../../domain/models/catalogs.dart';
 import '../../domain/models/machine_usage.dart';
@@ -140,27 +140,25 @@ class _MachineUsageFormViewState extends State<MachineUsageFormView> {
       listenable: widget.viewModel,
       builder: (context, _) {
         return Scaffold(
-          backgroundColor: AppColors.surface,
+          backgroundColor: context.colorScheme.surface,
           appBar: AppBar(title: const Text('Uso de Maquinaria')),
           body: SingleChildScrollView(
             padding: const EdgeInsets.all(20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Uso por tarea',
-                  style: TextStyle(
-                    fontSize: 16,
+                  style: context.textStyles.title.copyWith(
                     fontWeight: FontWeight.w700,
-                    color: AppColors.onSurface,
+                    color: context.colorScheme.onSurface,
                   ),
                 ),
                 const SizedBox(height: 4),
-                const Text(
+                Text(
                   'Todo el uso en campo se registra sobre la tarea donde se trabajó.',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: AppColors.onSurfaceVariant,
+                  style: context.textStyles.label.copyWith(
+                    color: context.colorScheme.onSurfaceVariant,
                   ),
                 ),
                 const SizedBox(height: 16),

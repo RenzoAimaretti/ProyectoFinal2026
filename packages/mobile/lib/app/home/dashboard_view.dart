@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/theme_context.dart';
 import '../../domain/models/catalogs.dart';
 import '../../domain/models/session.dart';
 import '../../domain/models/task.dart';
@@ -322,14 +322,20 @@ class _DashboardViewState extends State<DashboardView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.colorScheme.surface,
       appBar: AppBar(
-        title: const Row(
+        title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.agriculture_rounded, color: AppColors.onPrimary),
-            SizedBox(width: 8),
-            Text('Agrolify', style: TextStyle(fontWeight: FontWeight.bold)),
+            Icon(
+              Icons.agriculture_rounded,
+              color: context.colorScheme.onPrimary,
+            ),
+            const SizedBox(width: 8),
+            const Text(
+              'Agrolify',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
           ],
         ),
         // Only the logout here: the sync badges live in the status strip so
@@ -460,56 +466,55 @@ class WeatherCard extends StatelessWidget {
       margin: const EdgeInsets.fromLTRB(_pageMargin, 4, _pageMargin, 8),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainer,
+        color: context.palette.surfaceContainer,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.outlineVariant),
+        border: Border.all(color: context.colorScheme.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.cloud_outlined,
                 size: 20,
-                color: AppColors.primary,
+                color: context.colorScheme.primary,
               ),
               const SizedBox(width: 8),
-              const Text(
+              Text(
                 'Clima y viento',
                 style: TextStyle(
                   fontWeight: FontWeight.w600,
-                  color: AppColors.onSurface,
+                  color: context.colorScheme.onSurface,
                 ),
               ),
               const Spacer(),
               if (isLoading)
-                const SizedBox(
+                SizedBox(
                   width: 16,
                   height: 16,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: AppColors.primary,
+                    color: context.colorScheme.primary,
                   ),
                 ),
             ],
           ),
           if (current == null)
-            const Padding(
-              padding: EdgeInsets.only(top: 8),
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
               child: Text(
                 'Sin datos de clima',
-                style: TextStyle(color: AppColors.onSurfaceVariant),
+                style: TextStyle(color: context.colorScheme.onSurfaceVariant),
               ),
             )
           else ...[
             const SizedBox(height: 8),
             Text(
               '${_oneDecimal(current.temperatureC)} °C',
-              style: const TextStyle(
-                fontSize: 24,
+              style: context.textStyles.headline.copyWith(
                 fontWeight: FontWeight.bold,
-                color: AppColors.onSurface,
+                color: context.colorScheme.onSurface,
               ),
             ),
             const SizedBox(height: 2),
@@ -517,35 +522,33 @@ class WeatherCard extends StatelessWidget {
               children: [
                 Text(
                   '${_oneDecimal(current.windSpeedKnots)} kn',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w600,
-                    color: AppColors.primaryDark,
+                    color: context.palette.primaryStrong,
                   ),
                 ),
                 const SizedBox(width: 12),
                 Text(
                   '${current.windDirectionDeg.toStringAsFixed(0)}°',
-                  style: const TextStyle(color: AppColors.onSurfaceVariant),
+                  style: TextStyle(color: context.colorScheme.onSurfaceVariant),
                 ),
               ],
             ),
             const SizedBox(height: 6),
             Text(
               'Actualizado ${formatWeatherTimestamp(current.fetchedAt)}',
-              style: const TextStyle(
-                fontSize: 12,
-                color: AppColors.onSurfaceVariant,
+              style: context.textStyles.caption.copyWith(
+                color: context.colorScheme.onSurfaceVariant,
               ),
             ),
             if (current.stale)
-              const Padding(
-                padding: EdgeInsets.only(top: 6),
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
                 child: Text(
                   'Dato desactualizado',
-                  style: TextStyle(
-                    fontSize: 12,
+                  style: context.textStyles.caption.copyWith(
                     fontWeight: FontWeight.w600,
-                    color: AppColors.pending,
+                    color: context.palette.warning.color,
                   ),
                 ),
               ),
@@ -555,7 +558,9 @@ class WeatherCard extends StatelessWidget {
               padding: const EdgeInsets.only(top: 6),
               child: Text(
                 errorMessage!,
-                style: const TextStyle(fontSize: 12, color: AppColors.offline),
+                style: context.textStyles.caption.copyWith(
+                  color: context.colorScheme.error,
+                ),
               ),
             )
           else if (infoMessage != null)
@@ -563,9 +568,8 @@ class WeatherCard extends StatelessWidget {
               padding: const EdgeInsets.only(top: 6),
               child: Text(
                 infoMessage!,
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: AppColors.onSurfaceVariant,
+                style: context.textStyles.caption.copyWith(
+                  color: context.colorScheme.onSurfaceVariant,
                 ),
               ),
             ),
@@ -587,24 +591,15 @@ String formatWeatherTimestamp(DateTime value) {
       '${two(local.hour)}:${two(local.minute)}';
 }
 
-/// Paleta de colores de avatar para el selector global de firmas (ciclada por
-/// índice para dar identidad visual sin hardcodear por firma).
-const List<Color> _firmColors = [
-  Color(0xFF2E6F40),
-  Color(0xFF795548),
-  Color(0xFF0288D1),
-  Color(0xFF6A1B9A),
-  Color(0xFFB26500),
-];
-
 /// Convierte una [Company] de dominio en una opción del selector global,
-/// derivando iniciales y un color estable a partir del nombre/índice.
+/// derivando iniciales y un color estable a partir del índice (el tema cicla
+/// `AppPalette.firmColors`).
 FirmaRazonSocial _firmaFromCompany(Company company, int index) {
   return FirmaRazonSocial(
     id: company.id,
     name: company.name,
     initials: _initials(company.name),
-    color: _firmColors[index % _firmColors.length],
+    colorIndex: index,
   );
 }
 

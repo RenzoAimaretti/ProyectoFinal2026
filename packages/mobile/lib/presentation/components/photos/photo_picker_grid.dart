@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/theme_context.dart';
 import '../../../domain/repositories/photo_picker.dart';
 
 const double _tileSize = 80;
@@ -63,7 +63,7 @@ class _PhotoPickerGridState extends State<PhotoPickerGrid> {
   Future<void> _addPhoto() async {
     final source = await showModalBottomSheet<_PhotoSource>(
       context: context,
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.colorScheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
@@ -72,17 +72,17 @@ class _PhotoPickerGridState extends State<PhotoPickerGrid> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(
+              leading: Icon(
                 Icons.photo_camera_outlined,
-                color: AppColors.primary,
+                color: context.colorScheme.primary,
               ),
               title: const Text('Cámara'),
               onTap: () => Navigator.pop(context, _PhotoSource.camera),
             ),
             ListTile(
-              leading: const Icon(
+              leading: Icon(
                 Icons.photo_library_outlined,
-                color: AppColors.primary,
+                color: context.colorScheme.primary,
               ),
               title: const Text('Galería'),
               onTap: () => Navigator.pop(context, _PhotoSource.gallery),
@@ -150,20 +150,18 @@ class _PhotoPickerGridState extends State<PhotoPickerGrid> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text(
+            Text(
               'Fotografías',
-              style: TextStyle(
-                fontSize: 13,
+              style: context.textStyles.label.copyWith(
                 fontWeight: FontWeight.w500,
-                color: AppColors.onSurfaceVariant,
+                color: context.colorScheme.onSurfaceVariant,
               ),
             ),
             Text(
               '${_paths.length}/${widget.maxPhotos}',
-              style: const TextStyle(
-                fontSize: 13,
+              style: context.textStyles.label.copyWith(
                 fontWeight: FontWeight.w600,
-                color: AppColors.primary,
+                color: context.colorScheme.primary,
               ),
             ),
           ],
@@ -198,7 +196,7 @@ class _PhotoTile extends StatelessWidget {
       width: _tileSize,
       height: _tileSize,
       decoration: BoxDecoration(
-        color: AppColors.primaryContainer,
+        color: context.colorScheme.primaryContainer,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Stack(
@@ -210,11 +208,11 @@ class _PhotoTile extends StatelessWidget {
               width: _tileSize,
               height: _tileSize,
               fit: BoxFit.cover,
-              errorBuilder: (context, error, stack) => const Center(
+              errorBuilder: (context, error, stack) => Center(
                 child: Icon(
                   Icons.image_outlined,
                   size: 32,
-                  color: AppColors.primary,
+                  color: context.colorScheme.primary,
                 ),
               ),
             ),
@@ -227,14 +225,14 @@ class _PhotoTile extends StatelessWidget {
               child: Container(
                 width: 22,
                 height: 22,
-                decoration: const BoxDecoration(
-                  color: AppColors.offline,
+                decoration: BoxDecoration(
+                  color: context.colorScheme.error,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.close,
                   size: 14,
-                  color: AppColors.onPrimary,
+                  color: context.colorScheme.onError,
                 ),
               ),
             ),
@@ -262,17 +260,21 @@ class _AddTile extends StatelessWidget {
         height: _tileSize,
         decoration: BoxDecoration(
           color: enabled
-              ? AppColors.surfaceContainer
-              : AppColors.surfaceContainerHigh,
+              ? context.palette.surfaceContainer
+              : context.palette.surfaceContainerHigh,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: enabled ? AppColors.outlineVariant : AppColors.outline,
+            color: enabled
+                ? context.colorScheme.outlineVariant
+                : context.colorScheme.outline,
           ),
         ),
         child: Icon(
           Icons.add_a_photo_outlined,
           size: 28,
-          color: enabled ? AppColors.primary : AppColors.outline,
+          color: enabled
+              ? context.colorScheme.primary
+              : context.colorScheme.outline,
         ),
       ),
     );

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/theme_context.dart';
 import 'buttons/primary_button.dart';
 
 /// Estado vacío reutilizable del Design System Agropecuario.
@@ -38,13 +38,13 @@ class EmptyState extends StatelessWidget {
             minWidth: constraints.hasBoundedWidth ? constraints.maxWidth : 0,
             minHeight: constraints.hasBoundedHeight ? constraints.maxHeight : 0,
           ),
-          child: Center(child: _content()),
+          child: Center(child: _content(context)),
         ),
       ),
     );
   }
 
-  Widget _content() {
+  Widget _content(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.all(24),
       child: Column(
@@ -53,20 +53,19 @@ class EmptyState extends StatelessWidget {
           Container(
             width: 96,
             height: 96,
-            decoration: const BoxDecoration(
-              color: AppColors.surfaceContainer,
+            decoration: BoxDecoration(
+              color: context.palette.surfaceContainer,
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, size: 48, color: AppColors.outline),
+            child: Icon(icon, size: 48, color: context.colorScheme.outline),
           ),
           const SizedBox(height: 16),
           Text(
             title,
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 16,
+            style: context.textStyles.title.copyWith(
               fontWeight: FontWeight.w600,
-              color: AppColors.onSurface,
+              color: context.colorScheme.onSurface,
             ),
           ),
           if (subtitle != null) ...[
@@ -74,9 +73,8 @@ class EmptyState extends StatelessWidget {
             Text(
               subtitle!,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 13,
-                color: AppColors.onSurfaceVariant,
+              style: context.textStyles.label.copyWith(
+                color: context.colorScheme.onSurfaceVariant,
               ),
             ),
           ],

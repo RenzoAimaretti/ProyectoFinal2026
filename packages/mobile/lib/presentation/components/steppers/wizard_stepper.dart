@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/theme_context.dart';
 
 /// Indicador de pasos (stepper) del Design System Agropecuario.
 ///
@@ -67,12 +67,11 @@ class WizardStepper extends StatelessWidget {
                 textAlign: TextAlign.center,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 12,
+                style: context.textStyles.caption.copyWith(
                   fontWeight: isCurrent ? FontWeight.w700 : FontWeight.w500,
                   color: isCompleted || isCurrent
-                      ? AppColors.onSurface
-                      : AppColors.onSurfaceVariant,
+                      ? context.colorScheme.onSurface
+                      : context.colorScheme.onSurfaceVariant,
                 ),
               ),
             ],
@@ -105,14 +104,14 @@ class _StepCircle extends StatelessWidget {
         width: size,
         height: size,
         decoration: BoxDecoration(
-          color: AppColors.primaryContainer,
+          color: context.colorScheme.primaryContainer,
           shape: BoxShape.circle,
-          border: Border.all(color: AppColors.primary, width: 1.5),
+          border: Border.all(color: context.colorScheme.primary, width: 1.5),
         ),
         child: Icon(
           Icons.check,
           size: size * 0.5,
-          color: AppColors.primary,
+          color: context.colorScheme.primary,
         ),
       );
     }
@@ -122,17 +121,16 @@ class _StepCircle extends StatelessWidget {
       return Container(
         width: size,
         height: size,
-        decoration: const BoxDecoration(
-          color: AppColors.primary,
+        decoration: BoxDecoration(
+          color: context.colorScheme.primary,
           shape: BoxShape.circle,
         ),
         alignment: Alignment.center,
         child: Text(
           '${index + 1}',
-          style: const TextStyle(
-            fontSize: 14,
+          style: context.textStyles.body.copyWith(
             fontWeight: FontWeight.w700,
-            color: AppColors.onPrimary,
+            color: context.colorScheme.onPrimary,
           ),
         ),
       );
@@ -144,15 +142,17 @@ class _StepCircle extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        border: Border.all(color: AppColors.outlineVariant, width: 1.5),
+        border: Border.all(
+          color: context.colorScheme.outlineVariant,
+          width: 1.5,
+        ),
       ),
       alignment: Alignment.center,
       child: Text(
         '${index + 1}',
-        style: const TextStyle(
-          fontSize: 14,
+        style: context.textStyles.body.copyWith(
           fontWeight: FontWeight.w600,
-          color: AppColors.onSurfaceVariant,
+          color: context.colorScheme.onSurfaceVariant,
         ),
       ),
     );
@@ -170,7 +170,9 @@ class _StepLine extends StatelessWidget {
     return Container(
       height: 2,
       margin: const EdgeInsets.symmetric(horizontal: 4),
-      color: active ? AppColors.primary : AppColors.outlineVariant,
+      color: active
+          ? context.colorScheme.primary
+          : context.colorScheme.outlineVariant,
     );
   }
 }

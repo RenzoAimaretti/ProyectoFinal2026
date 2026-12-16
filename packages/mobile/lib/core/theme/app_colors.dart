@@ -1,54 +1,65 @@
 import 'package:flutter/material.dart';
 
-/// Paleta de colores del Design System Agropecuario.
+/// Agrolify palette, aligned with the web Incumbent world (D1, L64):
+/// `packages/nextjs/src/app/globals.css` greens, terracotta, wheat, paper and
+/// ink. One green, one earth: no third brand hue (no blue, no orange).
 ///
-/// Tons de verde bosque, tierra, grises cálidos y alertas
-/// (naranja/rojo) para la plataforma de trazabilidad agropecuaria.
+/// These are the raw values. Screens never read them directly: they read
+/// `Theme.of(context)` (`colorScheme`, [AppPalette], [AppTextStyles]) through
+/// `context.colorScheme`, `context.palette` and `context.textStyles`, so a
+/// palette change only touches `lib/core/theme/`.
 abstract final class AppColors {
   // ── Verde Agro (Primary) ──────────────────────────────────────────────
-  static const Color primary = Color(0xFF2E6F40);
-  static const Color primaryLight = Color(0xFF4E9A60);
-  static const Color primaryDark = Color(0xFF1B4D2A);
+  static const Color primary = Color(0xFF3A7D44);
+  static const Color primaryLight = Color(0xFF6B8F4E);
+  static const Color primaryDark = Color(0xFF2F6B38);
   static const Color onPrimary = Color(0xFFFFFFFF);
-  static const Color primaryContainer = Color(0xFFB7F0C5);
-  static const Color onPrimaryContainer = Color(0xFF002109);
+  static const Color primaryContainer = Color(0xFFE8EFE6);
+  static const Color onPrimaryContainer = Color(0xFF1A3323);
 
   // ── Tierra (Secondary) ────────────────────────────────────────────────
-  static const Color secondary = Color(0xFF795548);
-  static const Color secondaryLight = Color(0xFFA1887F);
+  static const Color secondary = Color(0xFFC8754F);
+  static const Color secondaryLight = Color(0xFFD9C9A8);
   static const Color onSecondary = Color(0xFFFFFFFF);
-  static const Color secondaryContainer = Color(0xFFEFEBE9);
-  static const Color onSecondaryContainer = Color(0xFF3E2723);
+  static const Color secondaryContainer = Color(0xFFF6E9E3);
+  static const Color onSecondaryContainer = Color(0xFF9C4F2F);
 
   // ── Superficies / Grises Cálidos ──────────────────────────────────────
-  static const Color surface = Color(0xFFFBFDF7);
-  static const Color surfaceContainer = Color(0xFFF1F5ED);
-  static const Color surfaceContainerHigh = Color(0xFFE6EAE2);
-  static const Color onSurface = Color(0xFF1C1B1F);
-  static const Color onSurfaceVariant = Color(0xFF49454F);
-  static const Color outline = Color(0xFF79747E);
-  static const Color outlineVariant = Color(0xFFCAC4D0);
+  static const Color surface = Color(0xFFF4F5F1);
+  static const Color surfaceContainer = Color(0xFFECEEE8);
+  static const Color surfaceContainerHigh = Color(0xFFE3E7E0);
+  /// Text color of the web (`--text`); secondary text is [onSurfaceVariant].
+  static const Color textMuted = Color(0xFF616C78);
+  static const Color card = Color(0xFFFFFFFF);
+  static const Color onSurface = Color(0xFF151A20);
+  static const Color onSurfaceVariant = Color(0xFF545F6B);
+  static const Color outline = Color(0xFFCED6CB);
+  static const Color outlineVariant = Color(0xFFE3E7E0);
 
   // ── Estados / Badges ──────────────────────────────────────────────────
   /// Aprobado / Éxito
-  static const Color approved = Color(0xFF2E7D32);
-  static const Color approvedBg = Color(0xFFE8F5E9);
+  static const Color approved = Color(0xFF2F6B38);
+  static const Color approvedBg = Color(0xFFE8EFE6);
 
   /// Pendiente / Advertencia
-  static const Color pending = Color(0xFFED6C02);
-  static const Color pendingBg = Color(0xFFFFF3E0);
+  static const Color pending = Color(0xFF8A6A12);
+  static const Color pendingBg = Color(0xFFF6EFDC);
 
   /// Offline / Error / Alerta
-  static const Color offline = Color(0xFFD32F2F);
-  static const Color offlineBg = Color(0xFFFFEBEE);
+  static const Color offline = Color(0xFF9C4F2F);
+  static const Color offlineBg = Color(0xFFF6E9E3);
 
   /// Online / Info
-  static const Color online = Color(0xFF0288D1);
-  static const Color onlineBg = Color(0xFFE1F5FE);
+  static const Color online = Color(0xFF2F6B38);
+  static const Color onlineBg = Color(0xFFE8EFE6);
 
   // ── Alertas Extra ─────────────────────────────────────────────────────
-  static const Color warning = Color(0xFFF9A825);
-  static const Color warningBg = Color(0xFFFFFDE7);
-  static const Color danger = Color(0xFFC62828);
-  static const Color dangerBg = Color(0xFFFFF5F5);
+  static const Color warning = Color(0xFF8A6A12);
+  static const Color warningBg = Color(0xFFF6EFDC);
+  static const Color danger = Color(0xFF9C4F2F);
+  static const Color dangerBg = Color(0xFFF6E9E3);
+
+  // ── Firmas (avatares del selector de razón social) ────────────────────
+  static const Color firmWheat = Color(0xFFB9821A);
+  static const Color firmSlate = Color(0xFF545F6B);
 }

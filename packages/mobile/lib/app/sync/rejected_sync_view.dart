@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/theme_context.dart';
 import '../../domain/models/rejected_sync_item.dart';
 import '../../presentation/components/empty_state.dart';
 import 'rejected_sync_view_model.dart';
@@ -57,7 +57,9 @@ class _RejectedSyncViewState extends State<RejectedSyncView> {
           ),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+            style: TextButton.styleFrom(
+              foregroundColor: context.palette.danger.color,
+            ),
             child: const Text('Descartar'),
           ),
         ],
@@ -77,7 +79,7 @@ class _RejectedSyncViewState extends State<RejectedSyncView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.colorScheme.surface,
       appBar: AppBar(title: const Text('Envíos con error')),
       body: StreamBuilder<List<RejectedSyncItem>>(
         stream: _items,
@@ -130,10 +132,10 @@ class _RejectedSyncCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final date = item.date;
     return Material(
-      color: AppColors.surface,
+      color: context.colorScheme.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: AppColors.outlineVariant),
+        side: BorderSide(color: context.colorScheme.outlineVariant),
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 12, 8, 4),
@@ -142,28 +144,26 @@ class _RejectedSyncCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.error_outline_rounded,
                   size: 20,
-                  color: AppColors.danger,
+                  color: context.palette.syncFailed.color,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     rejectedSyncKindLabel(item.kind),
-                    style: const TextStyle(
-                      fontSize: 14,
+                    style: context.textStyles.body.copyWith(
                       fontWeight: FontWeight.w600,
-                      color: AppColors.onSurface,
+                      color: context.colorScheme.onSurface,
                     ),
                   ),
                 ),
                 if (date != null)
                   Text(
                     _formatDate(date),
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppColors.onSurfaceVariant,
+                    style: context.textStyles.caption.copyWith(
+                      color: context.colorScheme.onSurfaceVariant,
                     ),
                   ),
                 const SizedBox(width: 6),
@@ -174,17 +174,18 @@ class _RejectedSyncCard extends StatelessWidget {
               // Which record it is, so two of the same kind differ (H59).
               Text(
                 item.detail!,
-                style: const TextStyle(
-                  fontSize: 13,
+                style: context.textStyles.label.copyWith(
                   fontWeight: FontWeight.w500,
-                  color: AppColors.onSurface,
+                  color: context.colorScheme.onSurface,
                 ),
               ),
             ],
             const SizedBox(height: 6),
             Text(
               item.message ?? 'El servidor rechazó el envío',
-              style: const TextStyle(fontSize: 13, color: AppColors.danger),
+              style: context.textStyles.label.copyWith(
+                color: context.palette.syncFailed.color,
+              ),
             ),
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
@@ -192,7 +193,7 @@ class _RejectedSyncCard extends StatelessWidget {
                 TextButton(
                   onPressed: onDiscard,
                   style: TextButton.styleFrom(
-                    foregroundColor: AppColors.danger,
+                    foregroundColor: context.palette.danger.color,
                   ),
                   child: const Text('Descartar'),
                 ),

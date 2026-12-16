@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/core/theme/app_colors.dart';
+import 'package:mobile/core/theme/app_theme.dart';
 import 'package:mobile/presentation/components/cards/list_item_tile.dart';
 
 void main() {
   Future<void> pumpTile(WidgetTester tester, {VoidCallback? onTap}) {
     return tester.pumpWidget(
       MaterialApp(
+        theme: AppTheme.lightTheme,
         home: Scaffold(
           body: ListView(
             children: [

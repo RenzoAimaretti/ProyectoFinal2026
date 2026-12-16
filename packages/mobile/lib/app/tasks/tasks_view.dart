@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/theme_context.dart';
 import '../../domain/models/enums.dart';
 import '../../domain/models/task.dart';
 import '../../presentation/components/badges/status_badge.dart';
@@ -105,14 +105,13 @@ Future<void> showTaskPickerSheet({
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Padding(
-                padding: EdgeInsets.fromLTRB(20, 16, 20, 8),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
                 child: Text(
                   'Seleccionar tarea',
-                  style: TextStyle(
-                    fontSize: 16,
+                  style: context.textStyles.title.copyWith(
                     fontWeight: FontWeight.w700,
-                    color: AppColors.onSurface,
+                    color: context.colorScheme.onSurface,
                   ),
                 ),
               ),
@@ -173,30 +172,28 @@ class _TaskTile extends StatelessWidget {
       leading: Container(
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: AppColors.primaryContainer,
+          color: context.colorScheme.primaryContainer,
           borderRadius: BorderRadius.circular(10),
         ),
-        child: const Icon(
+        child: Icon(
           Icons.assignment_outlined,
           size: 20,
-          color: AppColors.primary,
+          color: context.colorScheme.primary,
         ),
       ),
       title: Text(
         title,
-        style: const TextStyle(
-          fontSize: 14,
+        style: context.textStyles.body.copyWith(
           fontWeight: FontWeight.w600,
-          color: AppColors.onSurface,
+          color: context.colorScheme.onSurface,
         ),
       ),
       subtitle: subtitle == null
           ? null
           : Text(
               subtitle,
-              style: const TextStyle(
-                fontSize: 12,
-                color: AppColors.onSurfaceVariant,
+              style: context.textStyles.caption.copyWith(
+                color: context.colorScheme.onSurfaceVariant,
               ),
             ),
       trailing: _statusBadge(task.status),
@@ -211,24 +208,21 @@ StatusBadge _statusBadge(TaskStatus status) {
     case TaskStatus.PENDING:
       return StatusBadge.fromType(StatusType.pending);
     case TaskStatus.IN_PROGRESS:
-      return const StatusBadge(
+      return StatusBadge(
         label: 'En curso',
-        color: AppColors.online,
-        backgroundColor: AppColors.onlineBg,
+        tone: (p) => p.taskInProgress,
         icon: Icons.play_arrow,
       );
     case TaskStatus.COMPLETED:
-      return const StatusBadge(
+      return StatusBadge(
         label: 'Completada',
-        color: AppColors.approved,
-        backgroundColor: AppColors.approvedBg,
+        tone: (p) => p.taskCompleted,
         icon: Icons.check_circle,
       );
     case TaskStatus.CANCELLED:
-      return const StatusBadge(
+      return StatusBadge(
         label: 'Cancelada',
-        color: AppColors.offline,
-        backgroundColor: AppColors.offlineBg,
+        tone: (p) => p.taskCancelled,
         icon: Icons.cancel,
       );
   }

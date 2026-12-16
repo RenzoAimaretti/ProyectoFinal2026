@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/theme_context.dart';
 import '../../core/utils/decimal_parser.dart';
 import '../../domain/models/catalogs.dart';
 import '../../domain/models/enums.dart';
@@ -269,10 +269,12 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
           ),
         ];
       case null:
-        return const [
+        return [
           Text(
             'Seleccioná un tipo de actividad para ver los campos.',
-            style: TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant),
+            style: context.textStyles.label.copyWith(
+              color: context.colorScheme.onSurfaceVariant,
+            ),
           ),
         ];
     }
@@ -310,41 +312,41 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
         width: double.infinity,
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: AppColors.pendingBg,
+          color: context.palette.warning.container,
           borderRadius: BorderRadius.circular(12),
         ),
-        child: const Text(
+        child: Text(
           _noFirmMessage,
-          style: TextStyle(fontSize: 13, color: AppColors.pending),
+          style: context.textStyles.label.copyWith(
+            color: context.palette.warning.color,
+          ),
         ),
       );
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'Firma',
-          style: TextStyle(
-            fontSize: 13,
+          style: context.textStyles.label.copyWith(
             fontWeight: FontWeight.w500,
-            color: AppColors.onSurfaceVariant,
+            color: context.colorScheme.onSurfaceVariant,
           ),
         ),
         const SizedBox(height: 6),
         Row(
           children: [
-            const Icon(
+            Icon(
               Icons.business,
               size: 20,
-              color: AppColors.onSurfaceVariant,
+              color: context.colorScheme.onSurfaceVariant,
             ),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
                 _companyName ?? 'Firma seleccionada',
-                style: const TextStyle(
-                  fontSize: 15,
-                  color: AppColors.onSurface,
+                style: context.textStyles.emphasis.copyWith(
+                  color: context.colorScheme.onSurface,
                 ),
               ),
             ),
@@ -373,27 +375,25 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
       listenable: widget.viewModel,
       builder: (context, _) {
         return Scaffold(
-          backgroundColor: AppColors.surface,
+          backgroundColor: context.colorScheme.surface,
           appBar: AppBar(title: const Text('Actividad de Maquinaria')),
           body: SingleChildScrollView(
             padding: const EdgeInsets.all(20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Máquina',
-                  style: TextStyle(
-                    fontSize: 16,
+                  style: context.textStyles.title.copyWith(
                     fontWeight: FontWeight.w700,
-                    color: AppColors.onSurface,
+                    color: context.colorScheme.onSurface,
                   ),
                 ),
                 const SizedBox(height: 4),
-                const Text(
+                Text(
                   'Registrá una actividad sobre la máquina seleccionada.',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: AppColors.onSurfaceVariant,
+                  style: context.textStyles.label.copyWith(
+                    color: context.colorScheme.onSurfaceVariant,
                   ),
                 ),
                 const SizedBox(height: 16),

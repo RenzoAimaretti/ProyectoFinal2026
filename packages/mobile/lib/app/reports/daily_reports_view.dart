@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/theme_context.dart';
 import '../../domain/models/daily_report_summary.dart';
 import '../../domain/models/enums.dart';
 import '../../presentation/components/badges/status_badge.dart';
@@ -86,28 +86,26 @@ class _DailyReportTile extends StatelessWidget {
       leading: Container(
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: AppColors.primaryContainer,
+          color: context.colorScheme.primaryContainer,
           borderRadius: BorderRadius.circular(10),
         ),
-        child: const Icon(
+        child: Icon(
           Icons.landscape,
           size: 20,
-          color: AppColors.primary,
+          color: context.colorScheme.primary,
         ),
       ),
       title: Text(
         '${report.lotName} · ${report.laborName}',
-        style: const TextStyle(
-          fontSize: 14,
+        style: context.textStyles.body.copyWith(
           fontWeight: FontWeight.w600,
-          color: AppColors.onSurface,
+          color: context.colorScheme.onSurface,
         ),
       ),
       subtitle: Text(
         '${formatDateText(report.date)} · ${formatDecimal(report.hectares)} ha',
-        style: const TextStyle(
-          fontSize: 12,
-          color: AppColors.onSurfaceVariant,
+        style: context.textStyles.caption.copyWith(
+          color: context.colorScheme.onSurfaceVariant,
         ),
       ),
       trailing: rejected
@@ -121,10 +119,9 @@ class _DailyReportTile extends StatelessWidget {
       case DailyReportStatus.APPROVED:
         return StatusBadge.fromType(StatusType.approved);
       case DailyReportStatus.REJECTED:
-        return const StatusBadge(
+        return StatusBadge(
           label: 'Rechazado',
-          color: AppColors.offline,
-          backgroundColor: AppColors.offlineBg,
+          tone: (p) => p.rejected,
           icon: Icons.cancel,
         );
       case DailyReportStatus.PENDING_APPROVAL:

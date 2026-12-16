@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/theme_context.dart';
 import '../badges/sync_pending_badge.dart';
 import '../badges/sync_rejected_badge.dart';
 
@@ -65,10 +65,14 @@ class _ConnectivityChip extends StatelessWidget {
       builder: (context, snapshot) {
         final isOnline = snapshot.data;
         if (isOnline == null) return const SizedBox.shrink();
-        final color = isOnline ? AppColors.online : AppColors.offline;
+        final color = isOnline
+            ? context.palette.online.color
+            : context.palette.offline.color;
         return _Pill(
           color: color,
-          background: isOnline ? AppColors.onlineBg : AppColors.offlineBg,
+          background: isOnline
+              ? context.palette.online.container
+              : context.palette.offline.container,
           icon: isOnline ? Icons.cloud_done_rounded : Icons.cloud_off_rounded,
           label: isOnline ? 'En línea' : 'Sin conexión',
         );
@@ -93,9 +97,9 @@ class _PendingState extends StatelessWidget {
         if (count > 0) {
           return PendingCountPill(count: count);
         }
-        return const _Pill(
-          color: AppColors.approved,
-          background: AppColors.approvedBg,
+        return _Pill(
+          color: context.palette.syncSynced.color,
+          background: context.palette.syncSynced.container,
           icon: Icons.done_all_rounded,
           label: 'Todo sincronizado',
         );
@@ -134,8 +138,7 @@ class _Pill extends StatelessWidget {
           const SizedBox(width: 4),
           Text(
             label,
-            style: TextStyle(
-              fontSize: 12,
+            style: context.textStyles.caption.copyWith(
               fontWeight: FontWeight.w600,
               color: color,
             ),

@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/theme_context.dart';
 
 /// Badge "pendientes de sincronización" (design §7).
 ///
@@ -41,27 +41,26 @@ class PendingCountPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: AppColors.pendingBg,
+        color: context.palette.syncPending.container,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: AppColors.pending.withValues(alpha: 0.3),
+          color: context.palette.syncPending.color.withValues(alpha: 0.3),
         ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
+          Icon(
             Icons.sync_rounded,
             size: 14,
-            color: AppColors.pending,
+            color: context.palette.syncPending.color,
           ),
           const SizedBox(width: 4),
           Text(
             '$count pendiente${count == 1 ? '' : 's'}',
-            style: const TextStyle(
-              fontSize: 12,
+            style: context.textStyles.caption.copyWith(
               fontWeight: FontWeight.w600,
-              color: AppColors.pending,
+              color: context.palette.syncPending.color,
             ),
           ),
         ],

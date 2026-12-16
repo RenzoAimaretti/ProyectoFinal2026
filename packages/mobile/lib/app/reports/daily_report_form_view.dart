@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/theme_context.dart';
 import '../../core/utils/decimal_parser.dart';
 import '../../domain/errors.dart';
 import '../../domain/models/catalogs.dart';
@@ -315,19 +315,18 @@ class _DailyReportFormViewState extends State<DailyReportFormView> {
       margin: const EdgeInsets.fromLTRB(20, 8, 20, 0),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainer,
+        color: context.palette.surfaceContainer,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.outlineVariant),
+        border: Border.all(color: context.colorScheme.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Tarea',
-            style: TextStyle(
-              fontSize: 13,
+            style: context.textStyles.label.copyWith(
               fontWeight: FontWeight.w600,
-              color: AppColors.onSurfaceVariant,
+              color: context.colorScheme.onSurfaceVariant,
             ),
           ),
           const SizedBox(height: 10),
@@ -355,13 +354,13 @@ class _DailyReportFormViewState extends State<DailyReportFormView> {
         width: double.infinity,
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: AppColors.offlineBg,
+          color: context.palette.error.container,
           borderRadius: BorderRadius.circular(16),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(Icons.block, color: AppColors.offline),
+            Icon(Icons.block, color: context.palette.error.color),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -369,18 +368,16 @@ class _DailyReportFormViewState extends State<DailyReportFormView> {
                 children: [
                   Text(
                     message,
-                    style: const TextStyle(
-                      fontSize: 15,
+                    style: context.textStyles.emphasis.copyWith(
                       fontWeight: FontWeight.w600,
-                      color: AppColors.offline,
+                      color: context.palette.error.color,
                     ),
                   ),
                   const SizedBox(height: 4),
-                  const Text(
+                  Text(
                     'Sin receta agronómica no se puede cargar el parte de esta tarea.',
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: AppColors.onSurfaceVariant,
+                    style: context.textStyles.label.copyWith(
+                      color: context.colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ],
@@ -400,18 +397,16 @@ class _DailyReportFormViewState extends State<DailyReportFormView> {
       children: [
         Text(
           title,
-          style: const TextStyle(
-            fontSize: 16,
+          style: context.textStyles.title.copyWith(
             fontWeight: FontWeight.w700,
-            color: AppColors.onSurface,
+            color: context.colorScheme.onSurface,
           ),
         ),
         const SizedBox(height: 4),
         Text(
           subtitle,
-          style: const TextStyle(
-            fontSize: 13,
-            color: AppColors.onSurfaceVariant,
+          style: context.textStyles.label.copyWith(
+            color: context.colorScheme.onSurfaceVariant,
           ),
         ),
       ],
@@ -532,12 +527,11 @@ class _DailyReportFormViewState extends State<DailyReportFormView> {
             onPathsChanged: widget.viewModel.setPickedPhotos,
           ),
           const SizedBox(height: 24),
-          const Text(
+          Text(
             'Resumen',
-            style: TextStyle(
-              fontSize: 16,
+            style: context.textStyles.title.copyWith(
               fontWeight: FontWeight.w700,
-              color: AppColors.onSurface,
+              color: context.colorScheme.onSurface,
             ),
           ),
           const SizedBox(height: 12),
@@ -545,9 +539,9 @@ class _DailyReportFormViewState extends State<DailyReportFormView> {
             width: double.infinity,
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: context.colorScheme.surface,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.outlineVariant),
+              border: Border.all(color: context.colorScheme.outlineVariant),
             ),
             child: Column(
               children: [
@@ -626,18 +620,16 @@ class _HeaderField extends StatelessWidget {
       children: [
         Text(
           label,
-          style: const TextStyle(
-            fontSize: 12,
-            color: AppColors.onSurfaceVariant,
+          style: context.textStyles.caption.copyWith(
+            color: context.colorScheme.onSurfaceVariant,
           ),
         ),
         const SizedBox(height: 2),
         Text(
           value,
-          style: const TextStyle(
-            fontSize: 14,
+          style: context.textStyles.body.copyWith(
             fontWeight: FontWeight.w600,
-            color: AppColors.onSurface,
+            color: context.colorScheme.onSurface,
           ),
         ),
       ],
@@ -659,17 +651,15 @@ class _SummaryRow extends StatelessWidget {
       children: [
         Text(
           label,
-          style: const TextStyle(
-            fontSize: 13,
-            color: AppColors.onSurfaceVariant,
+          style: context.textStyles.label.copyWith(
+            color: context.colorScheme.onSurfaceVariant,
           ),
         ),
         Text(
           value,
-          style: const TextStyle(
-            fontSize: 14,
+          style: context.textStyles.body.copyWith(
             fontWeight: FontWeight.w600,
-            color: AppColors.onSurface,
+            color: context.colorScheme.onSurface,
           ),
         ),
       ],

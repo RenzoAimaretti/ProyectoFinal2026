@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/theme_context.dart';
 import '../../domain/models/enums.dart';
 import '../../domain/models/reception_summary.dart';
 import '../../presentation/components/badges/status_badge.dart';
@@ -75,28 +75,26 @@ class _ReceptionTile extends StatelessWidget {
       leading: Container(
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: AppColors.primaryContainer,
+          color: context.colorScheme.primaryContainer,
           borderRadius: BorderRadius.circular(10),
         ),
-        child: const Icon(
+        child: Icon(
           Icons.inventory_2_outlined,
           size: 20,
-          color: AppColors.primary,
+          color: context.colorScheme.primary,
         ),
       ),
       title: Text(
         reception.clientName,
-        style: const TextStyle(
-          fontSize: 14,
+        style: context.textStyles.body.copyWith(
           fontWeight: FontWeight.w600,
-          color: AppColors.onSurface,
+          color: context.colorScheme.onSurface,
         ),
       ),
       subtitle: Text(
         formatDateText(reception.date),
-        style: const TextStyle(
-          fontSize: 12,
-          color: AppColors.onSurfaceVariant,
+        style: context.textStyles.caption.copyWith(
+          color: context.colorScheme.onSurfaceVariant,
         ),
       ),
       trailing: rejected
@@ -108,17 +106,15 @@ class _ReceptionTile extends StatelessWidget {
   StatusBadge _statusBadge(ReceptionStatus status) {
     switch (status) {
       case ReceptionStatus.VALIDATED:
-        return const StatusBadge(
+        return StatusBadge(
           label: 'Validada',
-          color: AppColors.approved,
-          backgroundColor: AppColors.approvedBg,
+          tone: (p) => p.approved,
           icon: Icons.check_circle,
         );
       case ReceptionStatus.REJECTED:
-        return const StatusBadge(
+        return StatusBadge(
           label: 'Rechazada',
-          color: AppColors.offline,
-          backgroundColor: AppColors.offlineBg,
+          tone: (p) => p.rejected,
           icon: Icons.cancel,
         );
       case ReceptionStatus.PENDING_VALIDATION:

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/theme_context.dart';
 
 /// Dropdown estandarizado del Design System Agropecuario.
 ///
@@ -61,10 +61,9 @@ class CustomDropdown<T> extends StatelessWidget {
         // ── Label ───────────────────────────────────────────────────────
         Text(
           label,
-          style: const TextStyle(
-            fontSize: 13,
+          style: context.textStyles.label.copyWith(
             fontWeight: FontWeight.w500,
-            color: AppColors.onSurfaceVariant,
+            color: context.colorScheme.onSurfaceVariant,
           ),
         ),
         const SizedBox(height: 6),
@@ -72,6 +71,7 @@ class CustomDropdown<T> extends StatelessWidget {
         // ── Dropdown ────────────────────────────────────────────────────
         LayoutBuilder(
           builder: (context, constraints) => _buildField(
+            context,
             compact: constraints.maxWidth < compactWidth,
           ),
         ),
@@ -79,7 +79,7 @@ class CustomDropdown<T> extends StatelessWidget {
     );
   }
 
-  Widget _buildField({required bool compact}) {
+  Widget _buildField(BuildContext context, {required bool compact}) {
     return DropdownButtonFormField<T>(
       initialValue: value,
       items: items,
@@ -92,24 +92,23 @@ class CustomDropdown<T> extends StatelessWidget {
       ),
       onChanged: enabled ? onChanged : null,
       isExpanded: true,
-      icon: const Icon(
+      icon: Icon(
         Icons.keyboard_arrow_down_rounded,
-        color: AppColors.onSurfaceVariant,
+        color: context.colorScheme.onSurfaceVariant,
       ),
-      style: const TextStyle(
-        fontSize: 15,
-        color: AppColors.onSurface,
+      style: context.textStyles.emphasis.copyWith(
+        color: context.colorScheme.onSurface,
       ),
       decoration: InputDecoration(
         filled: true,
         fillColor: enabled
-            ? AppColors.surfaceContainer
-            : AppColors.surfaceContainerHigh,
+            ? context.palette.surfaceContainer
+            : context.palette.surfaceContainerHigh,
         prefixIcon: prefixIcon != null
             ? Icon(
                 prefixIcon,
                 size: 20,
-                color: AppColors.onSurfaceVariant,
+                color: context.colorScheme.onSurfaceVariant,
               )
             : null,
         contentPadding: EdgeInsets.symmetric(
@@ -118,30 +117,30 @@ class CustomDropdown<T> extends StatelessWidget {
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.outline),
+          borderSide: BorderSide(color: context.colorScheme.outline),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.outlineVariant),
+          borderSide: BorderSide(color: context.colorScheme.outlineVariant),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(
-            color: AppColors.primary,
+          borderSide: BorderSide(
+            color: context.colorScheme.primary,
             width: 2,
           ),
         ),
         disabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.outlineVariant),
+          borderSide: BorderSide(color: context.colorScheme.outlineVariant),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.offline),
+          borderSide: BorderSide(color: context.colorScheme.error),
         ),
         errorText: errorText,
       ),
-      dropdownColor: AppColors.surface,
+      dropdownColor: context.colorScheme.surface,
     );
   }
 }

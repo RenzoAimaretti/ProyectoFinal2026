@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/theme_context.dart';
 import '../../../core/utils/decimal_parser.dart';
 import '../buttons/secondary_button.dart';
 import 'custom_dropdown.dart';
@@ -102,7 +102,9 @@ class _InputItemsEditorState extends State<InputItemsEditor> {
             value: o.id,
             child: Text(
               o.compatible ? o.label : '${o.label} · Fuera de labor',
-              style: TextStyle(color: o.compatible ? null : AppColors.pending),
+              style: TextStyle(
+                color: o.compatible ? null : context.palette.warning.color,
+              ),
               overflow: TextOverflow.ellipsis,
             ),
           ),
@@ -149,9 +151,9 @@ class _InputItemsEditorState extends State<InputItemsEditor> {
       key: ValueKey(line),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.outlineVariant),
+        border: Border.all(color: context.colorScheme.outlineVariant),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -180,9 +182,9 @@ class _InputItemsEditorState extends State<InputItemsEditor> {
               IconButton(
                 onPressed: () => _removeLine(index),
                 tooltip: 'Quitar insumo',
-                icon: const Icon(
+                icon: Icon(
                   Icons.delete_outline,
-                  color: AppColors.offline,
+                  color: context.colorScheme.error,
                 ),
               ),
             ],
@@ -194,12 +196,14 @@ class _InputItemsEditorState extends State<InputItemsEditor> {
               width: double.infinity,
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: AppColors.pendingBg,
+                color: context.palette.warning.container,
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: const Text(
+              child: Text(
                 'Este insumo está fuera de las categorías de la labor. Podés continuar.',
-                style: TextStyle(color: AppColors.pending, fontSize: 12),
+                style: context.textStyles.caption.copyWith(
+                  color: context.palette.warning.color,
+                ),
               ),
             ),
           ],
@@ -253,13 +257,12 @@ class _InputItemsEditorState extends State<InputItemsEditor> {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (_lines.isEmpty)
-          const Padding(
-            padding: EdgeInsets.only(bottom: 12),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
             child: Text(
               'Sin insumos cargados',
-              style: TextStyle(
-                fontSize: 13,
-                color: AppColors.onSurfaceVariant,
+              style: context.textStyles.label.copyWith(
+                color: context.colorScheme.onSurfaceVariant,
               ),
             ),
           ),

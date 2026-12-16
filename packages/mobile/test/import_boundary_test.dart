@@ -11,8 +11,8 @@ import 'package:flutter_test/flutter_test.dart';
 ///   on use cases and domain ports, never on concrete adapters in `lib/data`
 ///   nor on infrastructure packages ("Widgets do not instantiate repositories
 ///   or services").
-/// - `lib/main.dart` is the composition root and is exempt: it wires the
-///   concrete implementations.
+/// - `lib/main.dart` and `lib/composition/` are the composition root and are
+///   exempt: they wire the concrete implementations. Neither is scanned.
 ///
 /// Both `import` and `export` directives count, with any relative depth or the
 /// `package:mobile/` form.

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/theme_context.dart';
 
 /// Botón primario reutilizable del Design System Agropecuario.
 ///
@@ -24,12 +24,12 @@ class PrimaryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final child = isLoading
-        ? const SizedBox(
+        ? SizedBox(
             height: 20,
             width: 20,
             child: CircularProgressIndicator(
               strokeWidth: 2,
-              color: AppColors.onPrimary,
+              color: context.colorScheme.onPrimary,
             ),
           )
         : icon != null
@@ -46,10 +46,14 @@ class PrimaryButton extends StatelessWidget {
     final button = FilledButton(
       onPressed: isLoading ? null : onPressed,
       style: FilledButton.styleFrom(
-        backgroundColor: AppColors.primary,
-        foregroundColor: AppColors.onPrimary,
-        disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.5),
-        disabledForegroundColor: AppColors.onPrimary.withValues(alpha: 0.7),
+        backgroundColor: context.colorScheme.primary,
+        foregroundColor: context.colorScheme.onPrimary,
+        disabledBackgroundColor: context.colorScheme.primary.withValues(
+          alpha: 0.5,
+        ),
+        disabledForegroundColor: context.colorScheme.onPrimary.withValues(
+          alpha: 0.7,
+        ),
         minimumSize: const Size(0, 48),
         padding: const EdgeInsets.symmetric(horizontal: 24),
         shape: RoundedRectangleBorder(

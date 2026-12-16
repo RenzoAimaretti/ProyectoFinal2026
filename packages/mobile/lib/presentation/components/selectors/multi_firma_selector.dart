@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/theme_context.dart';
 
 /// Razón social disponible en el selector de firmas.
 class FirmaRazonSocial {
@@ -7,7 +7,7 @@ class FirmaRazonSocial {
     required this.id,
     required this.name,
     required this.initials,
-    this.color = AppColors.primary,
+    this.colorIndex = 0,
   });
 
   final String id;
@@ -16,8 +16,9 @@ class FirmaRazonSocial {
   /// Iniciales que se muestran en el avatar (máx 2 chars).
   final String initials;
 
-  /// Color del avatar y borde cuando está seleccionado.
-  final Color color;
+  /// Which of the theme's firm colors paints the avatar and the selected
+  /// border (`AppPalette.firmColors`, cycled by index).
+  final int colorIndex;
 
   /// Razones sociales predefinidas del grupo Eliggi.
   static const List<FirmaRazonSocial> predefined = [
@@ -25,19 +26,18 @@ class FirmaRazonSocial {
       id: 'eliggi',
       name: 'Eliggi',
       initials: 'EL',
-      color: Color(0xFF2E6F40),
     ),
     FirmaRazonSocial(
       id: 'eliggi_tufoni',
       name: 'Eliggi Tufoni',
       initials: 'ET',
-      color: Color(0xFF795548),
+      colorIndex: 1,
     ),
     FirmaRazonSocial(
       id: 'eliggi_nestor',
       name: 'Eliggi Néstor',
       initials: 'EN',
-      color: Color(0xFF0288D1),
+      colorIndex: 2,
     ),
   ];
 }
@@ -97,12 +97,11 @@ class MultiFirmaSelector extends StatelessWidget {
         // ── Label ───────────────────────────────────────────────────────
         Row(
           children: [
-            const Text(
+            Text(
               'Razón social / Firma',
-              style: TextStyle(
-                fontSize: 13,
+              style: context.textStyles.label.copyWith(
                 fontWeight: FontWeight.w500,
-                color: AppColors.onSurfaceVariant,
+                color: context.colorScheme.onSurfaceVariant,
               ),
             ),
             if (prompt != null) ...[
@@ -112,10 +111,9 @@ class MultiFirmaSelector extends StatelessWidget {
                   prompt!,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 13,
+                  style: context.textStyles.label.copyWith(
                     fontWeight: FontWeight.w600,
-                    color: AppColors.pending,
+                    color: context.palette.warning.color,
                   ),
                 ),
               ),
@@ -157,6 +155,7 @@ class _FirmaChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final color = context.palette.firmColor(razon.colorIndex);
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
@@ -170,11 +169,11 @@ class _FirmaChip extends StatelessWidget {
         ),
         decoration: BoxDecoration(
           color: isSelected
-              ? razon.color.withValues(alpha: 0.1)
-              : AppColors.surfaceContainer,
+              ? color.withValues(alpha: 0.1)
+              : context.palette.surfaceContainer,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: isSelected ? razon.color : AppColors.outlineVariant,
+            color: isSelected ? color : context.colorScheme.outlineVariant,
             width: isSelected ? 2 : 1,
           ),
         ),
@@ -186,16 +185,15 @@ class _FirmaChip extends StatelessWidget {
               width: 32,
               height: 32,
               decoration: BoxDecoration(
-                color: razon.color,
+                color: color,
                 borderRadius: BorderRadius.circular(8),
               ),
               alignment: Alignment.center,
               child: Text(
                 razon.initials,
-                style: const TextStyle(
-                  fontSize: 12,
+                style: context.textStyles.caption.copyWith(
                   fontWeight: FontWeight.w700,
-                  color: Colors.white,
+                  color: context.colorScheme.onPrimary,
                 ),
               ),
             ),
@@ -204,10 +202,11 @@ class _FirmaChip extends StatelessWidget {
             // Nombre
             Text(
               razon.name,
-              style: TextStyle(
-                fontSize: 13,
+              style: context.textStyles.label.copyWith(
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                color: isSelected ? razon.color : AppColors.onSurfaceVariant,
+                color: isSelected
+                    ? color
+                    : context.colorScheme.onSurfaceVariant,
               ),
             ),
 
@@ -217,7 +216,7 @@ class _FirmaChip extends StatelessWidget {
               Icon(
                 Icons.check_circle,
                 size: 16,
-                color: razon.color,
+                color: color,
               ),
             ],
           ],

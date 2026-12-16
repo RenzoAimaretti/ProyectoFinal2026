@@ -84,6 +84,16 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  # Fraunces and Inter, the web's display and body faces (D1, L65). Variable
+  # fonts under the SIL Open Font License (assets/fonts/OFL-*.txt).
+  fonts:
+    - family: Fraunces
+      fonts:
+        - asset: assets/fonts/Fraunces-Variable.ttf
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Variable.ttf
+
   # To add assets to your application, add an assets section, like this:
   # assets:
   #   - images/a_dot_burr.jpeg

@@ -44,8 +44,10 @@ class SyncBackoffPolicy {
 ///
 /// Drena `SyncQueue` en FIFO, despacha por `entity` a un registry de handlers
 /// y aplica retry/backoff. No conoce entidades concretas ni drift/http: solo
-/// depende de los puertos. `runCycle()` es la única API pública; sin timers,
-/// los disparadores viven en el composition root (`main.dart`).
+/// depende de los puertos. `runCycle()` es la única API pública; sin timers.
+/// The triggers (start-up, login, outbox writes, connectivity, app resume)
+/// live in `SessionFlow` (`lib/app/session/session_flow.dart`); the engine is
+/// built in the composition root (`lib/composition/app_dependencies.dart`).
 class SyncEngine {
   SyncEngine({
     required SyncQueuePort queue,

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/theme_context.dart';
 import '../../domain/models/enums.dart';
 import '../../domain/models/machine_history_entry.dart';
 import '../../presentation/components/badges/sync_rejected_badge.dart';
@@ -87,28 +87,26 @@ class _ActivityTile extends StatelessWidget {
       leading: Container(
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: AppColors.primaryContainer,
+          color: context.colorScheme.primaryContainer,
           borderRadius: BorderRadius.circular(10),
         ),
-        child: const Icon(
+        child: Icon(
           Icons.agriculture_outlined,
           size: 20,
-          color: AppColors.primary,
+          color: context.colorScheme.primary,
         ),
       ),
       title: Text(
         activity.machineName,
-        style: const TextStyle(
-          fontSize: 14,
+        style: context.textStyles.body.copyWith(
           fontWeight: FontWeight.w600,
-          color: AppColors.onSurface,
+          color: context.colorScheme.onSurface,
         ),
       ),
       subtitle: Text(
         '${activity.isTaskUsage ? 'Uso por tarea' : _typeLabel(activity.type!)} · ${formatDateText(activity.date)}',
-        style: const TextStyle(
-          fontSize: 12,
-          color: AppColors.onSurfaceVariant,
+        style: context.textStyles.caption.copyWith(
+          color: context.colorScheme.onSurfaceVariant,
         ),
       ),
       trailing: rejected ? const RejectedRecordBadge() : null,
