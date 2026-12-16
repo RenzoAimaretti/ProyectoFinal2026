@@ -1,4 +1,5 @@
 import '../../domain/errors.dart';
+import '../../domain/models/session.dart';
 import '../../domain/models/sync_queue_item.dart';
 import '../../domain/repositories/access_token_refresher.dart';
 import '../../domain/repositories/session_repository.dart';
@@ -13,8 +14,9 @@ import '../../domain/services/sync_entity_handler.dart';
 /// - a missing row, or a row of another user → [SyncPermanentException], so
 ///   the row ends `FAILED` and is never pushed with this session's token
 ///   (another user's row left in the outbox after a cleared session);
-/// - no session token → [SyncSessionUnavailableException], so the row stays
-///   `PENDING` until the operator logs back in;
+/// - no session token, or a session store that fails to read →
+///   [SyncSessionUnavailableException], so the row stays `PENDING` until the
+///   operator logs back in or the store answers again (H73);
 /// - a 401 with the refreshed token → [SyncPermanentException];
 /// - a failed refresh throws what the [AccessTokenRefresher] throws (a
 ///   rejected refresh is permanent, a network failure or a 5xx is retriable,
@@ -54,7 +56,17 @@ abstract class OwnedRowSyncHandler<R> implements SyncEntityHandler {
       throw SyncPermanentException(notFoundMessage(item.entityId));
     }
 
-    final session = await _sessionRepository.current();
+    final Session? session;
+    try {
+      session = await _sessionRepository.current();
+    } on Exception {
+      // The session store failed (a secure storage platform error, a vault
+      // timeout): like no session, the row stays PENDING and a later cycle
+      // tries again, instead of the engine marking it FAILED (H73).
+      throw const SyncSessionUnavailableException(
+        'No se pudo leer la sesión para sincronizar',
+      );
+    }
     final token = session?.token ?? '';
     if (session == null || token.isEmpty) {
       throw const SyncSessionUnavailableException(

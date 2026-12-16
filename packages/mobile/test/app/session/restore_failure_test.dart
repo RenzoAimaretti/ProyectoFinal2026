@@ -46,6 +46,19 @@ void main() {
     await db.close();
   });
 
+  testWidgets('a vault read that never completes at start-up lands on login '
+      'once it times out (H74)', (tester) async {
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    await _row(db);
+    final vault = FakeTokenVault()..hangingCalls = 1;
+    await tester.pumpWidget(MyApp(database: db, tokenVault: vault));
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+    expect(find.byType(LoginView), findsOneWidget);
+    expect(find.byType(DashboardView), findsNothing);
+    await db.close();
+  });
+
   testWidgets(
     'a legacy row whose migration write fails lands on login and keeps its tokens',
     (tester) async {

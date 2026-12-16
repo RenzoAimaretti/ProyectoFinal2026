@@ -8,6 +8,21 @@ import 'package:mobile/domain/repositories/session_repository.dart';
 /// In-memory [SessionRepository] with hooks to interleave a token refresh or
 /// a logout with a firm change, the way they race in the real app.
 class _ScriptedSessionRepository implements SessionRepository {
+  @override
+  Future<bool> clearIfCurrent({
+    required String userId,
+    required String? refreshToken,
+  }) async {
+    final stored = await current();
+    if (stored == null ||
+        stored.userId != userId ||
+        stored.refreshToken != refreshToken) {
+      return false;
+    }
+    await clear();
+    return true;
+  }
+
   Session? stored;
   int saveCount = 0;
 

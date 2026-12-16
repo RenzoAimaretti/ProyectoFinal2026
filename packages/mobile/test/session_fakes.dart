@@ -21,11 +21,25 @@ class FakeTokenVault implements TokenVault {
   /// Completes when a [write] is waiting on [writeGate].
   Completer<void> writeStarted = Completer<void>();
 
+  /// How many of the next calls (read, write or delete) never complete, like
+  /// a platform call that hangs (H74).
+  int hangingCalls = 0;
+
+  Future<void> _maybeHang() {
+    if (hangingCalls == 0) return Future<void>.value();
+    hangingCalls--;
+    return Completer<void>().future;
+  }
+
   @override
-  Future<SessionTokens?> read() async => stored;
+  Future<SessionTokens?> read() async {
+    await _maybeHang();
+    return stored;
+  }
 
   @override
   Future<void> write(SessionTokens tokens) async {
+    await _maybeHang();
     writes++;
     final error = writeError;
     if (error != null) throw error;
@@ -40,6 +54,7 @@ class FakeTokenVault implements TokenVault {
 
   @override
   Future<void> delete() async {
+    await _maybeHang();
     deletes++;
     final error = deleteError;
     if (error != null) throw error;

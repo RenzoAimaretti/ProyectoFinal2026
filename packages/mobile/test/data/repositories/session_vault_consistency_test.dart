@@ -475,6 +475,7 @@ void main() {
         );
         final photos = PathProviderPhotoStorageRepository(
           documentsDirectory: () async => docs,
+          temporaryDirectory: () async => Directory('${docs.path}/cache'),
         );
         final src = File('${docs.path}/src.jpg')..writeAsBytesSync([1, 2, 3]);
         final stored = await photos.copyToAppDocs(src.path);

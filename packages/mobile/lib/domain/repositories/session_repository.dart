@@ -22,4 +22,15 @@ abstract class SessionRepository {
     required String userId,
     required String? refreshToken,
   });
+
+  /// Clears the stored session only if it is still the one for [userId] with
+  /// [refreshToken], in one atomic step. Returns whether it was cleared.
+  ///
+  /// A rejected token refresh ends the session it started from, never a new
+  /// login (of another user, or of the same user) that landed meanwhile
+  /// (H72).
+  Future<bool> clearIfCurrent({
+    required String userId,
+    required String? refreshToken,
+  });
 }

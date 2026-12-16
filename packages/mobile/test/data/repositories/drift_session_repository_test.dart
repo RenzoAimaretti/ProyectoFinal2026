@@ -294,6 +294,149 @@ void main() {
     });
   });
 
+  group('a vault call that never completes times out (H74)', () {
+    const timeout = Duration(milliseconds: 50);
+    late DriftSessionRepository timed;
+
+    setUp(() => timed = DriftSessionRepository(
+          db,
+          tokenVault: vault,
+          vaultTimeout: timeout,
+        ));
+
+    test('a hanging read fails with a timeout and frees the lock', () async {
+      await timed.save(withRefresh());
+      vault.hangingCalls = 1;
+
+      await expectLater(timed.current(), throwsA(isA<TimeoutException>()));
+
+      final stored = await timed.current();
+      expect(stored!.userId, 'u-1');
+      expect(stored.refreshToken, 'jwt-refresh');
+    });
+
+    test('a hanging login write fails with a timeout and stores no row',
+        () async {
+      vault.hangingCalls = 1;
+
+      await expectLater(
+        timed.save(withRefresh()),
+        throwsA(isA<TimeoutException>()),
+      );
+
+      expect(await rawRows(), isEmpty);
+      await timed.save(withRefresh(userId: 'u-2'));
+      expect((await timed.current())!.userId, 'u-2');
+    });
+
+    test('a hanging clear fails with a timeout; the next clear works',
+        () async {
+      await timed.save(withRefresh());
+      vault.hangingCalls = 1;
+
+      await expectLater(timed.clear(), throwsA(isA<TimeoutException>()));
+
+      await timed.clear();
+      expect(vault.stored, isNull);
+      expect(await rawRows(), isEmpty);
+      expect(await timed.current(), isNull);
+    });
+
+    test('operations queued behind a hanging call still run, in order',
+        () async {
+      await timed.save(withRefresh());
+      vault.hangingCalls = 1;
+
+      final stuck = timed.current();
+      final logout = timed.clear();
+      final login = timed.save(withRefresh(userId: 'u-2', ref: 'ref-b'));
+
+      await expectLater(stuck, throwsA(isA<TimeoutException>()));
+      await logout;
+      await login;
+      final stored = await timed.current();
+      expect(stored!.userId, 'u-2');
+      expect(stored.refreshToken, 'ref-b');
+    });
+
+    test('the default timeout is a few seconds', () {
+      expect(
+        DriftSessionRepository.defaultVaultTimeout,
+        const Duration(seconds: 5),
+      );
+    });
+  });
+
+  group('clearIfCurrent (H72)', () {
+    test('clears the session it names, row and tokens', () async {
+      await sut.save(withRefresh());
+
+      final cleared = await sut.clearIfCurrent(
+        userId: 'u-1',
+        refreshToken: 'jwt-refresh',
+      );
+
+      expect(cleared, isTrue);
+      expect(vault.stored, isNull);
+      expect(await rawRows(), isEmpty);
+      expect(await sut.current(), isNull);
+    });
+
+    test('keeps a session of another user or with another refresh token',
+        () async {
+      for (final stored in [
+        withRefresh(userId: 'u-2'),
+        withRefresh(ref: 'rotated'),
+      ]) {
+        await sut.save(stored);
+
+        final cleared = await sut.clearIfCurrent(
+          userId: 'u-1',
+          refreshToken: 'jwt-refresh',
+        );
+
+        expect(cleared, isFalse);
+        final kept = await sut.current();
+        expect(kept!.userId, stored.userId);
+        expect(kept.refreshToken, stored.refreshToken);
+        expect(vault.deletes, 0);
+      }
+    });
+
+    test('without a session it clears nothing', () async {
+      final cleared = await sut.clearIfCurrent(
+        userId: 'u-1',
+        refreshToken: 'jwt-refresh',
+      );
+
+      expect(cleared, isFalse);
+      expect(vault.deletes, 0);
+    });
+
+    test('issued while a new login writes its tokens, it keeps that login',
+        () async {
+      await sut.save(withRefresh());
+      vault
+        ..writeStarted = Completer<void>()
+        ..writeGate = Completer<void>();
+      final gate = vault.writeGate!;
+
+      final login = sut.save(withRefresh(userId: 'u-2', ref: 'ref-b'));
+      await vault.writeStarted.future;
+      final clear = sut.clearIfCurrent(
+        userId: 'u-1',
+        refreshToken: 'jwt-refresh',
+      );
+      gate.complete();
+      await login;
+
+      expect(await clear, isFalse);
+      final stored = await sut.current();
+      expect(stored!.userId, 'u-2');
+      expect(stored.refreshToken, 'ref-b');
+    });
+  });
+
   group('every session write is serialized (H56, H64, H66)', () {
     test('a logout issued while a refresh is writing its tokens wins',
         () async {

@@ -293,6 +293,21 @@ class _FakeRefresher implements AccessTokenRefresher {
 
 class _FakeSessions implements SessionRepository {
   @override
+  Future<bool> clearIfCurrent({
+    required String userId,
+    required String? refreshToken,
+  }) async {
+    final stored = await current();
+    if (stored == null ||
+        stored.userId != userId ||
+        stored.refreshToken != refreshToken) {
+      return false;
+    }
+    await clear();
+    return true;
+  }
+
+  @override
   Future<Session?> replaceIfCurrent(
     Session Function(Session stored) update, {
     required String userId,

@@ -1,12 +1,14 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:mobile/app/auth/login_view_model.dart';
 import 'package:mobile/data/repositories/daily_report_sync_handler.dart';
 import 'package:mobile/data/repositories/drift_daily_report_repository.dart';
+import 'package:mobile/data/repositories/drift_session_repository.dart';
 import 'package:mobile/data/repositories/drift_sync_queue_store.dart';
 import 'package:mobile/data/repositories/token_refresher.dart';
 import 'package:mobile/data/services/app_database.dart'
@@ -23,6 +25,7 @@ import 'package:mobile/domain/services/sync_engine.dart';
 import 'package:mobile/domain/usecases/demo_login_usecase.dart';
 import 'package:mobile/domain/usecases/login_usecase.dart';
 
+import '../../session_fakes.dart';
 import 'drift_test_helper.dart';
 
 void main() {
@@ -160,6 +163,116 @@ void main() {
     expect(rows.any((r) => r.status == 'PROCESSING'), isFalse);
   });
 
+  test('H73: a session read that fails keeps every row PENDING and ends the '
+      'cycle', () async {
+    await reports.create(report(1), const []);
+    await Future<void>.delayed(const Duration(seconds: 1));
+    await reports.create(report(2), const []);
+    final sessions = _Sessions()
+      ..s = session()
+      ..readError = PlatformException(code: 'keystore', message: 'reset');
+    final remote = _Ok();
+    final delayer = _Delayer();
+    final engine = engineWith(
+      MockClient((_) async => http.Response('{}', 500)),
+      sessions,
+      remote,
+      delayer,
+    );
+
+    await engine.runCycle();
+
+    final rows = await queueRows();
+    expect(rows.map((r) => r.status), ['PENDING', 'PENDING']);
+    expect(rows.first.lastError, isNot(contains('Error inesperado')));
+    expect(rows.last.lastError, isNull);
+    expect(remote.calls, 0);
+    expect(delayer.delays, isEmpty);
+    expect(sessions.cleared, isFalse);
+  });
+
+  test('H73: a session read that fails during the token refresh keeps the '
+      'row PENDING', () async {
+    await reports.create(report(1), const []);
+    final sessions = _Sessions()
+      ..s = session()
+      ..failReadsAfter = 1;
+    final refreshCalls = <http.Request>[];
+    final engine = engineWith(
+      MockClient((request) async {
+        refreshCalls.add(request);
+        return http.Response('{}', 500);
+      }),
+      sessions,
+      _Always401(),
+      _Delayer(),
+    );
+
+    await engine.runCycle();
+
+    final row = (await queueRows()).single;
+    expect(row.status, 'PENDING');
+    expect(row.lastError, isNot(contains('Error inesperado')));
+    expect(refreshCalls, isEmpty);
+    expect(sessions.cleared, isFalse);
+  });
+
+  test('H74: a vault read that never completes times out and keeps the row '
+      'PENDING', () async {
+    await reports.create(report(1), const []);
+    final vault = FakeTokenVault();
+    final sessions = DriftSessionRepository(
+      db,
+      tokenVault: vault,
+      vaultTimeout: const Duration(milliseconds: 50),
+    );
+    await sessions.save(session());
+    vault.hangingCalls = 1;
+    final remote = _Ok();
+    final engine = engineWith(
+      MockClient((_) async => http.Response('{}', 500)),
+      sessions,
+      remote,
+      _Delayer(),
+    );
+
+    await engine.runCycle();
+
+    final row = (await queueRows()).single;
+    expect(row.status, 'PENDING');
+    expect(row.lastError, isNot(contains('Error inesperado')));
+    expect(remote.calls, 0);
+    expect((await sessions.current())!.refreshToken, 'ref');
+  });
+
+  for (final failing in ['clearIfCurrent', 'replaceIfCurrent']) {
+    test('H73: a session store failure in $failing keeps the row PENDING',
+        () async {
+      await reports.create(report(1), const []);
+      final sessions = _Sessions()
+        ..s = session()
+        ..writeError = PlatformException(code: 'keystore', message: 'reset');
+      final engine = engineWith(
+        MockClient((_) async => failing == 'clearIfCurrent'
+            ? http.Response(jsonEncode({'message': 'revoked'}), 401)
+            : http.Response(
+                jsonEncode({'accessToken': 'a-1', 'refreshToken': 'r-1'}),
+                200,
+              )),
+        sessions,
+        _Always401(),
+        _Delayer(),
+      );
+
+      await engine.runCycle();
+
+      final row = (await queueRows()).single;
+      expect(row.status, 'PENDING');
+      expect(row.lastError, isNot(contains('Error inesperado')));
+      expect(sessions.s?.refreshToken, 'ref');
+    });
+  }
+
   test('H33: 12 PHOTO rows older than a report do not block it', () async {
     for (var n = 0; n < 12; n++) {
       await db.into(db.syncQueue).insert(SyncQueueCompanion.insert(
@@ -232,11 +345,30 @@ class _Ok implements DailyReportRemoteRepository {
 
 class _Sessions implements SessionRepository {
   @override
+  Future<bool> clearIfCurrent({
+    required String userId,
+    required String? refreshToken,
+  }) async {
+    final writeError = this.writeError;
+    if (writeError != null) throw writeError;
+    final stored = await current();
+    if (stored == null ||
+        stored.userId != userId ||
+        stored.refreshToken != refreshToken) {
+      return false;
+    }
+    await clear();
+    return true;
+  }
+
+  @override
   Future<Session?> replaceIfCurrent(
     Session Function(Session stored) update, {
     required String userId,
     required String? refreshToken,
   }) async {
+    final writeError = this.writeError;
+    if (writeError != null) throw writeError;
     final stored = await current();
     if (stored == null ||
         stored.userId != userId ||
@@ -250,8 +382,28 @@ class _Sessions implements SessionRepository {
 
   Session? s;
   bool cleared = false;
+
+  /// Thrown by every [current] when set (H73).
+  Object? readError;
+
+  /// When set, [current] works this many times and then throws (H73).
+  int? failReadsAfter;
+  int _reads = 0;
+
+  /// Thrown by [clearIfCurrent] and [replaceIfCurrent] when set (H73).
+  Object? writeError;
+
   @override
-  Future<Session?> current() async => s;
+  Future<Session?> current() async {
+    _reads++;
+    final error = readError;
+    if (error != null) throw error;
+    final limit = failReadsAfter;
+    if (limit != null && _reads > limit) {
+      throw PlatformException(code: 'keystore', message: 'reset');
+    }
+    return s;
+  }
   @override
   Future<void> save(Session session) async => s = session;
   @override

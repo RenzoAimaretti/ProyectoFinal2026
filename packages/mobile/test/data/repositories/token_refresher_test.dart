@@ -346,6 +346,89 @@ void main() {
         expect(stored!.token, 'access-1');
         expect(stored.refreshToken, 'ref-1');
       });
+
+      // H72: the rejected refresh token belonged to the closed session; the
+      // session stored now is another login and must survive.
+      final relogins = {
+        'another user': Session(
+          userId: 'u2',
+          email: 'o@e.com',
+          fullName: 'O',
+          role: UserRole.operario,
+          token: 'other-token',
+          refreshToken: 'other-ref',
+          lastAccessedAt: DateTime(2026, 1, 2),
+        ),
+        'the same user': sessionWithRefresh().copyWith(
+          token: 'fresh-token',
+          refreshToken: 'fresh-ref',
+        ),
+      };
+      for (final relogin in relogins.entries) {
+        test('a refresh rejected after a logout and a login of '
+            '${relogin.key} keeps the new session (H72)', () async {
+          final gate = Completer<void>();
+          final received = <String>[];
+          final sut = TokenRefresher(
+            AuthApiService(
+              client: MockClient((request) async {
+                received.add(request.url.path);
+                await gate.future;
+                return http.Response(jsonEncode({'message': 'revoked'}), 401);
+              }),
+              baseUrl: 'http://test.api',
+            ),
+            sessions,
+          );
+
+          final refresh = sut.refreshAccessToken();
+          while (received.isEmpty) {
+            await Future<void>.delayed(Duration.zero);
+          }
+          await sessions.clear();
+          await sessions.save(relogin.value);
+          gate.complete();
+
+          await expectLater(
+            refresh,
+            throwsA(isA<SyncSessionUnavailableException>()),
+          );
+          final stored = await sessions.current();
+          expect(stored, isNotNull);
+          expect(stored!.userId, relogin.value.userId);
+          expect(stored.token, relogin.value.token);
+          expect(stored.refreshToken, relogin.value.refreshToken);
+        });
+      }
+
+      test('a refresh that finds no session does not wipe a login queued '
+          'behind its read (H72)', () async {
+        await sessions.clear();
+        final received = <String>[];
+        final sut = TokenRefresher(
+          AuthApiService(
+            client: rotatingServer(received),
+            baseUrl: 'http://test.api',
+          ),
+          sessions,
+        );
+        final other = relogins['another user']!;
+
+        // The lock runs both in call order: the refresher reads no session,
+        // then the login saves; nothing may clear after that.
+        final refresh = sut.refreshAccessToken();
+        final login = sessions.save(other);
+
+        await expectLater(
+          refresh,
+          throwsA(isA<SyncSessionUnavailableException>()),
+        );
+        await login;
+        expect(received, isEmpty);
+        final stored = await sessions.current();
+        expect(stored?.userId, 'u2');
+        expect(stored?.refreshToken, 'other-ref');
+      });
     });
 
     test('a failed refresh does not stay cached for the next call', () async {
@@ -375,6 +458,21 @@ void main() {
 }
 
 class _FakeSessionRepository implements SessionRepository {
+  @override
+  Future<bool> clearIfCurrent({
+    required String userId,
+    required String? refreshToken,
+  }) async {
+    final stored = await current();
+    if (stored == null ||
+        stored.userId != userId ||
+        stored.refreshToken != refreshToken) {
+      return false;
+    }
+    await clear();
+    return true;
+  }
+
   @override
   Future<Session?> replaceIfCurrent(
     Session Function(Session stored) update, {
@@ -459,4 +557,10 @@ class _ClearDuringCheck implements SessionRepository {
 
   @override
   Future<void> clear() => _inner.clear();
+
+  @override
+  Future<bool> clearIfCurrent({
+    required String userId,
+    required String? refreshToken,
+  }) => _inner.clearIfCurrent(userId: userId, refreshToken: refreshToken);
 }
