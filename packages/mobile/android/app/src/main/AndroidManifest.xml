@@ -2,10 +2,17 @@
     <!-- Release builds talk to the backend: without this permission every
          request fails. The debug and profile manifests already declare it. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Auto-backup is off (H30): the local database holds the offline records
+         and the session tokens, and none of it may leave the device through
+         cloud backup or device transfer. allowBackup and fullBackupContent
+         cover Android 11 and lower; dataExtractionRules covers Android 12+. -->
     <application
-        android:label="mobile"
+        android:label="Agrolify"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules">
         <activity
             android:name=".MainActivity"
             android:exported="true"
