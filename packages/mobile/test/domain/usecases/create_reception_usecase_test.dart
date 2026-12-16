@@ -68,4 +68,16 @@ void main() {
       throwsA(isA<InvalidItemQuantityException>()),
     );
   });
+  test('H40: saves the stored photo paths with the reception, in order',
+      () async {
+    final id = await sut.execute(
+      operatorId: 'op-1',
+      clientId: 'client-1',
+      date: DateTime(2026, 6, 15),
+      items: const [ReceptionItem(inputId: 'input-1', quantity: 100, unit: 'KG')],
+      photoPaths: const ['/docs/a.jpg', '/docs/b.jpg'],
+    );
+
+    expect(receptionRepo.photoPathsOf(id), ['/docs/a.jpg', '/docs/b.jpg']);
+  });
 }

@@ -30,6 +30,7 @@ class CreateDailyReportUseCase {
     required double hectares,
     required double hours,
     required List<DailyReportItem> items,
+    List<String> photoPaths = const [],
   }) async {
     // R007: el parte hereda lote y labor de la tarea referenciada.
     final task = await _taskReader.getById(taskId);
@@ -78,8 +79,9 @@ class CreateDailyReportUseCase {
       status: DailyReportStatus.PENDING_APPROVAL,
     );
 
-    // Devuelve el id del parte para que el formulario pueda asociar las fotos
-    // (R008) a la entidad recién creada.
-    return _repository.create(report, items);
+    // [photoPaths] are files already copied to app storage (see
+    // `AddPhotoUseCase.attachToNewEntity`): the report and its photo rows are
+    // saved in one transaction (R008, H40).
+    return _repository.createWithPhotos(report, items, photoPaths);
   }
 }

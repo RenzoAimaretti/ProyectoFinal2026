@@ -133,8 +133,9 @@ class DailyReportFormViewModel extends ChangeNotifier {
   bool get isSaving => _isSaving;
 
   /// Crea el parte (delega validaciones a [CreateDailyReportUseCase], que
-  /// hereda lote/labor de la tarea y valida R009) y, si hay fotos capturadas,
-  /// las asocia al parte recién creado (R008).
+  /// hereda lote/labor de la tarea y valida R009) junto con las fotos
+  /// capturadas (R008). Todo se guarda o nada (H40): si falla, el formulario
+  /// conserva sus fotos y volver a guardar no duplica el parte.
   Future<void> create({
     required String operatorId,
     required String companyId,
@@ -148,24 +149,20 @@ class DailyReportFormViewModel extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final reportId = await _createUseCase.execute(
-        operatorId: operatorId,
-        companyId: companyId,
-        taskId: taskId,
-        date: date,
-        hectares: hectares,
-        hours: hours,
-        items: items,
+      await _addPhotoUseCase.attachToNewEntity(
+        entityType: PhotoEntityType.DAILY_REPORT,
+        sourcePaths: List.of(_pickedPhotoPaths),
+        saveOwner: (photoPaths) => _createUseCase.execute(
+          operatorId: operatorId,
+          companyId: companyId,
+          taskId: taskId,
+          date: date,
+          hectares: hectares,
+          hours: hours,
+          items: items,
+          photoPaths: photoPaths,
+        ),
       );
-
-      for (var i = 0; i < _pickedPhotoPaths.length; i++) {
-        await _addPhotoUseCase.execute(
-          entityType: PhotoEntityType.DAILY_REPORT,
-          entityId: reportId,
-          sourcePath: _pickedPhotoPaths[i],
-          orderIndex: i,
-        );
-      }
 
       _pickedPhotoPaths.clear();
     } finally {

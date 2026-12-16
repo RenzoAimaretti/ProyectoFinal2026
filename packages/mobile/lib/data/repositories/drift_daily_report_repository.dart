@@ -10,6 +10,7 @@ import '../../domain/repositories/daily_report_repository.dart';
 import '../models/daily_report_mapper.dart';
 import '../models/daily_report_summary_mapper.dart';
 import '../services/app_database.dart';
+import 'drift_photo_repository.dart';
 import 'sync_queue_writer.dart';
 
 /// Persistencia de partes diarios (CUU05) en drift.
@@ -22,6 +23,14 @@ class DriftDailyReportRepository implements DailyReportRepository {
   Future<String> create(
     domain.DailyReport report,
     List<domain.DailyReportItem> items,
+  ) =>
+      createWithPhotos(report, items, const []);
+
+  @override
+  Future<String> createWithPhotos(
+    domain.DailyReport report,
+    List<domain.DailyReportItem> items,
+    List<String> photoPaths,
   ) {
     return _db.transaction(() async {
       final id = report.id ?? const Uuid().v4();
@@ -35,6 +44,14 @@ class DriftDailyReportRepository implements DailyReportRepository {
         db: _db,
         entity: SyncEntity.dailyReport,
         entityId: id,
+      );
+      // Photos are queued after their report, as when they were added one by
+      // one after it (FIFO sync).
+      await insertPhotoRows(
+        db: _db,
+        entityType: PhotoEntityType.DAILY_REPORT,
+        entityId: id,
+        localPaths: photoPaths,
       );
       return id;
     });

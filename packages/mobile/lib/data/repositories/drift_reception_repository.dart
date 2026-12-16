@@ -2,12 +2,14 @@ import 'dart:async';
 
 import 'package:uuid/uuid.dart';
 
+import '../../domain/models/enums.dart';
 import '../../domain/models/reception.dart' as domain;
 import '../../domain/models/reception_summary.dart';
 import '../../domain/repositories/reception_repository.dart';
 import '../models/reception_mapper.dart';
 import '../models/reception_summary_mapper.dart';
 import '../services/app_database.dart';
+import 'drift_photo_repository.dart';
 import 'sync_queue_writer.dart';
 
 /// Persistencia de recepciones de insumos (CUU06) en drift. Solo lectura en el
@@ -21,6 +23,14 @@ class DriftReceptionRepository implements ReceptionRepository {
   Future<String> create(
     domain.Reception reception,
     List<domain.ReceptionItem> items,
+  ) =>
+      createWithPhotos(reception, items, const []);
+
+  @override
+  Future<String> createWithPhotos(
+    domain.Reception reception,
+    List<domain.ReceptionItem> items,
+    List<String> photoPaths,
   ) {
     return _db.transaction(() async {
       final id = reception.id ?? const Uuid().v4();
@@ -34,6 +44,13 @@ class DriftReceptionRepository implements ReceptionRepository {
         db: _db,
         entity: SyncEntity.reception,
         entityId: id,
+      );
+      // Photos are queued after their reception (FIFO sync).
+      await insertPhotoRows(
+        db: _db,
+        entityType: PhotoEntityType.RECEPTION,
+        entityId: id,
+        localPaths: photoPaths,
       );
       return id;
     });

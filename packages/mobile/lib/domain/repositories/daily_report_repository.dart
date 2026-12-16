@@ -7,8 +7,19 @@ import '../models/enums.dart';
 /// Persistencia de partes diarios (CUU05).
 abstract class DailyReportRepository {
   /// Crea cabecera + ítems en una única transacción y devuelve el `id`
-  /// generado para el parte (necesario para asociar las fotos — R008).
+  /// generado para el parte. Equivale a [createWithPhotos] sin fotos.
   Future<String> create(DailyReport report, List<DailyReportItem> items);
+
+  /// Creates the report, its items, its sync queue row and one photo row per
+  /// already stored file in [photoPaths] (`orderIndex` = position, R008) in a
+  /// single transaction, and returns the generated id. Either everything is
+  /// saved or nothing is, so a failed save can be retried without leaving a
+  /// duplicate (H40).
+  Future<String> createWithPhotos(
+    DailyReport report,
+    List<DailyReportItem> items,
+    List<String> photoPaths,
+  );
 
   Stream<List<DailyReport>> watchPending();
 

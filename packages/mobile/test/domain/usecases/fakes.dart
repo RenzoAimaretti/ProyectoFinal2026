@@ -175,6 +175,11 @@ class FakeDemoCatalogSeeder implements DemoCatalogSeeder {
 // ─── DailyReport ─────────────────────────────────────────────────────────────
 
 class FakeDailyReportRepository implements DailyReportRepository {
+  /// [photos], when given, receives the photo rows saved with a report, like
+  /// the shared local database does.
+  FakeDailyReportRepository({FakePhotoRepository? photos}) : _photos = photos;
+
+  final FakePhotoRepository? _photos;
   final List<DailyReport> _reports = [];
   final List<List<DailyReportItem>> _items = [];
   int _idCounter = 0;
@@ -197,6 +202,24 @@ class FakeDailyReportRepository implements DailyReportRepository {
     _items.add(items);
     return id;
   }
+
+  final Map<String, List<String>> _photoPaths = {};
+
+  /// Goes through [create] so subclasses that override it still see the save.
+  @override
+  Future<String> createWithPhotos(
+    DailyReport report,
+    List<DailyReportItem> items,
+    List<String> photoPaths,
+  ) async {
+    final id = await create(report, items);
+    _photoPaths[id] = List.of(photoPaths);
+    await _photos?._addAllFor(PhotoEntityType.DAILY_REPORT, id, photoPaths);
+    return id;
+  }
+
+  /// Stored photo paths saved with the report [id], in order.
+  List<String> photoPathsOf(String id) => _photoPaths[id] ?? const [];
 
   @override
   Stream<List<DailyReport>> watchPending() {
@@ -264,6 +287,11 @@ class FakeDailyReportRepository implements DailyReportRepository {
 // ─── Reception ───────────────────────────────────────────────────────────────
 
 class FakeReceptionRepository implements ReceptionRepository {
+  /// [photos], when given, receives the photo rows saved with a reception,
+  /// like the shared local database does.
+  FakeReceptionRepository({FakePhotoRepository? photos}) : _photos = photos;
+
+  final FakePhotoRepository? _photos;
   final List<Reception> _receptions = [];
   int _idCounter = 0;
 
@@ -279,6 +307,24 @@ class FakeReceptionRepository implements ReceptionRepository {
     ));
     return id;
   }
+
+  final Map<String, List<String>> _photoPaths = {};
+
+  /// Goes through [create] so subclasses that override it still see the save.
+  @override
+  Future<String> createWithPhotos(
+    Reception reception,
+    List<ReceptionItem> items,
+    List<String> photoPaths,
+  ) async {
+    final id = await create(reception, items);
+    _photoPaths[id] = List.of(photoPaths);
+    await _photos?._addAllFor(PhotoEntityType.RECEPTION, id, photoPaths);
+    return id;
+  }
+
+  /// Stored photo paths saved with the reception [id], in order.
+  List<String> photoPathsOf(String id) => _photoPaths[id] ?? const [];
 
   @override
   Stream<List<Reception>> watchAll() {
@@ -410,8 +456,13 @@ class FakePhotoRepository implements PhotoRepository {
   final List<Photo> _photos = [];
   int _idCounter = 0;
 
+  /// When non-null, [add] throws it and stores nothing.
+  Object? addError;
+
   @override
   Future<void> add(Photo photo) async {
+    final error = addError;
+    if (error != null) throw error;
     _photos.add(Photo(
       id: 'photo-${++_idCounter}',
       entityType: photo.entityType,
@@ -443,6 +494,22 @@ class FakePhotoRepository implements PhotoRepository {
   Future<void> delete(String id) async {
     _photos.removeWhere((p) => p.id == id);
   }
+
+  /// Photo rows saved together with their owner (`createWithPhotos`).
+  Future<void> _addAllFor(
+    PhotoEntityType entityType,
+    String entityId,
+    List<String> localPaths,
+  ) async {
+    for (var i = 0; i < localPaths.length; i++) {
+      await add(Photo(
+        entityType: entityType,
+        entityId: entityId,
+        localPath: localPaths[i],
+        orderIndex: i,
+      ));
+    }
+  }
 }
 
 // ─── PhotoStorage ────────────────────────────────────────────────────────────
@@ -451,9 +518,21 @@ class FakePhotoStorageRepository implements PhotoStorageRepository {
   final List<String> copiedPaths = [];
   final List<String> deletedPaths = [];
 
+  /// Copy failures by source path: copying a listed source throws its error.
+  final Map<String, Object> copyErrors = {};
+
+  int _copies = 0;
+
+  /// Stored files that were copied and never deleted.
+  List<String> get remainingPaths =>
+      copiedPaths.where((path) => !deletedPaths.contains(path)).toList();
+
   @override
   Future<String> copyToAppDocs(String sourcePath) async {
-    final stored = '/fake/app-docs/${sourcePath.split('/').last}';
+    final error = copyErrors[sourcePath];
+    if (error != null) throw error;
+    // Unique like the real adapter, so a retry never reuses a deleted name.
+    final stored = '/fake/app-docs/${++_copies}-${sourcePath.split('/').last}';
     copiedPaths.add(stored);
     return stored;
   }

@@ -18,6 +18,7 @@ class CreateReceptionUseCase {
     required String clientId,
     required DateTime date,
     required List<ReceptionItem> items,
+    List<String> photoPaths = const [],
   }) async {
     // Cada ítem de la recepción debe tener cantidad mayor a cero.
     for (final item in items) {
@@ -35,8 +36,9 @@ class CreateReceptionUseCase {
       status: ReceptionStatus.PENDING_VALIDATION,
     );
 
-    // Devuelve el id de la recepción para que el formulario asocie las fotos
-    // (R008) a la entidad recién creada.
-    return _repository.create(reception, items);
+    // [photoPaths] are files already copied to app storage (see
+    // `AddPhotoUseCase.attachToNewEntity`): the reception and its photo rows
+    // are saved in one transaction (R008, H40).
+    return _repository.createWithPhotos(reception, items, photoPaths);
   }
 }

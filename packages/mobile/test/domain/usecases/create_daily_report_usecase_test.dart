@@ -232,4 +232,22 @@ void main() {
       );
     });
   });
+  test('H40: saves the stored photo paths with the report, in order',
+      () async {
+    seedTask();
+    seedRecipe('lot-1');
+
+    final id = await sut.execute(
+      operatorId: 'op-1',
+      companyId: 'company-1',
+      taskId: 'task-1',
+      date: now,
+      hectares: 10.0,
+      hours: 8.0,
+      items: const [DailyReportItem(inputId: 'input-1', quantity: 5, unit: 'L')],
+      photoPaths: const ['/docs/a.jpg', '/docs/b.jpg'],
+    );
+
+    expect(reportRepo.photoPathsOf(id), ['/docs/a.jpg', '/docs/b.jpg']);
+  });
 }

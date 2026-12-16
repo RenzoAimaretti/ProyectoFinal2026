@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/app/receptions/reception_form_view_model.dart';
 import 'package:mobile/domain/models/enums.dart';
@@ -18,10 +20,10 @@ void main() {
   late ReceptionFormViewModel sut;
 
   setUp(() {
-    receptionRepo = FakeReceptionRepository();
+    photoRepo = FakePhotoRepository();
+    receptionRepo = FakeReceptionRepository(photos: photoRepo);
     clientReader = FakeClientReader();
     inputReader = FakeInputReader();
-    photoRepo = FakePhotoRepository();
     photoStorage = FakePhotoStorageRepository();
     photoPicker = FakePhotoPicker();
 
@@ -114,5 +116,50 @@ void main() {
     // Temporales limpiados.
     expect(sut.pickedPhotoPaths, isEmpty);
     expect(sut.isSaving, isFalse);
+  });
+  group('H40: saving with photos is atomic', () {
+    Future<void> save() => sut.create(
+          clientId: 'client-1',
+          date: DateTime(2026, 6, 15),
+          items: const [
+            ReceptionItem(inputId: 'input-1', quantity: 50.0, unit: 'L'),
+          ],
+        );
+
+    test('a failed photo copy leaves no reception, no photo and no copied file',
+        () async {
+      sut.setPickedPhotos(['/tmp/a.jpg', '/tmp/b.jpg']);
+      photoStorage.copyErrors['/tmp/b.jpg'] =
+          const FileSystemException('No space left on device');
+
+      await expectLater(save(), throwsA(isA<FileSystemException>()));
+
+      expect(await receptionRepo.watchAll().first, isEmpty);
+      expect(await photoRepo.countByEntity(PhotoEntityType.RECEPTION, 'rec-1'),
+          0);
+      expect(photoStorage.copiedPaths, hasLength(1));
+      expect(photoStorage.remainingPaths, isEmpty);
+      expect(sut.pickedPhotoPaths, ['/tmp/a.jpg', '/tmp/b.jpg']);
+      expect(sut.isSaving, isFalse);
+    });
+
+    test('Guardar again after a failure saves exactly one reception', () async {
+      sut.setPickedPhotos(['/tmp/a.jpg', '/tmp/b.jpg']);
+      photoStorage.copyErrors['/tmp/b.jpg'] =
+          const FileSystemException('No space left on device');
+      await expectLater(save(), throwsA(isA<FileSystemException>()));
+
+      photoStorage.copyErrors.clear();
+      await save();
+
+      final receptions = await receptionRepo.watchAll().first;
+      expect(receptions, hasLength(1));
+      final photos = await photoRepo
+          .watchByEntity(PhotoEntityType.RECEPTION, receptions.single.id!)
+          .first;
+      expect(photos.map((p) => p.orderIndex), [0, 1]);
+      expect(photoStorage.remainingPaths, photos.map((p) => p.localPath));
+      expect(sut.pickedPhotoPaths, isEmpty);
+    });
   });
 }
