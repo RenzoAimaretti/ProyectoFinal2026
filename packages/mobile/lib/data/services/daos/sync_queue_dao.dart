@@ -10,12 +10,6 @@ class SyncQueueDao extends DatabaseAccessor<AppDatabase>
     with _$SyncQueueDaoMixin {
   SyncQueueDao(AppDatabase db) : super(db);
 
-  Stream<List<SyncQueueEntry>> watchPendingSync() {
-    return (select(syncQueue)
-          ..where((t) => t.status.equals('PENDING'))
-          ..orderBy([(t) => OrderingTerm.asc(t.createdAt)]))
-        .watch();
-  }
 
   /// Rows still waiting to be sent, `PENDING` or `PROCESSING` (badge
   /// "pendientes de sincronización" and the logout warning).

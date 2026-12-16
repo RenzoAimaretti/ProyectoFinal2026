@@ -31,12 +31,6 @@ class DailyReportsDao extends DatabaseAccessor<AppDatabase>
     with _$DailyReportsDaoMixin {
   DailyReportsDao(AppDatabase db) : super(db);
 
-  Stream<List<DailyReport>> watchPending() {
-    return (select(dailyReports)
-          ..where((t) => t.status.equals('PENDING_APPROVAL'))
-          ..orderBy([(t) => OrderingTerm.desc(t.date)]))
-        .watch();
-  }
 
   Stream<List<DailyReport>> watchByFilter({
     String? status,

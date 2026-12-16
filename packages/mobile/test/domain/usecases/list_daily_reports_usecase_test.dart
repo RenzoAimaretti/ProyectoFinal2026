@@ -14,11 +14,6 @@ void main() {
     sut = ListDailyReportsUseCase(reportRepo);
   });
 
-  test('execute delega a watchByFilter', () async {
-    final result = await sut.execute().first;
-    expect(result, isEmpty);
-  });
-
   test('watchByCompany con null devuelve todos (sin filtro)', () async {
     final result = await sut.watchByCompany(null).first;
     expect(result, isEmpty);

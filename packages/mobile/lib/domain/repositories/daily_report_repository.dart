@@ -21,7 +21,6 @@ abstract class DailyReportRepository {
     List<String> photoPaths,
   );
 
-  Stream<List<DailyReport>> watchPending();
 
   Stream<List<DailyReport>> watchByFilter({
     DailyReportStatus? status,

@@ -57,12 +57,6 @@ class DriftDailyReportRepository implements DailyReportRepository {
     });
   }
 
-  @override
-  Stream<List<domain.DailyReport>> watchPending() {
-    return _db.dailyReportsDao
-        .watchPending()
-        .map((rows) => rows.map((r) => r.toDomain()).toList());
-  }
 
   @override
   Stream<List<domain.DailyReport>> watchByFilter({

@@ -12,7 +12,6 @@ import 'package:mobile/domain/models/reception.dart';
 import 'package:mobile/domain/models/reception_summary.dart';
 import 'package:mobile/domain/models/rejected_sync_item.dart';
 import 'package:mobile/domain/models/session.dart';
-import 'package:mobile/domain/models/stock.dart';
 import 'package:mobile/domain/models/task.dart';
 import 'package:mobile/domain/repositories/auth_repository.dart';
 import 'package:mobile/domain/repositories/daily_report_repository.dart';
@@ -33,7 +32,6 @@ import 'package:mobile/domain/repositories/rejected_sync_repository.dart';
 import 'package:mobile/domain/repositories/recipe_reader.dart';
 import 'package:mobile/data/services/photo_picker_service.dart';
 import 'package:mobile/domain/repositories/session_repository.dart';
-import 'package:mobile/domain/repositories/stock_repository.dart';
 import 'package:mobile/domain/repositories/task_reader.dart';
 import 'package:mobile/domain/repositories/demo_catalog_seeder.dart';
 import 'package:mobile/domain/repositories/local_data_repository.dart';
@@ -236,14 +234,6 @@ class FakeDailyReportRepository implements DailyReportRepository {
   /// Stored photo paths saved with the report [id], in order.
   List<String> photoPathsOf(String id) => _photoPaths[id] ?? const [];
 
-  @override
-  Stream<List<DailyReport>> watchPending() {
-    return Stream.value(
-      _reports
-          .where((r) => r.status == DailyReportStatus.PENDING_APPROVAL)
-          .toList(),
-    );
-  }
 
   @override
   Stream<List<DailyReport>> watchByFilter({
@@ -372,46 +362,6 @@ class FakeReceptionRepository implements ReceptionRepository {
           .toList(),
     );
   }
-}
-
-// ─── Stock ───────────────────────────────────────────────────────────────────
-
-class FakeStockRepository implements StockRepository {
-  final List<Stock> _stocks = [];
-
-  @override
-  Future<void> upsertIncrement(
-      String clientId, String inputId, double delta) async {
-    final idx = _stocks.indexWhere(
-        (s) => s.clientId == clientId && s.inputId == inputId);
-    if (idx >= 0) {
-      final old = _stocks[idx];
-      _stocks[idx] = Stock(
-        id: old.id,
-        clientId: old.clientId,
-        inputId: old.inputId,
-        quantity: old.quantity + delta,
-        updatedAt: DateTime.now(),
-      );
-    } else {
-      _stocks.add(Stock(
-        id: 'stock-${_stocks.length + 1}',
-        clientId: clientId,
-        inputId: inputId,
-        quantity: delta,
-        updatedAt: DateTime.now(),
-      ));
-    }
-  }
-
-  @override
-  Stream<List<Stock>> watchByClient(String clientId) {
-    return Stream.value(
-        _stocks.where((s) => s.clientId == clientId).toList());
-  }
-
-  @override
-  Stream<List<Stock>> watchAll() => Stream.value(List.unmodifiable(_stocks));
 }
 
 // ─── MachineActivity ─────────────────────────────────────────────────────────
