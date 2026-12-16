@@ -2,12 +2,14 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/app/reports/daily_report_form_view_model.dart';
+import 'package:mobile/data/services/system_clock.dart';
 import 'package:mobile/domain/models/catalogs.dart';
 import 'package:mobile/domain/models/daily_report.dart';
 import 'package:mobile/domain/models/enums.dart';
 import 'package:mobile/domain/models/task.dart';
 import 'package:mobile/domain/usecases/add_photo_usecase.dart';
 import 'package:mobile/domain/usecases/create_daily_report_usecase.dart';
+import 'package:mobile/domain/validation/recipe_requirement.dart';
 
 import '../../domain/usecases/fakes.dart';
 import '../photo_picker_fakes.dart';
@@ -37,8 +39,12 @@ void main() {
     photoStorage = FakePhotoStorageRepository();
     photoPicker = FakePhotoPicker();
 
-    final createUseCase =
-        CreateDailyReportUseCase(reportRepo, recipeReader, taskReader);
+    final createUseCase = CreateDailyReportUseCase(
+      reportRepo,
+      recipeReader,
+      taskReader,
+      const SystemClock(),
+    );
     final addPhotoUseCase = AddPhotoUseCase(photoRepo, photoStorage);
 
     sut = DailyReportFormViewModel(
@@ -47,9 +53,53 @@ void main() {
       lotReader: lotReader,
       laborTypeReader: laborTypeReader,
       laborTypeCategoryReader: laborTypeCategoryReader,
+      recipeRequirement: RecipeRequirement(recipeReader),
       addPhotoUseCase: addPhotoUseCase,
       photoPickerService: photoPicker,
     );
+  });
+
+  group('H23 — R009 checked when the load starts', () {
+    const task = Task(
+      id: 'task-1',
+      lotId: 'lot-1',
+      laborTypeId: 'labor-1',
+      status: TaskStatus.PENDING,
+      lotName: 'Lote N°1',
+    );
+
+    test('a lot without a recipe blocks the load and names the lot',
+        () async {
+      await sut.checkRecipe(task);
+
+      expect(
+        sut.recipeBlockMessage,
+        'Lote N°1 no tiene una receta agronómica asociada',
+      );
+    });
+
+    test('a lot with a recipe does not block the load', () async {
+      recipeReader.seedRecipe(Recipe(
+        id: 'recipe-1',
+        lotId: 'lot-1',
+        date: DateTime(2026),
+        status: 'ACTIVE',
+        createdAt: DateTime(2026),
+        updatedAt: DateTime(2026),
+      ));
+
+      await sut.checkRecipe(task);
+
+      expect(sut.recipeBlockMessage, isNull);
+    });
+
+    test('reset clears a previous block', () async {
+      await sut.checkRecipe(task);
+
+      sut.reset();
+
+      expect(sut.recipeBlockMessage, isNull);
+    });
   });
 
   test('empty labour set keeps inputs compatible', () async {

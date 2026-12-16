@@ -80,6 +80,11 @@ class CustomTextField extends StatelessWidget {
   /// Formateadores de entrada (máscaras, límites de longitud, filtros).
   final List<TextInputFormatter>? inputFormatters;
 
+  static const TextStyle _inputStyle = TextStyle(
+    fontSize: 15,
+    color: AppColors.onSurface,
+  );
+
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -109,20 +114,42 @@ class CustomTextField extends StatelessWidget {
           maxLines: maxLines,
           autofocus: autofocus,
           inputFormatters: inputFormatters,
-          style: const TextStyle(
-            fontSize: 15,
-            color: AppColors.onSurface,
-          ),
+          style: _inputStyle,
           decoration: InputDecoration(
             hintText: hint,
-            prefixIcon: prefixIcon != null
-                ? Icon(prefixIcon, size: 20, color: AppColors.onSurfaceVariant)
-                : null,
+            prefixIcon: _buildPrefix(context),
             suffixIcon: _buildSuffix(),
             errorText: errorText,
           ),
         ),
       ],
+    );
+  }
+
+  /// The leading icon. The decorator centers it on the whole field, so in a
+  /// multi-line field it is lifted to the first line, next to the hint (H15).
+  Widget? _buildPrefix(BuildContext context) {
+    final icon = prefixIcon;
+    if (icon == null) return null;
+    final glyph = Icon(icon, size: 20, color: AppColors.onSurfaceVariant);
+    if (maxLines <= 1) return glyph;
+
+    // Same style the TextField uses, to know the height of one line.
+    final style = Theme.of(context).textTheme.bodyLarge?.merge(_inputStyle) ??
+        _inputStyle;
+    final painter = TextPainter(
+      text: TextSpan(text: ' ', style: style),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final lineHeight = painter.preferredLineHeight;
+    painter.dispose();
+
+    // Padding below the icon equal to the extra lines moves its center from
+    // the middle of the field to the middle of the first line.
+    return Padding(
+      padding: EdgeInsets.only(bottom: lineHeight * (maxLines - 1)),
+      child: glyph,
     );
   }
 

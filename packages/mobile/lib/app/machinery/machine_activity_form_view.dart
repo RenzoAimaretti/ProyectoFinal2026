@@ -13,6 +13,7 @@ import '../../presentation/components/inputs/custom_dropdown.dart';
 import '../../presentation/components/inputs/custom_text_field.dart';
 import '../../presentation/components/inputs/date_field.dart';
 import '../../presentation/components/selectors/activity_type_selector.dart';
+import '../common/date_text.dart';
 import '../common/user_message.dart';
 import 'machine_activity_form_view_model.dart';
 
@@ -24,9 +25,11 @@ import 'machine_activity_form_view_model.dart';
 /// - Mantenimiento / Reparación: costo + descripción del trabajo.
 /// - Uso en campo: horas de uso + hectáreas.
 ///
-/// Valida en el form (espejo del `RegisterMachineActivityUseCase`), delega la
-/// persistencia al ViewModel y al guardar vuelve a la lista (que se refresca
-/// vía stream).
+/// The form checks only what the use case cannot see (machine and type chosen,
+/// a readable date, the dashboard firm); the amounts, the description and the
+/// no-future date are `RegisterMachineActivityUseCase` rules, whose message is
+/// shown as is (H45). Al guardar vuelve a la lista (que se refresca vía
+/// stream).
 class MachineActivityFormView extends StatefulWidget {
   const MachineActivityFormView({
     super.key,
@@ -62,7 +65,9 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
       'Elegí una firma en la pantalla principal para cargar combustible.';
 
   // Controllers por campo (persisten el texto al alternar entre tipos).
-  final _fechaController = TextEditingController();
+  /// The date starts as today, editable, like every form (H15).
+  final String _initialDate = formatDateText(DateTime.now());
+  late final _fechaController = TextEditingController(text: _initialDate);
   final _litrosController = TextEditingController();
   final _comprobanteController = TextEditingController();
   final _costoController = TextEditingController();
@@ -85,11 +90,15 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
   /// Rebuilds the leave guard while the operator types.
   late final Listenable _textFields = Listenable.merge(_textControllers);
 
-  /// Whether the operator entered anything that leaving would discard.
+  /// Whether the operator entered anything that leaving would discard. The
+  /// date prefilled with today only counts once it was changed.
   bool get _hasUnsavedData =>
       _machineId != null ||
       _type != null ||
-      _textControllers.any((controller) => controller.text.trim().isNotEmpty);
+      _fechaController.text != _initialDate ||
+      _textControllers
+          .where((controller) => controller != _fechaController)
+          .any((controller) => controller.text.trim().isNotEmpty);
 
   @override
   void initState() {
@@ -128,9 +137,9 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
-  /// Espejo de las reglas de dominio (R018–R021): valida máquina, tipo, fecha
-  /// y los campos numéricos del tipo elegido. Devuelve el mensaje de error, o
-  /// null si es válido.
+  /// Checks the choices, the date text and the dashboard firm. The fields of
+  /// each type (R018–R021) are checked by the use case. Devuelve el mensaje de
+  /// error, o null si es válido.
   String? _validar() {
     if (_machineId == null) {
       return 'Seleccioná la máquina.';
@@ -141,36 +150,10 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
     if (!isValidDate(_fechaController.text)) {
       return fechaInvalidaMensaje;
     }
-    switch (_type!) {
-      case MachineActivityType.FUEL:
-        final litros = parseDecimal(_litrosController.text);
-        if (litros == null || litros <= 0) {
-          return 'Los litros de combustible deben ser mayores a 0.';
-        }
-        if (widget.companyId == null) {
-          return _noFirmMessage;
-        }
-        break;
-      case MachineActivityType.MAINTENANCE:
-      case MachineActivityType.REPAIR:
-        final costo = parseDecimal(_costoController.text);
-        if (costo == null || costo <= 0) {
-          return 'El costo debe ser mayor a 0.';
-        }
-        if (_descripcionController.text.trim().isEmpty) {
-          return 'Ingresá la descripción del trabajo.';
-        }
-        break;
-      case MachineActivityType.FIELD_USAGE:
-        final horas = parseDecimal(_horasController.text);
-        if (horas == null || horas <= 0) {
-          return 'Las horas de uso deben ser mayores a 0.';
-        }
-        final hectareas = parseDecimal(_hectareasController.text);
-        if (hectareas == null || hectareas <= 0) {
-          return 'Las hectáreas deben ser mayores a 0.';
-        }
-        break;
+    // Fuel is paid by the dashboard firm (R019): the form says where to
+    // choose it, which the use case cannot.
+    if (_type == MachineActivityType.FUEL && widget.companyId == null) {
+      return _noFirmMessage;
     }
     return null;
   }
@@ -198,7 +181,7 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
     return MachineActivity(
       machineId: _machineId!,
       type: _type!,
-      date: _parseDate(_fechaController.text),
+      date: parseDateText(_fechaController.text)!,
       liters: parseDecimal(_litrosController.text),
       receipt: _orNull(_comprobanteController.text),
       cost: parseDecimal(_costoController.text),
@@ -213,15 +196,6 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
   static String? _orNull(String value) {
     final trimmed = value.trim();
     return trimmed.isEmpty ? null : trimmed;
-  }
-
-  static DateTime _parseDate(String value) {
-    final match =
-        RegExp(r'^(\d{2})/(\d{2})/(\d{4})$').firstMatch(value.trim())!;
-    final day = int.parse(match.group(1)!);
-    final month = int.parse(match.group(2)!);
-    final year = int.parse(match.group(3)!);
-    return DateTime(year, month, day);
   }
 
   /// Construye la sección dinámica según el tipo seleccionado.
@@ -251,7 +225,7 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
         return [
           CustomTextField(
             label: 'Costo',
-            hint: '0.00',
+            hint: '0,00',
             controller: _costoController,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             prefixIcon: Icons.attach_money,
@@ -272,23 +246,23 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
             children: [
               Expanded(
                 child: CustomTextField(
+                  label: 'Hectáreas',
+                  hint: '0,0',
+                  controller: _hectareasController,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  prefixIcon: Icons.landscape,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: CustomTextField(
                   label: 'Horas de uso',
                   hint: '0',
                   controller: _horasController,
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
                   prefixIcon: Icons.timer_outlined,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: CustomTextField(
-                  label: 'Hectáreas',
-                  hint: '0.0',
-                  controller: _hectareasController,
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
-                  prefixIcon: Icons.landscape,
                 ),
               ),
             ],

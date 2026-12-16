@@ -10,6 +10,7 @@ import 'package:mobile/domain/models/reception.dart';
 import 'package:mobile/domain/usecases/add_photo_usecase.dart';
 import 'package:mobile/domain/usecases/create_reception_usecase.dart';
 import 'package:mobile/presentation/components/buttons/primary_button.dart';
+import 'package:mobile/presentation/components/inputs/custom_dropdown.dart';
 
 import '../../domain/usecases/fakes.dart';
 import '../common/save_gate.dart';
@@ -76,6 +77,19 @@ void main() {
       expect(find.text('Insumos recibidos'), findsOneWidget);
       expect(find.byType(PrimaryButton), findsOneWidget);
       expect(find.text('Guardar recepción'), findsOneWidget);
+    });
+
+    testWidgets('H15: the client field carries an icon', (tester) async {
+      await tester.pumpWidget(_buildTestable(viewModel));
+      await tester.pumpAndSettle();
+
+      expect(
+        tester
+            .widget<CustomDropdown<String>>(
+                find.widgetWithText(CustomDropdown<String>, 'Cliente'))
+            .prefixIcon,
+        Icons.storefront_outlined,
+      );
     });
 
     testWidgets('sin cliente seleccionado muestra error al guardar',

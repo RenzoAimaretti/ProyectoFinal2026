@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/app/machinery/machine_usage_form_view_model.dart';
+import 'package:mobile/data/services/system_clock.dart';
 import 'package:mobile/domain/models/catalogs.dart';
 import 'package:mobile/domain/models/enums.dart';
 import 'package:mobile/domain/models/machine_usage.dart';
@@ -35,7 +36,11 @@ void main() {
         deleted: false,
       ));
     viewModel = MachineUsageFormViewModel(
-      registerUseCase: RegisterMachineUsageUseCase(repository, taskReader),
+      registerUseCase: RegisterMachineUsageUseCase(
+        repository,
+        taskReader,
+        const SystemClock(),
+      ),
       taskReader: taskReader,
       machineReader: machineReader,
       operatorId: 'operator-1',
@@ -57,7 +62,11 @@ void main() {
         updatedAt: DateTime(2026), version: 1, deleted: false,
       ));
     final namedViewModel = MachineUsageFormViewModel(
-      registerUseCase: RegisterMachineUsageUseCase(repository, taskReader),
+      registerUseCase: RegisterMachineUsageUseCase(
+        repository,
+        taskReader,
+        const SystemClock(),
+      ),
       taskReader: taskReader,
       machineReader: machineReader,
       lotReader: FakeLotReader(),

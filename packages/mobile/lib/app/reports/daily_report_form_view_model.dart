@@ -4,8 +4,10 @@ import 'package:flutter/foundation.dart';
 
 import '../../domain/models/catalogs.dart';
 import '../../domain/models/daily_report.dart';
+import '../../domain/errors.dart';
 import '../../domain/models/enums.dart';
 import '../../domain/models/input_compatibility.dart';
+import '../../domain/models/task.dart';
 import '../../domain/repositories/input_reader.dart';
 import '../../domain/repositories/labor_type_reader.dart';
 import '../../domain/repositories/labor_type_category_reader.dart';
@@ -13,6 +15,7 @@ import '../../domain/repositories/lot_reader.dart';
 import '../../domain/repositories/photo_picker.dart';
 import '../../domain/usecases/add_photo_usecase.dart';
 import '../../domain/usecases/create_daily_report_usecase.dart';
+import '../../domain/validation/recipe_requirement.dart';
 
 /// ViewModel del formulario de alta de parte diario (CUU05).
 ///
@@ -30,6 +33,7 @@ class DailyReportFormViewModel extends ChangeNotifier {
     required LotReader lotReader,
     required LaborTypeReader laborTypeReader,
     required LaborTypeCategoryReader laborTypeCategoryReader,
+    required RecipeRequirement recipeRequirement,
     required AddPhotoUseCase addPhotoUseCase,
     required PhotoPicker photoPickerService,
   })  : _createUseCase = createUseCase,
@@ -37,6 +41,7 @@ class DailyReportFormViewModel extends ChangeNotifier {
         _lotReader = lotReader,
         _laborTypeReader = laborTypeReader,
         _laborTypeCategoryReader = laborTypeCategoryReader,
+        _recipeRequirement = recipeRequirement,
         _addPhotoUseCase = addPhotoUseCase,
         _photoPickerService = photoPickerService;
 
@@ -45,6 +50,7 @@ class DailyReportFormViewModel extends ChangeNotifier {
   final LotReader _lotReader;
   final LaborTypeReader _laborTypeReader;
   final LaborTypeCategoryReader _laborTypeCategoryReader;
+  final RecipeRequirement _recipeRequirement;
   final AddPhotoUseCase _addPhotoUseCase;
   final PhotoPicker _photoPickerService;
 
@@ -100,6 +106,28 @@ class DailyReportFormViewModel extends ChangeNotifier {
   Future<String> laborName(String laborTypeId) async =>
       (await _laborTypeReader.getById(laborTypeId))?.name ?? laborTypeId;
 
+  // ── R009: receta del lote al iniciar la carga (H23) ─────────────────────
+
+  String? _recipeBlockMessage;
+
+  /// Why the load cannot start on the current task (its lot has no agronomic
+  /// recipe, R009), or null when it can. The save checks it again.
+  String? get recipeBlockMessage => _recipeBlockMessage;
+
+  /// Checks R009 for [task] when the operator starts the load, so the wizard
+  /// blocks it right away instead of on Guardar (H23).
+  Future<void> checkRecipe(Task task) async {
+    String? message;
+    try {
+      await _recipeRequirement.ensureFor(task);
+    } on LotWithoutRecipeException catch (error) {
+      message = error.message;
+    }
+    if (message == _recipeBlockMessage) return;
+    _recipeBlockMessage = message;
+    notifyListeners();
+  }
+
   // ── Fotos (se persisten al confirmar) ───────────────────────────────────
 
   final List<String> _pickedPhotoPaths = [];
@@ -124,6 +152,7 @@ class DailyReportFormViewModel extends ChangeNotifier {
   void reset() {
     _pickedPhotoPaths.clear();
     _isSaving = false;
+    _recipeBlockMessage = null;
     notifyListeners();
   }
 

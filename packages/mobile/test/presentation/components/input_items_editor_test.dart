@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/core/theme/app_theme.dart';
+import 'package:mobile/presentation/components/inputs/custom_dropdown.dart';
+import 'package:mobile/presentation/components/inputs/custom_text_field.dart';
 import 'package:mobile/presentation/components/inputs/input_items_editor.dart';
 
 void main() {
@@ -25,6 +27,25 @@ void main() {
     await tester.pumpAndSettle();
     return items;
   }
+
+  testWidgets('H15: the input and quantity fields carry icons', (tester) async {
+    await typeQuantity(tester, '');
+
+    expect(
+      tester
+          .widget<CustomDropdown<String>>(
+              find.widgetWithText(CustomDropdown<String>, 'Insumo'))
+          .prefixIcon,
+      Icons.inventory_2_outlined,
+    );
+    expect(
+      tester
+          .widget<CustomTextField>(
+              find.widgetWithText(CustomTextField, 'Cantidad'))
+          .prefixIcon,
+      Icons.scale_outlined,
+    );
+  });
 
   group('H43 — InputItemsEditor quantity', () {
     testWidgets('a decimal comma is parsed as a decimal', (tester) async {

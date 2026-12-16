@@ -9,6 +9,7 @@ import '../../presentation/components/dialogs/unsaved_changes_guard.dart';
 import '../../presentation/components/inputs/custom_dropdown.dart';
 import '../../presentation/components/inputs/custom_text_field.dart';
 import '../../presentation/components/inputs/date_field.dart';
+import '../common/date_text.dart';
 import '../common/user_message.dart';
 import 'machine_usage_form_view_model.dart';
 
@@ -17,6 +18,10 @@ import 'machine_usage_form_view_model.dart';
 /// Todo el uso en campo corresponde a una tarea: se elige la tarea asignada, la
 /// máquina, las horas y/o hectáreas, la fecha real del trabajo y notas
 /// opcionales. El guardado local encola el push idempotente (T12).
+///
+/// The form only checks what the use case cannot see (choices made and a
+/// readable date); the measures and the no-future date are the use case's
+/// rules, whose message is shown as is (H45).
 class MachineUsageFormView extends StatefulWidget {
   const MachineUsageFormView({super.key, required this.viewModel});
 
@@ -29,7 +34,9 @@ class MachineUsageFormView extends StatefulWidget {
 class _MachineUsageFormViewState extends State<MachineUsageFormView> {
   String? _taskId;
   String? _machineId;
-  final _fechaController = TextEditingController();
+  /// The date starts as today, editable, like every form (H15).
+  final String _initialDate = formatDateText(DateTime.now());
+  late final _fechaController = TextEditingController(text: _initialDate);
   final _horasController = TextEditingController();
   final _hectareasController = TextEditingController();
   final _observacionesController = TextEditingController();
@@ -44,11 +51,15 @@ class _MachineUsageFormViewState extends State<MachineUsageFormView> {
   /// Rebuilds the leave guard while the operator types.
   late final Listenable _textFields = Listenable.merge(_textControllers);
 
-  /// Whether the operator entered anything that leaving would discard.
+  /// Whether the operator entered anything that leaving would discard. The
+  /// date prefilled with today only counts once it was changed.
   bool get _hasUnsavedData =>
       _taskId != null ||
       _machineId != null ||
-      _textControllers.any((controller) => controller.text.trim().isNotEmpty);
+      _fechaController.text != _initialDate ||
+      _textControllers
+          .where((controller) => controller != _fechaController)
+          .any((controller) => controller.text.trim().isNotEmpty);
 
   @override
   void dispose() {
@@ -75,17 +86,6 @@ class _MachineUsageFormViewState extends State<MachineUsageFormView> {
     if (!isValidDate(_fechaController.text)) {
       return fechaInvalidaMensaje;
     }
-    final horas = parseDecimal(_horasController.text);
-    final hectareas = parseDecimal(_hectareasController.text);
-    if (horas == null && hectareas == null) {
-      return 'Cargá las horas de uso o las hectáreas trabajadas.';
-    }
-    if (horas != null && horas <= 0) {
-      return 'Las horas de uso deben ser mayores a 0.';
-    }
-    if (hectareas != null && hectareas <= 0) {
-      return 'Las hectáreas deben ser mayores a 0.';
-    }
     return null;
   }
 
@@ -104,7 +104,7 @@ class _MachineUsageFormViewState extends State<MachineUsageFormView> {
           operatorId: widget.viewModel.operatorId,
           usageHours: parseDecimal(_horasController.text),
           hectares: parseDecimal(_hectareasController.text),
-          workDate: _parseDate(_fechaController.text),
+          workDate: parseDateText(_fechaController.text)!,
           observations: _orNull(_observacionesController.text),
         ),
       );
@@ -119,15 +119,6 @@ class _MachineUsageFormViewState extends State<MachineUsageFormView> {
   static String? _orNull(String value) {
     final trimmed = value.trim();
     return trimmed.isEmpty ? null : trimmed;
-  }
-
-  static DateTime _parseDate(String value) {
-    final match = RegExp(r'^(\d{2})/(\d{2})/(\d{4})$').firstMatch(value.trim())!;
-    return DateTime(
-      int.parse(match.group(3)!),
-      int.parse(match.group(2)!),
-      int.parse(match.group(1)!),
-    );
   }
 
   @override
@@ -184,23 +175,23 @@ class _MachineUsageFormViewState extends State<MachineUsageFormView> {
                   children: [
                     Expanded(
                       child: CustomTextField(
+                        label: 'Hectáreas',
+                        hint: '0,0',
+                        controller: _hectareasController,
+                        keyboardType:
+                            const TextInputType.numberWithOptions(decimal: true),
+                        prefixIcon: Icons.landscape,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: CustomTextField(
                         label: 'Horas de uso',
                         hint: '0',
                         controller: _horasController,
                         keyboardType:
                             const TextInputType.numberWithOptions(decimal: true),
                         prefixIcon: Icons.timer_outlined,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: CustomTextField(
-                        label: 'Hectáreas',
-                        hint: '0.0',
-                        controller: _hectareasController,
-                        keyboardType:
-                            const TextInputType.numberWithOptions(decimal: true),
-                        prefixIcon: Icons.landscape,
                       ),
                     ),
                   ],

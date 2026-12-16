@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/decimal_parser.dart';
+import '../../domain/errors.dart';
 import '../../domain/models/catalogs.dart';
 import '../../domain/models/daily_report.dart';
 import '../../domain/models/task.dart';
+import '../../domain/validation/daily_report_rules.dart';
 import '../../presentation/components/buttons/primary_button.dart';
 import '../../presentation/components/buttons/secondary_button.dart';
 import '../../presentation/components/inputs/custom_text_field.dart';
@@ -12,6 +15,8 @@ import '../../presentation/components/inputs/input_items_editor.dart';
 import '../../presentation/components/photos/photo_picker_grid.dart';
 import '../../presentation/components/dialogs/unsaved_changes_guard.dart';
 import '../../presentation/components/steppers/wizard_stepper.dart';
+import '../common/date_text.dart';
+import '../common/decimal_format.dart';
 import '../common/user_message.dart';
 import 'daily_report_form_view_model.dart';
 
@@ -24,6 +29,10 @@ import 'daily_report_form_view_model.dart';
 ///
 /// Pasos: (1) Jornada (fecha + hectáreas + horas), (2) Insumos, (3) Fotos +
 /// resumen. La fecha bloquea valores futuros (C1).
+///
+/// Validates as the operator acts (H23): the load does not start on a lot
+/// without a recipe (R009, checked when the wizard opens), and each step
+/// applies the same [DailyReportRules] the use case applies on save (H45).
 class DailyReportFormView extends StatefulWidget {
   const DailyReportFormView({
     super.key,
@@ -77,12 +86,14 @@ class _DailyReportFormViewState extends State<DailyReportFormView> {
   void initState() {
     super.initState();
     // Fecha por defecto = hoy (C1: no se permiten fechas futuras).
-    final today = _formatDate(DateTime.now());
+    final today = formatDateText(DateTime.now());
     _dateController = TextEditingController(text: today);
     _dateText = today;
     _initialDateText = today;
     // Arranca limpio: descarta fotos/flag de un intento previo cancelado.
     widget.viewModel.reset();
+    // R009 when the load starts, not only on Guardar (H23).
+    widget.viewModel.checkRecipe(widget.task);
     _inputChoices = widget.viewModel.watchInputChoices(widget.task.laborTypeId);
     _loadTaskLabels();
   }
@@ -127,13 +138,40 @@ class _DailyReportFormViewState extends State<DailyReportFormView> {
       widget.viewModel.pickedPhotoPaths.isNotEmpty;
 
   /// Paso 1 completo: fecha válida y no futura.
-  bool get _step1Complete {
-    final date = _parseDate(_dateText);
-    return date != null && !_isFutureDate(date);
+  bool get _step1Complete => _validateDate(_dateText) == null;
+
+  /// Quantities of the lines with an input chosen (empty lines are ignored).
+  List<double> get _itemQuantities => [
+        for (final item in _items)
+          if (item.inputId.isNotEmpty) item.quantity,
+      ];
+
+  /// The step's own rule, checked when the operator taps Siguiente (H23):
+  /// the day's hectares and hours on step 1, at least one input with a
+  /// positive quantity on step 2. Returns the message to show, or null.
+  String? _stepError() {
+    switch (_currentStep) {
+      case 0:
+        return _ruleMessage(
+          () => DailyReportRules.checkWork(
+            hectares: parseDecimal(_hectareas),
+            hours: parseDecimal(_horas),
+          ),
+        );
+      case 1:
+        return _ruleMessage(() => DailyReportRules.checkItems(_itemQuantities));
+      default:
+        return null;
+    }
   }
 
   void _next() {
     if (!_isLastStep) {
+      final error = _stepError();
+      if (error != null) {
+        _showMessage(error);
+        return;
+      }
       setState(() => _currentStep++);
       return;
     }
@@ -150,21 +188,12 @@ class _DailyReportFormViewState extends State<DailyReportFormView> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
+  /// Saves the report. The use case applies R009 and every
+  /// [DailyReportRules] check again; its message is shown if one fails.
   Future<void> _save() async {
-    final date = _parseDate(_dateText);
+    final date = parseDateText(_dateText);
     if (date == null) {
       _showMessage(fechaInvalidaMensaje);
-      return;
-    }
-    if (_isFutureDate(date)) {
-      _showMessage('No se permiten fechas futuras');
-      return;
-    }
-
-    final hectares = double.tryParse(_hectareas.replaceAll(',', '.').trim());
-    final hours = double.tryParse(_horas.replaceAll(',', '.').trim());
-    if (hectares == null || hectares <= 0 || hours == null || hours <= 0) {
-      _showMessage('Hectáreas y horas deben ser mayores a 0');
       return;
     }
 
@@ -174,21 +203,15 @@ class _DailyReportFormViewState extends State<DailyReportFormView> {
       return;
     }
 
-    final items = <DailyReportItem>[];
-    for (final item in _items) {
-      if (item.inputId.isEmpty) continue;
-      if (item.quantity <= 0) {
-        _showMessage('Las cantidades de los insumos deben ser mayores a 0');
-        return;
-      }
-      items.add(
-        DailyReportItem(
-          inputId: item.inputId,
-          quantity: item.quantity,
-          unit: item.unit,
-        ),
-      );
-    }
+    final items = [
+      for (final item in _items)
+        if (item.inputId.isNotEmpty)
+          DailyReportItem(
+            inputId: item.inputId,
+            quantity: item.quantity,
+            unit: item.unit,
+          ),
+    ];
 
     try {
       await widget.viewModel.create(
@@ -196,8 +219,9 @@ class _DailyReportFormViewState extends State<DailyReportFormView> {
         companyId: widget.companyId,
         taskId: taskId,
         date: date,
-        hectares: hectares,
-        hours: hours,
+        // An empty or non-numeric field is rejected by the rule (> 0).
+        hectares: parseDecimal(_hectareas) ?? 0,
+        hours: parseDecimal(_horas) ?? 0,
         items: items,
       );
       if (mounted) Navigator.pop(context);
@@ -215,7 +239,9 @@ class _DailyReportFormViewState extends State<DailyReportFormView> {
     return ListenableBuilder(
       listenable: widget.viewModel,
       builder: (context, _) {
-        final canContinue = _currentStep == 0 ? _step1Complete : true;
+        final recipeBlock = widget.viewModel.recipeBlockMessage;
+        final canContinue = recipeBlock == null &&
+            (_currentStep == 0 ? _step1Complete : true);
 
         return UnsavedChangesGuard(
           hasUnsavedChanges: _hasUnsavedData,
@@ -234,14 +260,16 @@ class _DailyReportFormViewState extends State<DailyReportFormView> {
                 ),
                 const SizedBox(height: 16),
                 Expanded(
-                  child: IndexedStack(
-                    index: _currentStep,
-                    children: [
-                      _buildStep1(),
-                      _buildStep2(),
-                      _buildStep3(),
-                    ],
-                  ),
+                  child: recipeBlock != null
+                      ? _buildRecipeBlock(recipeBlock)
+                      : IndexedStack(
+                          index: _currentStep,
+                          children: [
+                            _buildStep1(),
+                            _buildStep2(),
+                            _buildStep3(),
+                          ],
+                        ),
                 ),
               ],
             ),
@@ -319,6 +347,51 @@ class _DailyReportFormViewState extends State<DailyReportFormView> {
     );
   }
 
+  /// R009: the lot has no agronomic recipe, so the load does not start (H23).
+  Widget _buildRecipeBlock(String message) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(20),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: AppColors.offlineBg,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Icon(Icons.block, color: AppColors.offline),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    message,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.offline,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Sin receta agronómica no se puede cargar el parte de esta tarea.',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: AppColors.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   // ── Paso 1: jornada ─────────────────────────────────────────────────────
 
   Widget _sectionTitle(String title, String subtitle) {
@@ -374,10 +447,11 @@ class _DailyReportFormViewState extends State<DailyReportFormView> {
               Expanded(
                 child: CustomTextField(
                   label: 'Hectáreas',
-                  hint: '0.0',
+                  hint: '0,0',
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
+                  prefixIcon: Icons.landscape,
                   onChanged: (v) => setState(() => _hectareas = v),
                 ),
               ),
@@ -389,6 +463,7 @@ class _DailyReportFormViewState extends State<DailyReportFormView> {
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
+                  prefixIcon: Icons.timer_outlined,
                   onChanged: (v) => setState(() => _horas = v),
                 ),
               ),
@@ -444,7 +519,7 @@ class _DailyReportFormViewState extends State<DailyReportFormView> {
   // ── Paso 3: fotos + resumen ─────────────────────────────────────────────
 
   Widget _buildStep3() {
-    final itemCount = _items.where((i) => i.inputId.isNotEmpty).length;
+    final itemCount = _itemQuantities.length;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
@@ -484,12 +559,12 @@ class _DailyReportFormViewState extends State<DailyReportFormView> {
                 const Divider(height: 20),
                 _SummaryRow(
                   label: 'Hectáreas',
-                  value: _hectareas.isEmpty ? '—' : '$_hectareas ha',
+                  value: _hectareas.isEmpty ? '—' : '${_number(_hectareas)} ha',
                 ),
                 const Divider(height: 20),
                 _SummaryRow(
                   label: 'Horas',
-                  value: _horas.isEmpty ? '—' : '$_horas hs',
+                  value: _horas.isEmpty ? '—' : '${_number(_horas)} hs',
                 ),
                 const Divider(height: 20),
                 _SummaryRow(
@@ -510,38 +585,31 @@ class _DailyReportFormViewState extends State<DailyReportFormView> {
   }
 }
 
-/// Formatea una fecha como `DD/MM/AAAA`.
-String _formatDate(DateTime d) {
-  final dd = d.day.toString().padLeft(2, '0');
-  final mm = d.month.toString().padLeft(2, '0');
-  return '$dd/$mm/${d.year}';
-}
-
-/// Parsea `DD/MM/AAAA` a [DateTime] (null si el formato es inválido).
-DateTime? _parseDate(String text) {
-  final match = RegExp(r'^(\d{2})/(\d{2})/(\d{4})$').firstMatch(text.trim());
-  if (match == null) return null;
-  final day = int.parse(match.group(1)!);
-  final month = int.parse(match.group(2)!);
-  final year = int.parse(match.group(3)!);
-  return DateTime(year, month, day);
-}
-
-/// true si [date] es posterior al día de hoy (C1: bloquea fechas futuras).
-bool _isFutureDate(DateTime date) {
-  final now = DateTime.now();
-  final today = DateTime(now.year, now.month, now.day);
-  return date.isAfter(today);
-}
-
-/// Valida el texto de fecha: formato válido + no futura.
-String? _validateDate(String text) {
-  if (!isValidDate(text)) return fechaInvalidaMensaje;
-  final date = _parseDate(text);
-  if (date != null && _isFutureDate(date)) {
-    return 'No se permiten fechas futuras';
+/// Runs a domain [check] and returns its message, or null when it passes.
+String? _ruleMessage(void Function() check) {
+  try {
+    check();
+    return null;
+  } on DomainException catch (error) {
+    return error.message;
   }
-  return null;
+}
+
+/// Valida el texto de fecha: formato válido + no futura (C1, H45: después del
+/// fin de hoy, la misma regla que aplica el use case).
+String? _validateDate(String text) {
+  final date = isValidDate(text) ? parseDateText(text) : null;
+  if (date == null) return fechaInvalidaMensaje;
+  return _ruleMessage(
+    () => DailyReportRules.checkDate(date, now: DateTime.now()),
+  );
+}
+
+/// A typed number shown the es-AR way ("12.5" or "12,5" → "12,5", H16); text
+/// that is not a number is shown as typed.
+String _number(String text) {
+  final value = parseDecimal(text);
+  return value == null ? text.trim() : formatDecimal(value);
 }
 
 /// Campo label/valor del encabezado de tarea (solo lectura).

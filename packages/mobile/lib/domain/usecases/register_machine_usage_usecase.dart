@@ -2,6 +2,8 @@ import '../repositories/machine_usage_repository.dart';
 import '../repositories/task_reader.dart';
 import '../models/machine_usage.dart';
 import '../errors.dart';
+import '../services/clock.dart';
+import '../validation/work_date_rule.dart';
 
 /// CUU08: registra uso de maquinaria sobre una tarea (R021).
 ///
@@ -9,12 +11,13 @@ import '../errors.dart';
 /// obligatoria y debe existir localmente. Se exige al menos una medición
 /// positiva (horas o hectáreas) y se conservan la fecha de trabajo y las notas.
 class RegisterMachineUsageUseCase {
-  RegisterMachineUsageUseCase(this._repository, this._taskReader);
+  RegisterMachineUsageUseCase(this._repository, this._taskReader, this._clock);
 
   static const int maxObservationsLength = 1000;
 
   final MachineUsageRepository _repository;
   final TaskReader _taskReader;
+  final Clock _clock;
 
   Future<void> execute(MachineUsage usage) async {
     final taskId = usage.taskId.trim();
@@ -54,9 +57,7 @@ class RegisterMachineUsageUseCase {
       );
     }
 
-    final today = DateTime.now();
-    final endOfToday = DateTime(today.year, today.month, today.day, 23, 59, 59);
-    if (usage.workDate.isAfter(endOfToday)) {
+    if (isAfterToday(usage.workDate, now: _clock.now())) {
       throw const InvalidMachineUsageException(
         'La fecha no puede ser futura.',
       );

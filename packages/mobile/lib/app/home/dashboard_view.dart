@@ -9,6 +9,7 @@ import '../../domain/models/task.dart';
 import '../../domain/models/weather_reading.dart';
 import '../../presentation/components/selectors/multi_firma_selector.dart';
 import '../../presentation/components/status/sync_status_bar.dart';
+import '../common/decimal_format.dart';
 import '../machinery/machine_activities_view.dart';
 import '../machinery/machine_activities_view_model.dart';
 import '../machinery/machine_activity_form_view.dart';
@@ -504,7 +505,7 @@ class WeatherCard extends StatelessWidget {
           else ...[
             const SizedBox(height: 8),
             Text(
-              '${current.temperatureC.toStringAsFixed(1)} °C',
+              '${_oneDecimal(current.temperatureC)} °C',
               style: const TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.bold,
@@ -515,7 +516,7 @@ class WeatherCard extends StatelessWidget {
             Row(
               children: [
                 Text(
-                  '${current.windSpeedKnots.toStringAsFixed(1)} kn',
+                  '${_oneDecimal(current.windSpeedKnots)} kn',
                   style: const TextStyle(
                     fontWeight: FontWeight.w600,
                     color: AppColors.primaryDark,
@@ -573,6 +574,10 @@ class WeatherCard extends StatelessWidget {
     );
   }
 }
+
+/// A weather reading with one decimal, the es-AR way ("18,4", H16).
+String _oneDecimal(double value) =>
+    formatDecimal(value, minDecimals: 1, maxDecimals: 1);
 
 /// Timestamp de la lectura en hora local, formato `dd/MM HH:mm`.
 String formatWeatherTimestamp(DateTime value) {

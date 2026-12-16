@@ -52,6 +52,7 @@ import 'data/repositories/drift_local_data_repository.dart';
 import 'data/services/field_catalog_api_service.dart';
 import 'data/services/photo_picker_service.dart';
 import 'data/services/secure_token_vault.dart';
+import 'data/services/system_clock.dart';
 import 'data/services/weather_api_service.dart';
 import 'domain/models/catalogs.dart' as domain;
 import 'domain/models/session.dart';
@@ -82,6 +83,7 @@ import 'domain/usecases/register_machine_usage_usecase.dart';
 import 'domain/usecases/restore_session_usecase.dart';
 import 'domain/usecases/retry_rejected_sync_usecase.dart';
 import 'domain/usecases/watch_rejected_sync_usecase.dart';
+import 'domain/validation/recipe_requirement.dart';
 
 void main() {
   runApp(const MyApp());
@@ -199,10 +201,14 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     // single-flight guard only works if they share it (H37).
     final tokenRefresher = TokenRefresher(authApiService, sessionRepository);
 
+    // Device time for the domain date rules (clock port, H45).
+    const clock = SystemClock();
+
     final loginUseCase = LoginUseCase(authRepository, sessionRepository);
     final demoLoginUseCase = DemoLoginUseCase(
       sessionRepository,
       DriftDemoCatalogSeeder(_database),
+      clock,
     );
     // Fotos (CUU05/06): storage físico, also emptied on logout (H41).
     final photoStorage = PathProviderPhotoStorageRepository();
@@ -328,6 +334,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       dailyReportRepository,
       recipeReader,
       taskReader,
+      clock,
     );
 
     _dailyReportsViewModel = DailyReportsViewModel(listDailyReportsUseCase);
@@ -337,6 +344,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       lotReader: lotReader,
       laborTypeReader: laborTypeReader,
       laborTypeCategoryReader: laborTypeCategoryReader,
+      recipeRequirement: RecipeRequirement(recipeReader),
       addPhotoUseCase: addPhotoUseCase,
       photoPickerService: photoPickerService,
     );
@@ -364,7 +372,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     final listMachineActivitiesUseCase =
         ListMachineActivitiesUseCase(machineActivityRepository);
     final registerMachineActivityUseCase =
-        RegisterMachineActivityUseCase(machineActivityRepository);
+        RegisterMachineActivityUseCase(machineActivityRepository, clock);
 
     final machineUsageRepository = DriftMachineUsageRepository(_database);
     _machineActivitiesViewModel = MachineActivitiesViewModel(
@@ -384,6 +392,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     final registerMachineUsageUseCase = RegisterMachineUsageUseCase(
       machineUsageRepository,
       taskReader,
+      clock,
     );
     _machineUsageFormViewModel = MachineUsageFormViewModel(
       registerUseCase: registerMachineUsageUseCase,

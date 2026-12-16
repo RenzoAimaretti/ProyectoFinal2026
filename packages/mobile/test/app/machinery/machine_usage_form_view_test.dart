@@ -3,11 +3,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/app/common/user_message.dart';
 import 'package:mobile/app/machinery/machine_usage_form_view.dart';
 import 'package:mobile/app/machinery/machine_usage_form_view_model.dart';
+import 'package:mobile/data/services/system_clock.dart';
 import 'package:mobile/domain/models/catalogs.dart';
 import 'package:mobile/domain/models/enums.dart';
 import 'package:mobile/domain/models/machine_usage.dart';
 import 'package:mobile/domain/models/task.dart';
 import 'package:mobile/domain/usecases/register_machine_usage_usecase.dart';
+import 'package:mobile/presentation/components/inputs/custom_text_field.dart';
 
 import '../../domain/usecases/fakes.dart';
 import '../common/save_gate.dart';
@@ -47,7 +49,7 @@ void main() {
       ));
     final viewModel = MachineUsageFormViewModel(
       registerUseCase: RegisterMachineUsageUseCase(
-        FakeMachineUsageRepository(), tasks,
+        FakeMachineUsageRepository(), tasks, const SystemClock(),
       ),
       taskReader: tasks,
       machineReader: FakeMachineReader(),
@@ -78,7 +80,7 @@ void main() {
     expect(find.text('Tarea task-lon'), findsWidgets);
   });
 
-  // Fields in order: Fecha, Horas de uso, Hectáreas, Observaciones.
+  // Fields in order: Fecha, Hectáreas, Horas de uso, Observaciones (H15).
   ({MachineUsageFormViewModel viewModel, FakeMachineUsageRepository repository})
       buildViewModel({FakeMachineUsageRepository? repository}) {
     final tasks = FakeTaskReader()
@@ -96,13 +98,91 @@ void main() {
       ));
     repository ??= FakeMachineUsageRepository();
     final viewModel = MachineUsageFormViewModel(
-      registerUseCase: RegisterMachineUsageUseCase(repository, tasks),
+      registerUseCase: RegisterMachineUsageUseCase(
+        repository,
+        tasks,
+        const SystemClock(),
+      ),
       taskReader: tasks,
       machineReader: machines,
       operatorId: 'operator-1',
     );
     return (viewModel: viewModel, repository: repository);
   }
+
+  group('H15/H16 — same look as the other forms', () {
+    Future<void> pumpPlain(WidgetTester tester) async {
+      await tester.pumpWidget(MaterialApp(
+        home: MachineUsageFormView(viewModel: buildViewModel().viewModel),
+      ));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('the date starts as today, editable', (tester) async {
+      await pumpPlain(tester);
+
+      final today = DateTime.now();
+      final text = '${today.day.toString().padLeft(2, '0')}/'
+          '${today.month.toString().padLeft(2, '0')}/${today.year}';
+      final dateField = tester.widget<TextField>(find.byType(TextField).first);
+      expect(dateField.controller!.text, text);
+      expect(dateField.readOnly, isFalse);
+    });
+
+    testWidgets('Hectáreas comes before Horas de uso', (tester) async {
+      await pumpPlain(tester);
+
+      expect(
+        tester.getTopLeft(find.widgetWithText(CustomTextField, 'Hectáreas')).dx,
+        lessThan(tester
+            .getTopLeft(find.widgetWithText(CustomTextField, 'Horas de uso'))
+            .dx),
+      );
+    });
+
+    testWidgets('the hectares hint uses a decimal comma', (tester) async {
+      await pumpPlain(tester);
+
+      expect(
+        tester
+            .widget<CustomTextField>(
+                find.widgetWithText(CustomTextField, 'Hectáreas'))
+            .hint,
+        '0,0',
+      );
+    });
+
+    testWidgets('a future date is rejected with the domain message',
+        (tester) async {
+      final setup = buildViewModel();
+      await tester.pumpWidget(MaterialApp(
+        home: MachineUsageFormView(viewModel: setup.viewModel),
+      ));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Seleccionar tarea...'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tarea task-1').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Seleccionar máquina...'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tractor').last);
+      await tester.pumpAndSettle();
+      final tomorrow = DateTime.now().add(const Duration(days: 1));
+      await tester.enterText(
+        find.byType(TextField).at(0),
+        '${tomorrow.day.toString().padLeft(2, '0')}/'
+        '${tomorrow.month.toString().padLeft(2, '0')}/${tomorrow.year}',
+      );
+      await tester.enterText(find.byType(TextField).at(1), '5');
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Guardar uso'));
+      await tester.tap(find.text('Guardar uso'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('La fecha no puede ser futura.'), findsOneWidget);
+      expect(setup.repository.usages, isEmpty);
+    });
+  });
 
   testWidgets('H43: hours typed with a decimal comma are saved as a decimal',
       (tester) async {
@@ -121,8 +201,8 @@ void main() {
     await tester.tap(find.text('Tractor').last);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).at(0), '01/03/2026');
-    await tester.enterText(find.byType(TextField).at(1), '12,5');
-    await tester.enterText(find.byType(TextField).at(2), '3,75');
+    await tester.enterText(find.byType(TextField).at(1), '3,75');
+    await tester.enterText(find.byType(TextField).at(2), '12,5');
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Guardar uso'));
     await tester.tap(find.text('Guardar uso'));
@@ -171,7 +251,7 @@ void main() {
         (tester) async {
       await openForm(tester);
 
-      await tester.enterText(find.byType(TextField).at(1), '12.5');
+      await tester.enterText(find.byType(TextField).at(2), '12.5');
       await tester.pumpAndSettle();
       await tester.pageBack();
       await tester.pumpAndSettle();
@@ -234,8 +314,8 @@ void main() {
       await tester.tap(find.text('Tractor').last);
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).at(0), '01/03/2026');
-      await tester.enterText(find.byType(TextField).at(1), '8');
-      await tester.enterText(find.byType(TextField).at(2), '20');
+      await tester.enterText(find.byType(TextField).at(1), '20');
+      await tester.enterText(find.byType(TextField).at(2), '8');
       await tester.enterText(find.byType(TextField).at(3), '  Sin novedades  ');
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Guardar uso'));

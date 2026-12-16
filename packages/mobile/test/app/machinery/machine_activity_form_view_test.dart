@@ -4,6 +4,7 @@ import 'package:mobile/app/common/user_message.dart';
 import 'package:mobile/app/machinery/machine_activity_form_view.dart';
 import 'package:mobile/app/machinery/machine_activity_form_view_model.dart';
 import 'package:mobile/core/theme/app_theme.dart';
+import 'package:mobile/data/services/system_clock.dart';
 import 'package:mobile/domain/models/catalogs.dart';
 import 'package:mobile/domain/models/enums.dart';
 import 'package:mobile/domain/models/machine_activity.dart';
@@ -43,7 +44,8 @@ void main() {
     activityRepo = _GatedMachineActivityRepository();
     machineReader = FakeMachineReader();
     companyReader = FakeCompanyReader();
-    final registerUseCase = RegisterMachineActivityUseCase(activityRepo);
+    final registerUseCase =
+        RegisterMachineActivityUseCase(activityRepo, const SystemClock());
     viewModel = MachineActivityFormViewModel(
       registerUseCase: registerUseCase,
       operatorId: 'op-1',
@@ -182,6 +184,28 @@ void main() {
       await tester.tap(find.text('Abrir'));
       await tester.pumpAndSettle();
     }
+
+    testWidgets('H15: the date starts as today, editable', (tester) async {
+      await openForm(tester);
+
+      final today = DateTime.now();
+      final text = '${today.day.toString().padLeft(2, '0')}/'
+          '${today.month.toString().padLeft(2, '0')}/${today.year}';
+      final dateField = tester.widget<TextField>(find.byType(TextField).first);
+      expect(dateField.controller!.text, text);
+      expect(dateField.readOnly, isFalse);
+    });
+
+    testWidgets('a changed date counts as unsaved data', (tester) async {
+      await openForm(tester);
+
+      await tester.enterText(find.byType(TextField).first, '01/01/2026');
+      await tester.pumpAndSettle();
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      expect(find.text('¿Descartar los datos cargados?'), findsOneWidget);
+    });
 
     testWidgets('an untouched form closes without asking', (tester) async {
       await openForm(tester);
@@ -415,7 +439,8 @@ void main() {
       countingCompanies = CountingCompanyReader()
         ..seed(testCompany('c-1', 'Agro Norte SA'));
       countingViewModel = MachineActivityFormViewModel(
-        registerUseCase: RegisterMachineActivityUseCase(activityRepo),
+        registerUseCase:
+            RegisterMachineActivityUseCase(activityRepo, const SystemClock()),
         operatorId: 'op-1',
         machineReader: countingMachines,
         companyReader: countingCompanies,

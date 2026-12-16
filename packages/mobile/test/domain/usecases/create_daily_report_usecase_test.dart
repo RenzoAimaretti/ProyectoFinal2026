@@ -6,6 +6,7 @@ import 'package:mobile/domain/models/enums.dart';
 import 'package:mobile/domain/models/task.dart';
 import 'package:mobile/domain/usecases/create_daily_report_usecase.dart';
 
+import '../../clock_fakes.dart';
 import 'fakes.dart';
 
 void main() {
@@ -20,7 +21,12 @@ void main() {
     reportRepo = FakeDailyReportRepository();
     recipeReader = FakeRecipeReader();
     taskReader = FakeTaskReader();
-    sut = CreateDailyReportUseCase(reportRepo, recipeReader, taskReader);
+    sut = CreateDailyReportUseCase(
+      reportRepo,
+      recipeReader,
+      taskReader,
+      FixedClock(DateTime(2026, 6, 15, 10)),
+    );
   });
 
   /// Siembra una tarea (id por defecto `task-1`, lote `lot-1`) y devuelve su id.
@@ -210,6 +216,50 @@ void main() {
         ),
         throwsA(isA<InvalidWorkDataException>()),
       );
+    });
+
+    test('H45: a date after the end of today is rejected', () async {
+      seedTask();
+      seedRecipe('lot-1');
+
+      await expectLater(
+        sut.execute(
+          operatorId: 'op-1',
+          companyId: 'company-1',
+          taskId: 'task-1',
+          date: DateTime(2026, 6, 16),
+          hectares: 10.0,
+          hours: 8.0,
+          items: const [
+            DailyReportItem(inputId: 'input-1', quantity: 5, unit: 'L'),
+          ],
+        ),
+        throwsA(isA<InvalidWorkDataException>().having(
+          (e) => e.message,
+          'message',
+          'No se permiten fechas futuras',
+        )),
+      );
+      expect(reportRepo.reports, isEmpty);
+    });
+
+    test('H45: today at a later hour is not future', () async {
+      seedTask();
+      seedRecipe('lot-1');
+
+      await sut.execute(
+        operatorId: 'op-1',
+        companyId: 'company-1',
+        taskId: 'task-1',
+        date: DateTime(2026, 6, 15, 23, 59),
+        hectares: 10.0,
+        hours: 8.0,
+        items: const [
+          DailyReportItem(inputId: 'input-1', quantity: 5, unit: 'L'),
+        ],
+      );
+
+      expect(reportRepo.reports, hasLength(1));
     });
 
     test('cantidad de ítem ≤ 0 → InvalidItemQuantityException', () async {

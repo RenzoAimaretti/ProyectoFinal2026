@@ -27,7 +27,9 @@ void main() {
       (tester) async {
     await tester.pumpWidget(_wrap(WeatherCard(reading: _reading())));
 
-    expect(find.textContaining('12.5 kn'), findsOneWidget);
+    // H16: es-AR decimal comma.
+    expect(find.textContaining('12,5 kn'), findsOneWidget);
+    expect(find.text('18,4 °C'), findsOneWidget);
     expect(find.textContaining('156°'), findsOneWidget);
     expect(find.textContaining('15/10 14:30'), findsOneWidget);
     expect(find.text('Dato desactualizado'), findsNothing);

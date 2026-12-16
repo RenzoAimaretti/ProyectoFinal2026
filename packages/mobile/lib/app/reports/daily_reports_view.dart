@@ -8,6 +8,8 @@ import '../../presentation/components/badges/sync_rejected_badge.dart';
 import '../../presentation/components/empty_state.dart';
 import 'daily_reports_view_model.dart';
 import '../../presentation/components/cards/list_item_tile.dart';
+import '../common/date_text.dart';
+import '../common/decimal_format.dart';
 import '../sync/rejected_ids_builder.dart';
 
 /// Bandeja de partes diarios (CUU05).
@@ -102,7 +104,7 @@ class _DailyReportTile extends StatelessWidget {
         ),
       ),
       subtitle: Text(
-        '${_formatDate(report.date)} · ${_formatHa(report.hectares)}',
+        '${formatDateText(report.date)} · ${formatDecimal(report.hectares)} ha',
         style: const TextStyle(
           fontSize: 12,
           color: AppColors.onSurfaceVariant,
@@ -128,19 +130,5 @@ class _DailyReportTile extends StatelessWidget {
       case DailyReportStatus.PENDING_APPROVAL:
         return StatusBadge.fromType(StatusType.pending);
     }
-  }
-
-  static String _formatDate(DateTime d) {
-    final dd = d.day.toString().padLeft(2, '0');
-    final mm = d.month.toString().padLeft(2, '0');
-    return '$dd/$mm/${d.year}';
-  }
-
-  static String _formatHa(double value) {
-    // 120.0 → "120 ha"; 12.5 → "12.5 ha".
-    final text = value == value.roundToDouble()
-        ? value.toStringAsFixed(0)
-        : value.toString();
-    return '$text ha';
   }
 }

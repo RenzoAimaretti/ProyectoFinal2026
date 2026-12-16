@@ -12,6 +12,7 @@ import 'package:mobile/app/reports/daily_reports_view_model.dart';
 import 'package:mobile/app/sync/rejected_sync_view_model.dart';
 import 'package:mobile/app/tasks/tasks_view_model.dart';
 import 'package:mobile/core/theme/app_theme.dart';
+import 'package:mobile/data/services/system_clock.dart';
 import 'package:mobile/domain/models/catalogs.dart';
 import 'package:mobile/domain/models/session.dart';
 import 'package:mobile/domain/models/weather_reading.dart';
@@ -30,6 +31,7 @@ import 'package:mobile/domain/usecases/register_machine_activity_usecase.dart';
 import 'package:mobile/domain/usecases/register_machine_usage_usecase.dart';
 import 'package:mobile/domain/usecases/retry_rejected_sync_usecase.dart';
 import 'package:mobile/domain/usecases/watch_rejected_sync_usecase.dart';
+import 'package:mobile/domain/validation/recipe_requirement.dart';
 
 import '../../domain/usecases/fakes.dart';
 
@@ -159,11 +161,13 @@ void main() {
               reportRepository,
               FakeRecipeReader(),
               taskReader,
+              const SystemClock(),
             ),
             inputReader: FakeInputReader(),
             lotReader: FakeLotReader(),
             laborTypeReader: FakeLaborTypeReader(),
             laborTypeCategoryReader: FakeLaborTypeCategoryReader(),
+            recipeRequirement: RecipeRequirement(FakeRecipeReader()),
             addPhotoUseCase: addPhoto,
             photoPickerService: photoPicker,
           ),
@@ -180,7 +184,10 @@ void main() {
           ),
           machineActivitiesViewModel: activitiesViewModel,
           machineActivityFormViewModel: MachineActivityFormViewModel(
-            registerUseCase: RegisterMachineActivityUseCase(activityRepository),
+            registerUseCase: RegisterMachineActivityUseCase(
+              activityRepository,
+              const SystemClock(),
+            ),
             machineReader: machineReader,
             companyReader: companyReader,
             operatorId: 'op-1',
@@ -190,6 +197,7 @@ void main() {
             registerUseCase: RegisterMachineUsageUseCase(
               usageRepository,
               taskReader,
+              const SystemClock(),
             ),
             taskReader: taskReader,
             machineReader: machineReader,

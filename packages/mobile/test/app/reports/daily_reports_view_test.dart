@@ -11,6 +11,45 @@ import 'package:mobile/presentation/components/cards/list_item_tile.dart';
 import '../../domain/usecases/fakes.dart';
 
 void main() {
+  testWidgets('H16: hectares are shown with a decimal comma (es-AR)', (
+    tester,
+  ) async {
+    final repository = FakeDailyReportRepository();
+    await repository.create(
+      DailyReport(
+        operatorId: 'op-1',
+        companyId: 'c-1',
+        taskId: 't-1',
+        lotId: 'Lote 1',
+        laborTypeId: 'Siembra',
+        date: DateTime(2026, 6, 15),
+        hectares: 1234.5,
+        hours: 2,
+        status: DailyReportStatus.PENDING_APPROVAL,
+      ),
+      const [],
+    );
+    final viewModel = DailyReportsViewModel(
+      ListDailyReportsUseCase(repository),
+    );
+    addTearDown(viewModel.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: Scaffold(
+          body: DailyReportsView(
+            viewModel: viewModel,
+            rejectedIds: Stream.value(const {}),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('15/06/2026 · 1.234,5 ha'), findsOneWidget);
+  });
+
   testWidgets('H59: a daily report the server rejected is marked', (
     tester,
   ) async {

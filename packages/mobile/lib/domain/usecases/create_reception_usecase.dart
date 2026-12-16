@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import '../errors.dart';
 import '../models/enums.dart';
 import '../models/reception.dart';
 import '../repositories/reception_repository.dart';
+import '../validation/item_quantity_rule.dart';
 
 /// CUU06: crea una recepción (cabecera + ítems) con estado inicial
 /// [ReceptionStatus.PENDING_VALIDATION], a nombre del operario de la sesión
@@ -20,14 +20,9 @@ class CreateReceptionUseCase {
     required List<ReceptionItem> items,
     List<String> photoPaths = const [],
   }) async {
-    // Cada ítem de la recepción debe tener cantidad mayor a cero.
-    for (final item in items) {
-      if (item.quantity <= 0) {
-        throw InvalidItemQuantityException(
-          'La cantidad del insumo ${item.inputId} debe ser mayor a 0',
-        );
-      }
-    }
+    // Cada ítem de la recepción debe tener cantidad mayor a cero (la misma
+    // regla que el formulario y el parte diario, H45).
+    checkItemQuantities([for (final item in items) item.quantity]);
 
     final reception = Reception(
       operatorId: operatorId,

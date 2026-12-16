@@ -8,6 +8,7 @@ import '../../presentation/components/badges/sync_rejected_badge.dart';
 import '../../presentation/components/empty_state.dart';
 import 'receptions_view_model.dart';
 import '../../presentation/components/cards/list_item_tile.dart';
+import '../common/date_text.dart';
 import '../sync/rejected_ids_builder.dart';
 
 /// Bandeja de recepciones de insumos (CUU06), solo lectura.
@@ -92,7 +93,7 @@ class _ReceptionTile extends StatelessWidget {
         ),
       ),
       subtitle: Text(
-        _formatDate(reception.date),
+        formatDateText(reception.date),
         style: const TextStyle(
           fontSize: 12,
           color: AppColors.onSurfaceVariant,
@@ -123,11 +124,5 @@ class _ReceptionTile extends StatelessWidget {
       case ReceptionStatus.PENDING_VALIDATION:
         return StatusBadge.fromType(StatusType.pending);
     }
-  }
-
-  static String _formatDate(DateTime d) {
-    final dd = d.day.toString().padLeft(2, '0');
-    final mm = d.month.toString().padLeft(2, '0');
-    return '$dd/$mm/${d.year}';
   }
 }

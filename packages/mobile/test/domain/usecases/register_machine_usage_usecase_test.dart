@@ -5,6 +5,7 @@ import 'package:mobile/domain/models/machine_usage.dart';
 import 'package:mobile/domain/models/task.dart';
 import 'package:mobile/domain/usecases/register_machine_usage_usecase.dart';
 
+import '../../clock_fakes.dart';
 import 'fakes.dart';
 
 void main() {
@@ -21,7 +22,11 @@ void main() {
         laborTypeId: 'labor-1',
         status: TaskStatus.IN_PROGRESS,
       ));
-    useCase = RegisterMachineUsageUseCase(repository, taskReader);
+    useCase = RegisterMachineUsageUseCase(
+      repository,
+      taskReader,
+      FixedClock(DateTime(2026, 6, 15, 10)),
+    );
   });
 
   MachineUsage usage({
@@ -77,11 +82,35 @@ void main() {
   });
 
   test('rejects a future work date without writing', () async {
-    final tomorrow = DateTime.now().add(const Duration(days: 1));
+    final tomorrow = DateTime(2026, 6, 16);
 
     await expectLater(
       useCase.execute(usage(workDate: tomorrow)),
       throwsA(isA<InvalidMachineUsageException>()),
+    );
+    expect(repository.usages, isEmpty);
+  });
+
+  test('H45: today at a later hour is accepted (end of today)', () async {
+    await useCase.execute(usage(workDate: DateTime(2026, 6, 15, 23, 59)));
+
+    expect(repository.usages, hasLength(1));
+  });
+
+  test('H45: "future" is measured against the injected clock', () async {
+    final clocked = RegisterMachineUsageUseCase(
+      repository,
+      taskReader,
+      FixedClock(DateTime(2020, 1, 1, 10)),
+    );
+
+    await expectLater(
+      clocked.execute(usage(workDate: DateTime(2020, 1, 2))),
+      throwsA(isA<InvalidMachineUsageException>().having(
+        (e) => e.message,
+        'message',
+        'La fecha no puede ser futura.',
+      )),
     );
     expect(repository.usages, isEmpty);
   });

@@ -15,9 +15,9 @@ import 'reception_form_view_model.dart';
 ///
 /// Cliente (catálogo real de drift) + ítems de insumo (insumo + cantidad +
 /// unidad, reales) + galería de fotos (captura real, persistencia al guardar).
-/// Sin número de remito (R014). Al guardar valida `cliente` y `cantidad > 0`
-/// (espejo de la regla del `CreateReceptionUseCase`), delega la persistencia
-/// al ViewModel y vuelve a la lista.
+/// Sin número de remito (R014). Al guardar valida el cliente; la regla
+/// `cantidad > 0` es la del `CreateReceptionUseCase` (H45), cuyo mensaje se
+/// muestra tal cual. Delega la persistencia al ViewModel y vuelve a la lista.
 class ReceptionFormView extends StatefulWidget {
   const ReceptionFormView({super.key, required this.viewModel});
 
@@ -57,22 +57,15 @@ class _ReceptionFormViewState extends State<ReceptionFormView> {
       return;
     }
 
-    final items = <ReceptionItem>[];
-    for (final item in _items) {
-      if (item.inputId.isEmpty) continue;
-      // Espejo de la validación de dominio: cada ítem con cantidad > 0.
-      if (item.quantity <= 0) {
-        _showMessage('Las cantidades de los insumos deben ser mayores a 0');
-        return;
-      }
-      items.add(
-        ReceptionItem(
-          inputId: item.inputId,
-          quantity: item.quantity,
-          unit: item.unit,
-        ),
-      );
-    }
+    final items = [
+      for (final item in _items)
+        if (item.inputId.isNotEmpty)
+          ReceptionItem(
+            inputId: item.inputId,
+            quantity: item.quantity,
+            unit: item.unit,
+          ),
+    ];
 
     try {
       await widget.viewModel.create(
@@ -173,6 +166,7 @@ class _ReceptionFormViewState extends State<ReceptionFormView> {
               )
               .toList(),
           value: _clientId,
+          prefixIcon: Icons.storefront_outlined,
           onChanged: (v) => setState(() => _clientId = v),
         );
       },

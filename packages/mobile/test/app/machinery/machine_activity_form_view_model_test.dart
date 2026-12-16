@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/app/machinery/machine_activity_form_view_model.dart';
+import 'package:mobile/data/services/system_clock.dart';
 import 'package:mobile/domain/models/catalogs.dart';
 import 'package:mobile/domain/models/enums.dart';
 import 'package:mobile/domain/models/machine_activity.dart';
@@ -17,7 +18,10 @@ void main() {
     activityRepo = FakeMachineActivityRepository();
     machineReader = FakeMachineReader();
     companyReader = FakeCompanyReader();
-    final registerUseCase = RegisterMachineActivityUseCase(activityRepo);
+    final registerUseCase = RegisterMachineActivityUseCase(
+      activityRepo,
+      const SystemClock(),
+    );
 
     sut = MachineActivityFormViewModel(
       registerUseCase: registerUseCase,

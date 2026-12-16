@@ -4,13 +4,17 @@ import 'package:mobile/app/common/user_message.dart';
 import 'package:mobile/app/reports/daily_report_form_view.dart';
 import 'package:mobile/app/reports/daily_report_form_view_model.dart';
 import 'package:mobile/core/theme/app_theme.dart';
+import 'package:mobile/data/services/system_clock.dart';
 import 'package:mobile/domain/models/catalogs.dart';
 import 'package:mobile/domain/models/daily_report.dart';
 import 'package:mobile/domain/models/enums.dart';
 import 'package:mobile/domain/models/task.dart';
 import 'package:mobile/domain/usecases/add_photo_usecase.dart';
 import 'package:mobile/domain/usecases/create_daily_report_usecase.dart';
+import 'package:mobile/domain/validation/recipe_requirement.dart';
 import 'package:mobile/presentation/components/buttons/primary_button.dart';
+import 'package:mobile/presentation/components/inputs/custom_text_field.dart';
+import 'package:mobile/presentation/components/steppers/wizard_stepper.dart';
 
 import '../../domain/usecases/fakes.dart';
 import '../common/save_gate.dart';
@@ -71,10 +75,25 @@ void main() {
     laborTypeReader = FakeLaborTypeReader();
     photoRepo = FakePhotoRepository();
     photoStorage = FakePhotoStorageRepository();
-    final createUseCase =
-        CreateDailyReportUseCase(reportRepo, recipeReader, taskReader);
+    final createUseCase = CreateDailyReportUseCase(
+      reportRepo,
+      recipeReader,
+      taskReader,
+      const SystemClock(),
+    );
     final addPhotoUseCase = AddPhotoUseCase(photoRepo, photoStorage);
     final photoPicker = FakePhotoPickerService();
+    // The task's lot has a recipe unless a test says otherwise (R009).
+    recipeReader.seedRecipe(
+      Recipe(
+        id: 'recipe-default',
+        lotId: 'l-1',
+        date: DateTime(2026),
+        status: 'ACTIVE',
+        createdAt: DateTime(2026),
+        updatedAt: DateTime(2026),
+      ),
+    );
 
     viewModel = DailyReportFormViewModel(
       createUseCase: createUseCase,
@@ -82,6 +101,7 @@ void main() {
       lotReader: lotReader,
       laborTypeReader: laborTypeReader,
       laborTypeCategoryReader: FakeLaborTypeCategoryReader(),
+      recipeRequirement: RecipeRequirement(recipeReader),
       addPhotoUseCase: addPhotoUseCase,
       photoPickerService: photoPicker,
     );
@@ -196,6 +216,196 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('¿Descartar los datos cargados?'), findsOneWidget);
+    });
+  });
+
+  group('H23 — the wizard validates when the operator acts', () {
+    Input glifosato() => Input(
+          id: 'inp-1',
+          name: 'Glifosato',
+          unit: 'L',
+          active: true,
+          createdAt: DateTime(2026),
+          updatedAt: DateTime(2026),
+          version: 1,
+          deleted: false,
+        );
+
+    Future<void> fillStep1(WidgetTester tester) async {
+      await tester.enterText(find.byType(TextField).at(1), '12');
+      await tester.enterText(find.byType(TextField).at(2), '8');
+      await tester.pump();
+      await tester.tap(find.text('Siguiente'));
+      await tester.pumpAndSettle();
+    }
+
+    int currentStep(WidgetTester tester) =>
+        tester.widget<WizardStepper>(find.byType(WizardStepper)).currentStep;
+
+    testWidgets('step 2 does not continue with zero inputs and says why',
+        (tester) async {
+      await tester.pumpWidget(_buildTestable(viewModel, task));
+      await tester.pumpAndSettle();
+      await fillStep1(tester);
+      expect(currentStep(tester), 1);
+
+      await tester.tap(find.text('Siguiente'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('El parte debe tener al menos un insumo consumido'),
+        findsOneWidget,
+      );
+      expect(currentStep(tester), 1);
+    });
+
+    testWidgets('step 2 does not continue with a zero quantity',
+        (tester) async {
+      inputReader.seed(glifosato());
+      await tester.pumpWidget(_buildTestable(viewModel, task));
+      await tester.pumpAndSettle();
+      await fillStep1(tester);
+
+      await tester.tap(find.text('Agregar insumo'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Glifosato').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, '0');
+      await tester.pump();
+      await tester.tap(find.text('Siguiente'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Las cantidades de los insumos deben ser mayores a 0'),
+        findsOneWidget,
+      );
+      expect(currentStep(tester), 1);
+    });
+
+    testWidgets('step 2 continues once there is a valid input',
+        (tester) async {
+      inputReader.seed(glifosato());
+      await tester.pumpWidget(_buildTestable(viewModel, task));
+      await tester.pumpAndSettle();
+      await fillStep1(tester);
+
+      await tester.tap(find.text('Agregar insumo'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Glifosato').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, '3,5');
+      await tester.pump();
+      await tester.tap(find.text('Siguiente'));
+      await tester.pumpAndSettle();
+
+      expect(currentStep(tester), 2);
+    });
+
+    testWidgets('R009: a lot without a recipe blocks the load when it starts',
+        (tester) async {
+      const noRecipeTask = Task(
+        id: 'task-2',
+        lotId: 'l-sin-receta',
+        laborTypeId: 'labor-1',
+        status: TaskStatus.PENDING,
+        lotName: 'Lote N°1',
+      );
+
+      await tester.pumpWidget(_buildTestable(viewModel, noRecipeTask));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Lote N°1 no tiene una receta agronómica asociada'),
+        findsOneWidget,
+      );
+      final nextButton = tester.widget<PrimaryButton>(
+        find.widgetWithText(PrimaryButton, 'Siguiente'),
+      );
+      expect(nextButton.onPressed, isNull);
+      // The day's fields are not offered: the load cannot start.
+      expect(find.widgetWithText(CustomTextField, 'Hectáreas'), findsNothing);
+    });
+  });
+
+  group('H15/H16 — same look as the other forms, es-AR numbers', () {
+    testWidgets('the date starts as today, editable', (tester) async {
+      await tester.pumpWidget(_buildTestable(viewModel, task));
+      await tester.pumpAndSettle();
+
+      final now = DateTime.now();
+      final today = '${now.day.toString().padLeft(2, '0')}/'
+          '${now.month.toString().padLeft(2, '0')}/${now.year}';
+      final dateField = tester.widget<TextField>(find.byType(TextField).first);
+      expect(dateField.controller!.text, today);
+      expect(dateField.readOnly, isFalse);
+    });
+
+    testWidgets('Hectáreas comes before Horas and both carry an icon',
+        (tester) async {
+      await tester.pumpWidget(_buildTestable(viewModel, task));
+      await tester.pumpAndSettle();
+
+      final hectares = find.widgetWithText(CustomTextField, 'Hectáreas');
+      final hours = find.widgetWithText(CustomTextField, 'Horas');
+      expect(tester.getTopLeft(hectares).dx,
+          lessThan(tester.getTopLeft(hours).dx));
+      expect(tester.widget<CustomTextField>(hectares).prefixIcon,
+          Icons.landscape);
+      expect(tester.widget<CustomTextField>(hours).prefixIcon,
+          Icons.timer_outlined);
+    });
+
+    testWidgets('the hectares hint uses a decimal comma', (tester) async {
+      await tester.pumpWidget(_buildTestable(viewModel, task));
+      await tester.pumpAndSettle();
+
+      expect(
+        tester
+            .widget<CustomTextField>(
+                find.widgetWithText(CustomTextField, 'Hectáreas'))
+            .hint,
+        '0,0',
+      );
+    });
+
+    testWidgets('the summary shows hectares and hours with a comma',
+        (tester) async {
+      inputReader.seed(Input(
+        id: 'inp-1',
+        name: 'Glifosato',
+        unit: 'L',
+        active: true,
+        createdAt: DateTime(2026),
+        updatedAt: DateTime(2026),
+        version: 1,
+        deleted: false,
+      ));
+      await tester.pumpWidget(_buildTestable(viewModel, task));
+      await tester.pumpAndSettle();
+
+      // A dot typed by the operator is read as a decimal too.
+      await tester.enterText(find.byType(TextField).at(1), '12.5');
+      await tester.enterText(find.byType(TextField).at(2), '7,25');
+      await tester.pump();
+      await tester.tap(find.text('Siguiente'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Agregar insumo'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Glifosato').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, '3');
+      await tester.pump();
+      await tester.tap(find.text('Siguiente'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('12,5 ha'), findsOneWidget);
+      expect(find.text('7,25 hs'), findsOneWidget);
     });
   });
 

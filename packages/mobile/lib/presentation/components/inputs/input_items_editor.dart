@@ -165,6 +165,7 @@ class _InputItemsEditorState extends State<InputItemsEditor> {
                   hint: 'Seleccionar insumo...',
                   items: _inputItems(),
                   value: line.inputId,
+                  prefixIcon: Icons.inventory_2_outlined,
                   onChanged: (value) {
                     setState(() {
                       line.inputId = value;
@@ -212,6 +213,7 @@ class _InputItemsEditorState extends State<InputItemsEditor> {
                   hint: '0',
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
+                  prefixIcon: Icons.scale_outlined,
                   onChanged: (v) {
                     line.quantity = v;
                     _notifyChanged();

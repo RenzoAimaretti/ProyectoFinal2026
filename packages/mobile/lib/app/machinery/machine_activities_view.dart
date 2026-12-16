@@ -5,6 +5,7 @@ import '../../domain/models/enums.dart';
 import '../../domain/models/machine_history_entry.dart';
 import '../../presentation/components/badges/sync_rejected_badge.dart';
 import '../../presentation/components/empty_state.dart';
+import '../common/date_text.dart';
 import '../sync/rejected_ids_builder.dart';
 import 'machine_activities_view_model.dart';
 import '../../presentation/components/cards/list_item_tile.dart';
@@ -104,7 +105,7 @@ class _ActivityTile extends StatelessWidget {
         ),
       ),
       subtitle: Text(
-        '${activity.isTaskUsage ? 'Uso por tarea' : _typeLabel(activity.type!)} · ${_formatDate(activity.date)}',
+        '${activity.isTaskUsage ? 'Uso por tarea' : _typeLabel(activity.type!)} · ${formatDateText(activity.date)}',
         style: const TextStyle(
           fontSize: 12,
           color: AppColors.onSurfaceVariant,
@@ -125,11 +126,5 @@ class _ActivityTile extends StatelessWidget {
       case MachineActivityType.FIELD_USAGE:
         return 'Uso en campo';
     }
-  }
-
-  static String _formatDate(DateTime d) {
-    final dd = d.day.toString().padLeft(2, '0');
-    final mm = d.month.toString().padLeft(2, '0');
-    return '$dd/$mm/${d.year}';
   }
 }
