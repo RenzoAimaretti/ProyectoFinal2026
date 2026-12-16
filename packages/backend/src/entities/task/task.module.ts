@@ -54,13 +54,32 @@ import { TaskService } from './task.service';
         lotReader: LotReaderPort,
         laborTypeReader: LaborTypeReaderPort,
         recipeSourceReader: RecipeSourceReaderPort,
-      ) => new CreateTaskUseCase(repository, lotReader, laborTypeReader, recipeSourceReader),
-      inject: [TASK_REPOSITORY, LOT_READER, LABOR_TYPE_READER, RECIPE_SOURCE_READER],
+        userReader: UserReaderPort,
+      ) =>
+        new CreateTaskUseCase(
+          repository,
+          lotReader,
+          laborTypeReader,
+          recipeSourceReader,
+          userReader,
+        ),
+      inject: [
+        TASK_REPOSITORY,
+        LOT_READER,
+        LABOR_TYPE_READER,
+        RECIPE_SOURCE_READER,
+        USER_READER,
+      ],
     },
     {
       provide: UpdateTaskUseCase,
-      useFactory: (repository: TaskRepositoryPort) => new UpdateTaskUseCase(repository),
-      inject: [TASK_REPOSITORY],
+      useFactory: (
+        repository: TaskRepositoryPort,
+        lotReader: LotReaderPort,
+        laborTypeReader: LaborTypeReaderPort,
+        userReader: UserReaderPort,
+      ) => new UpdateTaskUseCase(repository, lotReader, laborTypeReader, userReader),
+      inject: [TASK_REPOSITORY, LOT_READER, LABOR_TYPE_READER, USER_READER],
     },
     {
       provide: AddTaskOperatorUseCase,

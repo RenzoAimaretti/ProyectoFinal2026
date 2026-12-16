@@ -18,6 +18,8 @@ import {
   EntityNotFoundError,
   InvalidInputError,
   InvalidRelationError,
+  TaskInUseError,
+  TaskScheduleConflictError,
 } from './domain/errors';
 
 @Injectable()
@@ -79,7 +81,11 @@ export class TaskService {
       return new NotFoundException(error.message);
     }
 
-    if (error instanceof DuplicateEntityError) {
+    if (
+      error instanceof DuplicateEntityError ||
+      error instanceof TaskScheduleConflictError ||
+      error instanceof TaskInUseError
+    ) {
       return new ConflictException(error.message);
     }
 

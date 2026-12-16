@@ -5,6 +5,7 @@ import {
   TaskOperatorRecord,
   TaskOutput,
   TaskReadOutput,
+  TaskScheduleCandidate,
   TaskStatusValue,
   TaskWithOperatorsRecord,
   UpdateTaskData,
@@ -33,6 +34,12 @@ export interface TaskRepositoryPort {
     operatorId: string,
   ): Promise<void>;
   deleteForTenant(id: string, tenantId: string): Promise<void>;
+  findScheduleCandidatesForOperators(
+    tenantId: string,
+    operatorIds: string[],
+    startedAt: Date,
+    excludeTaskId?: string,
+  ): Promise<TaskScheduleCandidate[]>;
 }
 
 export interface LaborTypeReaderPort {

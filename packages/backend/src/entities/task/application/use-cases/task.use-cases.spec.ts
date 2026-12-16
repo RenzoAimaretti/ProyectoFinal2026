@@ -5,6 +5,7 @@ import {
   EntityNotFoundError,
   InvalidInputError,
   InvalidRelationError,
+  TaskScheduleConflictError,
 } from '../../domain/errors';
 import { CreateTaskInput, TaskStatusValue, UpdateTaskInput } from '../task.types';
 import { AddTaskOperatorUseCase } from './add-task-operator.use-case';
@@ -45,6 +46,7 @@ function createPorts() {
       addOperatorForTenant: jest.fn(),
       removeOperatorForTenant: jest.fn(),
       deleteForTenant: jest.fn(),
+      findScheduleCandidatesForOperators: jest.fn().mockResolvedValue([]),
     },
     lotReader: {
       findByIdForTenant: jest.fn(),
@@ -138,15 +140,18 @@ describe('Task use cases', () => {
     let lotReader: any;
     let laborTypeReader: any;
     let recipeSourceReader: any;
+    let userReader: any;
     let useCase: any;
 
     beforeEach(() => {
-      ({ repository, lotReader, laborTypeReader, recipeSourceReader } = createPorts());
+      ({ repository, lotReader, laborTypeReader, recipeSourceReader, userReader } =
+        createPorts());
       useCase = new CreateTaskUseCase(
         repository as never,
         lotReader as never,
         laborTypeReader as never,
         recipeSourceReader as never,
+        userReader as never,
       );
     });
 
@@ -356,15 +361,75 @@ describe('Task use cases', () => {
 
       expect(repository.create).not.toHaveBeenCalled();
     });
+
+    it('creates a task with an operator when the schedule is free', async () => {
+      lotReader.findByIdForTenant.mockResolvedValue({ id: 'lot-1' });
+      laborTypeReader.findByIdForTenant.mockResolvedValue({ id: 'labor-type-1' });
+      userReader.findByIdForTenant.mockResolvedValue({ id: 'op-1', role: 'OPERARIO' });
+      repository.findScheduleCandidatesForOperators.mockResolvedValue([]);
+      repository.create.mockResolvedValue({ ...baseTask, operators: [{ id: 'op-1' }] });
+
+      await useCase.execute('company-1', {
+        lotId: 'lot-1',
+        laborTypeId: 'labor-type-1',
+        startedAt: '2026-01-10T09:00:00.000Z',
+        operatorId: 'op-1',
+      });
+
+      expect(repository.findScheduleCandidatesForOperators).toHaveBeenCalledWith(
+        'company-1',
+        ['op-1'],
+        new Date('2026-01-10T09:00:00.000Z'),
+      );
+      expect(repository.create).toHaveBeenCalledWith({
+        lotId: 'lot-1',
+        laborTypeId: 'labor-type-1',
+        startedAt: new Date('2026-01-10T09:00:00.000Z'),
+        operatorId: 'op-1',
+      });
+    });
+
+    it('rejects creating a task when the operator has an overlapping schedule', async () => {
+      lotReader.findByIdForTenant.mockResolvedValue({ id: 'lot-1' });
+      laborTypeReader.findByIdForTenant.mockResolvedValue({ id: 'labor-type-1' });
+      userReader.findByIdForTenant.mockResolvedValue({ id: 'op-1', role: 'OPERARIO' });
+      repository.findScheduleCandidatesForOperators.mockResolvedValue([
+        {
+          id: 'task-existing',
+          startedAt: new Date('2026-01-10T09:00:00.000Z'),
+          finishedAt: null,
+          operators: [{ id: 'op-1' }],
+        },
+      ]);
+
+      await expect(
+        useCase.execute('company-1', {
+          lotId: 'lot-1',
+          laborTypeId: 'labor-type-1',
+          startedAt: '2026-01-10T09:00:00.000Z',
+          operatorId: 'op-1',
+        }),
+      ).rejects.toBeInstanceOf(TaskScheduleConflictError);
+
+      expect(repository.create).not.toHaveBeenCalled();
+    });
   });
 
   describe('UpdateTaskUseCase', () => {
     let repository: any;
+    let lotReader: any;
+    let laborTypeReader: any;
+    let userReader: any;
     let useCase: any;
 
     beforeEach(() => {
-      ({ repository } = createPorts());
-      useCase = new UpdateTaskUseCase(repository as never);
+      ({ repository, lotReader, laborTypeReader, userReader } = createPorts());
+      useCase = new UpdateTaskUseCase(
+        repository as never,
+        lotReader as never,
+        laborTypeReader as never,
+        userReader as never,
+      );
     });
 
     it.each([undefined, {}])('rejects empty update payload %p', async (input) => {
@@ -406,6 +471,74 @@ describe('Task use cases', () => {
         startedAt: new Date('2026-01-15'),
         finishedAt: new Date('2026-01-16'),
       });
+    });
+
+    it('updates lot, labor, operator and recomputes prescription status', async () => {
+      repository.findByIdForTenant.mockResolvedValue({
+        ...baseTask,
+        prescriptionStatus: 'SIN_RECETA',
+      });
+      lotReader.findByIdForTenant.mockResolvedValue({ id: 'lot-2' });
+      laborTypeReader.findByIdForTenant.mockResolvedValue({
+        id: 'labor-type-2',
+        requiresPrescription: false,
+      });
+      userReader.findByIdForTenant.mockResolvedValue({ id: 'op-1', role: 'OPERARIO' });
+      repository.findScheduleCandidatesForOperators.mockResolvedValue([]);
+      repository.updateForTenant.mockResolvedValue({ ...baseTask, lotId: 'lot-2' });
+
+      await useCase.execute('task-1', 'company-1', {
+        lotId: 'lot-2',
+        laborTypeId: 'labor-type-2',
+        operatorId: 'op-1',
+        startedAt: '2026-01-15T09:00:00.000Z',
+        status: 'PENDIENTE',
+      });
+
+      expect(repository.updateForTenant).toHaveBeenCalledWith('task-1', 'company-1', {
+        lotId: 'lot-2',
+        laborTypeId: 'labor-type-2',
+        prescriptionStatus: 'NO_REQUIERE',
+        operatorId: 'op-1',
+        startedAt: new Date('2026-01-15T09:00:00.000Z'),
+        status: 'PENDIENTE',
+      });
+    });
+
+    it('rejects an edit that overlaps another task of the operator', async () => {
+      repository.findByIdForTenant.mockResolvedValue({
+        ...baseTask,
+        operators: [{ id: 'op-1', name: 'Operario 1' }],
+      });
+      repository.findScheduleCandidatesForOperators.mockResolvedValue([
+        {
+          id: 'task-existing',
+          startedAt: new Date('2026-01-15T10:00:00.000Z'),
+          finishedAt: new Date('2026-01-15T12:00:00.000Z'),
+          operators: [{ id: 'op-1' }],
+        },
+      ]);
+
+      await expect(
+        useCase.execute('task-1', 'company-1', {
+          startedAt: '2026-01-15T11:00:00.000Z',
+        }),
+      ).rejects.toBeInstanceOf(TaskScheduleConflictError);
+
+      expect(repository.updateForTenant).not.toHaveBeenCalled();
+    });
+
+    it('blocks changing the lot of a task that already has a recipe', async () => {
+      repository.findByIdForTenant.mockResolvedValue({
+        ...baseTask,
+        prescriptionStatus: 'CON_RECETA',
+      });
+
+      await expect(
+        useCase.execute('task-1', 'company-1', { lotId: 'lot-2' }),
+      ).rejects.toBeInstanceOf(InvalidRelationError);
+
+      expect(repository.updateForTenant).not.toHaveBeenCalled();
     });
   });
 
@@ -452,6 +585,28 @@ describe('Task use cases', () => {
       await expect(useCase.execute('task-1', 'user-1', 'company-1')).rejects.toBeInstanceOf(
         DuplicateEntityError,
       );
+    });
+
+    it('rejects assigning an operator with an overlapping task', async () => {
+      repository.findByIdWithOperatorsForTenant.mockResolvedValue({
+        ...baseTask,
+        startedAt: new Date('2026-01-10T11:00:00.000Z'),
+        operators: [],
+      });
+      userReader.findByIdForTenant.mockResolvedValue({ id: 'user-1', role: 'OPERARIO' });
+      repository.findScheduleCandidatesForOperators.mockResolvedValue([
+        {
+          id: 'task-existing',
+          startedAt: new Date('2026-01-10T10:00:00.000Z'),
+          finishedAt: new Date('2026-01-10T12:00:00.000Z'),
+          operators: [{ id: 'user-1' }],
+        },
+      ]);
+
+      await expect(useCase.execute('task-1', 'user-1', 'company-1')).rejects.toBeInstanceOf(
+        TaskScheduleConflictError,
+      );
+      expect(repository.addOperatorForTenant).not.toHaveBeenCalled();
     });
 
     it('adds an operator to a task within the current company', async () => {

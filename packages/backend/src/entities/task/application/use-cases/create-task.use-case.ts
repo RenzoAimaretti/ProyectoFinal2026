@@ -1,11 +1,16 @@
-import { InvalidRelationError } from '../../domain/errors';
+import {
+  InvalidRelationError,
+  TaskScheduleConflictError,
+} from '../../domain/errors';
 import {
   LaborTypeReaderPort,
   LotReaderPort,
   RecipeSourceReaderPort,
   TaskRepositoryPort,
+  UserReaderPort,
 } from '../task.ports';
 import { CreateTaskInput, TaskOutput } from '../task.types';
+import { findOperatorScheduleConflict } from '../task.schedule';
 import {
   assertRequiredString,
   normalizeOptionalId,
@@ -18,6 +23,7 @@ export class CreateTaskUseCase {
     private readonly lotReader: LotReaderPort,
     private readonly laborTypeReader: LaborTypeReaderPort,
     private readonly recipeSourceReader: RecipeSourceReaderPort,
+    private readonly userReader: UserReaderPort,
   ) {}
 
   async execute(tenantId: string, input: CreateTaskInput): Promise<TaskOutput> {
@@ -28,6 +34,7 @@ export class CreateTaskUseCase {
       input?.sourceRecipeId,
       'sourceRecipeId',
     );
+    const operatorId = normalizeOptionalId(input?.operatorId, 'operatorId');
 
     const lot = await this.lotReader.findByIdForTenant(lotId, tenantId);
     if (!lot) {
@@ -58,6 +65,33 @@ export class CreateTaskUseCase {
       }
     }
 
+    if (operatorId) {
+      const operator = await this.userReader.findByIdForTenant(operatorId, tenantId);
+      if (!operator || operator.role !== 'OPERARIO') {
+        throw new InvalidRelationError(
+          `Operator with id ${operatorId} does not belong to company ${tenantId}`,
+        );
+      }
+
+      const candidates =
+        await this.repository.findScheduleCandidatesForOperators(
+          tenantId,
+          [operatorId],
+          startedAt,
+        );
+      const conflict = findOperatorScheduleConflict(
+        candidates,
+        [operatorId],
+        startedAt,
+        null,
+      );
+      if (conflict) {
+        throw new TaskScheduleConflictError(
+          'El operario ya tiene otra tarea programada en el mismo horario.',
+        );
+      }
+    }
+
     // R2: whether a task needs a phytosanitary prescription is driven by the
     // LaborType.requiresPrescription column (never a name/description match). A
     // task that requires one is born SIN_RECETA; any other keeps the model
@@ -69,6 +103,7 @@ export class CreateTaskUseCase {
       laborTypeId,
       startedAt,
       ...(sourceRecipeId ? { sourceRecipeId } : {}),
+      ...(operatorId ? { operatorId } : {}),
       ...(requiresPrescription ? { prescriptionStatus: 'SIN_RECETA' as const } : {}),
     });
   }

@@ -1,9 +1,12 @@
 import { Injectable } from '@nestjs/common';
+import { PrismaClientKnownRequestError } from '@prisma/client/runtime/client';
 import { PrismaService } from '../../../../prisma/prisma.service';
+import { TaskInUseError } from '../../domain/errors';
 import {
   CreateTaskData,
   TaskOutput,
   TaskReadOutput,
+  TaskScheduleCandidate,
   TaskWithOperatorsRecord,
   UpdateTaskData,
 } from '../../application/task.types';
@@ -54,6 +57,9 @@ export class PrismaTaskRepository implements TaskRepositoryPort {
         ...(data.sourceRecipeId !== undefined
           ? { sourceRecipeId: data.sourceRecipeId }
           : {}),
+        ...(data.operatorId !== undefined
+          ? { operators: { connect: { id: data.operatorId } } }
+          : {}),
       },
     });
   }
@@ -74,6 +80,19 @@ export class PrismaTaskRepository implements TaskRepositoryPort {
         ...(data.status !== undefined ? { status: data.status } : {}),
         ...(data.startedAt !== undefined ? { startedAt: data.startedAt } : {}),
         ...(data.finishedAt !== undefined ? { finishedAt: data.finishedAt } : {}),
+        ...(data.lotId !== undefined ? { lotId: data.lotId } : {}),
+        ...(data.laborTypeId !== undefined ? { laborTypeId: data.laborTypeId } : {}),
+        ...(data.prescriptionStatus !== undefined
+          ? { prescriptionStatus: data.prescriptionStatus }
+          : {}),
+        ...(data.operatorId !== undefined
+          ? {
+              operators:
+                data.operatorId === null
+                  ? { set: [] }
+                  : { set: [{ id: data.operatorId }] },
+            }
+          : {}),
       },
     });
   }
@@ -124,6 +143,51 @@ export class PrismaTaskRepository implements TaskRepositoryPort {
       throw new Error(`Task with id ${id} not found for tenant ${tenantId}`);
     }
 
-    await this.prisma.task.delete({ where: { id: task.id } });
+    try {
+      await this.prisma.task.delete({ where: { id: task.id } });
+    } catch (error) {
+      const code =
+        error instanceof PrismaClientKnownRequestError
+          ? error.code
+          : (error as { code?: string } | null)?.code;
+      if (code === 'P2003') {
+        throw new TaskInUseError(
+          'No se puede eliminar la tarea porque tiene partes diarios o usos de maquinaria asociados.',
+        );
+      }
+      throw error;
+    }
+  }
+
+  async findScheduleCandidatesForOperators(
+    tenantId: string,
+    operatorIds: string[],
+    startedAt: Date,
+    excludeTaskId?: string,
+  ): Promise<TaskScheduleCandidate[]> {
+    if (operatorIds.length === 0) return [];
+
+    const windowMs = 24 * 60 * 60 * 1000;
+    const rows = await this.prisma.task.findMany({
+      where: {
+        lot: { farm: { client: { tenantId } } },
+        deleted: false,
+        status: { not: 'CANCELADA' },
+        operators: { some: { id: { in: operatorIds } } },
+        startedAt: {
+          gte: new Date(startedAt.getTime() - windowMs),
+          lte: new Date(startedAt.getTime() + windowMs),
+        },
+        ...(excludeTaskId ? { id: { not: excludeTaskId } } : {}),
+      },
+      select: {
+        id: true,
+        startedAt: true,
+        finishedAt: true,
+        operators: { select: { id: true } },
+      },
+    });
+
+    return rows;
   }
 }

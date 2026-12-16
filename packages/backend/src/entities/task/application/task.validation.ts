@@ -61,6 +61,20 @@ export function normalizeOptionalId(
   return trimmed.length > 0 ? trimmed : undefined;
 }
 
+export function normalizeNullableId(
+  value: unknown,
+  fieldName: string,
+): string | null | undefined {
+  if (value === undefined) return undefined;
+  if (value === null) return null;
+  if (typeof value !== 'string') {
+    throw new InvalidInputError(`${fieldName} must be a string or null`);
+  }
+  const trimmed = value.trim();
+  if (trimmed.length === 0) return null;
+  return trimmed;
+}
+
 export function normalizeTaskStatus(value: unknown) {
   if (typeof value !== 'string' || !TASK_STATUS_VALUES.includes(value as TaskStatusValue)) {
     throw new InvalidInputError(`Invalid status value. Allowed values are: ${TASK_STATUS_VALUES.join(', ')}`);

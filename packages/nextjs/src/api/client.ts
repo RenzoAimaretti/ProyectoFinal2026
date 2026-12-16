@@ -417,6 +417,18 @@ export type CreateTaskBody = {
   startedAt: string;
   /** Original recipe from a double-hit alert, used to preload the new one. */
   sourceRecipeId?: string;
+  /** Operator assigned atomically when the task is created. */
+  operatorId?: string;
+};
+
+export type UpdateTaskBody = {
+  status?: TaskDTO["status"];
+  startedAt?: string;
+  finishedAt?: string;
+  lotId?: string;
+  laborTypeId?: string;
+  /** `null` clears the assigned operator. */
+  operatorId?: string | null;
 };
 
 export function listTasks(): Promise<TaskDTO[]> {
@@ -425,6 +437,14 @@ export function listTasks(): Promise<TaskDTO[]> {
 
 export function createTask(body: CreateTaskBody): Promise<TaskDTO> {
   return apiPost<TaskDTO>("/tasks", body);
+}
+
+export function updateTask(id: string, body: UpdateTaskBody): Promise<TaskDTO> {
+  return apiPut<TaskDTO>(`/tasks/${encodeURIComponent(id)}`, body);
+}
+
+export function deleteTask(id: string): Promise<{ message: string }> {
+  return apiDelete<{ message: string }>(`/tasks/${encodeURIComponent(id)}`);
 }
 
 /** Assigns an operator to a task (`POST /tasks/:id/:operatorId`). */

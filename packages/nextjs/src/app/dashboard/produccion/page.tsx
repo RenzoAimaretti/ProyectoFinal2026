@@ -12,6 +12,7 @@ import {
 import { Alert, useToast } from "@/components/ui/feedback";
 import { SelectField, TextField } from "@/components/ui/form";
 import { SearchableSelect } from "@/components/ui/searchable-select";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Pager, SearchField, useFilteredPagination } from "@/components/ui/pagination";
 import { Skeleton } from "@/components/ui/skeleton";
 import { isAdminRole, navItems } from "@/components/ui/nav";
@@ -29,8 +30,8 @@ import {
 } from "@/components/ui/icons";
 import {
   ApiError,
-  assignTaskOperator,
   createTask,
+  deleteTask,
   getRecipe,
   listFarms,
   listLots,
@@ -38,12 +39,14 @@ import {
   listLaborTypes,
   listTasks,
   listUsers,
+  updateTask,
   type FarmDTO,
   type LotDTO,
   type PrescriptionStatus,
   type RecipeDetailDTO,
   type TaskDTO,
   type LaborTypeDTO,
+  type UpdateTaskBody,
   type UserDTO,
 } from "@/api/client";
 
@@ -495,6 +498,23 @@ export default function ProduccionPage() {
   const [createError, setCreateError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
 
+  /* ----- Edit task modal ----- */
+  const [editTaskId, setEditTaskId] = useState<string | null>(null);
+  const [editFarmId, setEditFarmId] = useState("");
+  const [editLotId, setEditLotId] = useState("");
+  const [editLaborTypeId, setEditLaborTypeId] = useState("");
+  const [editDate, setEditDate] = useState("");
+  const [editTime, setEditTime] = useState("");
+  const [editOperatorId, setEditOperatorId] = useState("");
+  const [editStatus, setEditStatus] = useState<TaskStatus>("PENDIENTE");
+  const [editError, setEditError] = useState<string | null>(null);
+  const [savingEdit, setSavingEdit] = useState(false);
+
+  /* ----- Delete confirmation ----- */
+  const [deleteTarget, setDeleteTarget] = useState<TaskDTO | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
   const farmOptions = useMemo(
     () =>
       farms.map((farm) => ({
@@ -524,6 +544,30 @@ export default function ProduccionPage() {
     ],
     [users],
   );
+
+  const editLotOptions = useMemo(
+    () =>
+      lots
+        .filter((lot) => lot.farmId === editFarmId)
+        .map((lot) => ({ value: lot.id, label: lot.name })),
+    [lots, editFarmId],
+  );
+
+  const editOperatorOptions = useMemo(() => {
+    const base = [
+      { value: "", label: "Sin asignar" },
+      ...users
+        .filter((u) => u.role === "OPERARIO" && u.active !== false)
+        .map((u) => ({ value: u.id, label: u.username ?? u.email })),
+    ];
+    if (editOperatorId === "__multiple__") {
+      return [
+        { value: "__multiple__", label: "Mantener operarios actuales" },
+        ...base,
+      ];
+    }
+    return base;
+  }, [users, editOperatorId]);
 
   const openCreate = useCallback(() => {
     setCreateFarmId("");
@@ -575,31 +619,18 @@ export default function ProduccionPage() {
     setCreating(true);
     setCreateError(null);
     try {
-      const created = await createTask({
+      await createTask({
         lotId: createLotId,
         laborTypeId: createLaborTypeId,
         startedAt,
+        ...(createOperatorId ? { operatorId: createOperatorId } : {}),
       });
 
-      let assignmentFailed = false;
-      if (createOperatorId) {
-        try {
-          await assignTaskOperator(created.id, createOperatorId);
-        } catch {
-          assignmentFailed = true;
-        }
-      }
-
-      if (assignmentFailed) {
-        toast.error(
-          "La tarea se creó, pero no se pudo asignar el operario.",
-          "Asignación pendiente",
-        );
-      } else if (createOperatorId) {
-        toast.success("Tarea creada y operario asignado.");
-      } else {
-        toast.success("Tarea creada sin operario asignado.");
-      }
+      toast.success(
+        createOperatorId
+          ? "Tarea creada y operario asignado."
+          : "Tarea creada sin operario asignado.",
+      );
 
       setCreateOpen(false);
       refresh();
@@ -621,6 +652,105 @@ export default function ProduccionPage() {
     toast,
     refresh,
   ]);
+
+  const openEdit = useCallback(
+    (task: TaskDTO) => {
+      const lot = lotById.get(task.lotId);
+      setEditTaskId(task.id);
+      setEditFarmId(lot?.farmId ?? "");
+      setEditLotId(task.lotId);
+      setEditLaborTypeId(task.laborTypeId);
+      setEditDate(localDayKey(task.startedAt) ?? todayKey());
+      setEditTime(fmtTime(task.startedAt) ?? nowTimeKey());
+      const operators = task.operators ?? [];
+      setEditOperatorId(
+        operators.length > 1 ? "__multiple__" : (operators[0]?.id ?? ""),
+      );
+      setEditStatus(task.status);
+      setEditError(null);
+    },
+    [lotById],
+  );
+
+  const handleEdit = useCallback(async () => {
+    if (savingEdit || !editTaskId) return;
+    if (!editFarmId) {
+      setEditError("Seleccioná un campo.");
+      return;
+    }
+    if (!editLotId) {
+      setEditError("Seleccioná un lote.");
+      return;
+    }
+    if (!editLaborTypeId) {
+      setEditError("Seleccioná una labor.");
+      return;
+    }
+    if (!editDate) {
+      setEditError("Indicá una fecha.");
+      return;
+    }
+    const startedAt = toIso(editDate, editTime);
+    if (!startedAt) {
+      setEditError("Indicá una hora válida.");
+      return;
+    }
+
+    const body: UpdateTaskBody = {
+      lotId: editLotId,
+      laborTypeId: editLaborTypeId,
+      startedAt,
+      status: editStatus,
+    };
+    if (editOperatorId !== "__multiple__") {
+      body.operatorId = editOperatorId || null;
+    }
+
+    setSavingEdit(true);
+    setEditError(null);
+    try {
+      await updateTask(editTaskId, body);
+      toast.success("Tarea actualizada.");
+      setEditTaskId(null);
+      refresh();
+    } catch (err) {
+      const message = describeError(err);
+      setEditError(message);
+      toast.error(message);
+    } finally {
+      setSavingEdit(false);
+    }
+  }, [
+    savingEdit,
+    editTaskId,
+    editFarmId,
+    editLotId,
+    editLaborTypeId,
+    editDate,
+    editTime,
+    editOperatorId,
+    editStatus,
+    toast,
+    refresh,
+  ]);
+
+  const handleDelete = useCallback(async () => {
+    if (deleting || !deleteTarget) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await deleteTask(deleteTarget.id);
+      toast.success("Tarea eliminada.");
+      setDeleteTarget(null);
+      refresh();
+    } catch (err) {
+      const message = describeError(err);
+      setDeleteError(message);
+      toast.error(message);
+    } finally {
+      setDeleting(false);
+    }
+  }, [deleting, deleteTarget, toast, refresh]);
 
   const dayLabel = selectedDate ? fmtDayLabel(selectedDate) : "la fecha seleccionada";
 
@@ -852,6 +982,27 @@ export default function ProduccionPage() {
                     <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-agro-border pt-3">
                       <PrescriptionStateBadge status={task.prescriptionStatus} />
                       <div className="flex flex-wrap items-center gap-2">
+                        {isAdmin && (
+                          <>
+                            <button
+                              type="button"
+                              className="op-btn op-btn--quiet"
+                              onClick={() => openEdit(task)}
+                            >
+                              Editar
+                            </button>
+                            <button
+                              type="button"
+                              className="op-btn op-btn--quiet"
+                              onClick={() => {
+                                setDeleteError(null);
+                                setDeleteTarget(task);
+                              }}
+                            >
+                              Eliminar
+                            </button>
+                          </>
+                        )}
                         {task.prescriptionStatus === "CON_RECETA" && (
                           <>
                             <button
@@ -996,6 +1147,156 @@ export default function ProduccionPage() {
           </div>
         </Modal>
       )}
+
+      {/* Editar tarea (ADMIN) */}
+      {isAdmin && editTaskId && (
+        <Modal
+          open
+          onClose={() => {
+            if (!savingEdit) setEditTaskId(null);
+          }}
+          title="Editar tarea"
+          subtitle="Corregí campo, lote, labor, fecha, hora, operario o estado."
+          widthClass="max-w-xl"
+          footer={
+            <div className="flex justify-end gap-2">
+              <Button
+                variant="secondary"
+                onClick={() => setEditTaskId(null)}
+                disabled={savingEdit}
+              >
+                Cancelar
+              </Button>
+              <Button onClick={() => void handleEdit()} disabled={savingEdit}>
+                {savingEdit ? "Guardando…" : "Guardar cambios"}
+              </Button>
+            </div>
+          }
+        >
+          <div className="space-y-4">
+            {editError && <Alert tone="error">{editError}</Alert>}
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <SearchableSelect
+                label="Campo"
+                value={editFarmId}
+                options={farmOptions}
+                onSelect={(value) => {
+                  setEditFarmId(value);
+                  setEditLotId("");
+                }}
+                placeholder="Buscar campo o cliente…"
+                disabled={savingEdit || farms.length === 0}
+                required
+              />
+              <SelectField
+                label="Lote"
+                value={editLotId}
+                onChange={(e) => setEditLotId(e.target.value)}
+                options={editLotOptions}
+                placeholder={
+                  editFarmId ? "Seleccioná un lote" : "Elegí un campo primero"
+                }
+                disabled={savingEdit || !editFarmId || editLotOptions.length === 0}
+                required
+                hint={
+                  editFarmId && editLotOptions.length === 0
+                    ? "El campo elegido no tiene lotes cargados."
+                    : undefined
+                }
+              />
+            </div>
+
+            <SelectField
+              label="Labor"
+              value={editLaborTypeId}
+              onChange={(e) => setEditLaborTypeId(e.target.value)}
+              options={laborTypeOptions}
+              placeholder="Seleccioná una labor"
+              disabled={savingEdit || laborTypes.length === 0}
+              required
+            />
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <TextField
+                label="Fecha"
+                type="date"
+                value={editDate}
+                onChange={(e) => setEditDate(e.target.value)}
+                disabled={savingEdit}
+                required
+              />
+              <TextField
+                label="Hora"
+                type="time"
+                value={editTime}
+                onChange={(e) => setEditTime(e.target.value)}
+                disabled={savingEdit}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <SelectField
+                label="Operario"
+                value={editOperatorId}
+                onChange={(e) => setEditOperatorId(e.target.value)}
+                options={editOperatorOptions}
+                disabled={savingEdit || degraded.users}
+                hint={
+                  editOperatorId === "__multiple__"
+                    ? "Se mantienen los operarios actuales. Si elegís otro, se reemplazan."
+                    : degraded.users
+                      ? "No se pudo cargar la lista de operarios."
+                      : "Opcional. Podés cambiarlo o dejarlo sin asignar."
+                }
+              />
+              <SelectField
+                label="Estado"
+                value={editStatus}
+                onChange={(e) => setEditStatus(e.target.value as TaskStatus)}
+                options={STATUS_ORDER.map((status) => ({
+                  value: status,
+                  label: STATUS_META[status].label,
+                }))}
+                disabled={savingEdit}
+              />
+            </div>
+          </div>
+        </Modal>
+      )}
+
+      <ConfirmDialog
+        open={deleteTarget !== null}
+        onClose={() => {
+          if (!deleting) {
+            setDeleteTarget(null);
+            setDeleteError(null);
+          }
+        }}
+        onConfirm={() => void handleDelete()}
+        title="Eliminar tarea"
+        confirmLabel="Eliminar"
+        loading={deleting}
+        message={
+          <>
+            <p>
+              ¿Eliminar la tarea
+              {deleteTarget
+                ? ` de ${deleteTarget.laborTypeName ?? "labor"} en ${
+                    deleteTarget.farmName ?? "el campo"
+                  } · ${deleteTarget.lotName ?? deleteTarget.lotId}`
+                : ""}
+              ?
+            </p>
+            <p className="mt-2">Esta acción no se puede deshacer.</p>
+            {deleteError && (
+              <p role="alert" className="mt-2 text-xs font-medium text-danger">
+                {deleteError}
+              </p>
+            )}
+          </>
+        }
+      />
 
       {/* Receta fitosanitaria (lectura) */}
       <Modal
