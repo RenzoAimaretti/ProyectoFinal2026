@@ -55,6 +55,9 @@ function createPorts() {
     userReader: {
       findByIdForTenant: jest.fn(),
     },
+    recipeSourceReader: {
+      findByIdForTenant: jest.fn(),
+    },
   };
 }
 
@@ -134,11 +137,17 @@ describe('Task use cases', () => {
     let repository: any;
     let lotReader: any;
     let laborTypeReader: any;
+    let recipeSourceReader: any;
     let useCase: any;
 
     beforeEach(() => {
-      ({ repository, lotReader, laborTypeReader } = createPorts());
-      useCase = new CreateTaskUseCase(repository as never, lotReader as never, laborTypeReader as never);
+      ({ repository, lotReader, laborTypeReader, recipeSourceReader } = createPorts());
+      useCase = new CreateTaskUseCase(
+        repository as never,
+        lotReader as never,
+        laborTypeReader as never,
+        recipeSourceReader as never,
+      );
     });
 
     it.each([
@@ -275,6 +284,77 @@ describe('Task use cases', () => {
         laborTypeId: 'labor-type-1',
         startedAt: new Date('2026-01-10'),
       });
+    });
+
+    it('attaches the source recipe when creating a re-application task', async () => {
+      lotReader.findByIdForTenant.mockResolvedValue({ id: 'lot-1' });
+      laborTypeReader.findByIdForTenant.mockResolvedValue({
+        id: 'labor-type-1',
+        requiresPrescription: true,
+      });
+      recipeSourceReader.findByIdForTenant.mockResolvedValue({
+        id: 'recipe-1',
+        lotId: 'lot-1',
+      });
+      repository.create.mockResolvedValue({ ...baseTask, sourceRecipeId: 'recipe-1' });
+
+      await expect(
+        useCase.execute('company-1', {
+          lotId: 'lot-1',
+          laborTypeId: 'labor-type-1',
+          startedAt: '2026-01-10',
+          sourceRecipeId: 'recipe-1',
+        }),
+      ).resolves.toEqual({ ...baseTask, sourceRecipeId: 'recipe-1' });
+
+      expect(recipeSourceReader.findByIdForTenant).toHaveBeenCalledWith(
+        'recipe-1',
+        'company-1',
+      );
+      expect(repository.create).toHaveBeenCalledWith({
+        lotId: 'lot-1',
+        laborTypeId: 'labor-type-1',
+        startedAt: new Date('2026-01-10'),
+        sourceRecipeId: 'recipe-1',
+        prescriptionStatus: 'SIN_RECETA',
+      });
+    });
+
+    it('rejects a source recipe outside the tenant', async () => {
+      lotReader.findByIdForTenant.mockResolvedValue({ id: 'lot-1' });
+      laborTypeReader.findByIdForTenant.mockResolvedValue({ id: 'labor-type-1' });
+      recipeSourceReader.findByIdForTenant.mockResolvedValue(null);
+
+      await expect(
+        useCase.execute('company-1', {
+          lotId: 'lot-1',
+          laborTypeId: 'labor-type-1',
+          startedAt: '2026-01-10',
+          sourceRecipeId: 'recipe-foreign',
+        }),
+      ).rejects.toBeInstanceOf(InvalidRelationError);
+
+      expect(repository.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects a source recipe that belongs to another lot', async () => {
+      lotReader.findByIdForTenant.mockResolvedValue({ id: 'lot-1' });
+      laborTypeReader.findByIdForTenant.mockResolvedValue({ id: 'labor-type-1' });
+      recipeSourceReader.findByIdForTenant.mockResolvedValue({
+        id: 'recipe-1',
+        lotId: 'lot-other',
+      });
+
+      await expect(
+        useCase.execute('company-1', {
+          lotId: 'lot-1',
+          laborTypeId: 'labor-type-1',
+          startedAt: '2026-01-10',
+          sourceRecipeId: 'recipe-1',
+        }),
+      ).rejects.toBeInstanceOf(InvalidRelationError);
+
+      expect(repository.create).not.toHaveBeenCalled();
     });
   });
 

@@ -41,6 +41,7 @@ Al ingeniero agrónomo responsable de indicar los productos, las dosis por hect�
 3. Usted escribe la receta: productos, dosis, caldo y, si corresponde, el plan de re-aplicación.
 4. El operario consulta la receta antes de aplicar.
 5. Si definió una re-aplicación, el sistema genera una **alerta de doble golpe** cuando se acerca la fecha.
+6. El administrador crea una tarea de re-aplicación desde la alerta; la alerta desaparece y la nueva tarea aparece en su bandeja con los datos de la receta original precargados.
 
 ---
 
@@ -79,7 +80,7 @@ El perfil Ingeniero agrónomo trabaja en un único módulo: **Recetas**. El núm
 |---|---|
 | **Recetas pendientes** | Contadores **Sin receta** (tareas que esperan su receta) y **Doble golpe** (alertas de re-aplicación). El botón **Actualizar** recarga los datos. |
 | **Alertas de Doble Golpe y Re-aplicación** | Lotes cuya fecha de re-aplicación se acerca. Vea [sección 5](#5-alertas-de-doble-golpe-y-re-aplicación). |
-| Lista de pendientes | Tareas con la marca **Sin receta**. Cada una indica la labor, el establecimiento, el lote, la fecha y su estado. |
+| Lista de pendientes | Tareas con la marca **Sin receta**. Cada una indica la labor, el establecimiento, el lote, la fecha y su estado. Si la tarea proviene de una alerta de doble golpe, se marca como **Reaplicación** e indica la fecha de la receta original. |
 
 Use el buscador *"Buscar labor, campo o lote…"* para encontrar una tarea.
 
@@ -96,6 +97,11 @@ Estados de una tarea: **No iniciada**, **En progreso**, **Finalizada**, **Cancel
 1. En la lista de pendientes, ubique la tarea.
 2. Haga clic en **Escribir receta**.
 3. Se abre el panel **Escribir receta**, con la labor, el establecimiento y el lote en el encabezado.
+4. Si la tarea proviene de una alerta de doble golpe, el editor muestra el aviso **Receta precargada desde la reaplicación** y los datos de la receta original ya completados.
+
+> **Nota.** En una reaplicación, los datos precargados son editables: confirme o corrija plaga, cultivo, observaciones, caldo y productos con sus dosis antes de guardar.
+
+![Editor de recetas: receta precargada desde la reaplicación](img/ingeniero/escribir-receta-reaplicacion.png)
 
 ### 4.2. Completar los datos de la aplicación
 
@@ -132,8 +138,14 @@ Estados de una tarea: **No iniciada**, **En progreso**, **Finalizada**, **Cancel
 
 Si la aplicación requiere un segundo tratamiento (**doble golpe**):
 
-1. En **Plan de reaplicación (opcional)**, complete el **Intervalo (días)**: cada cuántos días reaplicar.
-2. Complete la **Fecha de reaplicación**, que debe ser posterior a la fecha de la receta.
+1. En **Plan de reaplicación (opcional)**, elija **Programar reaplicación**.
+2. Seleccione una de las opciones:
+   - **Sin reaplicación**: no se programa una segunda aplicación.
+   - **Por intervalo (días)**: complete el **Intervalo (días)** con un número entero de 1 día o más; el sistema calcula la fecha sumando esos días a la fecha de la receta.
+   - **Por fecha**: complete la **Fecha de reaplicación**, que debe ser posterior a la fecha de la receta.
+3. Sólo se muestra y guarda el campo correspondiente a la opción elegida; no hace falta cargar intervalo y fecha a la vez.
+
+> **Reaplicación precargada.** Si la tarea proviene de una alerta de doble golpe, el editor abre con los datos de la receta original precargados (plaga, cultivo, observaciones, caldo y productos con dosis) y un aviso **Receta precargada desde la reaplicación**. Revise y confirme o edite lo que necesite antes de **Crear receta**. El plan de reaplicación de la nueva receta comienza en **Sin reaplicación**.
 
 ### 4.6. Guardar la receta
 
@@ -171,9 +183,9 @@ La sección **Alertas de Doble Golpe y Re-aplicación** lista los lotes con una 
 | **Vence hoy** | La re-aplicación debe hacerse hoy. |
 | **Vencida** | La fecha ya pasó y no hay una tarea nueva asignada. |
 
-Cada alerta indica el establecimiento, el lote, el cliente, el cultivo, la plaga y la fecha de re-aplicación. La tarea de re-aplicación la crea el administrador; cuando lo hace, aparece en su lista de pendientes para que escriba la nueva receta.
+Cada alerta indica el establecimiento, el lote, el cliente, el cultivo, la plaga y la fecha de re-aplicación. La tarea de re-aplicación la crea el administrador; cuando lo hace, la alerta deja de mostrarse y la nueva tarea aparece en la lista de pendientes del ingeniero con la marca **Reaplicación**, vinculada a la receta original para precargar el editor.
 
-> **Nota.** Si la sección muestra *"No hay alertas de doble golpe ni re-aplicaciones pendientes en los lotes."*, no hay re-aplicaciones próximas.
+> **Nota.** Si la tarea de reaplicación se cancela o se elimina, la alerta vuelve a mostrarse. Si la sección muestra *"No hay alertas de doble golpe ni re-aplicaciones pendientes en los lotes."*, no hay re-aplicaciones próximas.
 
 ---
 
@@ -197,6 +209,12 @@ El perfil Ingeniero agrónomo accede únicamente a **Recetas**.
 
 **¿Quién crea la tarea de re-aplicación?**
 El administrador, desde la alerta de doble golpe. Luego la tarea aparece en su lista para que escriba la receta.
+
+**¿La nueva receta de reaplicación trae los datos de la original?**
+Sí. Al crearse la tarea desde la alerta de doble golpe, el editor abre con plaga, cultivo, observaciones, caldo y productos con dosis de la receta original precargados. Puede confirmarlos o editarlos antes de crear la receta.
+
+**¿Qué pasa con la alerta cuando el administrador crea la tarea de reaplicación?**
+Desaparece de la lista de alertas. Si la tarea de reaplicación se cancela o se elimina, la alerta vuelve a mostrarse.
 
 ---
 

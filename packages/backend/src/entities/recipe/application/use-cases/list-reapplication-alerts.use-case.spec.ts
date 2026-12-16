@@ -22,6 +22,7 @@ describe('ListReapplicationAlertsUseCase', () => {
     sprayVolumeUnit: 'L/ha',
     reapplicationIntervalDays: 10,
     reapplicationDate: null,
+    hasReapplicationTask: false,
   };
 
   it('rejects empty or whitespace tenantId', async () => {
@@ -41,6 +42,22 @@ describe('ListReapplicationAlertsUseCase', () => {
           id: 'cancelled-recipe',
           taskStatus: 'CANCELADA',
           reapplicationIntervalDays: 5,
+        },
+      ]),
+    };
+    const useCase = new ListReapplicationAlertsUseCase(reader, clock);
+    const result = await useCase.execute('tenant-1');
+
+    expect(result).toHaveLength(0);
+  });
+
+  it('filters out recipes that already generated a reapplication task', async () => {
+    const reader: ReapplicationAlertReaderPort = {
+      findCandidateRecipesForAlerts: jest.fn().mockResolvedValue([
+        {
+          ...candidateBase,
+          id: 'already-scheduled-recipe',
+          hasReapplicationTask: true,
         },
       ]),
     };

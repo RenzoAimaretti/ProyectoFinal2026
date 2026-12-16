@@ -96,6 +96,7 @@ function CreateTaskFromAlertForm({
         lotId: alert.lotId,
         laborTypeId,
         startedAt: iso,
+        sourceRecipeId: alert.recipeId,
       });
 
       let assignmentFailed = false;
@@ -136,6 +137,7 @@ function CreateTaskFromAlertForm({
     alert.lotId,
     alert.farmName,
     alert.lotName,
+    alert.recipeId,
     operatorId,
     toast,
     onCreated,
@@ -174,8 +176,12 @@ function CreateTaskFromAlertForm({
             {alert.laborTypeName ? ` · Labor previa: ${alert.laborTypeName}` : ""}
           </p>
           {alert.observations && (
-            <p className="mt-1 italic">“{alert.observations}”</p>
+            <p className="mt-1 italic">�?o{alert.observations}�??</p>
           )}
+          <p className="mt-2 text-ink-faint">
+            El ingeniero recibirá estos datos de la receta original precargados para
+            confirmarlos o editarlos antes de crear la nueva receta.
+          </p>
         </div>
 
         <SelectField

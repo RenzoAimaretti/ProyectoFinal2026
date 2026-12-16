@@ -37,6 +37,9 @@ export class TaskController {
       lotId: data.lotId,
       laborTypeId: data.laborTypeId,
       startedAt: data.startedAt,
+      ...(data.sourceRecipeId !== undefined
+        ? { sourceRecipeId: data.sourceRecipeId }
+        : {}),
     });
   }
 

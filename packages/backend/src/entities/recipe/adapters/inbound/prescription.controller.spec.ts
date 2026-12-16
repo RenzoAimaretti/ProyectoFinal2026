@@ -25,6 +25,7 @@ const pendingTask: PendingPrescriptionTask = {
   status: 'PENDIENTE',
   startedAt: new Date('2026-01-10T00:00:00.000Z'),
   prescriptionStatus: 'SIN_RECETA',
+  sourceRecipe: null,
 };
 
 const req = { user: { tenantId: 'tenant-1' } };

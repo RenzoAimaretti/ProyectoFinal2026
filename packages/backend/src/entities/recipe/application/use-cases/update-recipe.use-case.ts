@@ -91,12 +91,19 @@ export class UpdateRecipeUseCase {
       data.sprayVolumeUnit !== undefined
         ? assertRequiredString(data.sprayVolumeUnit, 'sprayVolumeUnit')
         : recipe.sprayVolumeUnit;
+    // `undefined` keeps the stored value; an explicit `null` clears it. The
+    // editor sends one field and nulls the other so a re-application plan never
+    // keeps both interval and date.
     const plan = assertValidReapplicationPlan(
       {
         reapplicationIntervalDays:
-          data.reapplicationIntervalDays ?? recipe.reapplicationIntervalDays,
+          data.reapplicationIntervalDays !== undefined
+            ? data.reapplicationIntervalDays
+            : recipe.reapplicationIntervalDays,
         reapplicationDate:
-          data.reapplicationDate ?? recipe.reapplicationDate,
+          data.reapplicationDate !== undefined
+            ? data.reapplicationDate
+            : recipe.reapplicationDate,
       },
       date,
     );

@@ -45,6 +45,22 @@ export function normalizeRequiredDate(value: unknown, fieldName: string) {
   return date;
 }
 
+export function normalizeOptionalId(
+  value: unknown,
+  fieldName: string,
+): string | undefined {
+  if (value === undefined || value === null) {
+    return undefined;
+  }
+
+  if (typeof value !== 'string') {
+    throw new InvalidInputError(`${fieldName} must be a string`);
+  }
+
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
+}
+
 export function normalizeTaskStatus(value: unknown) {
   if (typeof value !== 'string' || !TASK_STATUS_VALUES.includes(value as TaskStatusValue)) {
     throw new InvalidInputError(`Invalid status value. Allowed values are: ${TASK_STATUS_VALUES.join(', ')}`);

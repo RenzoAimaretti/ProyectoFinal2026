@@ -51,6 +51,9 @@ export class PrismaTaskRepository implements TaskRepositoryPort {
         ...(data.prescriptionStatus !== undefined
           ? { prescriptionStatus: data.prescriptionStatus }
           : {}),
+        ...(data.sourceRecipeId !== undefined
+          ? { sourceRecipeId: data.sourceRecipeId }
+          : {}),
       },
     });
   }

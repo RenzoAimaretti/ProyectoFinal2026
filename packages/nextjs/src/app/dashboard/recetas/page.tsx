@@ -142,6 +142,7 @@ export default function RecetasPage() {
       lotArea: typeof task.lotArea === "number" ? task.lotArea : null,
       status: task.status,
       startedAt: task.startedAt,
+      sourceRecipe: task.sourceRecipe ?? null,
     });
   }, []);
 
@@ -384,6 +385,7 @@ export default function RecetasPage() {
                           {task.laborTypeName}
                         </p>
                         <span className="op-label">{meta.label}</span>
+                        {task.sourceRecipe ? <Badge tone="earth">Reaplicación</Badge> : null}
                       </div>
                       <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-sm">
                         <span className="font-medium text-ink">{task.farmName}</span>
@@ -394,6 +396,12 @@ export default function RecetasPage() {
                         Inicio:{" "}
                         <span className="op-num">{fmtStartedAt(task.startedAt)}</span>
                       </p>
+                      {task.sourceRecipe ? (
+                        <p className="mt-1 text-xs text-ink-soft">
+                          Datos precargados de la receta del{" "}
+                          <span className="op-num">{fmtDate(task.sourceRecipe.date)}</span>
+                        </p>
+                      ) : null}
                     </div>
 
                     <div className="flex shrink-0 flex-col items-end gap-2">

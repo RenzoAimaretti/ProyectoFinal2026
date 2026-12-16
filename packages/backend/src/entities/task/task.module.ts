@@ -6,10 +6,12 @@ import {
   TASK_REPOSITORY,
   LABOR_TYPE_READER,
   USER_READER,
+  RECIPE_SOURCE_READER,
   LotReaderPort,
   TaskRepositoryPort,
   LaborTypeReaderPort,
   UserReaderPort,
+  RecipeSourceReaderPort,
 } from './application/task.ports';
 import { AddTaskOperatorUseCase } from './application/use-cases/add-task-operator.use-case';
 import { CreateTaskUseCase } from './application/use-cases/create-task.use-case';
@@ -22,6 +24,7 @@ import { PrismaLotReader } from './adapters/outbound/prisma-lot.reader';
 import { PrismaTaskRepository } from './adapters/outbound/prisma-task.repository';
 import { PrismaLaborTypeReader } from './adapters/outbound/prisma-labor-type.reader';
 import { PrismaUserReader } from './adapters/outbound/prisma-user.reader';
+import { PrismaRecipeSourceReader } from './adapters/outbound/prisma-recipe-source.reader';
 import { TaskService } from './task.service';
 
 @Module({
@@ -33,6 +36,7 @@ import { TaskService } from './task.service';
     { provide: LOT_READER, useClass: PrismaLotReader },
     { provide: LABOR_TYPE_READER, useClass: PrismaLaborTypeReader },
     { provide: USER_READER, useClass: PrismaUserReader },
+    { provide: RECIPE_SOURCE_READER, useClass: PrismaRecipeSourceReader },
     {
       provide: FindAllTasksUseCase,
       useFactory: (repository: TaskRepositoryPort) => new FindAllTasksUseCase(repository),
@@ -49,8 +53,9 @@ import { TaskService } from './task.service';
         repository: TaskRepositoryPort,
         lotReader: LotReaderPort,
         laborTypeReader: LaborTypeReaderPort,
-      ) => new CreateTaskUseCase(repository, lotReader, laborTypeReader),
-      inject: [TASK_REPOSITORY, LOT_READER, LABOR_TYPE_READER],
+        recipeSourceReader: RecipeSourceReaderPort,
+      ) => new CreateTaskUseCase(repository, lotReader, laborTypeReader, recipeSourceReader),
+      inject: [TASK_REPOSITORY, LOT_READER, LABOR_TYPE_READER, RECIPE_SOURCE_READER],
     },
     {
       provide: UpdateTaskUseCase,

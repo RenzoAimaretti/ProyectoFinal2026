@@ -40,6 +40,8 @@ export type TaskRecord = {
   updatedAt: Date;
   version: number;
   deleted: boolean;
+  /** Optional original recipe for tasks created from a double-hit alert. */
+  sourceRecipeId?: string | null;
 };
 
 export type TaskOperatorRecord = {
@@ -78,6 +80,7 @@ export type CreateTaskInput = {
   lotId: string;
   laborTypeId: string;
   startedAt: string;
+  sourceRecipeId?: string;
 };
 
 export type UpdateTaskInput = {
@@ -95,6 +98,8 @@ export type CreateTaskData = {
    * When omitted the model default (`NO_REQUIERE`) applies.
    */
   prescriptionStatus?: PrescriptionStatusValue;
+  /** Original recipe that triggered this re-application task, when any. */
+  sourceRecipeId?: string;
 };
 
 export type UpdateTaskData = {

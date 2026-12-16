@@ -415,6 +415,8 @@ export type CreateTaskBody = {
   laborTypeId: string;
   /** ISO timestamp built from the chosen date + time. */
   startedAt: string;
+  /** Original recipe from a double-hit alert, used to preload the new one. */
+  sourceRecipeId?: string;
 };
 
 export function listTasks(): Promise<TaskDTO[]> {
@@ -918,8 +920,8 @@ export type CreateRecipeBody = {
   observations?: string;
   sprayVolume: number;
   sprayVolumeUnit: string;
-  reapplicationIntervalDays?: number;
-  reapplicationDate?: string;
+  reapplicationIntervalDays?: number | null;
+  reapplicationDate?: string | null;
   items: RecipeItemInputBody[];
 };
 
@@ -954,6 +956,24 @@ export const PRESCRIPTION_STATUS_LABELS: Record<PrescriptionStatus, string> = {
   CON_RECETA: "Con receta",
 };
 
+/** Editable snapshot of the recipe that triggered a re-application task. */
+export type SourceRecipePrefillDTO = {
+  id: string;
+  date: string;
+  pest: string | null;
+  crop: string | null;
+  observations: string | null;
+  sprayVolume: number;
+  sprayVolumeUnit: string;
+  items: Array<{
+    inputId: string;
+    dose: number;
+    dosageBasis: DosageBasis;
+    unit: string | null;
+    loadOrder: number;
+  }>;
+};
+
 /**
  * One row of `GET /prescriptions/pending`: a task still waiting for its
  * prescription, enriched with the display names the console renders.
@@ -970,6 +990,8 @@ export type PendingPrescriptionTaskDTO = {
   status: TaskDTO["status"];
   startedAt: string | null;
   prescriptionStatus: PrescriptionStatus;
+  /** Original recipe linked from a double-hit alert, when the task has one. */
+  sourceRecipe?: SourceRecipePrefillDTO | null;
 };
 
 /** Reads the agronomist inbox (`GET /prescriptions/pending`). */
