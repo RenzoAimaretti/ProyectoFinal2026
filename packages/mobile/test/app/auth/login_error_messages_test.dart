@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:mobile/app/auth/login_view_model.dart';
 import 'package:mobile/data/repositories/drift_session_repository.dart';
+import 'package:mobile/data/services/secure_token_vault.dart';
 import 'package:mobile/data/repositories/http_auth_repository.dart';
 import 'package:mobile/data/services/app_database.dart' show AppDatabase;
 import 'package:mobile/data/services/auth_api_service.dart';
@@ -66,7 +67,7 @@ void main() {
             baseUrl: 'http://t',
           ),
         ),
-        sessions ?? DriftSessionRepository(db),
+        sessions ?? DriftSessionRepository(db, tokenVault: InMemoryTokenVault()),
       ),
       demoLoginUseCase: _NoDemo(),
     );

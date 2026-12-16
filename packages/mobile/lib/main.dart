@@ -51,12 +51,14 @@ import 'data/services/auth_api_service.dart';
 import 'data/repositories/drift_local_data_repository.dart';
 import 'data/services/field_catalog_api_service.dart';
 import 'data/services/photo_picker_service.dart';
+import 'data/services/secure_token_vault.dart';
 import 'data/services/weather_api_service.dart';
 import 'domain/models/catalogs.dart' as domain;
 import 'domain/models/session.dart';
 import 'domain/repositories/photo_picker.dart';
 import 'domain/repositories/session_repository.dart';
 import 'domain/repositories/task_reader.dart';
+import 'domain/repositories/token_vault.dart';
 import 'domain/repositories/weather_repository.dart';
 import 'domain/usecases/add_photo_usecase.dart';
 import 'domain/usecases/create_daily_report_usecase.dart';
@@ -92,9 +94,13 @@ void main() {
 }
 
 class MyApp extends StatefulWidget {
-  const MyApp({super.key, this.database});
+  const MyApp({super.key, this.database, this.tokenVault});
 
   final AppDatabase? database;
+
+  /// Where the session tokens are kept; the platform secure storage when
+  /// null (H30).
+  final TokenVault? tokenVault;
 
   @override
   State<MyApp> createState() => _MyAppState();
@@ -161,7 +167,12 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     final authApiService = AuthApiService();
     _closeHttpClients.add(authApiService.close);
     final authRepository = HttpAuthRepository(apiService: authApiService);
-    final sessionRepository = DriftSessionRepository(_database);
+    // Session data in SQLite, its tokens in the Android Keystore-backed
+    // secure storage (H30). One instance for the whole app.
+    final sessionRepository = DriftSessionRepository(
+      _database,
+      tokenVault: widget.tokenVault ?? SecureTokenVault(),
+    );
     // Single source of the session on screen and of the firm filter (H42):
     // restore, login, firm change and logout all go through it. Closures, so
     // the view models created below are read only when a session arrives.
@@ -182,10 +193,13 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       sessionRepository,
       DriftDemoCatalogSeeder(_database),
     );
+    // Fotos (CUU05/06): storage físico, also emptied on logout (H41).
+    final photoStorage = PathProviderPhotoStorageRepository();
     _logoutUseCase = LogoutUseCase(
       authRepository,
       sessionRepository,
       DriftLocalDataRepository(_database),
+      photoStorage,
     );
     _loginViewModel = LoginViewModel(
       loginUseCase: loginUseCase,
@@ -227,8 +241,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       },
     );
 
-    // Fotos (CUU05/06): storage físico + persistencia drift + use cases.
-    final photoStorage = PathProviderPhotoStorageRepository();
+    // Fotos (CUU05/06): persistencia drift + use cases sobre `photoStorage`.
     final photoRepository = DriftPhotoRepository(_database);
     addPhotoUseCase = AddPhotoUseCase(photoRepository, photoStorage);
     deletePhotoUseCase = DeletePhotoUseCase(photoRepository, photoStorage);
@@ -503,7 +516,14 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   /// `_restoringSession` para que `build` pase de la pantalla de carga a
   /// login (sin sesión) o al dashboard (con sesión).
   Future<void> _restoreSession() async {
-    final session = await _restoreSessionUseCase.execute();
+    Session? session;
+    try {
+      session = await _restoreSessionUseCase.execute();
+    } catch (e) {
+      // The secure storage or the database could not be read (H30): start at
+      // login instead of staying on the loading screen.
+      debugPrint('Session restore failed: $e');
+    }
     if (mounted) {
       if (session != null) {
         _sessionController.adopt(session);

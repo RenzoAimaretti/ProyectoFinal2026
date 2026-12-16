@@ -5,7 +5,8 @@ import '../services/auth_api_service.dart';
 
 /// Renueva el access token (refresh-on-401) y persiste los tokens renovados.
 ///
-/// Fuente única de verdad del refresh token: SQLite (la sesión persistida). Si
+/// Fuente única de verdad del refresh token: la sesión persistida
+/// ([SessionRepository]; los tokens viven en el almacenamiento seguro, H30). Si
 /// no hay `refreshToken` o el servidor rechaza el refresh (4xx), limpia la
 /// sesión y lanza [SyncPermanentException]: la fila queda `FAILED` y el
 /// próximo arranque va a login (spec C2). A network failure or a 5xx keeps the

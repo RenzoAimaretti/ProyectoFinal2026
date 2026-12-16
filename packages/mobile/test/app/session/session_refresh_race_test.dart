@@ -16,11 +16,12 @@ import 'package:mobile/data/services/auth_api_service.dart';
 import 'package:mobile/domain/models/session.dart';
 
 import '../../data/repositories/drift_test_helper.dart';
+import '../../session_fakes.dart';
 
 /// Real drift repository; [hook] runs once, after the next `current()` read,
 /// before the read is returned, to make the caller act on a stale read.
 class _Hooked extends DriftSessionRepository {
-  _Hooked(super.db);
+  _Hooked(super.db, {required super.tokenVault});
   Future<void> Function()? hook;
   @override
   Future<Session?> current() async {
@@ -79,12 +80,14 @@ Future<void> _until(bool Function() cond) async {
 
 void main() {
   late AppDatabase db;
+  late FakeTokenVault vault;
   late _Hooked repo;
   late SessionController ctl;
   late List<String?> filters;
   setUp(() async {
     db = createTestDatabase();
-    repo = _Hooked(db);
+    vault = FakeTokenVault();
+    repo = _Hooked(db, tokenVault: vault);
     filters = [];
     ctl = SessionController(
       sessionRepository: repo,
@@ -168,6 +171,62 @@ void main() {
       expect(stored.userId, 'u2');
       expect(stored.companyId, 'firm-z');
       expect(stored.refreshToken, 'u2-ref');
+    },
+  );
+
+  test(
+    'a logout while a refresh writes its tokens to the vault leaves no '
+    'session (H56, H30)',
+    () async {
+      final received = <String>[];
+      final sut = refresher(received);
+      final gate = Completer<void>();
+      vault
+        ..writeStarted = Completer<void>()
+        ..writeGate = gate;
+      final refresh = sut.refreshAccessToken();
+      await vault.writeStarted.future;
+      final logout = repo.clear().then((_) => ctl.clear());
+      for (var i = 0; i < 50; i++) {
+        await Future<void>.delayed(Duration.zero);
+      }
+      gate.complete();
+      expect(await refresh, 'access-1');
+      await logout;
+      expect(await repo.current(), isNull);
+      expect(vault.stored, isNull);
+      expect(ctl.session, isNull);
+    },
+  );
+
+  test(
+    'a firm change queued behind a refresh writing its tokens keeps both '
+    '(H66, H30)',
+    () async {
+      final received = <String>[];
+      final sut = refresher(received);
+      final gate = Completer<void>();
+      vault
+        ..writeStarted = Completer<void>()
+        ..writeGate = gate;
+      final refresh = sut.refreshAccessToken();
+      await vault.writeStarted.future;
+      final firm = ctl.changeCompany('firm-b');
+      // Let the firm change run as far as it can while the refresh holds the
+      // vault write: without the lock it would finish here and be undone.
+      for (var i = 0; i < 50; i++) {
+        await Future<void>.delayed(Duration.zero);
+      }
+      gate.complete();
+      expect(await refresh, 'access-1');
+      await firm;
+      final stored = (await repo.current())!;
+      expect(stored.companyId, 'firm-b');
+      expect(stored.token, 'access-1');
+      expect(stored.refreshToken, 'ref-1');
+      expect(ctl.session!.companyId, 'firm-b');
+      expect(db.select(db.sessions).get().then((r) => r.single.token),
+          completion(isEmpty));
     },
   );
 }

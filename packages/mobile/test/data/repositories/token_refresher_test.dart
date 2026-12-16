@@ -16,6 +16,7 @@ import 'package:mobile/domain/usecases/logout_usecase.dart';
 
 import '../../domain/usecases/fakes.dart'
     show FakeAuthRepository, FakeLocalDataRepository;
+import '../../session_fakes.dart';
 import 'drift_test_helper.dart';
 
 /// 6.4 — `TokenRefresher`: ok persiste sesión nueva / falla limpia sesión.
@@ -205,7 +206,7 @@ void main() {
 
       setUp(() async {
         db = createTestDatabase();
-        sessions = DriftSessionRepository(db);
+        sessions = DriftSessionRepository(db, tokenVault: FakeTokenVault());
         await sessions.save(sessionWithRefresh());
       });
       tearDown(() => db.close());
@@ -230,6 +231,7 @@ void main() {
           FakeAuthRepository(),
           sessions,
           FakeLocalDataRepository(),
+          FakePhotoFilesCleaner(),
         ).execute();
         gate.complete();
 

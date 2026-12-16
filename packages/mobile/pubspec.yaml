@@ -51,6 +51,10 @@ dependencies:
 
   # Gate/trigger de conectividad para el motor de sincronización (Sprint 2).
   connectivity_plus: ^6.1.0
+
+  # Session tokens in the platform secret store (Android Keystore), never in
+  # the SQLite database (H30).
+  flutter_secure_storage: ^11.2.0
   flutter_localizations:
     sdk: flutter
 

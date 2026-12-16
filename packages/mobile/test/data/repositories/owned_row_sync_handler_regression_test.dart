@@ -10,6 +10,7 @@ import 'package:mobile/data/repositories/drift_machine_activity_repository.dart'
 import 'package:mobile/data/repositories/drift_machine_usage_repository.dart';
 import 'package:mobile/data/repositories/drift_reception_repository.dart';
 import 'package:mobile/data/repositories/drift_session_repository.dart';
+import 'package:mobile/data/services/secure_token_vault.dart';
 import 'package:mobile/data/repositories/http_daily_report_repository.dart';
 import 'package:mobile/data/repositories/http_machine_activity_repository.dart';
 import 'package:mobile/data/repositories/http_machine_usage_repository.dart';
@@ -279,7 +280,7 @@ void main() {
         final db = AppDatabase.forTesting(NativeDatabase.memory());
         addTearDown(db.close);
         await _seedCatalog(db);
-        final sessions = DriftSessionRepository(db);
+        final sessions = DriftSessionRepository(db, tokenVault: InMemoryTokenVault());
         var id = 'missing-id';
         if (seed) id = await entity.seed(db, operatorId);
         if (nullOperator) {
@@ -534,7 +535,7 @@ void main() {
       final db = AppDatabase.forTesting(NativeDatabase.memory());
       addTearDown(db.close);
       await _seedCatalog(db);
-      final sessions = DriftSessionRepository(db);
+      final sessions = DriftSessionRepository(db, tokenVault: InMemoryTokenVault());
       await sessions.save(_session());
       final id = await (seed ?? (d) => entity.seed(d, 'u1'))(db);
       final backend = _Backend();
