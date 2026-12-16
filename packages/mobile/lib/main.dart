@@ -82,12 +82,6 @@ import 'domain/usecases/register_machine_usage_usecase.dart';
 import 'domain/usecases/restore_session_usecase.dart';
 import 'domain/usecases/retry_rejected_sync_usecase.dart';
 import 'domain/usecases/watch_rejected_sync_usecase.dart';
-import 'presentation/preview/components_preview_screen.dart';
-
-/// Flag para validación de prototipos (showroom). En `false` (default) muestra
-/// el flujo real: login / demo → dashboard. En `true` muestra el showroom de
-/// componentes.
-const bool kShowDesignSystem = false;
 
 void main() {
   runApp(const MyApp());
@@ -643,45 +637,43 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       supportedLocales: appSupportedLocales,
       localizationsDelegates: appLocalizationsDelegates,
       theme: AppTheme.lightTheme,
-      home: kShowDesignSystem
-          ? const ComponentsPreviewScreen()
-          : _restoringSession
-              ? const _SessionLoadingView()
-              : _session != null
-                  ? DashboardView(
-                      online: _online,
-                      session: _session!,
-                      companies: _companies,
-                      onFirmChanged: _handleFirmChanged,
-                      pendingSyncCount: _pendingSyncCount,
-                      rejectedSyncCount: _rejectedSyncCount,
-                      rejectedSyncViewModel: _rejectedSyncViewModel,
-                      onLogout: _handleLogout,
-                      tasksViewModel: _tasksViewModel,
-                      dailyReportsViewModel: _dailyReportsViewModel,
-                      dailyReportFormViewModel: _dailyReportFormViewModel,
-                      receptionsViewModel: _receptionsViewModel,
-                      receptionFormViewModel: _receptionFormViewModel,
-                      machineActivitiesViewModel: _machineActivitiesViewModel,
-                      machineActivityFormViewModel: _machineActivityFormViewModel,
-                      weatherViewModel: _weatherViewModel,
-                      machineUsageFormViewModel: _machineUsageFormViewModel,
-                    )
-                  : LoginView(
-                      viewModel: _loginViewModel,
-                      onLoginSuccess: () {
-                        final session = _loginViewModel.session;
-                        if (session != null) {
-                          _sessionController.adopt(session);
-                          _receptionFormViewModel.setOperator(session.userId);
-                          _machineActivityFormViewModel
-                              .setOperator(session.userId);
-                          _machineUsageFormViewModel.setOperator(session.userId);
-                          unawaited(_maybeRunSync());
-                          unawaited(_refreshFieldCatalog());
-                        }
-                      },
-                    ),
+      home: _restoringSession
+          ? const _SessionLoadingView()
+          : _session != null
+              ? DashboardView(
+                  online: _online,
+                  session: _session!,
+                  companies: _companies,
+                  onFirmChanged: _handleFirmChanged,
+                  pendingSyncCount: _pendingSyncCount,
+                  rejectedSyncCount: _rejectedSyncCount,
+                  rejectedSyncViewModel: _rejectedSyncViewModel,
+                  onLogout: _handleLogout,
+                  tasksViewModel: _tasksViewModel,
+                  dailyReportsViewModel: _dailyReportsViewModel,
+                  dailyReportFormViewModel: _dailyReportFormViewModel,
+                  receptionsViewModel: _receptionsViewModel,
+                  receptionFormViewModel: _receptionFormViewModel,
+                  machineActivitiesViewModel: _machineActivitiesViewModel,
+                  machineActivityFormViewModel: _machineActivityFormViewModel,
+                  weatherViewModel: _weatherViewModel,
+                  machineUsageFormViewModel: _machineUsageFormViewModel,
+                )
+              : LoginView(
+                  viewModel: _loginViewModel,
+                  onLoginSuccess: () {
+                    final session = _loginViewModel.session;
+                    if (session != null) {
+                      _sessionController.adopt(session);
+                      _receptionFormViewModel.setOperator(session.userId);
+                      _machineActivityFormViewModel
+                          .setOperator(session.userId);
+                      _machineUsageFormViewModel.setOperator(session.userId);
+                      unawaited(_maybeRunSync());
+                      unawaited(_refreshFieldCatalog());
+                    }
+                  },
+                ),
     );
   }
 }
