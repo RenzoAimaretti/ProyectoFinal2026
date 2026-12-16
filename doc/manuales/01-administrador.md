@@ -502,35 +502,6 @@ Abra la pestaña **Consolidación** para ver el combustible, las horas, las hect
 
 ---
 
-## 13. Ganadería
-
-### 13.1. Para qué sirve
-
-Muestra la ficha de cada animal (caravana, peso, historial clínico) y permite registrar eventos sanitarios.
-
-![Ganadería](img/administrador/ganadero.png)
-
-> **Nota.** La lectura de caravanas con lector RFID todavía no está integrada. Los animales se buscan manualmente.
-
-### 13.2. Cómo consultar la ficha de un animal
-
-1. Escriba en *"Filtrar por caravana, raza o especie"*.
-2. Haga clic sobre el animal. La ficha muestra **Peso actual**, **Ganancia media**, **Historial clínico** y **Evolución de peso**.
-
-### 13.3. Cómo registrar un evento sanitario
-
-1. Haga clic en **Evento sanitario**.
-2. Elija el **Animal** y el **Tipo de evento**: Vacunación, Sanitario, Castración, Inseminación, Parto o Enfermedad.
-3. Indique la **Fecha**.
-4. Opcionalmente, escriba **Observaciones**.
-5. Haga clic en **Registrar evento**.
-
-![Nuevo evento sanitario](img/administrador/ganadero-evento.png)
-
-El sistema confirma con *"Evento sanitario registrado."*
-
----
-
 ## 14. Finanzas
 
 ### 14.1. Para qué sirve

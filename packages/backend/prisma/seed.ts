@@ -125,6 +125,103 @@ const lotPolygon = (
   return { type: 'Polygon', coordinates: [ring] };
 };
 
+// Lots of the same farm sit edge to edge like a real field instead of being
+// scattered squares. `lotBlock` builds a grid anchored at the first lot's
+// center: `row` moves south, `column` moves east, one ~1 km square per cell.
+const lotBlock = (
+  latDeg: number,
+  latMin: number,
+  lonDeg: number,
+  lonMin: number,
+) => {
+  const centerLat = -(latDeg + latMin / 60);
+  const centerLon = -(lonDeg + lonMin / 60);
+  const d = LOT_HALF_SIDE_DEG;
+  const round = (v: number): number => Math.round(v * 1e6) / 1e6;
+  return (row: number, column: number) => {
+    const lat = centerLat - row * d * 2;
+    const lon = centerLon + column * d * 2;
+    const north = round(lat + d);
+    const south = round(lat - d);
+    const west = round(lon - d);
+    const east = round(lon + d);
+    return {
+      coords: JSON.stringify([
+        [north, west],
+        [north, east],
+        [south, east],
+        [south, west],
+      ]),
+      polygon: {
+        type: 'Polygon',
+        coordinates: [
+          [
+            [west, north],
+            [east, north],
+            [east, south],
+            [west, south],
+            [west, north],
+          ],
+        ],
+      },
+    };
+  };
+};
+
+// Estancia Eliggi's lots were delimited by hand in the local environment; keep
+// those exact polygons so re-seeding does not undo the edit. They already sit
+// edge to edge as one block.
+const ELIGGI_EDITED_LOT_POLYGONS = [
+  {
+    type: 'Polygon',
+    coordinates: [
+      [
+        [-62.297244071960456, -33.35718340423641],
+        [-62.290763854980476, -33.35836629530471],
+        [-62.29222297668458, -33.364119218064715],
+        [-62.298789024353034, -33.36277511128234],
+        [-62.297244071960456, -33.35718340423641],
+      ],
+    ],
+  },
+  {
+    type: 'Polygon',
+    coordinates: [
+      [
+        [-62.29071021080018, -33.358397659621815],
+        [-62.28399395942689, -33.35962533972538],
+        [-62.28537797927857, -33.36538265950884],
+        [-62.29211568832398, -33.36416402126655],
+        [-62.29071021080018, -33.358397659621815],
+      ],
+    ],
+  },
+  {
+    type: 'Polygon',
+    coordinates: [
+      [
+        [-62.29546308517457, -33.36357261714473],
+        [-62.28537797927857, -33.365409541042375],
+        [-62.286815643310554, -33.37102759928787],
+        [-62.29692220687866, -33.36916391364028],
+        [-62.29546308517457, -33.36357261714473],
+      ],
+    ],
+  },
+  {
+    type: 'Polygon',
+    coordinates: [
+      [
+        [-62.30039834976197, -33.36868006564578],
+        [-62.2937035560608, -33.36988072053749],
+        [-62.29509294033051, -33.37545593254638],
+        [-62.301739454269416, -33.37427327380226],
+        [-62.30039834976197, -33.36868006564578],
+      ],
+    ],
+  },
+];
+
 async function main(): Promise<void> {
   const prisma = new PrismaClient({
     adapter: new PrismaPg(process.env.DATABASE_URL!),
@@ -538,6 +635,7 @@ async function main(): Promise<void> {
       },
     });
 
+    // Estancia Eliggi keeps the hand-delimited polygons of the local edit.
     const lotAgro1 = await prisma.lot.create({
       data: {
         id: did(140),
@@ -547,7 +645,7 @@ async function main(): Promise<void> {
         crop: 'Soja',
         campaign: '2025/2026',
         coords: lotSquare(33, 23, 62, 18),
-        polygon: lotPolygon(33, 23, 62, 18),
+        polygon: ELIGGI_EDITED_LOT_POLYGONS[0],
       },
     });
     const lotAgro2 = await prisma.lot.create({
@@ -559,7 +657,7 @@ async function main(): Promise<void> {
         crop: 'Maíz',
         campaign: '2025/2026',
         coords: lotSquare(33, 24, 62, 17),
-        polygon: lotPolygon(33, 24, 62, 17),
+        polygon: ELIGGI_EDITED_LOT_POLYGONS[1],
       },
     });
     const lotAgro3 = await prisma.lot.create({
@@ -571,7 +669,7 @@ async function main(): Promise<void> {
         crop: 'Soja',
         campaign: '2025/2026',
         coords: lotSquare(33, 22, 62, 19),
-        polygon: lotPolygon(33, 22, 62, 19),
+        polygon: ELIGGI_EDITED_LOT_POLYGONS[2],
       },
     });
     const lotAgro4 = await prisma.lot.create({
@@ -583,9 +681,15 @@ async function main(): Promise<void> {
         crop: 'Soja',
         campaign: '2025/2026',
         coords: lotSquare(33, 25, 62, 16),
-        polygon: lotPolygon(33, 25, 62, 16),
+        polygon: ELIGGI_EDITED_LOT_POLYGONS[3],
       },
     });
+
+    // Agro-Sur: three lots edge to edge.
+    const agroSurBlock = lotBlock(33, 41, 61, 55);
+    const verdeA = agroSurBlock(0, 0);
+    const verdeB = agroSurBlock(0, 1);
+    const verdeC = agroSurBlock(1, 0);
     const lotVerdeA = await prisma.lot.create({
       data: {
         id: did(144),
@@ -594,8 +698,8 @@ async function main(): Promise<void> {
         area: 150,
         crop: 'Trigo',
         campaign: '2025/2026',
-        coords: lotSquare(33, 41, 61, 55),
-        polygon: lotPolygon(33, 41, 61, 55),
+        coords: verdeA.coords,
+        polygon: verdeA.polygon,
       },
     });
     const lotVerdeB = await prisma.lot.create({
@@ -606,8 +710,8 @@ async function main(): Promise<void> {
         area: 112,
         crop: 'Maíz',
         campaign: '2025/2026',
-        coords: lotSquare(33, 40, 61, 54),
-        polygon: lotPolygon(33, 40, 61, 54),
+        coords: verdeB.coords,
+        polygon: verdeB.polygon,
       },
     });
     const lotVerdeC = await prisma.lot.create({
@@ -618,10 +722,18 @@ async function main(): Promise<void> {
         area: 60,
         crop: 'Girasol',
         campaign: '2025/2026',
-        coords: lotSquare(33, 42, 61, 56),
-        polygon: lotPolygon(33, 42, 61, 56),
+        coords: verdeC.coords,
+        polygon: verdeC.polygon,
       },
     });
+
+    // Campo La Esperanza: five lots edge to edge in a 2x3 block.
+    const esperanzaBlock = lotBlock(33, 18, 62, 12);
+    const esperanzaNorte = esperanzaBlock(0, 0);
+    const esperanzaSur = esperanzaBlock(0, 1);
+    const esperanzaEste = esperanzaBlock(1, 0);
+    const esperanzaReserva = esperanzaBlock(1, 1);
+    const esperanzaOeste = esperanzaBlock(2, 0);
     const lotEsperanzaNorte = await prisma.lot.create({
       data: {
         id: did(147),
@@ -630,8 +742,8 @@ async function main(): Promise<void> {
         area: 110,
         crop: 'Trigo',
         campaign: '2025/2026',
-        coords: lotSquare(33, 18, 62, 12),
-        polygon: lotPolygon(33, 18, 62, 12),
+        coords: esperanzaNorte.coords,
+        polygon: esperanzaNorte.polygon,
       },
     });
     const lotEsperanzaSur = await prisma.lot.create({
@@ -642,8 +754,8 @@ async function main(): Promise<void> {
         area: 95,
         crop: 'Girasol',
         campaign: '2025/2026',
-        coords: lotSquare(33, 19, 62, 11),
-        polygon: lotPolygon(33, 19, 62, 11),
+        coords: esperanzaSur.coords,
+        polygon: esperanzaSur.polygon,
       },
     });
     const lotEsperanzaEste = await prisma.lot.create({
@@ -654,8 +766,8 @@ async function main(): Promise<void> {
         area: 75,
         crop: 'Maíz',
         campaign: '2025/2026',
-        coords: lotSquare(33, 20, 62, 10),
-        polygon: lotPolygon(33, 20, 62, 10),
+        coords: esperanzaEste.coords,
+        polygon: esperanzaEste.polygon,
       },
     });
     await prisma.lot.create({
@@ -666,8 +778,8 @@ async function main(): Promise<void> {
         area: 60,
         crop: null,
         campaign: '2025/2026',
-        coords: lotSquare(33, 21, 62, 13),
-        polygon: lotPolygon(33, 21, 62, 13),
+        coords: esperanzaReserva.coords,
+        polygon: esperanzaReserva.polygon,
       },
     });
     const lotEsperanzaOeste = await prisma.lot.create({
@@ -679,8 +791,8 @@ async function main(): Promise<void> {
         crop: 'Trigo',
         campaign: '2024/2025',
         active: false,
-        coords: lotSquare(33, 17, 62, 14),
-        polygon: lotPolygon(33, 17, 62, 14),
+        coords: esperanzaOeste.coords,
+        polygon: esperanzaOeste.polygon,
       },
     });
 
