@@ -294,6 +294,7 @@ export type RecipeWhereInput = {
   updatedAt?: Prisma.DateTimeFilter<"Recipe"> | Date | string
   lot?: Prisma.XOR<Prisma.LotScalarRelationFilter, Prisma.LotWhereInput>
   task?: Prisma.XOR<Prisma.TaskNullableScalarRelationFilter, Prisma.TaskWhereInput> | null
+  reapplicationTasks?: Prisma.TaskListRelationFilter
   items?: Prisma.RecipeItemListRelationFilter
 }
 
@@ -314,6 +315,7 @@ export type RecipeOrderByWithRelationInput = {
   updatedAt?: Prisma.SortOrder
   lot?: Prisma.LotOrderByWithRelationInput
   task?: Prisma.TaskOrderByWithRelationInput
+  reapplicationTasks?: Prisma.TaskOrderByRelationAggregateInput
   items?: Prisma.RecipeItemOrderByRelationAggregateInput
 }
 
@@ -337,6 +339,7 @@ export type RecipeWhereUniqueInput = Prisma.AtLeast<{
   updatedAt?: Prisma.DateTimeFilter<"Recipe"> | Date | string
   lot?: Prisma.XOR<Prisma.LotScalarRelationFilter, Prisma.LotWhereInput>
   task?: Prisma.XOR<Prisma.TaskNullableScalarRelationFilter, Prisma.TaskWhereInput> | null
+  reapplicationTasks?: Prisma.TaskListRelationFilter
   items?: Prisma.RecipeItemListRelationFilter
 }, "id" | "taskId">
 
@@ -397,6 +400,7 @@ export type RecipeCreateInput = {
   updatedAt?: Date | string
   lot: Prisma.LotCreateNestedOneWithoutRecipesInput
   task?: Prisma.TaskCreateNestedOneWithoutRecipeInput
+  reapplicationTasks?: Prisma.TaskCreateNestedManyWithoutSourceRecipeInput
   items?: Prisma.RecipeItemCreateNestedManyWithoutRecipeInput
 }
 
@@ -415,6 +419,7 @@ export type RecipeUncheckedCreateInput = {
   sprayVolumeUnit: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  reapplicationTasks?: Prisma.TaskUncheckedCreateNestedManyWithoutSourceRecipeInput
   items?: Prisma.RecipeItemUncheckedCreateNestedManyWithoutRecipeInput
 }
 
@@ -433,6 +438,7 @@ export type RecipeUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   lot?: Prisma.LotUpdateOneRequiredWithoutRecipesNestedInput
   task?: Prisma.TaskUpdateOneWithoutRecipeNestedInput
+  reapplicationTasks?: Prisma.TaskUpdateManyWithoutSourceRecipeNestedInput
   items?: Prisma.RecipeItemUpdateManyWithoutRecipeNestedInput
 }
 
@@ -451,6 +457,7 @@ export type RecipeUncheckedUpdateInput = {
   sprayVolumeUnit?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  reapplicationTasks?: Prisma.TaskUncheckedUpdateManyWithoutSourceRecipeNestedInput
   items?: Prisma.RecipeItemUncheckedUpdateManyWithoutRecipeNestedInput
 }
 
@@ -632,6 +639,12 @@ export type RecipeCreateNestedOneWithoutTaskInput = {
   connect?: Prisma.RecipeWhereUniqueInput
 }
 
+export type RecipeCreateNestedOneWithoutReapplicationTasksInput = {
+  create?: Prisma.XOR<Prisma.RecipeCreateWithoutReapplicationTasksInput, Prisma.RecipeUncheckedCreateWithoutReapplicationTasksInput>
+  connectOrCreate?: Prisma.RecipeCreateOrConnectWithoutReapplicationTasksInput
+  connect?: Prisma.RecipeWhereUniqueInput
+}
+
 export type RecipeUncheckedCreateNestedOneWithoutTaskInput = {
   create?: Prisma.XOR<Prisma.RecipeCreateWithoutTaskInput, Prisma.RecipeUncheckedCreateWithoutTaskInput>
   connectOrCreate?: Prisma.RecipeCreateOrConnectWithoutTaskInput
@@ -646,6 +659,16 @@ export type RecipeUpdateOneWithoutTaskNestedInput = {
   delete?: Prisma.RecipeWhereInput | boolean
   connect?: Prisma.RecipeWhereUniqueInput
   update?: Prisma.XOR<Prisma.XOR<Prisma.RecipeUpdateToOneWithWhereWithoutTaskInput, Prisma.RecipeUpdateWithoutTaskInput>, Prisma.RecipeUncheckedUpdateWithoutTaskInput>
+}
+
+export type RecipeUpdateOneWithoutReapplicationTasksNestedInput = {
+  create?: Prisma.XOR<Prisma.RecipeCreateWithoutReapplicationTasksInput, Prisma.RecipeUncheckedCreateWithoutReapplicationTasksInput>
+  connectOrCreate?: Prisma.RecipeCreateOrConnectWithoutReapplicationTasksInput
+  upsert?: Prisma.RecipeUpsertWithoutReapplicationTasksInput
+  disconnect?: Prisma.RecipeWhereInput | boolean
+  delete?: Prisma.RecipeWhereInput | boolean
+  connect?: Prisma.RecipeWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.RecipeUpdateToOneWithWhereWithoutReapplicationTasksInput, Prisma.RecipeUpdateWithoutReapplicationTasksInput>, Prisma.RecipeUncheckedUpdateWithoutReapplicationTasksInput>
 }
 
 export type RecipeUncheckedUpdateOneWithoutTaskNestedInput = {
@@ -698,6 +721,7 @@ export type RecipeCreateWithoutLotInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   task?: Prisma.TaskCreateNestedOneWithoutRecipeInput
+  reapplicationTasks?: Prisma.TaskCreateNestedManyWithoutSourceRecipeInput
   items?: Prisma.RecipeItemCreateNestedManyWithoutRecipeInput
 }
 
@@ -715,6 +739,7 @@ export type RecipeUncheckedCreateWithoutLotInput = {
   sprayVolumeUnit: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  reapplicationTasks?: Prisma.TaskUncheckedCreateNestedManyWithoutSourceRecipeInput
   items?: Prisma.RecipeItemUncheckedCreateNestedManyWithoutRecipeInput
 }
 
@@ -778,6 +803,7 @@ export type RecipeCreateWithoutTaskInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   lot: Prisma.LotCreateNestedOneWithoutRecipesInput
+  reapplicationTasks?: Prisma.TaskCreateNestedManyWithoutSourceRecipeInput
   items?: Prisma.RecipeItemCreateNestedManyWithoutRecipeInput
 }
 
@@ -795,12 +821,54 @@ export type RecipeUncheckedCreateWithoutTaskInput = {
   sprayVolumeUnit: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  reapplicationTasks?: Prisma.TaskUncheckedCreateNestedManyWithoutSourceRecipeInput
   items?: Prisma.RecipeItemUncheckedCreateNestedManyWithoutRecipeInput
 }
 
 export type RecipeCreateOrConnectWithoutTaskInput = {
   where: Prisma.RecipeWhereUniqueInput
   create: Prisma.XOR<Prisma.RecipeCreateWithoutTaskInput, Prisma.RecipeUncheckedCreateWithoutTaskInput>
+}
+
+export type RecipeCreateWithoutReapplicationTasksInput = {
+  id?: string
+  date: Date | string
+  status?: $Enums.RecipeStatus
+  observations?: string | null
+  pest?: string | null
+  crop?: string | null
+  reapplicationIntervalDays?: number | null
+  reapplicationDate?: Date | string | null
+  sprayVolume: number
+  sprayVolumeUnit: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  lot: Prisma.LotCreateNestedOneWithoutRecipesInput
+  task?: Prisma.TaskCreateNestedOneWithoutRecipeInput
+  items?: Prisma.RecipeItemCreateNestedManyWithoutRecipeInput
+}
+
+export type RecipeUncheckedCreateWithoutReapplicationTasksInput = {
+  id?: string
+  lotId: string
+  taskId?: string | null
+  date: Date | string
+  status?: $Enums.RecipeStatus
+  observations?: string | null
+  pest?: string | null
+  crop?: string | null
+  reapplicationIntervalDays?: number | null
+  reapplicationDate?: Date | string | null
+  sprayVolume: number
+  sprayVolumeUnit: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  items?: Prisma.RecipeItemUncheckedCreateNestedManyWithoutRecipeInput
+}
+
+export type RecipeCreateOrConnectWithoutReapplicationTasksInput = {
+  where: Prisma.RecipeWhereUniqueInput
+  create: Prisma.XOR<Prisma.RecipeCreateWithoutReapplicationTasksInput, Prisma.RecipeUncheckedCreateWithoutReapplicationTasksInput>
 }
 
 export type RecipeUpsertWithoutTaskInput = {
@@ -828,12 +896,61 @@ export type RecipeUpdateWithoutTaskInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   lot?: Prisma.LotUpdateOneRequiredWithoutRecipesNestedInput
+  reapplicationTasks?: Prisma.TaskUpdateManyWithoutSourceRecipeNestedInput
   items?: Prisma.RecipeItemUpdateManyWithoutRecipeNestedInput
 }
 
 export type RecipeUncheckedUpdateWithoutTaskInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   lotId?: Prisma.StringFieldUpdateOperationsInput | string
+  date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  status?: Prisma.EnumRecipeStatusFieldUpdateOperationsInput | $Enums.RecipeStatus
+  observations?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pest?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  crop?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reapplicationIntervalDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  reapplicationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sprayVolume?: Prisma.FloatFieldUpdateOperationsInput | number
+  sprayVolumeUnit?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  reapplicationTasks?: Prisma.TaskUncheckedUpdateManyWithoutSourceRecipeNestedInput
+  items?: Prisma.RecipeItemUncheckedUpdateManyWithoutRecipeNestedInput
+}
+
+export type RecipeUpsertWithoutReapplicationTasksInput = {
+  update: Prisma.XOR<Prisma.RecipeUpdateWithoutReapplicationTasksInput, Prisma.RecipeUncheckedUpdateWithoutReapplicationTasksInput>
+  create: Prisma.XOR<Prisma.RecipeCreateWithoutReapplicationTasksInput, Prisma.RecipeUncheckedCreateWithoutReapplicationTasksInput>
+  where?: Prisma.RecipeWhereInput
+}
+
+export type RecipeUpdateToOneWithWhereWithoutReapplicationTasksInput = {
+  where?: Prisma.RecipeWhereInput
+  data: Prisma.XOR<Prisma.RecipeUpdateWithoutReapplicationTasksInput, Prisma.RecipeUncheckedUpdateWithoutReapplicationTasksInput>
+}
+
+export type RecipeUpdateWithoutReapplicationTasksInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  status?: Prisma.EnumRecipeStatusFieldUpdateOperationsInput | $Enums.RecipeStatus
+  observations?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pest?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  crop?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reapplicationIntervalDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  reapplicationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sprayVolume?: Prisma.FloatFieldUpdateOperationsInput | number
+  sprayVolumeUnit?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  lot?: Prisma.LotUpdateOneRequiredWithoutRecipesNestedInput
+  task?: Prisma.TaskUpdateOneWithoutRecipeNestedInput
+  items?: Prisma.RecipeItemUpdateManyWithoutRecipeNestedInput
+}
+
+export type RecipeUncheckedUpdateWithoutReapplicationTasksInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  lotId?: Prisma.StringFieldUpdateOperationsInput | string
+  taskId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumRecipeStatusFieldUpdateOperationsInput | $Enums.RecipeStatus
   observations?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -863,6 +980,7 @@ export type RecipeCreateWithoutItemsInput = {
   updatedAt?: Date | string
   lot: Prisma.LotCreateNestedOneWithoutRecipesInput
   task?: Prisma.TaskCreateNestedOneWithoutRecipeInput
+  reapplicationTasks?: Prisma.TaskCreateNestedManyWithoutSourceRecipeInput
 }
 
 export type RecipeUncheckedCreateWithoutItemsInput = {
@@ -880,6 +998,7 @@ export type RecipeUncheckedCreateWithoutItemsInput = {
   sprayVolumeUnit: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  reapplicationTasks?: Prisma.TaskUncheckedCreateNestedManyWithoutSourceRecipeInput
 }
 
 export type RecipeCreateOrConnectWithoutItemsInput = {
@@ -913,6 +1032,7 @@ export type RecipeUpdateWithoutItemsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   lot?: Prisma.LotUpdateOneRequiredWithoutRecipesNestedInput
   task?: Prisma.TaskUpdateOneWithoutRecipeNestedInput
+  reapplicationTasks?: Prisma.TaskUpdateManyWithoutSourceRecipeNestedInput
 }
 
 export type RecipeUncheckedUpdateWithoutItemsInput = {
@@ -930,6 +1050,7 @@ export type RecipeUncheckedUpdateWithoutItemsInput = {
   sprayVolumeUnit?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  reapplicationTasks?: Prisma.TaskUncheckedUpdateManyWithoutSourceRecipeNestedInput
 }
 
 export type RecipeCreateManyLotInput = {
@@ -962,6 +1083,7 @@ export type RecipeUpdateWithoutLotInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   task?: Prisma.TaskUpdateOneWithoutRecipeNestedInput
+  reapplicationTasks?: Prisma.TaskUpdateManyWithoutSourceRecipeNestedInput
   items?: Prisma.RecipeItemUpdateManyWithoutRecipeNestedInput
 }
 
@@ -979,6 +1101,7 @@ export type RecipeUncheckedUpdateWithoutLotInput = {
   sprayVolumeUnit?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  reapplicationTasks?: Prisma.TaskUncheckedUpdateManyWithoutSourceRecipeNestedInput
   items?: Prisma.RecipeItemUncheckedUpdateManyWithoutRecipeNestedInput
 }
 
@@ -1004,10 +1127,12 @@ export type RecipeUncheckedUpdateManyWithoutLotInput = {
  */
 
 export type RecipeCountOutputType = {
+  reapplicationTasks: number
   items: number
 }
 
 export type RecipeCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  reapplicationTasks?: boolean | RecipeCountOutputTypeCountReapplicationTasksArgs
   items?: boolean | RecipeCountOutputTypeCountItemsArgs
 }
 
@@ -1019,6 +1144,13 @@ export type RecipeCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Exten
    * Select specific fields to fetch from the RecipeCountOutputType
    */
   select?: Prisma.RecipeCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * RecipeCountOutputType without action
+ */
+export type RecipeCountOutputTypeCountReapplicationTasksArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.TaskWhereInput
 }
 
 /**
@@ -1046,6 +1178,7 @@ export type RecipeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   updatedAt?: boolean
   lot?: boolean | Prisma.LotDefaultArgs<ExtArgs>
   task?: boolean | Prisma.Recipe$taskArgs<ExtArgs>
+  reapplicationTasks?: boolean | Prisma.Recipe$reapplicationTasksArgs<ExtArgs>
   items?: boolean | Prisma.Recipe$itemsArgs<ExtArgs>
   _count?: boolean | Prisma.RecipeCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["recipe"]>
@@ -1109,6 +1242,7 @@ export type RecipeOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
 export type RecipeInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   lot?: boolean | Prisma.LotDefaultArgs<ExtArgs>
   task?: boolean | Prisma.Recipe$taskArgs<ExtArgs>
+  reapplicationTasks?: boolean | Prisma.Recipe$reapplicationTasksArgs<ExtArgs>
   items?: boolean | Prisma.Recipe$itemsArgs<ExtArgs>
   _count?: boolean | Prisma.RecipeCountOutputTypeDefaultArgs<ExtArgs>
 }
@@ -1126,6 +1260,7 @@ export type $RecipePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
   objects: {
     lot: Prisma.$LotPayload<ExtArgs>
     task: Prisma.$TaskPayload<ExtArgs> | null
+    reapplicationTasks: Prisma.$TaskPayload<ExtArgs>[]
     items: Prisma.$RecipeItemPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
@@ -1539,6 +1674,7 @@ export interface Prisma__RecipeClient<T, Null = never, ExtArgs extends runtime.T
   readonly [Symbol.toStringTag]: "PrismaPromise"
   lot<T extends Prisma.LotDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.LotDefaultArgs<ExtArgs>>): Prisma.Prisma__LotClient<runtime.Types.Result.GetResult<Prisma.$LotPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   task<T extends Prisma.Recipe$taskArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Recipe$taskArgs<ExtArgs>>): Prisma.Prisma__TaskClient<runtime.Types.Result.GetResult<Prisma.$TaskPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  reapplicationTasks<T extends Prisma.Recipe$reapplicationTasksArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Recipe$reapplicationTasksArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TaskPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   items<T extends Prisma.Recipe$itemsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Recipe$itemsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RecipeItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -2000,6 +2136,30 @@ export type Recipe$taskArgs<ExtArgs extends runtime.Types.Extensions.InternalArg
    */
   include?: Prisma.TaskInclude<ExtArgs> | null
   where?: Prisma.TaskWhereInput
+}
+
+/**
+ * Recipe.reapplicationTasks
+ */
+export type Recipe$reapplicationTasksArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Task
+   */
+  select?: Prisma.TaskSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Task
+   */
+  omit?: Prisma.TaskOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.TaskInclude<ExtArgs> | null
+  where?: Prisma.TaskWhereInput
+  orderBy?: Prisma.TaskOrderByWithRelationInput | Prisma.TaskOrderByWithRelationInput[]
+  cursor?: Prisma.TaskWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.TaskScalarFieldEnum | Prisma.TaskScalarFieldEnum[]
 }
 
 /**

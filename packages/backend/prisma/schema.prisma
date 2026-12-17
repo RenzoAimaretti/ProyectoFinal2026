@@ -344,19 +344,25 @@ model Task {
   updatedAt     DateTime   @updatedAt
   version       Int        @default(1)
   deleted       Boolean    @default(false)
+  // When the task comes from a double-hit alert, it points at the recipe
+  // whose re-application plan triggered it, so the new prescription can be
+  // preloaded with the original data.
+  sourceRecipeId String?
 
   lot          Lot            @relation(fields: [lotId], references: [id])
   laborType    LaborType      @relation(fields: [laborTypeId], references: [id])
   operators    User[]         @relation("TaskOperators")
   machineLogs  MachineUsage[]
   dailyReports DailyReport[]
-  recipe       Recipe?
+  recipe       Recipe?                 @relation("TaskRecipe")
+  sourceRecipe Recipe?                 @relation("ReapplicationSource", fields: [sourceRecipeId], references: [id], onDelete: SetNull)
   invoiceItems InvoiceItem[]
 
   @@index([lotId])
   @@index([laborTypeId])
   @@index([status])
   @@index([prescriptionStatus])
+  @@index([sourceRecipeId])
 }
 
 // ============================================================================
@@ -380,7 +386,8 @@ model Recipe {
   updatedAt       DateTime     @updatedAt
 
   lot   Lot          @relation(fields: [lotId], references: [id])
-  task  Task?        @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  task  Task?        @relation("TaskRecipe", fields: [taskId], references: [id], onDelete: SetNull)
+  reapplicationTasks Task[] @relation("ReapplicationSource")
   items RecipeItem[]
 
   @@index([lotId])

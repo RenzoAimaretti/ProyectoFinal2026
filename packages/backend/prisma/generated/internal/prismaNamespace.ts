@@ -3888,7 +3888,8 @@ export const TaskScalarFieldEnum = {
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
   version: 'version',
-  deleted: 'deleted'
+  deleted: 'deleted',
+  sourceRecipeId: 'sourceRecipeId'
 } as const
 
 export type TaskScalarFieldEnum = (typeof TaskScalarFieldEnum)[keyof typeof TaskScalarFieldEnum]

@@ -17,6 +17,7 @@ import {
   type DosageBasis,
   type InputDTO,
   type RecipeDetailDTO,
+  type SourceRecipePrefillDTO,
   type TaskDTO,
 } from "@/api/client";
 import {
@@ -47,6 +48,11 @@ export type EditorContext = {
   /** Task execution status; drives the frozen read-only mode in EDIT. */
   status: TaskDTO["status"];
   startedAt: string | null;
+  /**
+   * CREATE only: original recipe attached to a re-application task. Its data
+   * preloads the form and remains editable before creating the new prescription.
+   */
+  sourceRecipe?: SourceRecipePrefillDTO | null;
 };
 
 type RowState = {
@@ -67,6 +73,25 @@ const BASIS_OPTIONS = DOSAGE_BASIS_VALUE_LIST.map((value) => ({
   value,
   label: DOSAGE_BASIS_LABELS[value],
 }));
+
+type ReapplyMode = "none" | "interval" | "date";
+
+const REAPPLY_MODE_OPTIONS: Array<{ value: ReapplyMode; label: string }> = [
+  { value: "none", label: "Sin reaplicación" },
+  { value: "interval", label: "Por intervalo (días)" },
+  { value: "date", label: "Por fecha" },
+];
+
+const prefillDateFmt = new Intl.DateTimeFormat("es-AR", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+});
+
+function formatPrefillDate(value: string): string {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : prefillDateFmt.format(date);
+}
 
 const FROZEN_STATUSES: ReadonlyArray<TaskDTO["status"]> = [
   "EN_PROGRESO",
@@ -156,18 +181,37 @@ export function PrescriptionEditor({
   onSaved: () => void;
 }) {
   const rowKeyRef = useRef(1);
+  const sourceRecipe = mode === "create" ? context.sourceRecipe ?? null : null;
 
   const [date, setDate] = useState(todayKey);
-  const [pest, setPest] = useState("");
-  const [crop, setCrop] = useState("");
-  const [observations, setObservations] = useState("");
-  const [sprayVolume, setSprayVolume] = useState("");
-  const [sprayVolumeUnit, setSprayVolumeUnit] = useState("L/ha");
+  const [pest, setPest] = useState(sourceRecipe?.pest ?? "");
+  const [crop, setCrop] = useState(sourceRecipe?.crop ?? "");
+  const [observations, setObservations] = useState(sourceRecipe?.observations ?? "");
+  const [sprayVolume, setSprayVolume] = useState(
+    sourceRecipe ? String(sourceRecipe.sprayVolume) : "",
+  );
+  const [sprayVolumeUnit, setSprayVolumeUnit] = useState(
+    sourceRecipe?.sprayVolumeUnit || "L/ha",
+  );
+  const [reapplyMode, setReapplyMode] = useState<ReapplyMode>("none");
   const [reapplicationIntervalDays, setReapplicationIntervalDays] = useState("");
   const [reapplicationDate, setReapplicationDate] = useState("");
-  const [rows, setRows] = useState<RowState[]>([
-    { key: "row-0", inputId: "", dose: "", dosageBasis: "POR_HECTAREA", unit: "" },
-  ]);
+  const [rows, setRows] = useState<RowState[]>(() => {
+    if (!sourceRecipe || sourceRecipe.items.length === 0) {
+      return [
+        { key: "row-0", inputId: "", dose: "", dosageBasis: "POR_HECTAREA", unit: "" },
+      ];
+    }
+    return [...sourceRecipe.items]
+      .sort((a, b) => a.loadOrder - b.loadOrder)
+      .map((item, index) => ({
+        key: `prefill-${index}`,
+        inputId: item.inputId,
+        dose: String(item.dose),
+        dosageBasis: item.dosageBasis,
+        unit: item.unit ?? "",
+      }));
+  });
 
   const [inputs, setInputs] = useState<InputDTO[]>([]);
   const [inputsLoading, setInputsLoading] = useState(true);
@@ -239,6 +283,13 @@ export function PrescriptionEditor({
           : "",
       );
       setReapplicationDate(isoToDateKey(recipe.reapplicationDate));
+      setReapplyMode(
+        recipe.reapplicationDate
+          ? "date"
+          : recipe.reapplicationIntervalDays != null
+            ? "interval"
+            : "none",
+      );
       setLoadedLotArea(
         typeof recipe.lotArea === "number" ? recipe.lotArea : null,
       );
@@ -348,9 +399,13 @@ export function PrescriptionEditor({
     });
 
     let interval: number | null = null;
-    if (reapplicationIntervalDays.trim() !== "") {
+    if (reapplyMode === "interval") {
       const parsed = Number(reapplicationIntervalDays);
-      if (!Number.isInteger(parsed) || parsed < 1) {
+      if (
+        reapplicationIntervalDays.trim() === "" ||
+        !Number.isInteger(parsed) ||
+        parsed < 1
+      ) {
         errors.reapplicationIntervalDays =
           "El intervalo debe ser un número entero de 1 día o más.";
       } else {
@@ -358,8 +413,8 @@ export function PrescriptionEditor({
       }
     }
 
-    let reapplyIso: string | undefined;
-    if (reapplicationDate) {
+    let reapplyIso: string | null = null;
+    if (reapplyMode === "date") {
       const iso = dateKeyToIso(reapplicationDate);
       if (!iso) {
         errors.reapplicationDate = "La fecha de reaplicación no es válida.";
@@ -387,8 +442,8 @@ export function PrescriptionEditor({
         observations: observations.trim() || undefined,
         sprayVolume: sprayVolumeNumber as number,
         sprayVolumeUnit: sprayVolumeUnit.trim(),
-        reapplicationIntervalDays: interval ?? undefined,
-        reapplicationDate: reapplyIso,
+        reapplicationIntervalDays: reapplyMode === "interval" ? interval : null,
+        reapplicationDate: reapplyMode === "date" ? reapplyIso : null,
         items: rows.map((row, index) => ({
           inputId: row.inputId,
           dose: parsePositiveNumber(row.dose) as number,
@@ -482,6 +537,14 @@ export function PrescriptionEditor({
           </Alert>
         ) : (
           <>
+            {sourceRecipe && (
+              <Alert tone="info" title="Receta precargada desde la reaplicación">
+                Se completaron los datos de la receta original del{" "}
+                <span className="font-medium">{formatPrefillDate(sourceRecipe.date)}</span>.
+                Podés confirmarlos o editar cualquier campo antes de crear la nueva receta.
+              </Alert>
+            )}
+
             {/* 1. Datos de la aplicación */}
             <section className="space-y-3" aria-labelledby="editor-datos">
               <h3 id="editor-datos" className="op-label">
@@ -824,27 +887,46 @@ export function PrescriptionEditor({
                 Plan de reaplicación (opcional)
               </h3>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <TextField
-                  label="Intervalo (días)"
-                  type="number"
-                  inputMode="numeric"
-                  min="1"
-                  step="1"
-                  value={reapplicationIntervalDays}
-                  onChange={(e) => setReapplicationIntervalDays(e.target.value)}
+                <SelectField
+                  label="Programar reaplicación"
+                  value={reapplyMode}
+                  onChange={(e) => {
+                    setReapplyMode(e.target.value as ReapplyMode);
+                    setFieldErrors((prev) => {
+                      const next = { ...prev };
+                      delete next.reapplicationIntervalDays;
+                      delete next.reapplicationDate;
+                      return next;
+                    });
+                  }}
+                  options={REAPPLY_MODE_OPTIONS}
                   disabled={locked}
-                  error={fieldErrors.reapplicationIntervalDays}
-                  hint="Cada cuántos días reaplicar."
+                  hint="Elegí una sola forma de programar la próxima aplicación."
                 />
-                <TextField
-                  label="Fecha de reaplicación"
-                  type="date"
-                  value={reapplicationDate}
-                  onChange={(e) => setReapplicationDate(e.target.value)}
-                  disabled={locked}
-                  error={fieldErrors.reapplicationDate}
-                  hint="Debe ser posterior a la fecha de la receta."
-                />
+                {reapplyMode === "interval" ? (
+                  <TextField
+                    label="Intervalo (días)"
+                    type="number"
+                    inputMode="numeric"
+                    min="1"
+                    step="1"
+                    value={reapplicationIntervalDays}
+                    onChange={(e) => setReapplicationIntervalDays(e.target.value)}
+                    disabled={locked}
+                    error={fieldErrors.reapplicationIntervalDays}
+                    hint="Cada cuántos días reaplicar."
+                  />
+                ) : reapplyMode === "date" ? (
+                  <TextField
+                    label="Fecha de reaplicación"
+                    type="date"
+                    value={reapplicationDate}
+                    onChange={(e) => setReapplicationDate(e.target.value)}
+                    disabled={locked}
+                    error={fieldErrors.reapplicationDate}
+                    hint="Debe ser posterior a la fecha de la receta."
+                  />
+                ) : null}
               </div>
             </section>
           </>

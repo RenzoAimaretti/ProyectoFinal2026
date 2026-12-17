@@ -1,5 +1,11 @@
-import { DuplicateEntityError, EntityNotFoundError, InvalidRelationError } from '../../domain/errors';
+import {
+  DuplicateEntityError,
+  EntityNotFoundError,
+  InvalidRelationError,
+  TaskScheduleConflictError,
+} from '../../domain/errors';
 import { TaskRepositoryPort, UserReaderPort } from '../task.ports';
+import { findOperatorScheduleConflict } from '../task.schedule';
 import { AddTaskOperatorOutput, TaskWithOperatorsRecord } from '../task.types';
 
 export class AddTaskOperatorUseCase {
@@ -24,6 +30,27 @@ export class AddTaskOperatorUseCase {
       throw new DuplicateEntityError(
         `Operator with id ${operatorId} is already assigned to task with id ${taskId}`,
       );
+    }
+
+    if (task.startedAt) {
+      const candidates =
+        await this.repository.findScheduleCandidatesForOperators(
+          tenantId,
+          [operatorId],
+          task.startedAt,
+          taskId,
+        );
+      const conflict = findOperatorScheduleConflict(
+        candidates,
+        [operatorId],
+        task.startedAt,
+        task.finishedAt,
+      );
+      if (conflict) {
+        throw new TaskScheduleConflictError(
+          'El operario ya tiene otra tarea programada en el mismo horario.',
+        );
+      }
     }
 
     await this.repository.addOperatorForTenant(taskId, tenantId, operatorId);

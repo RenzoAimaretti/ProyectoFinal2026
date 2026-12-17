@@ -586,6 +586,7 @@ export function ClientPortalDashboard() {
 
   const [farmFilter, setFarmFilter] = useState("");
   const [campaignFilter, setCampaignFilter] = useState("");
+  const [mapFarmId, setMapFarmId] = useState("");
   const [selectedLotId, setSelectedLotId] = useState<string | null>(null);
 
   // Compact external telemetry & market strip
@@ -602,6 +603,7 @@ export function ClientPortalDashboard() {
     setLoading(true);
     setError(null);
     setFarmFilter(nextFarmId);
+    setMapFarmId("");
   }, []);
 
   const handleCampaignChange = useCallback((nextCampaign: string) => {
@@ -727,18 +729,56 @@ export function ClientPortalDashboard() {
     dashboard && dashboard.farms.length === 1 ? dashboard.farms[0] : null;
   const hasMultipleOwnFarms = Boolean(dashboard && dashboard.farms.length > 1);
 
+  // The map always frames one field at a time, even when the dashboard scope
+  // covers every farm of the client. The selector picks which one.
+  const mapFarms = dashboard?.farms ?? [];
+  const activeMapFarm = useMemo(
+    () => mapFarms.find((farm) => farm.id === mapFarmId) ?? mapFarms[0] ?? null,
+    [mapFarms, mapFarmId],
+  );
+  const visibleLots = useMemo(() => {
+    if (!dashboard) return [];
+    if (!activeMapFarm) return dashboard.lots;
+    return dashboard.lots.filter((lot) => lot.farmId === activeMapFarm.id);
+  }, [dashboard, activeMapFarm]);
+
+  const visibleLotStateCounts = useMemo(() => {
+    const counts: Partial<Record<(typeof LOT_STATES)[number], number>> = {};
+    for (const state of LOT_STATES) counts[state] = 0;
+    for (const lot of visibleLots) counts[lot.state] = (counts[lot.state] ?? 0) + 1;
+    return counts;
+  }, [visibleLots]);
+
+  const handleMapFarmChange = useCallback(
+    (nextFarmId: string) => {
+      setMapFarmId(nextFarmId);
+      const nextLots =
+        dashboard?.lots.filter((lot) => lot.farmId === nextFarmId) ?? [];
+      setSelectedLotId(nextLots[0]?.id ?? null);
+    },
+    [dashboard],
+  );
+
+  const handleSelectLot = useCallback(
+    (lotId: string) => {
+      setSelectedLotId(lotId);
+      const lot = dashboard?.lots.find((candidate) => candidate.id === lotId);
+      if (lot && activeMapFarm && lot.farmId !== activeMapFarm.id) {
+        setMapFarmId(lot.farmId);
+      }
+    },
+    [dashboard, activeMapFarm],
+  );
+
   const selectedLot: ClientDashboardLotDTO | null = useMemo(() => {
-    if (!dashboard || dashboard.lots.length === 0) return null;
-    return dashboard.lots.find((l) => l.id === selectedLotId) ?? dashboard.lots[0];
-  }, [dashboard, selectedLotId]);
+    if (!dashboard || visibleLots.length === 0) return null;
+    return visibleLots.find((l) => l.id === selectedLotId) ?? visibleLots[0];
+  }, [dashboard, visibleLots, selectedLotId]);
 
   const selectedFarmCenter: LatLngTuple = useMemo(() => {
     if (!dashboard) return [-33.4, -62.3];
-    const targetFarm = farmFilter
-      ? dashboard.farms.find((f) => f.id === farmFilter)
-      : dashboard.farms[0];
-    return farmMapCenter(targetFarm?.location ?? null) ?? [-33.4, -62.3];
-  }, [dashboard, farmFilter]);
+    return farmMapCenter(activeMapFarm?.location ?? null) ?? [-33.4, -62.3];
+  }, [dashboard, activeMapFarm]);
 
   if (loading && !dashboard) {
     return (
@@ -877,9 +917,6 @@ export function ClientPortalDashboard() {
             {loading ? "Actualizando…" : "Actualizar"}
           </button>
 
-          <Link href="/dashboard/mi-campo" className="op-btn op-btn--quiet">
-            Mi Campo
-          </Link>
           <Link href="/dashboard/metricas" className="op-btn op-btn--primary">
             <ChartIcon className="h-4 w-4" />
             Métricas
@@ -983,7 +1020,7 @@ export function ClientPortalDashboard() {
         tasks={dashboard?.todayTasks ?? []}
         hasMultipleOwnFarms={hasMultipleOwnFarms}
         selectedLotId={selectedLot?.id ?? null}
-        onSelectLot={setSelectedLotId}
+        onSelectLot={handleSelectLot}
       />
 
       {/* 5. Hero 2-Column SIG Map + Operational Sidebar */}
@@ -992,19 +1029,33 @@ export function ClientPortalDashboard() {
         <Card className="flex flex-col overflow-hidden">
           <CardHeader
             title="Mapa SIG de tus lotes"
-            subtitle="Tocá cualquier lote en el mapa o en el listado lateral para consultar cultivo, rinde y estado."
+            subtitle="Elegí un campo y tocá cualquier lote en el mapa o en el listado lateral para consultar cultivo, rinde y estado."
             action={
-              <Link href="/dashboard/mi-campo" className="op-btn op-btn--quiet">
-                Ver en Mi Campo <ArrowRightIcon className="h-4 w-4" />
-              </Link>
+              mapFarms.length > 1 ? (
+                <label className="flex flex-col gap-1">
+                  <span className="op-label">Campo</span>
+                  <select
+                    aria-label="Elegir campo para ver en el mapa"
+                    value={activeMapFarm?.id ?? ""}
+                    onChange={(e) => handleMapFarmChange(e.target.value)}
+                    className="op-input min-w-[11rem]"
+                  >
+                    {mapFarms.map((farm) => (
+                      <option key={farm.id} value={farm.id}>
+                        {farm.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : null
             }
           />
 
           <LotMap
-            lots={dashboard?.lots ?? []}
+            lots={visibleLots}
             selectedLotId={selectedLot?.id ?? null}
-            onSelectLot={(id) => setSelectedLotId(id)}
-            farmId={farmFilter || "all"}
+            onSelectLot={handleSelectLot}
+            farmId={activeMapFarm?.id ?? "all"}
             fallbackCenter={selectedFarmCenter}
             editing={false}
             draft={[]}
@@ -1021,7 +1072,7 @@ export function ClientPortalDashboard() {
                 />
                 <span>{LOT_STATE_LABELS[state]}</span>
                 <span className="op-num font-semibold text-ink">
-                  ({dashboard?.lotStateCounts[state] ?? 0})
+                  ({visibleLotStateCounts[state] ?? 0})
                 </span>
               </span>
             ))}
@@ -1112,12 +1163,12 @@ export function ClientPortalDashboard() {
               subtitle="Elegí un lote para enfocarlo en el mapa y ver su línea de tiempo."
               action={
                 <Badge tone="slate">
-                  {dashboard?.lots.length ?? 0}{" "}
-                  {dashboard?.lots.length === 1 ? "lote" : "lotes"}
+                  {visibleLots.length}{" "}
+                  {visibleLots.length === 1 ? "lote" : "lotes"}
                 </Badge>
               }
             />
-            {!dashboard || dashboard.lots.length === 0 ? (
+            {!dashboard || visibleLots.length === 0 ? (
               <EmptyState
                 icon={<FieldIcon />}
                 title="Sin lotes en este alcance"
@@ -1125,13 +1176,13 @@ export function ClientPortalDashboard() {
               />
             ) : (
               <ul className="max-h-60 divide-y divide-agro-border overflow-y-auto">
-                {dashboard.lots.map((lot) => {
+                {visibleLots.map((lot) => {
                   const isSelected = selectedLot?.id === lot.id;
                   return (
                     <li key={lot.id}>
                       <button
                         type="button"
-                        onClick={() => setSelectedLotId(lot.id)}
+                        onClick={() => handleSelectLot(lot.id)}
                         className={`flex w-full items-center justify-between gap-3 px-5 py-3 text-left text-sm transition-colors ${
                           isSelected
                             ? "bg-agro-green/10 ring-1 ring-inset ring-agro-green/25"

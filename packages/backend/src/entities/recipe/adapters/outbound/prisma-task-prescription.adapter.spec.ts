@@ -142,6 +142,7 @@ describe('PrismaTaskPrescriptionAdapter', () => {
           prescriptionStatus: 'SIN_RECETA',
           lot: { name: 'Lote N°1', area: 12.5, farm: { name: 'Agro-Sur' } },
           laborType: { name: 'Pulverización' },
+          sourceRecipe: null,
         },
       ]);
 
@@ -157,6 +158,7 @@ describe('PrismaTaskPrescriptionAdapter', () => {
           status: 'PENDIENTE',
           startedAt: new Date('2026-01-10T00:00:00.000Z'),
           prescriptionStatus: 'SIN_RECETA',
+          sourceRecipe: null,
         },
       ]);
 
@@ -176,9 +178,97 @@ describe('PrismaTaskPrescriptionAdapter', () => {
             select: { name: true, area: true, farm: { select: { name: true } } },
           },
           laborType: { select: { name: true } },
+          sourceRecipe: {
+            select: {
+              id: true,
+              date: true,
+              pest: true,
+              crop: true,
+              observations: true,
+              sprayVolume: true,
+              sprayVolumeUnit: true,
+              items: {
+                orderBy: { loadOrder: 'asc' },
+                select: {
+                  inputId: true,
+                  dose: true,
+                  dosageBasis: true,
+                  unit: true,
+                  loadOrder: true,
+                },
+              },
+            },
+          },
         },
         orderBy: [{ startedAt: 'asc' }, { id: 'asc' }],
       });
+    });
+
+    it('maps the linked original recipe for re-application tasks', async () => {
+      const sourceDate = new Date('2026-01-05T00:00:00.000Z');
+      prisma.task.findMany.mockResolvedValue([
+        {
+          id: 'task-2',
+          lotId: 'lot-1',
+          laborTypeId: 'task-type-1',
+          status: 'PENDIENTE',
+          startedAt: new Date('2026-01-10T00:00:00.000Z'),
+          prescriptionStatus: 'SIN_RECETA',
+          lot: { name: 'Lote N°1', area: 12.5, farm: { name: 'Agro-Sur' } },
+          laborType: { name: 'Pulverización' },
+          sourceRecipe: {
+            id: 'recipe-original',
+            date: sourceDate,
+            pest: 'Roya',
+            crop: 'Trigo',
+            observations: 'Aplicar con viento calmo',
+            sprayVolume: 120,
+            sprayVolumeUnit: 'L/ha',
+            items: [
+              {
+                inputId: 'input-1',
+                dose: 3,
+                dosageBasis: 'POR_HECTAREA',
+                unit: 'L/ha',
+                loadOrder: 1,
+              },
+            ],
+          },
+        },
+      ]);
+
+      await expect(adapter.findPendingByTenant('tenant-1')).resolves.toEqual([
+        {
+          id: 'task-2',
+          lotId: 'lot-1',
+          lotName: 'Lote N°1',
+          farmName: 'Agro-Sur',
+          lotArea: 12.5,
+          laborTypeId: 'task-type-1',
+          laborTypeName: 'Pulverización',
+          status: 'PENDIENTE',
+          startedAt: new Date('2026-01-10T00:00:00.000Z'),
+          prescriptionStatus: 'SIN_RECETA',
+          sourceRecipe: {
+            id: 'recipe-original',
+            date: sourceDate,
+            pest: 'Roya',
+            crop: 'Trigo',
+            observations: 'Aplicar con viento calmo',
+            sprayVolume: 120,
+            sprayVolumeUnit: 'L/ha',
+            items: [
+              {
+                inputId: 'input-1',
+                dose: 3,
+                dosageBasis: 'POR_HECTAREA',
+                unit: 'L/ha',
+                loadOrder: 1,
+              },
+            ],
+          },
+        },
+      ]);
     });
 
     it('returns an empty inbox when nothing is pending', async () => {

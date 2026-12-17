@@ -7,7 +7,6 @@ import { SelectField, TextField } from "@/components/ui/form";
 import { notifyPrescriptionInboxChanged } from "@/components/ui/nav";
 import {
   ApiError,
-  assignTaskOperator,
   createTask,
   type LaborTypeDTO,
   type ReapplicationAlertDTO,
@@ -92,32 +91,18 @@ function CreateTaskFromAlertForm({
     setCreating(true);
     setError(null);
     try {
-      const created = await createTask({
+      await createTask({
         lotId: alert.lotId,
         laborTypeId,
         startedAt: iso,
+        sourceRecipeId: alert.recipeId,
+        ...(operatorId ? { operatorId } : {}),
       });
 
-      let assignmentFailed = false;
-      if (operatorId) {
-        try {
-          await assignTaskOperator(created.id, operatorId);
-        } catch {
-          assignmentFailed = true;
-        }
-      }
-
-      if (assignmentFailed) {
-        toast.info(
-          "Tarea creada sin operario",
-          "Se programó la tarea, pero no se pudo asignar el operario. Podés asignarlo en Producción.",
-        );
-      } else {
-        toast.success(
-          "Tarea creada desde la alerta",
-          `Se programó la re-aplicación para ${alert.farmName} · ${alert.lotName}.`,
-        );
-      }
+      toast.success(
+        "Tarea creada desde la alerta",
+        `Se programó la re-aplicación para ${alert.farmName} · ${alert.lotName}.`,
+      );
       notifyPrescriptionInboxChanged();
       onCreated();
       onClose();
@@ -134,6 +119,7 @@ function CreateTaskFromAlertForm({
     date,
     time,
     alert.lotId,
+    alert.recipeId,
     alert.farmName,
     alert.lotName,
     operatorId,
@@ -174,8 +160,12 @@ function CreateTaskFromAlertForm({
             {alert.laborTypeName ? ` · Labor previa: ${alert.laborTypeName}` : ""}
           </p>
           {alert.observations && (
-            <p className="mt-1 italic">“{alert.observations}”</p>
+            <p className="mt-1 italic">�?o{alert.observations}�??</p>
           )}
+          <p className="mt-2 text-ink-faint">
+            El ingeniero recibirá estos datos de la receta original precargados para
+            confirmarlos o editarlos antes de crear la nueva receta.
+          </p>
         </div>
 
         <SelectField

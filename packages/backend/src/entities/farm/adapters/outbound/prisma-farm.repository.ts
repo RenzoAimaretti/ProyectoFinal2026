@@ -11,10 +11,16 @@ import {
 export class PrismaFarmRepository implements FarmRepositoryPort {
   constructor(private readonly prisma: PrismaService) {}
 
-  findAllByTenantId(tenantId: string): Promise<FarmRecord[]> {
-    return this.prisma.farm.findMany({
+  async findAllByTenantId(tenantId: string): Promise<FarmRecord[]> {
+    const farms = await this.prisma.farm.findMany({
       where: { client: { tenantId } },
+      include: { client: { select: { name: true } } },
     });
+
+    return farms.map(({ client, ...farm }) => ({
+      ...farm,
+      clientName: client.name,
+    }));
   }
 
   findAllByClientId(clientId: string): Promise<FarmRecord[]> {

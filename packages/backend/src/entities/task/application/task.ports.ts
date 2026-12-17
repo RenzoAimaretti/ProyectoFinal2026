@@ -5,6 +5,7 @@ import {
   TaskOperatorRecord,
   TaskOutput,
   TaskReadOutput,
+  TaskScheduleCandidate,
   TaskStatusValue,
   TaskWithOperatorsRecord,
   UpdateTaskData,
@@ -15,6 +16,7 @@ export const TASK_REPOSITORY = Symbol('TASK_REPOSITORY');
 export const LABOR_TYPE_READER = Symbol('LABOR_TYPE_READER');
 export const LOT_READER = Symbol('TASK_LOT_READER');
 export const USER_READER = Symbol('TASK_USER_READER');
+export const RECIPE_SOURCE_READER = Symbol('TASK_RECIPE_SOURCE_READER');
 
 export interface TaskRepositoryPort {
   findAllByTenantId(tenantId: string): Promise<TaskReadOutput[]>;
@@ -32,6 +34,12 @@ export interface TaskRepositoryPort {
     operatorId: string,
   ): Promise<void>;
   deleteForTenant(id: string, tenantId: string): Promise<void>;
+  findScheduleCandidatesForOperators(
+    tenantId: string,
+    operatorIds: string[],
+    startedAt: Date,
+    excludeTaskId?: string,
+  ): Promise<TaskScheduleCandidate[]>;
 }
 
 export interface LaborTypeReaderPort {
@@ -50,4 +58,12 @@ export interface UserReaderPort {
     id: string,
     tenantId: string,
   ): Promise<{ id: string; role: UserRoleValue } | null>;
+}
+
+/** Resolves the original recipe attached to a re-application task. */
+export interface RecipeSourceReaderPort {
+  findByIdForTenant(
+    id: string,
+    tenantId: string,
+  ): Promise<{ id: string; lotId: string } | null>;
 }

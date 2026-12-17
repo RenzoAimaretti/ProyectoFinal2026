@@ -325,6 +325,28 @@ describe('UpdateRecipeUseCase', () => {
     );
   });
 
+  it('clears the old re-application date when switching to an interval plan', async () => {
+    repository.findByIdForTenant.mockResolvedValue({
+      ...storedRecipe,
+      reapplicationIntervalDays: 7,
+      reapplicationDate: new Date('2026-03-10T00:00:00.000Z'),
+    });
+
+    await useCase.execute('recipe-1', 'tenant-1', {
+      reapplicationIntervalDays: 5,
+      reapplicationDate: null,
+    });
+
+    expect(repository.update).toHaveBeenCalledWith(
+      'recipe-1',
+      'tenant-1',
+      expect.objectContaining({
+        reapplicationIntervalDays: 5,
+        reapplicationDate: null,
+      }),
+    );
+  });
+
   it('updates a taskless recipe without consulting the task side', async () => {
     repository.findByIdForTenant.mockResolvedValue({
       ...storedRecipe,

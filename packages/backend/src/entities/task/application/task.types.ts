@@ -40,6 +40,8 @@ export type TaskRecord = {
   updatedAt: Date;
   version: number;
   deleted: boolean;
+  /** Optional original recipe for tasks created from a double-hit alert. */
+  sourceRecipeId?: string | null;
 };
 
 export type TaskOperatorRecord = {
@@ -78,12 +80,19 @@ export type CreateTaskInput = {
   lotId: string;
   laborTypeId: string;
   startedAt: string;
+  sourceRecipeId?: string;
+  /** Optional operator assigned atomically when the task is created. */
+  operatorId?: string;
 };
 
 export type UpdateTaskInput = {
   status?: TaskStatusValue;
   startedAt?: string;
   finishedAt?: string;
+  lotId?: string;
+  laborTypeId?: string;
+  /** `null` clears the operator; a string replaces it with that operator. */
+  operatorId?: string | null;
 };
 
 export type CreateTaskData = {
@@ -95,12 +104,28 @@ export type CreateTaskData = {
    * When omitted the model default (`NO_REQUIERE`) applies.
    */
   prescriptionStatus?: PrescriptionStatusValue;
+  /** Original recipe that triggered this re-application task, when any. */
+  sourceRecipeId?: string;
+  /** Operator connected atomically on create, when the caller sent one. */
+  operatorId?: string;
 };
 
 export type UpdateTaskData = {
   status?: TaskStatusValue;
   startedAt?: Date;
   finishedAt?: Date;
+  lotId?: string;
+  laborTypeId?: string;
+  prescriptionStatus?: PrescriptionStatusValue;
+  operatorId?: string | null;
+};
+
+/** Minimal task facts needed to detect overlapping schedules for operators. */
+export type TaskScheduleCandidate = {
+  id: string;
+  startedAt: Date | null;
+  finishedAt: Date | null;
+  operators: { id: string }[];
 };
 
 export type TaskOutput = TaskRecord;

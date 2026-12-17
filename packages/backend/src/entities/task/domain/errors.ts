@@ -25,3 +25,17 @@ export class InvalidRelationError extends Error {
     this.name = 'InvalidRelationError';
   }
 }
+
+export class TaskScheduleConflictError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'TaskScheduleConflictError';
+  }
+}
+
+export class TaskInUseError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'TaskInUseError';
+  }
+}

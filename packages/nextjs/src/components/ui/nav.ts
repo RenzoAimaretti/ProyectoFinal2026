@@ -186,8 +186,9 @@ const MODULES_BY_ROLE: Record<string, string[] | "all"> = {
   ADMIN: "all",
   SUPERVISOR: "all",
   OPERARIO: ["Mi Campo", "Producción", "Labores", "Insumos", "Maquinaria"],
-  // A PRODUCTOR is a client: their own field, customizable metrics and inputs.
-  PRODUCTOR: ["Mi Campo", "Métricas", "Insumos"],
+  // A PRODUCTOR is a client: customizable metrics and inputs. Their field is
+  // shown in the main panel, so "Mi Campo" is intentionally not listed here.
+  PRODUCTOR: ["Métricas", "Insumos"],
   CONTRATISTA: ["Producción", "Maquinaria"],
   VETERINARIO: ["Mi Campo", "Ganadería"],
   // An INGENIERO is the agronomist: strictly limited to the prescription inbox.

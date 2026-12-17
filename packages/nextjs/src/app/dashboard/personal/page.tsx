@@ -15,6 +15,7 @@ import {
 import { Alert, useToast } from "@/components/ui/feedback";
 import { SelectField, TextField } from "@/components/ui/form";
 import { DataTable, type DataTableColumn } from "@/components/ui/table";
+import { Pager, SearchField, useFilteredPagination } from "@/components/ui/pagination";
 import { PeopleIcon, PlusIcon } from "@/components/ui/icons";
 import { navItems } from "@/components/ui/nav";
 import {
@@ -48,6 +49,17 @@ const ROLE_TONES: Record<UserRole, Tone> = {
 
 const ALL_ROLES = Object.keys(ROLE_LABELS) as UserRole[];
 
+/**
+ * Client accounts (PRODUCTOR) are created and managed from `Clientes`.
+ * `Personal` owns firm staff only, so producers are excluded from both the
+ * list and the create form.
+ */
+const PERSONAL_ROLES = ALL_ROLES.filter((role) => role !== "PRODUCTOR");
+
+function isStaffUser(user: UserDTO): boolean {
+  return user.role !== "PRODUCTOR";
+}
+
 function describeError(err: unknown): string {
   if (err instanceof ApiError) {
     if (err.status === 401) return "Tu sesión expiró. Volvé a iniciar sesión.";
@@ -80,7 +92,7 @@ export default function PersonalPage() {
     setLoading(true);
     setLoadError(null);
     try {
-      setUsers(await listUsers());
+      setUsers((await listUsers()).filter(isStaffUser));
     } catch (err) {
       setLoadError(describeError(err));
     } finally {
@@ -94,7 +106,7 @@ export default function PersonalPage() {
     let alive = true;
     listUsers()
       .then((data) => {
-        if (alive) setUsers(data);
+        if (alive) setUsers(data.filter(isStaffUser));
       })
       .catch((err) => {
         if (alive) setLoadError(describeError(err));
@@ -115,6 +127,10 @@ export default function PersonalPage() {
   const visible = useMemo(
     () => (roleFilter === "TODOS" ? users : users.filter((u) => u.role === roleFilter)),
     [users, roleFilter],
+  );
+
+  const userList = useFilteredPagination(visible, (u) =>
+    `${u.username ?? ""} ${u.email} ${ROLE_LABELS[u.role] ?? u.role}`,
   );
 
   const openModal = useCallback(() => {
@@ -263,9 +279,14 @@ export default function PersonalPage() {
             </div>
           </div>
 
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-agro-border px-5 py-3">
+            <SearchField value={userList.query} onChange={userList.setQuery} label="Buscar usuario" placeholder="Buscar por usuario, email o rol…" />
+            <span className="text-sm text-ink-soft">{userList.total} {userList.total === 1 ? "usuario" : "usuarios"}</span>
+          </div>
+
           <DataTable
             columns={columns}
-            data={visible}
+            data={userList.rows}
             rowKey={(u) => u.id}
             loading={loading}
             emptyState={
@@ -280,6 +301,7 @@ export default function PersonalPage() {
               />
             }
           />
+          <Pager {...userList} loading={loading} />
         </Card>
 
         {/* Proximamente: liquidaciones y certificaciones */}
@@ -349,7 +371,7 @@ export default function PersonalPage() {
           <SelectField
             label="Rol"
             required
-            options={ALL_ROLES.map((r) => ({ value: r, label: ROLE_LABELS[r] }))}
+            options={PERSONAL_ROLES.map((r) => ({ value: r, label: ROLE_LABELS[r] }))}
             value={form.role}
             onChange={(e) => setForm((f) => ({ ...f, role: e.target.value as UserRole }))}
             disabled={submitting}

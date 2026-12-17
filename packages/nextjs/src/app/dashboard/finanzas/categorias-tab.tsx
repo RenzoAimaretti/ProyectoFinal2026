@@ -8,6 +8,7 @@ import { Badge, Button, Card, CardHeader, EmptyState, Modal } from "@/components
 import { Table, Td, Th } from "@/components/ui/table";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { FinanceIcon } from "@/components/ui/icons";
+import { Pager, SearchField, useFilteredPagination } from "@/components/ui/pagination";
 import {
   createExpenseCategory,
   deleteExpenseCategory,
@@ -59,6 +60,8 @@ export function CategoriasTab() {
       active = false;
     };
   }, [load]);
+
+  const list = useFilteredPagination(categories, (row) => row.name);
 
   const create = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -188,6 +191,13 @@ export function CategoriasTab() {
             </div>
           </form>
 
+          <SearchField
+            value={list.query}
+            onChange={list.setQuery}
+            label="Buscar categoría"
+            placeholder="Buscar categoría"
+          />
+
           {loading ? (
             <TableSkeleton rows={4} columns={3} />
           ) : categories.length === 0 ? (
@@ -206,7 +216,7 @@ export function CategoriasTab() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-agro-border">
-                {categories.map((category) => (
+                {list.rows.map((category) => (
                   <tr key={category.id}>
                     <Td className="font-medium text-ink">{category.name}</Td>
                     <Td>
@@ -232,6 +242,7 @@ export function CategoriasTab() {
               </tbody>
             </Table>
           )}
+          <Pager {...list} loading={loading} />
         </div>
       </Card>
 

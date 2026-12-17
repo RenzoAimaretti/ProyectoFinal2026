@@ -34,16 +34,12 @@ export type { NavItem } from "./nav";
 function SidebarBody({
   items,
   activePath,
-  userEmail,
-  role,
   badges,
   showDashboardHome,
   onNavigate,
 }: {
   items: NavItem[];
   activePath?: string;
-  userEmail: string;
-  role: string;
   /** Optional per-module counter keyed by href. Omit or use 0 for no badge. */
   badges?: Record<string, number>;
   showDashboardHome: boolean;
@@ -122,18 +118,6 @@ function SidebarBody({
           </div>
         ))}
       </nav>
-
-      <div className="border-t border-white/10 p-3">
-        <div className="flex items-center gap-3 px-2 py-2">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/20 text-xs font-semibold text-white/90">
-            {userEmail.slice(0, 2).toUpperCase()}
-          </div>
-          <div className="min-w-0 text-sm">
-            <p className="truncate font-medium text-white">{userEmail}</p>
-            <p className="op-rail-sub truncate">{role}</p>
-          </div>
-        </div>
-      </div>
     </>
   );
 }
@@ -255,8 +239,6 @@ export const DashboardLayout = ({
           <SidebarBody
             items={items}
             activePath={pathname}
-            userEmail={userEmail}
-            role={role}
             badges={badges}
             showDashboardHome={homePath === "/dashboard"}
           />
@@ -280,8 +262,6 @@ export const DashboardLayout = ({
               <SidebarBody
                 items={items}
                 activePath={pathname}
-                userEmail={userEmail}
-                role={role}
                 badges={badges}
                 showDashboardHome={homePath === "/dashboard"}
                 onNavigate={() => setMobileOpen(false)}

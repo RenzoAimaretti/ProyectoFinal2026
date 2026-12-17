@@ -21,7 +21,7 @@ export class ListReapplicationAlertsUseCase {
     const alerts: ReapplicationAlert[] = [];
 
     for (const recipe of candidates) {
-      if (recipe.taskStatus === 'CANCELADA') {
+      if (recipe.taskStatus === 'CANCELADA' || recipe.hasReapplicationTask) {
         continue;
       }
 

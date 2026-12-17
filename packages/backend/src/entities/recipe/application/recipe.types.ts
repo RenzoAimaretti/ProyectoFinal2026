@@ -27,6 +27,8 @@ export type RecipeForReapplicationAlert = {
   sprayVolumeUnit: string;
   reapplicationIntervalDays: number | null;
   reapplicationDate: Date | null;
+  /** True when a non-cancelled task was already created from this alert. */
+  hasReapplicationTask: boolean;
 };
 
 export type ReapplicationAlert = {
@@ -125,6 +127,28 @@ export type TaskPrescriptionContext = {
 };
 
 /**
+ * Editable snapshot of the original recipe attached to a re-application task.
+ * The agronomist's editor starts from these values and may confirm or change
+ * any of them before creating the new prescription.
+ */
+export type SourceRecipePrefill = {
+  id: string;
+  date: Date;
+  pest: string | null;
+  crop: string | null;
+  observations: string | null;
+  sprayVolume: number;
+  sprayVolumeUnit: string;
+  items: {
+    inputId: string;
+    dose: number;
+    dosageBasis: DosageBasisValue;
+    unit: string | null;
+    loadOrder: number;
+  }[];
+};
+
+/**
  * The agronomist inbox row: a task still waiting for its prescription, with the
  * display names the console needs to render it. Tenant-scoped through
  * `task -> lot -> farm -> client`, the same chain the task reads use.
@@ -145,6 +169,8 @@ export type PendingPrescriptionTask = {
   status: TaskStatusValue;
   startedAt: Date | null;
   prescriptionStatus: PrescriptionStatusValue;
+  /** Original recipe linked from a double-hit alert, if the task has one. */
+  sourceRecipe: SourceRecipePrefill | null;
 };
 
 export type CreateRecipeItemInput = {
@@ -168,8 +194,8 @@ export type CreateRecipeInput = {
   observations?: string;
   sprayVolume: number;
   sprayVolumeUnit: string;
-  reapplicationIntervalDays?: number;
-  reapplicationDate?: string;
+  reapplicationIntervalDays?: number | null;
+  reapplicationDate?: string | null;
   items: CreateRecipeItemInput[];
 };
 
@@ -213,8 +239,8 @@ export type UpdateRecipeInput = {
   observations?: string;
   sprayVolume?: number;
   sprayVolumeUnit?: string;
-  reapplicationIntervalDays?: number;
-  reapplicationDate?: string;
+  reapplicationIntervalDays?: number | null;
+  reapplicationDate?: string | null;
   items?: UpdateRecipeItemInput[];
 };
 

@@ -37,6 +37,10 @@ export class TaskController {
       lotId: data.lotId,
       laborTypeId: data.laborTypeId,
       startedAt: data.startedAt,
+      ...(data.sourceRecipeId !== undefined
+        ? { sourceRecipeId: data.sourceRecipeId }
+        : {}),
+      ...(data.operatorId !== undefined ? { operatorId: data.operatorId } : {}),
     });
   }
 
@@ -48,6 +52,9 @@ export class TaskController {
       ...(data.status !== undefined ? { status: data.status } : {}),
       ...(data.startedAt !== undefined ? { startedAt: data.startedAt } : {}),
       ...(data.finishedAt !== undefined ? { finishedAt: data.finishedAt } : {}),
+      ...(data.lotId !== undefined ? { lotId: data.lotId } : {}),
+      ...(data.laborTypeId !== undefined ? { laborTypeId: data.laborTypeId } : {}),
+      ...(data.operatorId !== undefined ? { operatorId: data.operatorId } : {}),
     });
   }
 

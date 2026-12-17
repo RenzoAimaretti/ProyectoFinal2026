@@ -16,6 +16,7 @@ import { Alert, useToast } from "@/components/ui/feedback";
 import { SelectField, TextareaField, TextField } from "@/components/ui/form";
 import { ListSkeleton } from "@/components/ui/skeleton";
 import { LivestockIcon, PlusIcon, ScaleIcon, SearchIcon } from "@/components/ui/icons";
+import { Pager, usePagination } from "@/components/ui/pagination";
 import { navItems } from "@/components/ui/nav";
 import {
   ApiError,
@@ -170,6 +171,8 @@ export default function GanaderoPage() {
     () => visible.find((l) => l.id === selectedId) ?? visible[0] ?? null,
     [visible, selectedId],
   );
+
+  const animalPage = usePagination(visible);
 
   const eventosActivo = useMemo(() => {
     if (!selected) return [];
@@ -341,7 +344,7 @@ export default function GanaderoPage() {
               />
             ) : (
               <ul className="divide-y divide-agro-border">
-                {visible.map((l) => {
+                {animalPage.rows.map((l) => {
                   const ultimo = eventosActivo.length > 0 && selected?.id === l.id
                     ? eventosActivo[0]
                     : events
@@ -375,6 +378,7 @@ export default function GanaderoPage() {
                 })}
               </ul>
             )}
+            <Pager {...animalPage} loading={loading} />
           </Card>
         </aside>
 

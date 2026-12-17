@@ -330,6 +330,10 @@ export function listDailyReportPhotos(id: string): Promise<PhotoDTO[]> {
 export type FarmDTO = {
   id: string;
   companyId: string;
+  /** Owning client of the farm; present on tenant-wide reads. */
+  clientId?: string;
+  /** Human name of the owning client, enriched by the backend list. */
+  clientName?: string | null;
   name: string;
   location: string | null;
   surface: number;
@@ -412,6 +416,20 @@ export type CreateTaskBody = {
   laborTypeId: string;
   /** ISO timestamp built from the chosen date + time. */
   startedAt: string;
+  /** Original recipe from a double-hit alert, used to preload the new one. */
+  sourceRecipeId?: string;
+  /** Operator assigned atomically when the task is created. */
+  operatorId?: string;
+};
+
+export type UpdateTaskBody = {
+  status?: TaskDTO["status"];
+  startedAt?: string;
+  finishedAt?: string;
+  lotId?: string;
+  laborTypeId?: string;
+  /** `null` clears the assigned operator. */
+  operatorId?: string | null;
 };
 
 export function listTasks(): Promise<TaskDTO[]> {
@@ -420,6 +438,14 @@ export function listTasks(): Promise<TaskDTO[]> {
 
 export function createTask(body: CreateTaskBody): Promise<TaskDTO> {
   return apiPost<TaskDTO>("/tasks", body);
+}
+
+export function updateTask(id: string, body: UpdateTaskBody): Promise<TaskDTO> {
+  return apiPut<TaskDTO>(`/tasks/${encodeURIComponent(id)}`, body);
+}
+
+export function deleteTask(id: string): Promise<{ message: string }> {
+  return apiDelete<{ message: string }>(`/tasks/${encodeURIComponent(id)}`);
 }
 
 /** Assigns an operator to a task (`POST /tasks/:id/:operatorId`). */
@@ -919,8 +945,8 @@ export type CreateRecipeBody = {
   observations?: string;
   sprayVolume: number;
   sprayVolumeUnit: string;
-  reapplicationIntervalDays?: number;
-  reapplicationDate?: string;
+  reapplicationIntervalDays?: number | null;
+  reapplicationDate?: string | null;
   items: RecipeItemInputBody[];
 };
 
@@ -955,6 +981,24 @@ export const PRESCRIPTION_STATUS_LABELS: Record<PrescriptionStatus, string> = {
   CON_RECETA: "Con receta",
 };
 
+/** Editable snapshot of the recipe that triggered a re-application task. */
+export type SourceRecipePrefillDTO = {
+  id: string;
+  date: string;
+  pest: string | null;
+  crop: string | null;
+  observations: string | null;
+  sprayVolume: number;
+  sprayVolumeUnit: string;
+  items: Array<{
+    inputId: string;
+    dose: number;
+    dosageBasis: DosageBasis;
+    unit: string | null;
+    loadOrder: number;
+  }>;
+};
+
 /**
  * One row of `GET /prescriptions/pending`: a task still waiting for its
  * prescription, enriched with the display names the console renders.
@@ -971,6 +1015,8 @@ export type PendingPrescriptionTaskDTO = {
   status: TaskDTO["status"];
   startedAt: string | null;
   prescriptionStatus: PrescriptionStatus;
+  /** Original recipe linked from a double-hit alert, when the task has one. */
+  sourceRecipe?: SourceRecipePrefillDTO | null;
 };
 
 /** Reads the agronomist inbox (`GET /prescriptions/pending`). */

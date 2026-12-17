@@ -6,6 +6,7 @@ import { Badge, Button, Card, EmptyState } from "@/components/ui/primitives";
 import { Alert } from "@/components/ui/feedback";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertIcon, ClipboardIcon, PlusIcon, RefreshIcon } from "@/components/ui/icons";
+import { Pager, SearchField, useFilteredPagination, usePagination } from "@/components/ui/pagination";
 import { useAuth } from "@/components/ui/auth";
 import { navItems, notifyPrescriptionInboxChanged } from "@/components/ui/nav";
 import { CreateTaskFromAlertModal } from "@/components/recetas/create-task-from-alert-modal";
@@ -141,6 +142,7 @@ export default function RecetasPage() {
       lotArea: typeof task.lotArea === "number" ? task.lotArea : null,
       status: task.status,
       startedAt: task.startedAt,
+      sourceRecipe: task.sourceRecipe ?? null,
     });
   }, []);
 
@@ -181,6 +183,12 @@ export default function RecetasPage() {
       }),
     [tasks],
   );
+
+  const rowList = useFilteredPagination(
+    rows,
+    (t) => `${t.laborTypeName} ${t.farmName} ${t.lotName}`,
+  );
+  const alertPage = usePagination(alerts);
 
   return (
     <DashboardLayout
@@ -275,7 +283,7 @@ export default function RecetasPage() {
           </Card>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {alerts.map((alert) => {
+            {alertPage.rows.map((alert) => {
               const meta = URGENCY_META[alert.urgency];
               return (
                 <Card key={alert.recipeId} className="flex flex-col justify-between p-4">
@@ -341,6 +349,7 @@ export default function RecetasPage() {
             })}
           </div>
         )}
+        <Pager {...alertPage} loading={loading} />
       </section>
 
       {loading ? (
@@ -355,8 +364,12 @@ export default function RecetasPage() {
         </Card>
       ) : (
         <Card className="overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-agro-border p-3">
+            <SearchField value={rowList.query} onChange={rowList.setQuery} label="Buscar receta pendiente" placeholder="Buscar labor, campo o lote…" />
+            <span className="text-sm text-ink-soft">{rowList.total} {rowList.total === 1 ? "pendiente" : "pendientes"}</span>
+          </div>
           <ul>
-            {rows.map((task) => {
+            {rowList.rows.map((task) => {
               const meta = STATUS_META[task.status] ?? STATUS_META.PENDIENTE;
               return (
                 <li key={task.id} className="op-queue-row px-4 py-3.5">
@@ -372,6 +385,7 @@ export default function RecetasPage() {
                           {task.laborTypeName}
                         </p>
                         <span className="op-label">{meta.label}</span>
+                        {task.sourceRecipe ? <Badge tone="earth">Reaplicación</Badge> : null}
                       </div>
                       <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-sm">
                         <span className="font-medium text-ink">{task.farmName}</span>
@@ -382,6 +396,12 @@ export default function RecetasPage() {
                         Inicio:{" "}
                         <span className="op-num">{fmtStartedAt(task.startedAt)}</span>
                       </p>
+                      {task.sourceRecipe ? (
+                        <p className="mt-1 text-xs text-ink-soft">
+                          Datos precargados de la receta del{" "}
+                          <span className="op-num">{fmtDate(task.sourceRecipe.date)}</span>
+                        </p>
+                      ) : null}
                     </div>
 
                     <div className="flex shrink-0 flex-col items-end gap-2">
@@ -401,6 +421,7 @@ export default function RecetasPage() {
               );
             })}
           </ul>
+          <Pager {...rowList} loading={loading} />
         </Card>
       )}
 

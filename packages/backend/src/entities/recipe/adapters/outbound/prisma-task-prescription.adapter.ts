@@ -82,6 +82,27 @@ export class PrismaTaskPrescriptionAdapter
         prescriptionStatus: true,
         lot: { select: { name: true, area: true, farm: { select: { name: true } } } },
         laborType: { select: { name: true } },
+        sourceRecipe: {
+          select: {
+            id: true,
+            date: true,
+            pest: true,
+            crop: true,
+            observations: true,
+            sprayVolume: true,
+            sprayVolumeUnit: true,
+            items: {
+              orderBy: { loadOrder: 'asc' },
+              select: {
+                inputId: true,
+                dose: true,
+                dosageBasis: true,
+                unit: true,
+                loadOrder: true,
+              },
+            },
+          },
+        },
       },
       orderBy: [{ startedAt: 'asc' }, { id: 'asc' }],
     });
@@ -98,6 +119,24 @@ export class PrismaTaskPrescriptionAdapter
         status: task.status,
         startedAt: task.startedAt,
         prescriptionStatus: task.prescriptionStatus,
+        sourceRecipe: task.sourceRecipe
+          ? {
+              id: task.sourceRecipe.id,
+              date: task.sourceRecipe.date,
+              pest: task.sourceRecipe.pest,
+              crop: task.sourceRecipe.crop,
+              observations: task.sourceRecipe.observations,
+              sprayVolume: task.sourceRecipe.sprayVolume,
+              sprayVolumeUnit: task.sourceRecipe.sprayVolumeUnit,
+              items: task.sourceRecipe.items.map((item) => ({
+                inputId: item.inputId,
+                dose: item.dose,
+                dosageBasis: item.dosageBasis,
+                unit: item.unit,
+                loadOrder: item.loadOrder,
+              })),
+            }
+          : null,
       }),
     );
   }

@@ -37,6 +37,7 @@ describe('PrismaReapplicationAlertReader', () => {
         task: {
           status: 'EN_PROGRESO',
         },
+        reapplicationTasks: [],
         lot: {
           name: 'Lote 1',
           farm: {
@@ -92,7 +93,50 @@ describe('PrismaReapplicationAlertReader', () => {
         sprayVolumeUnit: 'L/ha',
         reapplicationIntervalDays: 10,
         reapplicationDate: rawReapplyDate,
+        hasReapplicationTask: false,
       },
     ]);
+
+    expect(prisma.recipe.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        select: expect.objectContaining({
+          reapplicationTasks: expect.objectContaining({
+            where: {
+              deleted: false,
+              status: { not: 'CANCELADA' },
+            },
+            take: 1,
+          }),
+        }),
+      }),
+    );
+  });
+
+  it('flags recipes that already have a reapplication task', async () => {
+    const rawDate = new Date('2026-11-10T10:00:00Z');
+    prisma.recipe.findMany.mockResolvedValue([
+      {
+        id: 'recipe-2',
+        lotId: 'lot-1',
+        date: rawDate,
+        pest: null,
+        crop: null,
+        observations: null,
+        sprayVolume: 100,
+        sprayVolumeUnit: 'L/ha',
+        reapplicationIntervalDays: 10,
+        reapplicationDate: null,
+        taskId: 'task-1',
+        task: { status: 'PENDIENTE' },
+        reapplicationTasks: [{ id: 'task-reapply' }],
+        lot: {
+          name: 'Lote 1',
+          farm: { name: 'La María', client: { name: 'Cliente Agro' } },
+        },
+      },
+    ]);
+
+    const [result] = await reader.findCandidateRecipesForAlerts('tenant-123');
+    expect(result.hasReapplicationTask).toBe(true);
   });
 });

@@ -44,6 +44,16 @@ export class PrismaReapplicationAlertReader
             },
           },
         },
+        // Any live task created from this alert (linked through
+        // Task.sourceRecipeId) closes the alert until it is deleted or cancelled.
+        reapplicationTasks: {
+          where: {
+            deleted: false,
+            status: { not: 'CANCELADA' },
+          },
+          select: { id: true },
+          take: 1,
+        },
         lot: {
           select: {
             name: true,
@@ -82,6 +92,7 @@ export class PrismaReapplicationAlertReader
         sprayVolumeUnit: row.sprayVolumeUnit,
         reapplicationIntervalDays: row.reapplicationIntervalDays,
         reapplicationDate: row.reapplicationDate,
+        hasReapplicationTask: row.reapplicationTasks.length > 0,
       }),
     );
   }

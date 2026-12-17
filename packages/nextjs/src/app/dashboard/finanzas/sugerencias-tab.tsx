@@ -8,6 +8,7 @@ import { Badge, Button, Card, CardHeader, EmptyState, Modal, type Tone } from "@
 import { Table, Td, Th } from "@/components/ui/table";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { FinanceIcon } from "@/components/ui/icons";
+import { Pager, usePagination } from "@/components/ui/pagination";
 import {
   approveExpenseSuggestion,
   getExpenseCategories,
@@ -109,6 +110,8 @@ export function SugerenciasTab({ role }: { role: string | null | undefined }) {
       active = false;
     };
   }, [status, load]);
+
+  const list = usePagination(suggestions);
 
   const confirmApprove = async () => {
     if (!approving) return;
@@ -212,7 +215,7 @@ export function SugerenciasTab({ role }: { role: string | null | undefined }) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-agro-border">
-                {suggestions.map((suggestion) => {
+                {list.rows.map((suggestion) => {
                   const { expense } = suggestion;
                   return (
                     <tr key={suggestion.id}>
@@ -266,6 +269,7 @@ export function SugerenciasTab({ role }: { role: string | null | undefined }) {
               </tbody>
             </Table>
           )}
+          <Pager {...list} loading={loading} />
         </div>
       </Card>
 

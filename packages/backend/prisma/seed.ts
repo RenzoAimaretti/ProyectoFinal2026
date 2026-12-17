@@ -36,9 +36,9 @@ const INGENIERO_PASSWORD = requireSeedIngenieroPassword();
 const PRODUCTOR_EMAIL = process.env.SEED_PRODUCTOR_EMAIL ?? 'productor@agrolify.local';
 const PRODUCTOR_USERNAME = process.env.SEED_PRODUCTOR_USERNAME ?? 'productor';
 const PRODUCTOR_PASSWORD = process.env.SEED_PRODUCTOR_PASSWORD?.trim() || ADMIN_PASSWORD;
-// Field operator (OPERARIO): the mobile app's actor. Like the productor, an
-// unset SEED_OPERARIO_PASSWORD falls back to the admin password, so existing
-// environments keep seeding without a new required variable.
+const SUPERVISOR_EMAIL = process.env.SEED_SUPERVISOR_EMAIL ?? 'supervisor@agrolify.local';
+const SUPERVISOR_USERNAME = process.env.SEED_SUPERVISOR_USERNAME ?? 'supervisor';
+const SUPERVISOR_PASSWORD = process.env.SEED_SUPERVISOR_PASSWORD?.trim() || ADMIN_PASSWORD;
 const OPERARIO_EMAIL = process.env.SEED_OPERARIO_EMAIL ?? 'operario@agrolify.local';
 const OPERARIO_USERNAME = process.env.SEED_OPERARIO_USERNAME ?? 'operario';
 const OPERARIO_PASSWORD = process.env.SEED_OPERARIO_PASSWORD?.trim() || ADMIN_PASSWORD;
@@ -99,10 +99,11 @@ const INGENIERO_USER_ID = did(6);
 const INGENIERO_USER_COMPANY_ID = did(7);
 const PRODUCTOR_USER_ID = did(8);
 const PRODUCTOR_USER_COMPANY_ID = did(9);
-// The field operator takes 5 and 10, the remaining free ids below the demo
-// range.
-const OPERARIO_USER_ID = did(5);
-const OPERARIO_USER_COMPANY_ID = did(10);
+// 10..13 are also free: supervisor and operario bootstraps (user manuals).
+const SUPERVISOR_USER_ID = did(10);
+const SUPERVISOR_USER_COMPANY_ID = did(11);
+const OPERARIO_USER_ID = did(12);
+const OPERARIO_USER_COMPANY_ID = did(13);
 
 const lotPolygon = (
   latDeg: number,
@@ -123,6 +124,103 @@ const lotPolygon = (
   ];
   return { type: 'Polygon', coordinates: [ring] };
 };
+
+// Lots of the same farm sit edge to edge like a real field instead of being
+// scattered squares. `lotBlock` builds a grid anchored at the first lot's
+// center: `row` moves south, `column` moves east, one ~1 km square per cell.
+const lotBlock = (
+  latDeg: number,
+  latMin: number,
+  lonDeg: number,
+  lonMin: number,
+) => {
+  const centerLat = -(latDeg + latMin / 60);
+  const centerLon = -(lonDeg + lonMin / 60);
+  const d = LOT_HALF_SIDE_DEG;
+  const round = (v: number): number => Math.round(v * 1e6) / 1e6;
+  return (row: number, column: number) => {
+    const lat = centerLat - row * d * 2;
+    const lon = centerLon + column * d * 2;
+    const north = round(lat + d);
+    const south = round(lat - d);
+    const west = round(lon - d);
+    const east = round(lon + d);
+    return {
+      coords: JSON.stringify([
+        [north, west],
+        [north, east],
+        [south, east],
+        [south, west],
+      ]),
+      polygon: {
+        type: 'Polygon',
+        coordinates: [
+          [
+            [west, north],
+            [east, north],
+            [east, south],
+            [west, south],
+            [west, north],
+          ],
+        ],
+      },
+    };
+  };
+};
+
+// Estancia Eliggi's lots were delimited by hand in the local environment; keep
+// those exact polygons so re-seeding does not undo the edit. They already sit
+// edge to edge as one block.
+const ELIGGI_EDITED_LOT_POLYGONS = [
+  {
+    type: 'Polygon',
+    coordinates: [
+      [
+        [-62.297244071960456, -33.35718340423641],
+        [-62.290763854980476, -33.35836629530471],
+        [-62.29222297668458, -33.364119218064715],
+        [-62.298789024353034, -33.36277511128234],
+        [-62.297244071960456, -33.35718340423641],
+      ],
+    ],
+  },
+  {
+    type: 'Polygon',
+    coordinates: [
+      [
+        [-62.29071021080018, -33.358397659621815],
+        [-62.28399395942689, -33.35962533972538],
+        [-62.28537797927857, -33.36538265950884],
+        [-62.29211568832398, -33.36416402126655],
+        [-62.29071021080018, -33.358397659621815],
+      ],
+    ],
+  },
+  {
+    type: 'Polygon',
+    coordinates: [
+      [
+        [-62.29546308517457, -33.36357261714473],
+        [-62.28537797927857, -33.365409541042375],
+        [-62.286815643310554, -33.37102759928787],
+        [-62.29692220687866, -33.36916391364028],
+        [-62.29546308517457, -33.36357261714473],
+      ],
+    ],
+  },
+  {
+    type: 'Polygon',
+    coordinates: [
+      [
+        [-62.30039834976197, -33.36868006564578],
+        [-62.2937035560608, -33.36988072053749],
+        [-62.29509294033051, -33.37545593254638],
+        [-62.301739454269416, -33.37427327380226],
+        [-62.30039834976197, -33.36868006564578],
+      ],
+    ],
+  },
+];
 
 async function main(): Promise<void> {
   const prisma = new PrismaClient({
@@ -266,35 +364,54 @@ async function main(): Promise<void> {
       },
     });
 
-    // Bootstrap the field operator so the mobile app can be tested with a real
-    // login; some of today's open tasks below are assigned to this user.
-    const operarioPasswordHash = await argon2.hash(OPERARIO_PASSWORD);
-
-    await prisma.user.upsert({
-      where: { id: OPERARIO_USER_ID },
-      update: { tenantId: TENANT_ID, passwordHash: operarioPasswordHash, active: true },
-      create: {
-        id: OPERARIO_USER_ID,
-        tenantId: TENANT_ID,
+    // Supervisor (administrative data entry) and field operator, so every
+    // staff role has a login. Same pattern as the productor bootstrap.
+    for (const staff of [
+      {
+        userId: SUPERVISOR_USER_ID,
+        userCompanyId: SUPERVISOR_USER_COMPANY_ID,
+        email: SUPERVISOR_EMAIL,
+        username: SUPERVISOR_USERNAME,
+        password: SUPERVISOR_PASSWORD,
+        role: 'SUPERVISOR' as const,
+      },
+      {
+        userId: OPERARIO_USER_ID,
+        userCompanyId: OPERARIO_USER_COMPANY_ID,
         email: OPERARIO_EMAIL,
         username: OPERARIO_USERNAME,
-        passwordHash: operarioPasswordHash,
-        role: 'OPERARIO',
+        password: OPERARIO_PASSWORD,
+        role: 'OPERARIO' as const,
       },
-    });
+    ]) {
+      const staffPasswordHash = await argon2.hash(staff.password);
 
-    await prisma.userCompany.upsert({
-      where: { userId_companyId: { userId: OPERARIO_USER_ID, companyId: COMPANY_ID } },
-      update: { role: 'OPERARIO', active: true },
-      create: {
-        id: OPERARIO_USER_COMPANY_ID,
-        userId: OPERARIO_USER_ID,
-        companyId: COMPANY_ID,
-        role: 'OPERARIO',
-      },
-    });
+      await prisma.user.upsert({
+        where: { id: staff.userId },
+        update: { tenantId: TENANT_ID, passwordHash: staffPasswordHash, active: true },
+        create: {
+          id: staff.userId,
+          tenantId: TENANT_ID,
+          email: staff.email,
+          username: staff.username,
+          passwordHash: staffPasswordHash,
+          role: staff.role,
+        },
+      });
 
-    // --- Catalogos (tenant-owned)------------------------------------------
+      await prisma.userCompany.upsert({
+        where: { userId_companyId: { userId: staff.userId, companyId: COMPANY_ID } },
+        update: { role: staff.role, active: true },
+        create: {
+          id: staff.userCompanyId,
+          userId: staff.userId,
+          companyId: COMPANY_ID,
+          role: staff.role,
+        },
+      });
+    }
+
+    // --- Catalogos (tenant-owned) ------------------------------------------
     const clientEliggi = await prisma.client.create({
       data: {
         id: did(101),
@@ -518,6 +635,7 @@ async function main(): Promise<void> {
       },
     });
 
+    // Estancia Eliggi keeps the hand-delimited polygons of the local edit.
     const lotAgro1 = await prisma.lot.create({
       data: {
         id: did(140),
@@ -527,7 +645,7 @@ async function main(): Promise<void> {
         crop: 'Soja',
         campaign: '2025/2026',
         coords: lotSquare(33, 23, 62, 18),
-        polygon: lotPolygon(33, 23, 62, 18),
+        polygon: ELIGGI_EDITED_LOT_POLYGONS[0],
       },
     });
     const lotAgro2 = await prisma.lot.create({
@@ -539,7 +657,7 @@ async function main(): Promise<void> {
         crop: 'Maíz',
         campaign: '2025/2026',
         coords: lotSquare(33, 24, 62, 17),
-        polygon: lotPolygon(33, 24, 62, 17),
+        polygon: ELIGGI_EDITED_LOT_POLYGONS[1],
       },
     });
     const lotAgro3 = await prisma.lot.create({
@@ -551,7 +669,7 @@ async function main(): Promise<void> {
         crop: 'Soja',
         campaign: '2025/2026',
         coords: lotSquare(33, 22, 62, 19),
-        polygon: lotPolygon(33, 22, 62, 19),
+        polygon: ELIGGI_EDITED_LOT_POLYGONS[2],
       },
     });
     const lotAgro4 = await prisma.lot.create({
@@ -563,9 +681,15 @@ async function main(): Promise<void> {
         crop: 'Soja',
         campaign: '2025/2026',
         coords: lotSquare(33, 25, 62, 16),
-        polygon: lotPolygon(33, 25, 62, 16),
+        polygon: ELIGGI_EDITED_LOT_POLYGONS[3],
       },
     });
+
+    // Agro-Sur: three lots edge to edge.
+    const agroSurBlock = lotBlock(33, 41, 61, 55);
+    const verdeA = agroSurBlock(0, 0);
+    const verdeB = agroSurBlock(0, 1);
+    const verdeC = agroSurBlock(1, 0);
     const lotVerdeA = await prisma.lot.create({
       data: {
         id: did(144),
@@ -574,8 +698,8 @@ async function main(): Promise<void> {
         area: 150,
         crop: 'Trigo',
         campaign: '2025/2026',
-        coords: lotSquare(33, 41, 61, 55),
-        polygon: lotPolygon(33, 41, 61, 55),
+        coords: verdeA.coords,
+        polygon: verdeA.polygon,
       },
     });
     const lotVerdeB = await prisma.lot.create({
@@ -586,8 +710,8 @@ async function main(): Promise<void> {
         area: 112,
         crop: 'Maíz',
         campaign: '2025/2026',
-        coords: lotSquare(33, 40, 61, 54),
-        polygon: lotPolygon(33, 40, 61, 54),
+        coords: verdeB.coords,
+        polygon: verdeB.polygon,
       },
     });
     const lotVerdeC = await prisma.lot.create({
@@ -598,10 +722,18 @@ async function main(): Promise<void> {
         area: 60,
         crop: 'Girasol',
         campaign: '2025/2026',
-        coords: lotSquare(33, 42, 61, 56),
-        polygon: lotPolygon(33, 42, 61, 56),
+        coords: verdeC.coords,
+        polygon: verdeC.polygon,
       },
     });
+
+    // Campo La Esperanza: five lots edge to edge in a 2x3 block.
+    const esperanzaBlock = lotBlock(33, 18, 62, 12);
+    const esperanzaNorte = esperanzaBlock(0, 0);
+    const esperanzaSur = esperanzaBlock(0, 1);
+    const esperanzaEste = esperanzaBlock(1, 0);
+    const esperanzaReserva = esperanzaBlock(1, 1);
+    const esperanzaOeste = esperanzaBlock(2, 0);
     const lotEsperanzaNorte = await prisma.lot.create({
       data: {
         id: did(147),
@@ -610,8 +742,8 @@ async function main(): Promise<void> {
         area: 110,
         crop: 'Trigo',
         campaign: '2025/2026',
-        coords: lotSquare(33, 18, 62, 12),
-        polygon: lotPolygon(33, 18, 62, 12),
+        coords: esperanzaNorte.coords,
+        polygon: esperanzaNorte.polygon,
       },
     });
     const lotEsperanzaSur = await prisma.lot.create({
@@ -622,8 +754,8 @@ async function main(): Promise<void> {
         area: 95,
         crop: 'Girasol',
         campaign: '2025/2026',
-        coords: lotSquare(33, 19, 62, 11),
-        polygon: lotPolygon(33, 19, 62, 11),
+        coords: esperanzaSur.coords,
+        polygon: esperanzaSur.polygon,
       },
     });
     const lotEsperanzaEste = await prisma.lot.create({
@@ -634,8 +766,8 @@ async function main(): Promise<void> {
         area: 75,
         crop: 'Maíz',
         campaign: '2025/2026',
-        coords: lotSquare(33, 20, 62, 10),
-        polygon: lotPolygon(33, 20, 62, 10),
+        coords: esperanzaEste.coords,
+        polygon: esperanzaEste.polygon,
       },
     });
     await prisma.lot.create({
@@ -646,8 +778,8 @@ async function main(): Promise<void> {
         area: 60,
         crop: null,
         campaign: '2025/2026',
-        coords: lotSquare(33, 21, 62, 13),
-        polygon: lotPolygon(33, 21, 62, 13),
+        coords: esperanzaReserva.coords,
+        polygon: esperanzaReserva.polygon,
       },
     });
     const lotEsperanzaOeste = await prisma.lot.create({
@@ -659,8 +791,8 @@ async function main(): Promise<void> {
         crop: 'Trigo',
         campaign: '2024/2025',
         active: false,
-        coords: lotSquare(33, 17, 62, 14),
-        polygon: lotPolygon(33, 17, 62, 14),
+        coords: esperanzaOeste.coords,
+        polygon: esperanzaOeste.polygon,
       },
     });
 
@@ -2135,6 +2267,8 @@ async function main(): Promise<void> {
     console.log(`[seed] firma  : ${COMPANY_NAME} (${COMPANY_ID})`);
     console.log(`[seed] login  : ${ADMIN_EMAIL} / ${ADMIN_PASSWORD}`);
     console.log(`[seed] cliente: ${PRODUCTOR_EMAIL} / ${PRODUCTOR_PASSWORD}`);
+    console.log(`[seed] supervisor: ${SUPERVISOR_EMAIL}`);
+    console.log(`[seed] operario  : ${OPERARIO_EMAIL}`);
     console.log(
       `[seed] demo   : clients=${clientCount} inputs=${inputCount} laborTypes=${laborTypeCount} ` +
         `farms=${farmCount} lots=${lotCount} tasks=${taskCount} dailyReports=${reportCount} stocks=${stockCount}`,
