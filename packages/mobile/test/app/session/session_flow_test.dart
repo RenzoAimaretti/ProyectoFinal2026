@@ -23,9 +23,13 @@ class _FakeLogout implements LogoutUseCase {
   final calls = <bool>[];
   Object? error;
 
+  /// When set, the logout waits for it, like a slow storage clear.
+  Completer<void>? gate;
+
   @override
   Future<void> execute({bool discardPending = false}) async {
     calls.add(discardPending);
+    await gate?.future;
     final failure = error;
     if (failure != null) throw failure;
   }
@@ -388,6 +392,20 @@ void main() {
       expect(logout.calls, [false]);
       expect(events, isEmpty);
       expect(flow.session?.userId, 'op-1');
+    });
+
+    test('a logout that finishes after dispose touches nothing', () async {
+      events.clear();
+      logout.gate = Completer<void>();
+      final pending = flow.logout(discardPending: true);
+      flow.dispose();
+      controller.dispose();
+
+      logout.gate!.complete();
+
+      await expectLater(pending, completes);
+      expect(logout.calls, [true]);
+      expect(events, isEmpty);
     });
   });
 }

@@ -130,6 +130,9 @@ class SessionFlow extends ChangeNotifier {
   /// "Descartar y salir" warning; then nothing is reset.
   Future<void> logout({required bool discardPending}) async {
     await _logoutUseCase.execute(discardPending: discardPending);
+    // The app was torn down while the logout ran: the forms and the session
+    // controller are already disposed, so there is nothing left to reset.
+    if (_disposed) return;
     for (final reset in _logoutResets) {
       reset();
     }
