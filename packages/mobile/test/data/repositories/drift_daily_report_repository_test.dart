@@ -64,7 +64,7 @@ void main() {
         date: DateTime(2026, 6, 15),
         hectares: 10.0,
         hours: 8.0,
-        status: DailyReportStatus.PENDING_APPROVAL,
+        status: DailyReportStatus.pendingApproval,
       );
 
   test('create cabecera + items en transacción devuelve id', () async {
@@ -90,7 +90,7 @@ void main() {
 
     final result = await sut.watchByFilter().first;
     expect(result, hasLength(1));
-    expect(result.first.status, DailyReportStatus.PENDING_APPROVAL);
+    expect(result.first.status, DailyReportStatus.pendingApproval);
   });
 
   test('watchSummaries resuelve lotName/laborName por join', () async {

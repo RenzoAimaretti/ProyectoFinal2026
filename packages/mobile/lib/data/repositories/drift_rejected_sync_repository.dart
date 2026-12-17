@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 import '../../domain/models/enums.dart';
 import '../../domain/models/rejected_sync_item.dart';
 import '../../domain/repositories/rejected_sync_repository.dart';
+import '../models/enum_converters.dart';
 import '../services/app_database.dart';
 import 'sync_queue_writer.dart';
 
@@ -43,15 +44,15 @@ class DriftRejectedSyncRepository implements RejectedSyncRepository {
       await _db.syncQueueDao.retryFailed(queueId);
 
       final photoType = switch (row.entity) {
-        SyncEntity.reception => PhotoEntityType.RECEPTION,
-        SyncEntity.dailyReport => PhotoEntityType.DAILY_REPORT,
+        SyncEntity.reception => PhotoEntityType.reception,
+        SyncEntity.dailyReport => PhotoEntityType.dailyReport,
         _ => null,
       };
       if (photoType == null) return;
       final photoIds = await (_db.selectOnly(_db.photos)
             ..addColumns([_db.photos.id])
             ..where(
-              _db.photos.entityType.equals(photoType.name) &
+              _db.photos.entityType.equals(photoEntityTypeToText(photoType)) &
                   _db.photos.entityId.equals(row.entityId),
             ))
           .map((r) => r.read(_db.photos.id)!)
@@ -86,7 +87,7 @@ class DriftRejectedSyncRepository implements RejectedSyncRepository {
       switch (row.entity) {
         case SyncEntity.dailyReport:
           photoPaths.addAll(
-            await _deletePhotos(PhotoEntityType.DAILY_REPORT, id),
+            await _deletePhotos(PhotoEntityType.dailyReport, id),
           );
           await (_db.delete(
             _db.dailyReportItems,
@@ -95,7 +96,7 @@ class DriftRejectedSyncRepository implements RejectedSyncRepository {
             _db.dailyReports,
           )..where((t) => t.id.equals(id))).go();
         case SyncEntity.reception:
-          photoPaths.addAll(await _deletePhotos(PhotoEntityType.RECEPTION, id));
+          photoPaths.addAll(await _deletePhotos(PhotoEntityType.reception, id));
           await (_db.delete(
             _db.receptionItems,
           )..where((t) => t.receptionId.equals(id))).go();
@@ -130,7 +131,7 @@ class DriftRejectedSyncRepository implements RejectedSyncRepository {
     final photos =
         await (_db.select(_db.photos)..where(
               (t) =>
-                  t.entityType.equals(entityType.name) &
+                  t.entityType.equals(photoEntityTypeToText(entityType)) &
                   t.entityId.equals(entityId),
             ))
             .get();

@@ -33,13 +33,13 @@ void main() {
         ],
         laborTypes: const [(id: 'labor-1', name: 'Siembra')],
         machines: const [
-          (id: 'machine-1', companyId: 'company-1', name: 'Tractor', brand: null, status: MachineStatus.ACTIVE),
-          (id: 'machine-2', companyId: 'company-1', name: 'Sembradora', brand: 'JD', status: MachineStatus.MAINTENANCE),
+          (id: 'machine-1', companyId: 'company-1', name: 'Tractor', brand: null, status: MachineStatus.active),
+          (id: 'machine-2', companyId: 'company-1', name: 'Sembradora', brand: 'JD', status: MachineStatus.maintenance),
         ],
         tasks: [
-          (id: 'task-1', lotId: 'lot-1', laborTypeId: 'labor-1', status: TaskStatus.IN_PROGRESS, operatorIds: operators),
+          (id: 'task-1', lotId: 'lot-1', laborTypeId: 'labor-1', status: TaskStatus.inProgress, operatorIds: operators),
           if (withSecondLot)
-            (id: 'task-2', lotId: 'lot-2', laborTypeId: 'labor-1', status: TaskStatus.PENDING, operatorIds: const ['op-1']),
+            (id: 'task-2', lotId: 'lot-2', laborTypeId: 'labor-1', status: TaskStatus.pending, operatorIds: const ['op-1']),
         ],
         inputCategories: const [(id: 'cat-1', name: 'Herbicidas', active: true)],
         inputs: [

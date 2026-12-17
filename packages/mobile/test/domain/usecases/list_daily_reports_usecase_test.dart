@@ -31,7 +31,7 @@ void main() {
         date: DateTime(2026, 1, 1),
         hectares: 10,
         hours: 8,
-        status: DailyReportStatus.PENDING_APPROVAL,
+        status: DailyReportStatus.pendingApproval,
       ),
       [],
     );

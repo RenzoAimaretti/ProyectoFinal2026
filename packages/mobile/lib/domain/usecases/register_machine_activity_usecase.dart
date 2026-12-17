@@ -34,7 +34,7 @@ class RegisterMachineActivityUseCase {
     }
 
     switch (activity.type) {
-      case MachineActivityType.FUEL:
+      case MachineActivityType.fuel:
         // R018/R019: litros > 0 + firma que asume el costo. El comprobante se
         // recolecta pero no es obligatorio para el demo (espejo del prototipo).
         if (activity.liters == null || activity.liters! <= 0) {
@@ -48,8 +48,8 @@ class RegisterMachineActivityUseCase {
           );
         }
         break;
-      case MachineActivityType.MAINTENANCE:
-      case MachineActivityType.REPAIR:
+      case MachineActivityType.maintenance:
+      case MachineActivityType.repair:
         // R020: costo > 0 + descripción del trabajo no vacía.
         if (activity.cost == null || activity.cost! <= 0) {
           throw const InvalidMachineActivityException(
@@ -63,7 +63,7 @@ class RegisterMachineActivityUseCase {
           );
         }
         break;
-      case MachineActivityType.FIELD_USAGE:
+      case MachineActivityType.fieldUsage:
         // R021: horas > 0 + hectáreas > 0.
         if (activity.usageHours == null || activity.usageHours! <= 0) {
           throw const InvalidMachineActivityException(

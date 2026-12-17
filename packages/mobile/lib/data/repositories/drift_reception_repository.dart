@@ -48,7 +48,7 @@ class DriftReceptionRepository implements ReceptionRepository {
       // Photos are queued after their reception (FIFO sync).
       await insertPhotoRows(
         db: _db,
-        entityType: PhotoEntityType.RECEPTION,
+        entityType: PhotoEntityType.reception,
         entityId: id,
         localPaths: photoPaths,
       );

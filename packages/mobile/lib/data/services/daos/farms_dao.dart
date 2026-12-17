@@ -7,7 +7,7 @@ part 'farms_dao.g.dart';
 
 @DriftAccessor(tables: [Farms])
 class FarmsDao extends DatabaseAccessor<AppDatabase> with _$FarmsDaoMixin {
-  FarmsDao(AppDatabase db) : super(db);
+  FarmsDao(super.db);
 
   Stream<List<Farm>> watchByClient(String clientId) {
     return (select(farms)

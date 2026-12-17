@@ -19,7 +19,7 @@ void main() {
     final usages = FakeMachineUsageRepository();
     final machines = FakeMachineReader();
     machines.seed(Machine(
-      id: 'm1', companyId: 'c1', name: 'Tractor', status: MachineStatus.ACTIVE,
+      id: 'm1', companyId: 'c1', name: 'Tractor', status: MachineStatus.active,
       createdAt: day, updatedAt: day, version: 1, deleted: false,
     ));
     for (final type in MachineActivityType.values) {
@@ -59,7 +59,7 @@ void main() {
     final usages = FakeMachineUsageRepository();
     final machines = FakeMachineReader();
     machines.seed(Machine(
-      id: 'm1', companyId: 'c1', name: 'Tractor', status: MachineStatus.ACTIVE,
+      id: 'm1', companyId: 'c1', name: 'Tractor', status: MachineStatus.active,
       createdAt: day, updatedAt: day, version: 1, deleted: false,
     ));
     await usages.create(MachineUsage(

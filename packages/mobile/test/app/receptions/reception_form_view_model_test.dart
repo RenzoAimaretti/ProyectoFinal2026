@@ -108,11 +108,11 @@ void main() {
 
     // Foto se persistió en repo de fotos.
     final photos = await photoRepo.watchByEntity(
-      PhotoEntityType.RECEPTION,
+      PhotoEntityType.reception,
       pending.first.id!,
     ).first;
     expect(photos, hasLength(1));
-    expect(photos.first.entityType, PhotoEntityType.RECEPTION);
+    expect(photos.first.entityType, PhotoEntityType.reception);
 
     // Temporales limpiados.
     expect(sut.pickedPhotoPaths, isEmpty);
@@ -136,7 +136,7 @@ void main() {
       await expectLater(save(), throwsA(isA<FileSystemException>()));
 
       expect(await receptionRepo.watchAll().first, isEmpty);
-      expect(await photoRepo.countByEntity(PhotoEntityType.RECEPTION, 'rec-1'),
+      expect(await photoRepo.countByEntity(PhotoEntityType.reception, 'rec-1'),
           0);
       expect(photoStorage.copiedPaths, hasLength(1));
       expect(photoStorage.remainingPaths, isEmpty);
@@ -156,7 +156,7 @@ void main() {
       final receptions = await receptionRepo.watchAll().first;
       expect(receptions, hasLength(1));
       final photos = await photoRepo
-          .watchByEntity(PhotoEntityType.RECEPTION, receptions.single.id!)
+          .watchByEntity(PhotoEntityType.reception, receptions.single.id!)
           .first;
       expect(photos.map((p) => p.orderIndex), [0, 1]);
       expect(photoStorage.remainingPaths, photos.map((p) => p.localPath));

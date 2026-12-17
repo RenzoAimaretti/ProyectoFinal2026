@@ -22,7 +22,7 @@ class DriftSyncQueueStore implements SyncQueuePort {
       limit: limit,
       entities: entities,
       operations: operations?.map(
-        (entity, ops) => MapEntry(entity, {for (final op in ops) op.name}),
+        (entity, ops) => MapEntry(entity, {for (final op in ops) syncOperationToText(op)}),
       ),
     );
     return rows.map(_toItem).toList();

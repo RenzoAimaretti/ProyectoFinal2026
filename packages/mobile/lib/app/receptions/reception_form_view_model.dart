@@ -83,7 +83,7 @@ class ReceptionFormViewModel extends ChangeNotifier {
 
     try {
       await _addPhotoUseCase.attachToNewEntity(
-        entityType: PhotoEntityType.RECEPTION,
+        entityType: PhotoEntityType.reception,
         sourcePaths: List.of(_pickedPhotoPaths),
         saveOwner: (photoPaths) => _createUseCase.execute(
           operatorId: _operatorId,

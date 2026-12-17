@@ -23,7 +23,7 @@ void main() {
   const bytes = [0xff, 0xd8, 0xff, 0xe0, 1, 2, 3];
   const reception = PhotoUpload(
     photoId: 'photo-1',
-    entityType: PhotoEntityType.RECEPTION,
+    entityType: PhotoEntityType.reception,
     entityId: 'rec-1',
     orderIndex: 2,
     format: PhotoFormat.jpeg,
@@ -62,7 +62,7 @@ void main() {
     final sent = await uploadAndCapture(
       const PhotoUpload(
         photoId: 'photo-2',
-        entityType: PhotoEntityType.DAILY_REPORT,
+        entityType: PhotoEntityType.dailyReport,
         entityId: 'rep-1',
         orderIndex: 0,
         format: PhotoFormat.png,
@@ -82,7 +82,7 @@ void main() {
     final sent = await uploadAndCapture(
       const PhotoUpload(
         photoId: 'photo-3',
-        entityType: PhotoEntityType.RECEPTION,
+        entityType: PhotoEntityType.reception,
         entityId: 'rec-1',
         orderIndex: 1,
         format: PhotoFormat.webp,

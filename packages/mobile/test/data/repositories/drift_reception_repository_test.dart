@@ -32,7 +32,7 @@ void main() {
     final reception = Reception(
       clientId: 'client-1',
       date: DateTime(2026, 6, 15),
-      status: ReceptionStatus.PENDING_VALIDATION,
+      status: ReceptionStatus.pendingValidation,
     );
     final items = [
       const ReceptionItem(inputId: 'input-1', quantity: 100, unit: 'L'),
@@ -43,7 +43,7 @@ void main() {
 
     final all = await sut.watchAll().first;
     expect(all, hasLength(1));
-    expect(all.first.status, ReceptionStatus.PENDING_VALIDATION);
+    expect(all.first.status, ReceptionStatus.pendingValidation);
   });
 
   test('create persists the operator and reads it back', () async {
@@ -52,7 +52,7 @@ void main() {
         operatorId: 'operator-1',
         clientId: 'client-1',
         date: DateTime(2026, 6, 15),
-        status: ReceptionStatus.PENDING_VALIDATION,
+        status: ReceptionStatus.pendingValidation,
       ),
       const [ReceptionItem(inputId: 'input-1', quantity: 100, unit: 'L')],
     );
@@ -68,7 +68,7 @@ void main() {
       Reception(
         clientId: 'client-1',
         date: DateTime(2026, 6, 15),
-        status: ReceptionStatus.VALIDATED,
+        status: ReceptionStatus.validated,
       ),
       [
         const ReceptionItem(inputId: 'input-1', quantity: 100, unit: 'L'),
@@ -84,7 +84,7 @@ void main() {
           operatorId: 'operator-1',
           clientId: 'client-1',
           date: DateTime(2026, 6, 15),
-          status: ReceptionStatus.PENDING_VALIDATION,
+          status: ReceptionStatus.pendingValidation,
         );
     const items = [ReceptionItem(inputId: 'input-1', quantity: 100, unit: 'L')];
 

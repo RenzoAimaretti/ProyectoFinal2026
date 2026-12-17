@@ -36,7 +36,7 @@ void main() {
         id: 'q-1',
         entity: 'MACHINE_USAGE',
         entityId: id,
-        operation: SyncOperation.CREATE,
+        operation: SyncOperation.create,
         attempts: 0,
       );
 

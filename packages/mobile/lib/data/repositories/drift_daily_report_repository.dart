@@ -8,6 +8,7 @@ import '../../domain/models/daily_report_summary.dart';
 import '../../domain/models/enums.dart';
 import '../../domain/repositories/daily_report_repository.dart';
 import '../models/daily_report_mapper.dart';
+import '../models/enum_converters.dart';
 import '../models/daily_report_summary_mapper.dart';
 import '../services/app_database.dart';
 import 'drift_photo_repository.dart';
@@ -49,7 +50,7 @@ class DriftDailyReportRepository implements DailyReportRepository {
       // one after it (FIFO sync).
       await insertPhotoRows(
         db: _db,
-        entityType: PhotoEntityType.DAILY_REPORT,
+        entityType: PhotoEntityType.dailyReport,
         entityId: id,
         localPaths: photoPaths,
       );
@@ -64,8 +65,10 @@ class DriftDailyReportRepository implements DailyReportRepository {
     DateTime? from,
     DateTime? to,
   }) {
+    final statusText =
+        status == null ? null : dailyReportStatusToText(status);
     return _db.dailyReportsDao
-        .watchByFilter(status: status?.name, from: from, to: to)
+        .watchByFilter(status: statusText, from: from, to: to)
         .map((rows) => rows.map((r) => r.toDomain()).toList());
   }
 
@@ -93,11 +96,11 @@ class DriftDailyReportRepository implements DailyReportRepository {
     final now = DateTime.now();
     return (_db.update(_db.dailyReports)..where((t) => t.id.equals(id))).write(
           DailyReportsCompanion(
-            status: Value(status.name),
+            status: Value(dailyReportStatusToText(status)),
             rejectionReason: Value(rejectionReason),
             approvedBy: Value(approvedBy),
             approvedAt:
-                Value(status == DailyReportStatus.APPROVED ? now : null),
+                Value(status == DailyReportStatus.approved ? now : null),
             updatedAt: Value(now),
           ),
         );

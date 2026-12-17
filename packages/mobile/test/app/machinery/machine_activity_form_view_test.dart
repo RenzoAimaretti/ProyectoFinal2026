@@ -91,7 +91,7 @@ void main() {
         id: 'm-1',
         companyId: 'c-1',
         name: 'Tractor New Holland',
-        status: MachineStatus.ACTIVE,
+        status: MachineStatus.active,
         createdAt: DateTime(2026, 1, 1),
         updatedAt: DateTime(2026, 1, 1),
         version: 1,
@@ -138,7 +138,7 @@ void main() {
         id: 'm-1',
         companyId: 'c-1',
         name: 'Tractor New Holland',
-        status: MachineStatus.ACTIVE,
+        status: MachineStatus.active,
         createdAt: DateTime(2026, 1, 1),
         updatedAt: DateTime(2026, 1, 1),
         version: 1,
@@ -264,7 +264,7 @@ void main() {
         id: 'm-1',
         companyId: 'c-1',
         name: 'Tractor New Holland',
-        status: MachineStatus.ACTIVE,
+        status: MachineStatus.active,
         createdAt: DateTime(2026, 1, 1),
         updatedAt: DateTime(2026, 1, 1),
         version: 1,
@@ -325,7 +325,7 @@ void main() {
 
       final activity = (await activityRepo.watchAll().first).single;
       expect(activity.machineId, 'm-1');
-      expect(activity.type, MachineActivityType.FUEL);
+      expect(activity.type, MachineActivityType.fuel);
       expect(activity.date, DateTime(2026, 3, 1));
       expect(activity.liters, 120.5);
       expect(activity.receipt, 'R-001');
@@ -348,7 +348,7 @@ void main() {
         id: 'm-1',
         companyId: 'c-1',
         name: 'Tractor New Holland',
-        status: MachineStatus.ACTIVE,
+        status: MachineStatus.active,
         createdAt: DateTime(2026, 1, 1),
         updatedAt: DateTime(2026, 1, 1),
         version: 1,
@@ -436,7 +436,7 @@ void main() {
             id: 'm-1',
             companyId: 'c-1',
             name: 'Tractor New Holland',
-            status: MachineStatus.ACTIVE,
+            status: MachineStatus.active,
             createdAt: DateTime(2026, 1, 1),
             updatedAt: DateTime(2026, 1, 1),
             version: 1,
@@ -559,7 +559,7 @@ void main() {
           id: 'm-2',
           companyId: 'c-2',
           name: 'Tractor Pauny 280',
-          status: MachineStatus.ACTIVE,
+          status: MachineStatus.active,
           createdAt: DateTime(2026, 1, 1),
           updatedAt: DateTime(2026, 1, 1),
           version: 1,

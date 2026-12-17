@@ -62,7 +62,7 @@ void main() {
         date: DateTime(2026, 6, day),
         hectares: 1,
         hours: 1,
-        status: DailyReportStatus.PENDING_APPROVAL,
+        status: DailyReportStatus.pendingApproval,
       );
 
   Session session() => Session(

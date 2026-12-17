@@ -7,7 +7,7 @@ part 'inputs_dao.g.dart';
 
 @DriftAccessor(tables: [Inputs])
 class InputsDao extends DatabaseAccessor<AppDatabase> with _$InputsDaoMixin {
-  InputsDao(AppDatabase db) : super(db);
+  InputsDao(super.db);
 
   Stream<List<Input>> watchAll() {
     return (select(inputs)..orderBy([(t) => OrderingTerm.asc(t.name)]))

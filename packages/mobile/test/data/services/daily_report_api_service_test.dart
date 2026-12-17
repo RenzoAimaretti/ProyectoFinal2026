@@ -111,7 +111,7 @@ void main() {
 
       expect(result, hasLength(1));
       expect(result.first.id, 'r1');
-      expect(result.first.status, DailyReportStatus.PENDING_APPROVAL);
+      expect(result.first.status, DailyReportStatus.pendingApproval);
     });
   });
 }

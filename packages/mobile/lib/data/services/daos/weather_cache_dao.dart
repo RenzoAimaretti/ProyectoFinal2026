@@ -12,7 +12,7 @@ part 'weather_cache_dao.g.dart';
 @DriftAccessor(tables: [WeatherCache])
 class WeatherCacheDao extends DatabaseAccessor<AppDatabase>
     with _$WeatherCacheDaoMixin {
-  WeatherCacheDao(AppDatabase db) : super(db);
+  WeatherCacheDao(super.db);
 
   /// Clave fija de la fila vigente.
   static const String currentRowId = 'current';

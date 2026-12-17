@@ -45,7 +45,7 @@ void main() {
         id: 'q-1',
         entity: 'RECEPTION',
         entityId: id,
-        operation: SyncOperation.CREATE,
+        operation: SyncOperation.create,
         attempts: 0,
       );
 
@@ -56,7 +56,7 @@ void main() {
           operatorId: operatorId,
           clientId: 'client-1',
           date: DateTime.utc(2026, 6, 15, 10),
-          status: ReceptionStatus.PENDING_VALIDATION,
+          status: ReceptionStatus.pendingValidation,
         ),
         const [
           ReceptionItem(inputId: 'input-1', quantity: 100, unit: 'L'),

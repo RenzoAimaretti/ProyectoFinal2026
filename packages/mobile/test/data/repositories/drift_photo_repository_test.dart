@@ -20,7 +20,7 @@ void main() {
   test('add stores the photo row and queues it as PHOTO', () async {
     await sut.add(
       const Photo(
-        entityType: PhotoEntityType.DAILY_REPORT,
+        entityType: PhotoEntityType.dailyReport,
         entityId: 'dr-1',
         localPath: '/docs/photos/a.jpg',
         orderIndex: 2,
@@ -47,7 +47,7 @@ void main() {
     await expectLater(
       sut.add(
         const Photo(
-          entityType: PhotoEntityType.RECEPTION,
+          entityType: PhotoEntityType.reception,
           entityId: 'rec-1',
           localPath: '/docs/photos/a.jpg',
         ),

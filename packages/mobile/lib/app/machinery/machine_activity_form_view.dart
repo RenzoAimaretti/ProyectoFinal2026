@@ -155,7 +155,7 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
     }
     // Fuel is paid by the dashboard firm (R019): the form says where to
     // choose it, which the use case cannot.
-    if (_type == MachineActivityType.FUEL && widget.companyId == null) {
+    if (_type == MachineActivityType.fuel && widget.companyId == null) {
       return _noFirmMessage;
     }
     return null;
@@ -164,11 +164,11 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
   /// Numeric fields shown for the chosen type; text left in another type's
   /// fields is not reported (H78).
   List<String> get _shownNumberTexts => switch (_type) {
-        MachineActivityType.FUEL => [_litrosController.text],
-        MachineActivityType.MAINTENANCE ||
-        MachineActivityType.REPAIR =>
+        MachineActivityType.fuel => [_litrosController.text],
+        MachineActivityType.maintenance ||
+        MachineActivityType.repair =>
           [_costoController.text],
-        MachineActivityType.FIELD_USAGE => [
+        MachineActivityType.fieldUsage => [
             _hectareasController.text,
             _horasController.text,
           ],
@@ -218,7 +218,7 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
   /// Construye la sección dinámica según el tipo seleccionado.
   List<Widget> _dynamicFields() {
     switch (_type) {
-      case MachineActivityType.FUEL:
+      case MachineActivityType.fuel:
         return [
           CustomTextField(
             label: 'Litros',
@@ -237,8 +237,8 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
           const SizedBox(height: 16),
           _firmaInfo(),
         ];
-      case MachineActivityType.MAINTENANCE:
-      case MachineActivityType.REPAIR:
+      case MachineActivityType.maintenance:
+      case MachineActivityType.repair:
         return [
           CustomTextField(
             label: 'Costo',
@@ -256,7 +256,7 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
             prefixIcon: Icons.settings_suggest,
           ),
         ];
-      case MachineActivityType.FIELD_USAGE:
+      case MachineActivityType.fieldUsage:
         return [
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,

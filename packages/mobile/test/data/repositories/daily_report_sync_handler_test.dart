@@ -78,14 +78,14 @@ void main() {
         date: DateTime(2026, 6, 15),
         hectares: 10.0,
         hours: 8.0,
-        status: DailyReportStatus.PENDING_APPROVAL,
+        status: DailyReportStatus.pendingApproval,
       );
 
   SyncQueueItem itemFor(String id) => SyncQueueItem(
         id: 'q-1',
         entity: 'DAILY_REPORT',
         entityId: id,
-        operation: SyncOperation.CREATE,
+        operation: SyncOperation.create,
         attempts: 0,
       );
 

@@ -11,7 +11,7 @@ import '../validation/daily_report_rules.dart';
 import '../validation/recipe_requirement.dart';
 
 /// CUU05: crea un parte diario (cabecera + ítems) con estado inicial
-/// [DailyReportStatus.PENDING_APPROVAL]. El parte nace de una [Task] (R007):
+/// [DailyReportStatus.pendingApproval]. El parte nace de una [Task] (R007):
 /// hereda `lotId`/`laborTypeId` de ella y bloquea la carga si el lote no tiene
 /// receta agronómica (R009).
 class CreateDailyReportUseCase {
@@ -65,7 +65,7 @@ class CreateDailyReportUseCase {
       date: date,
       hectares: hectares,
       hours: hours,
-      status: DailyReportStatus.PENDING_APPROVAL,
+      status: DailyReportStatus.pendingApproval,
     );
 
     // [photoPaths] are files already copied to app storage (see

@@ -83,7 +83,7 @@ void main() {
         operatorId: operatorId,
         clientId: 'client-1',
         date: DateTime.utc(2026, 6, 15, 10),
-        status: ReceptionStatus.PENDING_VALIDATION,
+        status: ReceptionStatus.pendingValidation,
       ),
       const [ReceptionItem(inputId: 'input-1', quantity: 1, unit: 'kg')],
       paths,
@@ -95,7 +95,7 @@ void main() {
     id: 'q-$photoId',
     entity: 'PHOTO',
     entityId: photoId,
-    operation: SyncOperation.CREATE,
+    operation: SyncOperation.create,
     attempts: 0,
   );
 
@@ -111,7 +111,7 @@ void main() {
   );
 
   test('sends only CREATE rows', () {
-    expect(handlerWith(_FakeRemote()).operations, {SyncOperation.CREATE});
+    expect(handlerWith(_FakeRemote()).operations, {SyncOperation.create});
   });
 
   test(
@@ -128,7 +128,7 @@ void main() {
       final call = remote.calls.single;
       expect(call.token, 'tok');
       expect(call.photo.photoId, ids[1]);
-      expect(call.photo.entityType, PhotoEntityType.RECEPTION);
+      expect(call.photo.entityType, PhotoEntityType.reception);
       expect(call.photo.entityId, 'rec-1');
       expect(call.photo.orderIndex, 1);
       // The signature decides, not the `.jpg` extension.
@@ -194,7 +194,7 @@ void main() {
         date: DateTime(2026, 6, 15),
         hectares: 1,
         hours: 1,
-        status: DailyReportStatus.PENDING_APPROVAL,
+        status: DailyReportStatus.pendingApproval,
       ),
       const [DailyReportItem(inputId: 'input-1', quantity: 1, unit: 'kg')],
       [await writeFile('c.webp', webp)],
@@ -209,7 +209,7 @@ void main() {
     await handlerWith(remote).handle(itemFor(photoId));
 
     final call = remote.calls.single;
-    expect(call.photo.entityType, PhotoEntityType.DAILY_REPORT);
+    expect(call.photo.entityType, PhotoEntityType.dailyReport);
     expect(call.photo.entityId, 'rep-1');
     expect(call.photo.format, PhotoFormat.webp);
   });

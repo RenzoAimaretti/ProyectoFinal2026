@@ -8,7 +8,7 @@ part 'labor_type_categories_dao.g.dart';
 @DriftAccessor(tables: [LaborTypeCategories])
 class LaborTypeCategoriesDao extends DatabaseAccessor<AppDatabase>
     with _$LaborTypeCategoriesDaoMixin {
-  LaborTypeCategoriesDao(AppDatabase db) : super(db);
+  LaborTypeCategoriesDao(super.db);
 
   Stream<Set<String>> watchCategoryIds(String laborTypeId) =>
       (select(laborTypeCategories)

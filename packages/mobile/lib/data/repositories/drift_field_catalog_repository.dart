@@ -326,4 +326,4 @@ typedef _AbsentIds = ({
 
 /// Estado local de una máquina a partir del wire (compatibilidad).
 String machineStatusWireToLocalText(String wire) =>
-    machineStatusToText(machineStatusFromWire(wire) ?? MachineStatus.OUT_OF_SERVICE);
+    machineStatusToText(machineStatusFromWire(wire) ?? MachineStatus.outOfService);

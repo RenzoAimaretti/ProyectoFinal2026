@@ -66,7 +66,7 @@ void main() {
       id: 'task-1',
       lotId: 'lot-1',
       laborTypeId: 'labor-1',
-      status: TaskStatus.PENDING,
+      status: TaskStatus.pending,
       lotName: 'Lote N°1',
     );
 
@@ -198,7 +198,7 @@ void main() {
       id: 'task-1',
       lotId: 'l-1',
       laborTypeId: 'labor-1',
-      status: TaskStatus.PENDING,
+      status: TaskStatus.pending,
     ));
     recipeReader.seedRecipe(Recipe(
       id: 'rec-1',
@@ -229,10 +229,10 @@ void main() {
     expect(reports.first.taskId, 'task-1');
 
     final photos = await photoRepo
-        .watchByEntity(PhotoEntityType.DAILY_REPORT, reports.first.id!)
+        .watchByEntity(PhotoEntityType.dailyReport, reports.first.id!)
         .first;
     expect(photos, hasLength(1));
-    expect(photos.first.entityType, PhotoEntityType.DAILY_REPORT);
+    expect(photos.first.entityType, PhotoEntityType.dailyReport);
 
     expect(sut.pickedPhotoPaths, isEmpty);
     expect(sut.isSaving, isFalse);
@@ -243,7 +243,7 @@ void main() {
         id: 'task-1',
         lotId: 'l-1',
         laborTypeId: 'labor-1',
-        status: TaskStatus.PENDING,
+        status: TaskStatus.pending,
       ));
       recipeReader.seedRecipe(Recipe(
         id: 'rec-1',
@@ -277,7 +277,7 @@ void main() {
       await expectLater(save(), throwsA(isA<FileSystemException>()));
 
       expect(reportRepo.reports, isEmpty);
-      expect(await photoRepo.countByEntity(PhotoEntityType.DAILY_REPORT, 'dr-1'),
+      expect(await photoRepo.countByEntity(PhotoEntityType.dailyReport, 'dr-1'),
           0);
       expect(photoStorage.copiedPaths, hasLength(1));
       expect(photoStorage.remainingPaths, isEmpty);
@@ -299,7 +299,7 @@ void main() {
       expect(reportRepo.reports, hasLength(1));
       final photos = await photoRepo
           .watchByEntity(
-              PhotoEntityType.DAILY_REPORT, reportRepo.reports.single.id!)
+              PhotoEntityType.dailyReport, reportRepo.reports.single.id!)
           .first;
       expect(photos.map((p) => p.orderIndex), [0, 1]);
       expect(photoStorage.remainingPaths, photos.map((p) => p.localPath));

@@ -49,12 +49,12 @@ void main() {
     test('an operation-scoped handler gets only its operations; the other '
         'rows of the entity stay PENDING without blocking the queue', () async {
       queue.seed(id: 'del', entity: 'PHOTO', entityId: 'p0',
-          operation: SyncOperation.DELETE, createdAt: DateTime(2026, 1, 1));
+          operation: SyncOperation.delete, createdAt: DateTime(2026, 1, 1));
       queue.seed(id: 'create', entity: 'PHOTO', entityId: 'p1',
           createdAt: DateTime(2026, 1, 2));
       queue.seed(id: 'report', entity: 'DAILY_REPORT', entityId: 'r1',
           createdAt: DateTime(2026, 1, 3));
-      final photos = FakeScopedHandler({SyncOperation.CREATE});
+      final photos = FakeScopedHandler({SyncOperation.create});
       final reports = FakeHandler((_) async {});
 
       await buildEngine({'PHOTO': photos, 'DAILY_REPORT': reports})
@@ -409,7 +409,7 @@ class FakeSyncQueue implements SyncQueuePort {
     required String id,
     required String entity,
     required String entityId,
-    SyncOperation operation = SyncOperation.CREATE,
+    SyncOperation operation = SyncOperation.create,
     int attempts = 0,
     String status = 'PENDING',
     String? lastError,

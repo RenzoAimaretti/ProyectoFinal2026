@@ -47,7 +47,7 @@ class PhotoSyncHandler extends OwnedRowSyncHandler<PhotoRows>
   final PhotoRemoteRepository _remoteRepository;
 
   @override
-  Set<SyncOperation> get operations => const {SyncOperation.CREATE};
+  Set<SyncOperation> get operations => const {SyncOperation.create};
 
   @override
   Future<PhotoRows?> loadRow(String entityId) async {
@@ -73,12 +73,12 @@ class PhotoSyncHandler extends OwnedRowSyncHandler<PhotoRows>
     String id,
   ) async {
     switch (type) {
-      case PhotoEntityType.RECEPTION:
+      case PhotoEntityType.reception:
         final reception = await (_db.select(
           _db.receptions,
         )..where((t) => t.id.equals(id))).getSingleOrNull();
         return reception == null ? null : (operatorId: reception.operatorId);
-      case PhotoEntityType.DAILY_REPORT:
+      case PhotoEntityType.dailyReport:
         final report = await _db.dailyReportsDao.getById(id);
         return report == null ? null : (operatorId: report.operatorId);
     }
@@ -88,8 +88,8 @@ class PhotoSyncHandler extends OwnedRowSyncHandler<PhotoRows>
   /// `FAILED`.
   Future<bool> _parentRejected(PhotoEntityType type, String id) async {
     final entity = switch (type) {
-      PhotoEntityType.RECEPTION => SyncEntity.reception,
-      PhotoEntityType.DAILY_REPORT => SyncEntity.dailyReport,
+      PhotoEntityType.reception => SyncEntity.reception,
+      PhotoEntityType.dailyReport => SyncEntity.dailyReport,
     };
     final rejected = await (_db.select(_db.syncQueue)
           ..where(
@@ -113,8 +113,8 @@ class PhotoSyncHandler extends OwnedRowSyncHandler<PhotoRows>
       // Uploading would only get a 404: the photo waits, rejected, and
       // Reintentar on its record sends it again after the record.
       throw SyncPermanentException(switch (row.parentType) {
-        PhotoEntityType.RECEPTION => 'Se envía cuando se reenvíe su recepción',
-        PhotoEntityType.DAILY_REPORT =>
+        PhotoEntityType.reception => 'Se envía cuando se reenvíe su recepción',
+        PhotoEntityType.dailyReport =>
           'Se envía cuando se reenvíe su parte diario',
       });
     }

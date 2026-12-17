@@ -1,4 +1,5 @@
 import '../../domain/models/enums.dart';
+import '../models/enum_converters.dart';
 import '../services/app_database.dart';
 
 /// Entidades encoladas en `SyncQueue` (design §7).
@@ -22,13 +23,13 @@ Future<void> enqueueSync({
   required AppDatabase db,
   required String entity,
   required String entityId,
-  SyncOperation operation = SyncOperation.CREATE,
+  SyncOperation operation = SyncOperation.create,
 }) {
   return db.into(db.syncQueue).insert(
         SyncQueueCompanion.insert(
           entity: entity,
           entityId: entityId,
-          operation: operation.name,
+          operation: syncOperationToText(operation),
         ),
       );
 }

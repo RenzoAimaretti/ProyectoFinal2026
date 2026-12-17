@@ -67,7 +67,7 @@ Session _session() => Session(
 );
 
 Task _task(String lotId) =>
-    Task(lotId: lotId, laborTypeId: 'labor-1', status: TaskStatus.PENDING);
+    Task(lotId: lotId, laborTypeId: 'labor-1', status: TaskStatus.pending);
 
 void main() {
   late FakeSessionRepository sessions;

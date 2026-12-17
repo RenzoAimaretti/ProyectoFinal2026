@@ -20,17 +20,17 @@ class ActivityTypeOption {
 /// Orden estable según el enum de dominio y etiquetas en español.
 const List<ActivityTypeOption> activityTypeOptions = [
   ActivityTypeOption(
-    type: MachineActivityType.FUEL,
+    type: MachineActivityType.fuel,
     label: 'Combustible',
     icon: Icons.local_gas_station,
   ),
   ActivityTypeOption(
-    type: MachineActivityType.MAINTENANCE,
+    type: MachineActivityType.maintenance,
     label: 'Mantenimiento',
     icon: Icons.build,
   ),
   ActivityTypeOption(
-    type: MachineActivityType.REPAIR,
+    type: MachineActivityType.repair,
     label: 'Reparación',
     icon: Icons.construction,
   ),

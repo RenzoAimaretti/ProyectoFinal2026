@@ -16,7 +16,7 @@ void main() {
 
   final activity = MachineActivity(
     machineId: 'm-1',
-    type: MachineActivityType.FUEL,
+    type: MachineActivityType.fuel,
     date: DateTime(2026, 6, 15),
     liters: 50.0,
     companyId: 'company-1',

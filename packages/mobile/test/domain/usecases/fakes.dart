@@ -227,7 +227,7 @@ class FakeDailyReportRepository implements DailyReportRepository {
   ) async {
     final id = await create(report, items);
     _photoPaths[id] = List.of(photoPaths);
-    await _photos?._addAllFor(PhotoEntityType.DAILY_REPORT, id, photoPaths);
+    await _photos?._addAllFor(PhotoEntityType.dailyReport, id, photoPaths);
     return id;
   }
 
@@ -324,7 +324,7 @@ class FakeReceptionRepository implements ReceptionRepository {
   ) async {
     final id = await create(reception, items);
     _photoPaths[id] = List.of(photoPaths);
-    await _photos?._addAllFor(PhotoEntityType.RECEPTION, id, photoPaths);
+    await _photos?._addAllFor(PhotoEntityType.reception, id, photoPaths);
     return id;
   }
 
@@ -358,7 +358,7 @@ class FakeReceptionRepository implements ReceptionRepository {
   Stream<List<Reception>> watchPending() {
     return Stream.value(
       _receptions
-          .where((r) => r.status == ReceptionStatus.PENDING_VALIDATION)
+          .where((r) => r.status == ReceptionStatus.pendingValidation)
           .toList(),
     );
   }

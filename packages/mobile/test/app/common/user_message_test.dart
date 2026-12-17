@@ -60,7 +60,7 @@ void main() {
 
     test('MaxPhotosExceededException shows a readable Spanish message', () {
       final message = userMessage(
-        MaxPhotosExceededException(PhotoEntityType.DAILY_REPORT, uuid),
+        MaxPhotosExceededException(PhotoEntityType.dailyReport, uuid),
       );
 
       expect(message, 'No se pueden adjuntar más de 5 fotos.');

@@ -11,7 +11,7 @@ typedef TaskWithNames = ({Task task, String? lotName, String? laborTypeName});
 
 @DriftAccessor(tables: [Tasks, TaskOperators])
 class TasksDao extends DatabaseAccessor<AppDatabase> with _$TasksDaoMixin {
-  TasksDao(AppDatabase db) : super(db);
+  TasksDao(super.db);
 
   /// Tareas asignadas a un operario (join `Tasks ⋈ TaskOperators`), con los
   /// nombres de lote y labor.

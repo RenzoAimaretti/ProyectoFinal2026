@@ -14,7 +14,7 @@ void main() {
         id: id,
         companyId: company,
         name: 'Tractor $id',
-        status: MachineStatus.ACTIVE,
+        status: MachineStatus.active,
         createdAt: day,
         updatedAt: day,
         version: 1,
@@ -40,7 +40,7 @@ void main() {
   test('interleaves usage by work date with legacy activity by date', () async {
     await activities.create(MachineActivity(
       id: 'fuel', machineId: 'm1', companyId: 'c1',
-      type: MachineActivityType.FUEL, date: day,
+      type: MachineActivityType.fuel, date: day,
     ));
     await usages.create(MachineUsage(
       id: 'usage', machineId: 'm1', taskId: 'task', operatorId: 'operator',
@@ -48,7 +48,7 @@ void main() {
     ));
     await activities.create(MachineActivity(
       id: 'repair', machineId: 'm1', companyId: 'c1',
-      type: MachineActivityType.REPAIR,
+      type: MachineActivityType.repair,
       date: day.add(const Duration(days: 2)),
     ));
 
@@ -56,7 +56,7 @@ void main() {
     expect(rows.map((r) => r.id), ['repair', 'usage', 'fuel']);
     expect(rows[1].machineName, 'Tractor m1');
     expect(rows[1].isTaskUsage, isTrue);
-    expect(rows[2].type, MachineActivityType.FUEL);
+    expect(rows[2].type, MachineActivityType.fuel);
   });
 
   test('filters by machine company and deduplicates within each source', () async {
@@ -72,7 +72,7 @@ void main() {
     ));
     await activities.create(MachineActivity(
       id: 'same', machineId: 'm1', companyId: 'c1',
-      type: MachineActivityType.FIELD_USAGE, date: day,
+      type: MachineActivityType.fieldUsage, date: day,
     ));
 
     final rows = await sut.watchByCompany('c1').first;

@@ -8,7 +8,7 @@ void main() {
         id: id,
         lotId: 'lot-1',
         laborTypeId: 'labor-1',
-        status: TaskStatus.PENDING,
+        status: TaskStatus.pending,
         lotName: lotName,
         laborTypeName: laborTypeName,
       );

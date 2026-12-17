@@ -18,7 +18,7 @@ void main() {
 
   test('adjunta foto con menos de 5 existentes → copia y persiste', () async {
     final photo = await sut.execute(
-      entityType: PhotoEntityType.DAILY_REPORT,
+      entityType: PhotoEntityType.dailyReport,
       entityId: 'dr-1',
       sourcePath: '/tmp/photo.jpg',
     );
@@ -31,7 +31,7 @@ void main() {
     // Precargar 5 fotos.
     for (var i = 0; i < 5; i++) {
       await sut.execute(
-        entityType: PhotoEntityType.DAILY_REPORT,
+        entityType: PhotoEntityType.dailyReport,
         entityId: 'dr-1',
         sourcePath: '/tmp/photo$i.jpg',
       );
@@ -40,7 +40,7 @@ void main() {
     // La 6.ª debe fallar.
     expect(
       () => sut.execute(
-        entityType: PhotoEntityType.DAILY_REPORT,
+        entityType: PhotoEntityType.dailyReport,
         entityId: 'dr-1',
         sourcePath: '/tmp/photo6.jpg',
       ),
@@ -52,7 +52,7 @@ void main() {
     // 5 fotos de dr-1.
     for (var i = 0; i < 5; i++) {
       await sut.execute(
-        entityType: PhotoEntityType.DAILY_REPORT,
+        entityType: PhotoEntityType.dailyReport,
         entityId: 'dr-1',
         sourcePath: '/tmp/photo$i.jpg',
       );
@@ -60,7 +60,7 @@ void main() {
 
     // dr-2 puede recibir fotos independientemente.
     final photo = await sut.execute(
-      entityType: PhotoEntityType.DAILY_REPORT,
+      entityType: PhotoEntityType.dailyReport,
       entityId: 'dr-2',
       sourcePath: '/tmp/extra.jpg',
     );
@@ -71,7 +71,7 @@ void main() {
 
     await expectLater(
       sut.execute(
-        entityType: PhotoEntityType.DAILY_REPORT,
+        entityType: PhotoEntityType.dailyReport,
         entityId: 'dr-1',
         sourcePath: '/tmp/photo.jpg',
       ),
@@ -87,7 +87,7 @@ void main() {
       List<String>? saved;
 
       final result = await sut.attachToNewEntity(
-        entityType: PhotoEntityType.RECEPTION,
+        entityType: PhotoEntityType.reception,
         sourcePaths: const ['/tmp/a.jpg', '/tmp/b.jpg'],
         saveOwner: (storedPaths) async {
           saved = storedPaths;
@@ -108,7 +108,7 @@ void main() {
 
       await expectLater(
         sut.attachToNewEntity(
-          entityType: PhotoEntityType.DAILY_REPORT,
+          entityType: PhotoEntityType.dailyReport,
           sourcePaths: const ['/tmp/a.jpg', '/tmp/b.jpg', '/tmp/c.jpg'],
           saveOwner: (_) async => saveCalls++,
         ),
@@ -123,7 +123,7 @@ void main() {
     test('a failed save deletes every copied file and rethrows', () async {
       await expectLater(
         sut.attachToNewEntity<String>(
-          entityType: PhotoEntityType.DAILY_REPORT,
+          entityType: PhotoEntityType.dailyReport,
           sourcePaths: const ['/tmp/a.jpg', '/tmp/b.jpg'],
           saveOwner: (_) async => throw StateError('database is locked'),
         ),
@@ -139,7 +139,7 @@ void main() {
 
       await expectLater(
         sut.attachToNewEntity(
-          entityType: PhotoEntityType.DAILY_REPORT,
+          entityType: PhotoEntityType.dailyReport,
           sourcePaths: [for (var i = 0; i < 6; i++) '/tmp/$i.jpg'],
           saveOwner: (_) async => saveCalls++,
         ),

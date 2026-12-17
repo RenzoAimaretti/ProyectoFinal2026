@@ -26,14 +26,14 @@ void main() {
         id: 'task-1',
         lotId: 'lot-1',
         laborTypeId: 'labor-1',
-        status: TaskStatus.IN_PROGRESS,
+        status: TaskStatus.inProgress,
       ));
     machineReader = FakeMachineReader()
       ..seed(Machine(
         id: 'machine-1',
         companyId: 'company-1',
         name: 'Tractor',
-        status: MachineStatus.ACTIVE,
+        status: MachineStatus.active,
         createdAt: DateTime(2026, 1, 1),
         updatedAt: DateTime(2026, 1, 1),
         version: 1,
@@ -103,7 +103,7 @@ void main() {
         );
 
     test('are not offered for the active company', () async {
-      machineReader.seed(machine('machine-2', MachineStatus.MAINTENANCE));
+      machineReader.seed(machine('machine-2', MachineStatus.maintenance));
 
       final machines = await viewModel.machines.first;
 
@@ -111,7 +111,7 @@ void main() {
     });
 
     test('are not offered without an active company', () async {
-      machineReader.seed(machine('machine-2', MachineStatus.MAINTENANCE));
+      machineReader.seed(machine('machine-2', MachineStatus.maintenance));
       viewModel = newViewModel(operatorId: 'operator-1');
 
       final machines = await viewModel.machines.first;
@@ -121,7 +121,7 @@ void main() {
 
     test('machines out of service are not offered either: the server '
         'accepts only active ones', () async {
-      machineReader.seed(machine('machine-3', MachineStatus.OUT_OF_SERVICE));
+      machineReader.seed(machine('machine-3', MachineStatus.outOfService));
 
       final machines = await viewModel.machines.first;
 

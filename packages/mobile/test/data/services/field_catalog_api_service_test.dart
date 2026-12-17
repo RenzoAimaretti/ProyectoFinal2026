@@ -74,9 +74,9 @@ void main() {
     expect(catalog.companies.single.name, 'Eliggi');
     expect(catalog.lots.single.name, 'Lote 1');
     expect(catalog.machines, hasLength(2));
-    expect(catalog.machines.first.status, MachineStatus.ACTIVE);
-    expect(catalog.machines.last.status, MachineStatus.MAINTENANCE);
-    expect(catalog.tasks.single.status, TaskStatus.IN_PROGRESS);
+    expect(catalog.machines.first.status, MachineStatus.active);
+    expect(catalog.machines.last.status, MachineStatus.maintenance);
+    expect(catalog.tasks.single.status, TaskStatus.inProgress);
     expect(catalog.tasks.single.operatorIds, ['op-1']);
     expect(catalog.inputCategories.single, (id: 'cat-1', name: 'Herbicidas', active: true));
     expect(

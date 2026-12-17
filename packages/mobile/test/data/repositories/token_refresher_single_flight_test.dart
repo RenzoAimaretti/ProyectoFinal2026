@@ -140,7 +140,7 @@ void main() {
             date: DateTime(2026, 6, 1),
             hectares: 1,
             hours: 1,
-            status: DailyReportStatus.PENDING_APPROVAL,
+            status: DailyReportStatus.pendingApproval,
           ),
           const [],
         );

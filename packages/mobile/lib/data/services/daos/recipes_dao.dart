@@ -7,7 +7,7 @@ part 'recipes_dao.g.dart';
 
 @DriftAccessor(tables: [Recipes])
 class RecipesDao extends DatabaseAccessor<AppDatabase> with _$RecipesDaoMixin {
-  RecipesDao(AppDatabase db) : super(db);
+  RecipesDao(super.db);
 
   Stream<List<Recipe>> watchByLot(String lotId) {
     return (select(recipes)

@@ -7,7 +7,7 @@ part 'photos_dao.g.dart';
 
 @DriftAccessor(tables: [Photos])
 class PhotosDao extends DatabaseAccessor<AppDatabase> with _$PhotosDaoMixin {
-  PhotosDao(AppDatabase db) : super(db);
+  PhotosDao(super.db);
 
   Stream<List<Photo>> watchByEntity(String entityType, String entityId) {
     return (select(photos)

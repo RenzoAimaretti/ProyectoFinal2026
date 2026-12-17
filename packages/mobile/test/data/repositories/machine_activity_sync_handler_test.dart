@@ -30,7 +30,7 @@ void main() {
           id: Value('machine-1'),
           companyId: 'company-1',
           name: 'Tractor JD 7815',
-          status: MachineStatus.ACTIVE.name,
+          status: 'ACTIVE',
         ));
   });
 
@@ -40,7 +40,7 @@ void main() {
         id: 'q-1',
         entity: 'MACHINE_ACTIVITY',
         entityId: id,
-        operation: SyncOperation.CREATE,
+        operation: SyncOperation.create,
         attempts: 0,
       );
 
@@ -49,7 +49,7 @@ void main() {
         id: id,
         operatorId: operatorId,
         machineId: 'machine-1',
-        type: MachineActivityType.FUEL,
+        type: MachineActivityType.fuel,
         date: DateTime.utc(2026, 3, 8, 9),
         liters: 120,
         receipt: 'A-0001',
@@ -87,7 +87,7 @@ void main() {
     expect(call.activity.id, 'act-1');
     expect(call.activity.operatorId, 'u1');
     expect(call.activity.machineId, 'machine-1');
-    expect(call.activity.type, MachineActivityType.FUEL);
+    expect(call.activity.type, MachineActivityType.fuel);
     expect(call.activity.date.isAtSameMomentAs(DateTime.utc(2026, 3, 8, 9)),
         isTrue);
     expect(call.activity.liters, 120);

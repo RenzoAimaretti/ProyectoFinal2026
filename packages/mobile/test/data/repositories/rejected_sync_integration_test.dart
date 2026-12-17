@@ -80,7 +80,7 @@ void main() {
         date: DateTime(2026, 12, 1),
         hectares: 1,
         hours: 1,
-        status: DailyReportStatus.PENDING_APPROVAL,
+        status: DailyReportStatus.pendingApproval,
       ),
       [
         for (final i in inputs)
@@ -103,7 +103,7 @@ void main() {
     await photos.add(
       const Photo(
         id: 'p1',
-        entityType: PhotoEntityType.DAILY_REPORT,
+        entityType: PhotoEntityType.dailyReport,
         entityId: 'r1',
         localPath: '/d/p1.jpg',
       ),
@@ -111,7 +111,7 @@ void main() {
     await photos.add(
       const Photo(
         id: 'p2',
-        entityType: PhotoEntityType.DAILY_REPORT,
+        entityType: PhotoEntityType.dailyReport,
         entityId: 'r2',
         localPath: '/d/p2.jpg',
       ),
@@ -120,7 +120,7 @@ void main() {
     await photos.add(
       const Photo(
         id: 'p3',
-        entityType: PhotoEntityType.RECEPTION,
+        entityType: PhotoEntityType.reception,
         entityId: 'r1',
         localPath: '/d/p3.jpg',
       ),

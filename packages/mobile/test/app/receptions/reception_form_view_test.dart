@@ -342,7 +342,7 @@ void main() {
       final reception = (await receptionRepo.watchAll().first).single;
       expect(reception.operatorId, 'op-1');
       expect(reception.clientId, 'client-1');
-      expect(reception.status, ReceptionStatus.PENDING_VALIDATION);
+      expect(reception.status, ReceptionStatus.pendingValidation);
       // The date field starts as today (H78).
       final now = DateTime.now();
       expect(reception.date, DateTime(now.year, now.month, now.day));

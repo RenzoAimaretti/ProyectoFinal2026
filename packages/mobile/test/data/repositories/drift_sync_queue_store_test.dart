@@ -55,7 +55,7 @@ void main() {
     final batch = await store.nextPendingBatch(limit: 10);
 
     expect(batch.map((i) => i.id), ['a', 'b']);
-    expect(batch.first.operation, SyncOperation.CREATE);
+    expect(batch.first.operation, SyncOperation.create);
     expect(batch.first.entityId, 'r1');
   });
 
@@ -94,7 +94,7 @@ void main() {
       limit: 10,
       entities: {'PHOTO', 'DAILY_REPORT'},
       operations: {
-        'PHOTO': {SyncOperation.CREATE},
+        'PHOTO': {SyncOperation.create},
       },
     );
 
@@ -132,7 +132,7 @@ void main() {
         'MACHINE_ACTIVITY',
       },
       operations: {
-        'PHOTO': {SyncOperation.CREATE},
+        'PHOTO': {SyncOperation.create},
       },
     );
 

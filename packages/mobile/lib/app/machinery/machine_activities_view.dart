@@ -115,13 +115,13 @@ class _ActivityTile extends StatelessWidget {
 
   static String _typeLabel(MachineActivityType type) {
     switch (type) {
-      case MachineActivityType.FUEL:
+      case MachineActivityType.fuel:
         return 'Combustible';
-      case MachineActivityType.MAINTENANCE:
+      case MachineActivityType.maintenance:
         return 'Mantenimiento';
-      case MachineActivityType.REPAIR:
+      case MachineActivityType.repair:
         return 'Reparación';
-      case MachineActivityType.FIELD_USAGE:
+      case MachineActivityType.fieldUsage:
         return 'Uso en campo';
     }
   }
