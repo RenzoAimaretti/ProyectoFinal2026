@@ -15,6 +15,17 @@ export class EntityNotFoundError extends Error {
 }
 
 /**
+ * S8.2: a client photo id is unique across every album. Reusing the id of a
+ * photo stored for another entity is a conflict, never a replay.
+ */
+export class PhotoIdConflictError extends Error {
+  constructor(readonly photoId: string) {
+    super(`Photo ${photoId} already belongs to another entity`);
+    this.name = 'PhotoIdConflictError';
+  }
+}
+
+/**
  * R008: a daily report holds at most five backing photos. The reception of
  * inputs (CUU06/R014) uses the same album limit.
  */

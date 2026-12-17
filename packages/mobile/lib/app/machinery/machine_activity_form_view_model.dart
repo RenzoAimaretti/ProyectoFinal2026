@@ -26,24 +26,22 @@ class MachineActivityFormViewModel extends ChangeNotifier {
   final RegisterMachineActivityUseCase _registerUseCase;
   final MachineReader _machineReader;
   final CompanyReader _companyReader;
-  String _operatorId;
+  final String _operatorId;
 
-  /// Operario de la sesión a cuyo nombre se registra la actividad.
+  /// Operario de la sesión a cuyo nombre se registra la actividad. Fijo: cada
+  /// apertura del formulario crea un view model con el de ese momento (H50).
   String get operatorId => _operatorId;
-
-  /// La sesión se restaura de forma asíncrona: el operario se actualiza al
-  /// resolverla para no registrar la actividad a nombre de otro usuario.
-  void setOperator(String operatorId) {
-    if (_operatorId == operatorId) return;
-    _operatorId = operatorId;
-    notifyListeners();
-  }
 
   // ── Catálogos (streams de drift) ────────────────────────────────────────
 
-  /// Máquinas para el selector (todas, demo). Each read opens a new stream:
-  /// the form keeps the one it opened (H52).
-  Stream<List<Machine>> get machines => _machineReader.watchAll();
+  /// Machines of the global firm for the selector; every machine when no firm
+  /// is selected. The server rejects an activity on another firm's machine
+  /// (H81). Each call opens a new stream: the form keeps the one it opened
+  /// (H52).
+  Stream<List<Machine>> machinesFor(String? companyId) =>
+      companyId == null || companyId.isEmpty
+          ? _machineReader.watchAll()
+          : _machineReader.watchByCompany(companyId);
 
   /// Firmas/razones sociales, to show the name of the global firm (R019).
   /// Each read opens a new stream: the form keeps the one it opened (H52).

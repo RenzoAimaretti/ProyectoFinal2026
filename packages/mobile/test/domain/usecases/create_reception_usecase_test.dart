@@ -3,6 +3,7 @@ import 'package:mobile/domain/errors.dart';
 import 'package:mobile/domain/models/reception.dart';
 import 'package:mobile/domain/usecases/create_reception_usecase.dart';
 
+import '../../clock_fakes.dart';
 import 'fakes.dart';
 
 void main() {
@@ -11,7 +12,10 @@ void main() {
 
   setUp(() {
     receptionRepo = FakeReceptionRepository();
-    sut = CreateReceptionUseCase(receptionRepo);
+    sut = CreateReceptionUseCase(
+      receptionRepo,
+      FixedClock(DateTime(2026, 6, 15, 10)),
+    );
   });
 
   test('crea recepción con ítems válidos → PENDING_VALIDATION', () async {
@@ -25,6 +29,43 @@ void main() {
     );
 
     expect(id, isNotEmpty);
+  });
+
+  group('H78 — reception date', () {
+    test('rejects a future date and stores nothing', () async {
+      await expectLater(
+        sut.execute(
+          operatorId: 'op-1',
+          clientId: 'client-1',
+          date: DateTime(2026, 6, 16),
+          items: [
+            const ReceptionItem(inputId: 'input-1', quantity: 1, unit: 'KG'),
+          ],
+        ),
+        throwsA(
+          isA<InvalidReceptionException>().having(
+            (e) => e.message,
+            'message',
+            'La fecha no puede ser futura.',
+          ),
+        ),
+      );
+      expect(await receptionRepo.watchAll().first, isEmpty);
+    });
+
+    test('stores the chosen past date', () async {
+      await sut.execute(
+        operatorId: 'op-1',
+        clientId: 'client-1',
+        date: DateTime(2026, 6, 10),
+        items: [
+          const ReceptionItem(inputId: 'input-1', quantity: 1, unit: 'KG'),
+        ],
+      );
+
+      final stored = await receptionRepo.watchAll().first;
+      expect(stored.single.date, DateTime(2026, 6, 10));
+    });
   });
 
   test('stores the operator on the reception', () async {

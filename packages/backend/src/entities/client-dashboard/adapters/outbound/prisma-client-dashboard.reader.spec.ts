@@ -79,7 +79,6 @@ describe('PrismaClientDashboardReader', () => {
       {
         id: 'ph-1',
         entityId: 'rep-approved',
-        localPath: '/uploads/rep-1.jpg',
         orderIndex: 0,
       },
     ]);
@@ -104,6 +103,18 @@ describe('PrismaClientDashboardReader', () => {
       }),
     );
     expect(result?.approvedReports).toHaveLength(1);
-    expect(result?.approvedReports[0].photos).toHaveLength(1);
+    expect(result?.approvedReports[0].photos).toEqual([
+      {
+        id: 'ph-1',
+        entityId: 'rep-approved',
+        url: '/daily-reports/rep-approved/photos/ph-1/file',
+        orderIndex: 0,
+      },
+    ]);
+    // S8.7: the stored file key never leaves the database.
+    const photoQuery = prisma.photo.findMany.mock.calls[0][0] as {
+      select: Record<string, unknown>;
+    };
+    expect(photoQuery.select).not.toHaveProperty('localPath');
   });
 });

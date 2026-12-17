@@ -65,8 +65,9 @@ Company _company(String id, String name) => Company(
   deleted: false,
 );
 
-Session _session({String? companyId = 'c-1'}) => Session(
-  userId: 'op-1',
+Session _session({String userId = 'op-1', String? companyId = 'c-1'}) =>
+    Session(
+  userId: userId,
   email: 'op@firma.com',
   fullName: 'op',
   role: 'OPERARIO',
@@ -74,6 +75,32 @@ Session _session({String? companyId = 'c-1'}) => Session(
   companyId: companyId,
   lastAccessedAt: DateTime(2026),
 );
+
+/// Reception form that records whether its owner disposed it (H50).
+class _TrackedReceptionForm extends ReceptionFormViewModel {
+  _TrackedReceptionForm({required super.operatorId})
+    : super(
+        createUseCase: CreateReceptionUseCase(
+          FakeReceptionRepository(),
+          const SystemClock(),
+        ),
+        clientReader: FakeClientReader(),
+        inputReader: FakeInputReader(),
+        addPhotoUseCase: AddPhotoUseCase(
+          FakePhotoRepository(),
+          FakePhotoStorageRepository(),
+        ),
+        photoPickerService: FakePhotoPickerService(),
+      );
+
+  bool disposed = false;
+
+  @override
+  void dispose() {
+    disposed = true;
+    super.dispose();
+  }
+}
 
 void main() {
   late List<String> firmChanges;
@@ -86,6 +113,13 @@ void main() {
     List<Company>? companies,
     Stream<bool>? online,
     Size size = const Size(800, 1280),
+    ReceptionFormViewModel Function({required String operatorId})?
+    newReceptionForm,
+    MachineUsageFormViewModel Function({
+      required String operatorId,
+      String? companyId,
+    })?
+    newUsageForm,
   }) async {
     final taskReader = FakeTaskReader();
     final reportRepository = FakeDailyReportRepository();
@@ -156,7 +190,7 @@ void main() {
             taskReader,
           ),
           dailyReportsViewModel: dailyReportsViewModel,
-          dailyReportFormViewModel: DailyReportFormViewModel(
+          newDailyReportFormViewModel: () => DailyReportFormViewModel(
             createUseCase: CreateDailyReportUseCase(
               reportRepository,
               FakeRecipeReader(),
@@ -174,35 +208,45 @@ void main() {
           receptionsViewModel: ReceptionsViewModel(
             ListReceptionsUseCase(receptionRepository),
           ),
-          receptionFormViewModel: ReceptionFormViewModel(
-            createUseCase: CreateReceptionUseCase(receptionRepository),
-            clientReader: FakeClientReader(),
-            inputReader: FakeInputReader(),
-            addPhotoUseCase: addPhoto,
-            photoPickerService: photoPicker,
-            operatorId: 'op-1',
-          ),
+          newReceptionFormViewModel:
+              newReceptionForm ??
+              (({required String operatorId}) => ReceptionFormViewModel(
+                createUseCase: CreateReceptionUseCase(
+                  receptionRepository,
+                  const SystemClock(),
+                ),
+                clientReader: FakeClientReader(),
+                inputReader: FakeInputReader(),
+                addPhotoUseCase: addPhoto,
+                photoPickerService: photoPicker,
+                operatorId: operatorId,
+              )),
           machineActivitiesViewModel: activitiesViewModel,
-          machineActivityFormViewModel: MachineActivityFormViewModel(
-            registerUseCase: RegisterMachineActivityUseCase(
-              activityRepository,
-              const SystemClock(),
-            ),
-            machineReader: machineReader,
-            companyReader: companyReader,
-            operatorId: 'op-1',
-          ),
+          newMachineActivityFormViewModel: ({required String operatorId}) =>
+              MachineActivityFormViewModel(
+                registerUseCase: RegisterMachineActivityUseCase(
+                  activityRepository,
+                  const SystemClock(),
+                ),
+                machineReader: machineReader,
+                companyReader: companyReader,
+                operatorId: operatorId,
+              ),
           weatherViewModel: weatherViewModel,
-          machineUsageFormViewModel: MachineUsageFormViewModel(
-            registerUseCase: RegisterMachineUsageUseCase(
-              usageRepository,
-              taskReader,
-              const SystemClock(),
-            ),
-            taskReader: taskReader,
-            machineReader: machineReader,
-            operatorId: 'op-1',
-          ),
+          newMachineUsageFormViewModel:
+              newUsageForm ??
+              (({required String operatorId, String? companyId}) =>
+                  MachineUsageFormViewModel(
+                    registerUseCase: RegisterMachineUsageUseCase(
+                      usageRepository,
+                      taskReader,
+                      const SystemClock(),
+                    ),
+                    taskReader: taskReader,
+                    machineReader: machineReader,
+                    operatorId: operatorId,
+                    companyId: companyId,
+                  )),
         ),
       ),
     );
@@ -294,6 +338,107 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Recepción de Insumos'), findsOneWidget);
+  });
+
+  group('H50 — one view model per form screen', () {
+    testWidgets('opening a form twice builds two view models and the first '
+        'is disposed when its route pops', (tester) async {
+      final created = <_TrackedReceptionForm>[];
+      await pumpDashboard(
+        tester,
+        newReceptionForm: ({required String operatorId}) {
+          final form = _TrackedReceptionForm(operatorId: operatorId);
+          created.add(form);
+          return form;
+        },
+      );
+      await openTab(tester, 'Recepciones');
+
+      await tester.tap(find.byType(FloatingActionButton));
+      await tester.pumpAndSettle();
+      expect(created, hasLength(1));
+      expect(created.first.disposed, isFalse);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(created.first.disposed, isTrue);
+
+      await tester.tap(find.byType(FloatingActionButton));
+      await tester.pumpAndSettle();
+      expect(created, hasLength(2));
+      expect(identical(created[0], created[1]), isFalse);
+      expect(created[1].disposed, isFalse);
+      expect(find.text('Recepción de Insumos'), findsOneWidget);
+    });
+
+    testWidgets('a form opened after another user logs in records that '
+        'user and the current firm', (tester) async {
+      final receptionOperators = <String>[];
+      final usageArgs = <(String, String?)>[];
+      ReceptionFormViewModel newReception({required String operatorId}) {
+        receptionOperators.add(operatorId);
+        return _TrackedReceptionForm(operatorId: operatorId);
+      }
+
+      MachineUsageFormViewModel newUsage({
+        required String operatorId,
+        String? companyId,
+      }) {
+        usageArgs.add((operatorId, companyId));
+        final tasks = FakeTaskReader();
+        return MachineUsageFormViewModel(
+          registerUseCase: RegisterMachineUsageUseCase(
+            FakeMachineUsageRepository(),
+            tasks,
+            const SystemClock(),
+          ),
+          taskReader: tasks,
+          machineReader: FakeMachineReader(),
+          operatorId: operatorId,
+          companyId: companyId,
+        );
+      }
+
+      Future<void> openReception() async {
+        await openTab(tester, 'Recepciones');
+        await tester.tap(find.byType(FloatingActionButton));
+        await tester.pumpAndSettle();
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> openUsage() async {
+        await openTab(tester, 'Maquinaria');
+        await tester.tap(find.byType(FloatingActionButton));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Uso por tarea'));
+        await tester.pumpAndSettle();
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+      }
+
+      await pumpDashboard(
+        tester,
+        session: _session(userId: 'op-1', companyId: 'c-1'),
+        newReceptionForm: newReception,
+        newUsageForm: newUsage,
+      );
+      await openReception();
+      await openUsage();
+
+      // Same dashboard state, new session: another user with another firm.
+      await pumpDashboard(
+        tester,
+        session: _session(userId: 'op-2', companyId: 'c-2'),
+        newReceptionForm: newReception,
+        newUsageForm: newUsage,
+      );
+      await openReception();
+      await openUsage();
+
+      expect(receptionOperators, ['op-1', 'op-2']);
+      expect(usageArgs, [('op-1', 'c-1'), ('op-2', 'c-2')]);
+    });
   });
 
   testWidgets('the FAB on Maquinaria offers usage or fuel/maintenance', (

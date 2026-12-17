@@ -24,11 +24,18 @@ class CountingTaskReader extends FakeTaskReader {
 /// [FakeMachineReader] that counts how many streams the views open (H52).
 class CountingMachineReader extends FakeMachineReader {
   int allCalls = 0;
+  int byCompanyCalls = 0;
 
   @override
   Stream<List<Machine>> watchAll() {
     allCalls++;
     return super.watchAll();
+  }
+
+  @override
+  Stream<List<Machine>> watchByCompany(String companyId) {
+    byCompanyCalls++;
+    return super.watchByCompany(companyId);
   }
 }
 

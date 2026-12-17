@@ -66,6 +66,29 @@ void main() {
     },
   );
 
+  testWidgets('S8.6: a rejected photo is listed as the photo of its record', (
+    tester,
+  ) async {
+    await pumpView(tester);
+    repository.emit(const [
+      RejectedSyncItem(
+        queueId: 'q-photo-1',
+        kind: RejectedSyncKind.receptionPhoto,
+        message: 'Álbum completo',
+      ),
+      RejectedSyncItem(
+        queueId: 'q-photo-2',
+        kind: RejectedSyncKind.dailyReportPhoto,
+        message: 'Parte no encontrado',
+      ),
+    ]);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Foto de recepción'), findsOneWidget);
+    expect(find.text('Foto de parte diario'), findsOneWidget);
+    expect(find.text('Álbum completo'), findsOneWidget);
+  });
+
   testWidgets('with no rejected records shows an empty state', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -165,6 +188,8 @@ void main() {
     for (final kind in [
       RejectedSyncKind.machineUsage,
       RejectedSyncKind.machineActivity,
+      RejectedSyncKind.receptionPhoto,
+      RejectedSyncKind.dailyReportPhoto,
     ]) {
       testWidgets('a ${kind.name} has no photos to delete', (tester) async {
         final text = await discardText(

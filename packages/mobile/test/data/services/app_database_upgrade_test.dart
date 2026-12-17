@@ -39,7 +39,7 @@ void main() {
   // ran an older build, so an older database is rebuilt instead of migrated.
   for (var from = 1; from < 7; from++) {
     test(
-      'a version $from database is rebuilt as a fresh version 7 (H49)',
+      'a version $from database is rebuilt as a fresh version 8 (H49)',
       () async {
         final db = _openLegacyDatabase(from);
         addTearDown(db.close);
@@ -50,7 +50,7 @@ void main() {
         final version = await db
             .customSelect('PRAGMA user_version')
             .getSingle();
-        expect(version.data['user_version'], 7);
+        expect(version.data['user_version'], 8);
         final reports = await db
             .customSelect('SELECT id FROM daily_reports')
             .get();
@@ -88,10 +88,66 @@ void main() {
     expect(items, isEmpty);
   });
 
-  test('a version 7 file is not touched on open (rows survive)', () async {
-    final dir = Directory.systemTemp.createTempSync('v7keep');
+  test('a fresh install has no stocks table (H77)', () async {
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+
+    final stocks = await db
+        .customSelect(
+          "SELECT name FROM sqlite_master WHERE name LIKE '%stocks%'",
+        )
+        .get();
+    expect(stocks, isEmpty);
+  });
+
+  test('a version 7 database drops the unused stocks table and keeps its '
+      'other rows (H77)', () async {
+    final dir = Directory.systemTemp.createTempSync('v7stocks');
     addTearDown(() => dir.deleteSync(recursive: true));
     final file = File('${dir.path}/v7.sqlite');
+    // The current schema plus the version 7 `stocks` table, its index and a
+    // row: what a version 7 install holds.
+    final seed = AppDatabase.forTesting(NativeDatabase(file));
+    await seed.customStatement(
+      "INSERT INTO clients (id, name, active, created_at, updated_at) "
+      "VALUES ('client-1', 'Cliente', 1, 0, 0)",
+    );
+    await seed.customStatement(
+      'CREATE TABLE IF NOT EXISTS "stocks" ("id" TEXT NOT NULL, '
+      '"client_id" TEXT NOT NULL REFERENCES clients (id), '
+      '"input_id" TEXT NOT NULL, "quantity" REAL NOT NULL, '
+      '"updated_at" INTEGER NOT NULL, PRIMARY KEY ("id"))',
+    );
+    await seed.customStatement(
+      'CREATE UNIQUE INDEX IF NOT EXISTS unique_stocks_client_input '
+      'ON stocks (client_id, input_id)',
+    );
+    await seed.customStatement(
+      "INSERT INTO stocks VALUES ('stock-1', 'client-1', 'input-1', 3, 0)",
+    );
+    await seed.customStatement('PRAGMA user_version = 7');
+    await seed.close();
+
+    final db = AppDatabase.forTesting(NativeDatabase(file));
+    addTearDown(db.close);
+
+    final version = await db.customSelect('PRAGMA user_version').getSingle();
+    expect(version.data['user_version'], 8);
+    final stocks = await db
+        .customSelect(
+          "SELECT name FROM sqlite_master WHERE name LIKE '%stocks%'",
+        )
+        .get();
+    expect(stocks, isEmpty);
+    expect(await db.select(db.clients).get(), hasLength(1));
+    await db.validateDatabaseSchema();
+  });
+
+  test('a current version file is not touched on open (rows survive)',
+      () async {
+    final dir = Directory.systemTemp.createTempSync('v8keep');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final file = File('${dir.path}/v8.sqlite');
     final first = AppDatabase.forTesting(NativeDatabase(file));
     await first.customStatement(
       "INSERT INTO clients (id, name, active, created_at, updated_at) "

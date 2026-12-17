@@ -93,6 +93,13 @@ class SyncEngine {
   Future<void> _run() async {
     await _queue.recoverInterrupted();
     final handledEntities = _handlers.keys.toSet();
+    // Operation-scoped handlers (PHOTO sends only CREATE): their other rows
+    // are never read, so they stay PENDING without blocking the queue.
+    final handledOperations = {
+      for (final entry in _handlers.entries)
+        if (entry.value case final OperationScopedSyncHandler scoped)
+          entry.key: scoped.operations,
+    };
 
     while (true) {
       // Only rows some handler can send: rows of other entities (for example
@@ -100,6 +107,7 @@ class SyncEngine {
       final batch = await _queue.nextPendingBatch(
         limit: 10,
         entities: handledEntities,
+        operations: handledOperations.isEmpty ? null : handledOperations,
       );
       if (batch.isEmpty) return;
 
@@ -132,6 +140,9 @@ class SyncEngine {
   /// Procesa una fila con retry in-place (design §2.1): el error retriable
   /// requeuea y reintenta la MISMA fila en memoria (no se re-lee el batch).
   ///
+  /// A [SyncRetryNextCycleException] gets no in-place retry: the row is
+  /// requeued and the cycle stops at once.
+  ///
   /// Returns `false` when the retries of this cycle ran out: the row stays
   /// `PENDING` (a network failure never makes it `FAILED`, spec A5) and the
   /// cycle stops, since the next rows would hit the same outage. The next
@@ -146,6 +157,9 @@ class SyncEngine {
         await handler.handle(item);
         await _queue.markDone(item.id);
         return true;
+      } on SyncRetryNextCycleException catch (e) {
+        await _queue.requeue(item.id, e.message);
+        return false;
       } on SyncRetriableException catch (e) {
         tries += 1;
         await _queue.requeue(item.id, e.message);

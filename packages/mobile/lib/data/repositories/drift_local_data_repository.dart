@@ -33,7 +33,6 @@ class DriftLocalDataRepository implements LocalDataRepository {
       _db.dailyReports,
       _db.receptionItems,
       _db.receptions,
-      _db.stocks,
       _db.machineUsages,
       _db.machineActivities,
       _db.recipeItems,

@@ -217,6 +217,31 @@ describe('PrismaDailyReportRepository', () => {
     ).resolves.toBeNull();
   });
 
+  it('finds an approved report of a live lot of the given client, as the client dashboard shows (S8.7)', async () => {
+    prisma.dailyReport.findFirst.mockResolvedValue(persistedReport);
+
+    await expect(
+      repository.findByIdForClient('report-1', 'client-1'),
+    ).resolves.toEqual(expectedRecord);
+
+    expect(prisma.dailyReport.findFirst).toHaveBeenCalledWith({
+      where: {
+        id: 'report-1',
+        status: 'APROBADO',
+        lot: { deleted: false, farm: { clientId: 'client-1', deleted: false } },
+      },
+      include: enrichedInclude,
+    });
+  });
+
+  it('returns null when the report is on a lot of another client', async () => {
+    prisma.dailyReport.findFirst.mockResolvedValue(null);
+
+    await expect(
+      repository.findByIdForClient('report-1', 'client-2'),
+    ).resolves.toBeNull();
+  });
+
   it('lists the reports of a company with a deterministic order', async () => {
     prisma.dailyReport.findMany.mockResolvedValue([persistedReport]);
 

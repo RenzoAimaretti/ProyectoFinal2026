@@ -13,6 +13,10 @@ void main() {
   late FakeMachineUsageRepository repository;
   late FakeTaskReader taskReader;
   late FakeMachineReader machineReader;
+  late MachineUsageFormViewModel Function({
+    required String operatorId,
+    String? companyId,
+  }) newViewModel;
   late MachineUsageFormViewModel viewModel;
 
   setUp(() {
@@ -35,17 +39,19 @@ void main() {
         version: 1,
         deleted: false,
       ));
-    viewModel = MachineUsageFormViewModel(
-      registerUseCase: RegisterMachineUsageUseCase(
-        repository,
-        taskReader,
-        const SystemClock(),
-      ),
-      taskReader: taskReader,
-      machineReader: machineReader,
-      operatorId: 'operator-1',
-      companyId: 'company-1',
-    );
+    newViewModel = ({required String operatorId, String? companyId}) =>
+        MachineUsageFormViewModel(
+          registerUseCase: RegisterMachineUsageUseCase(
+            repository,
+            taskReader,
+            const SystemClock(),
+          ),
+          taskReader: taskReader,
+          machineReader: machineReader,
+          operatorId: operatorId,
+          companyId: companyId,
+        );
+    viewModel = newViewModel(operatorId: 'operator-1', companyId: 'company-1');
   });
 
   test('expone solo las tareas asignadas al operario de la sesión', () async {
@@ -106,7 +112,7 @@ void main() {
 
     test('are not offered without an active company', () async {
       machineReader.seed(machine('machine-2', MachineStatus.MAINTENANCE));
-      viewModel.setCompany(null);
+      viewModel = newViewModel(operatorId: 'operator-1');
 
       final machines = await viewModel.machines.first;
 
@@ -139,10 +145,12 @@ void main() {
     expect(viewModel.isSaving, isFalse);
   });
 
-  test('actualiza el operario cuando se restaura la sesión', () {
-    viewModel.setOperator('operator-2');
+  test('keeps the operator and firm it was built with (H50)', () {
+    viewModel = newViewModel(operatorId: 'operator-2', companyId: 'company-2');
 
     expect(viewModel.operatorId, 'operator-2');
+    expect(viewModel.hasCompany, isTrue);
+    expect(newViewModel(operatorId: 'operator-2').hasCompany, isFalse);
   });
 
   test('propaga el error del use case sin guardar', () async {

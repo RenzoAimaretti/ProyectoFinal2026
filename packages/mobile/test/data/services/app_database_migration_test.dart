@@ -74,9 +74,10 @@ void main() {
     expect(await tableNames(), contains('machine_activities'));
   });
 
-  test('version 7 declares a nullable operator on receptions and activities',
+  test('the schema keeps a nullable operator on receptions and activities '
+      '(added in version 7)',
       () async {
-    expect(db.schemaVersion, 7);
+    expect(db.schemaVersion, 8);
 
     for (final table in ['receptions', 'machine_activities']) {
       final columns =

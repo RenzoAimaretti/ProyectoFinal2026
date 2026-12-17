@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../../domain/models/enums.dart';
 import '../../domain/models/sync_queue_item.dart';
 import '../../domain/repositories/sync_queue_repository.dart';
 import '../models/enum_converters.dart';
@@ -15,10 +16,14 @@ class DriftSyncQueueStore implements SyncQueuePort {
   Future<List<SyncQueueItem>> nextPendingBatch({
     int limit = 10,
     Set<String>? entities,
+    Map<String, Set<SyncOperation>>? operations,
   }) async {
     final rows = await _db.syncQueueDao.nextPendingBatch(
       limit: limit,
       entities: entities,
+      operations: operations?.map(
+        (entity, ops) => MapEntry(entity, {for (final op in ops) op.name}),
+      ),
     );
     return rows.map(_toItem).toList();
   }

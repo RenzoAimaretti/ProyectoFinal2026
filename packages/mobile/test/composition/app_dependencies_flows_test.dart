@@ -51,16 +51,45 @@ void main() {
             ),
           );
       final deps = AppDependencies(database: db, tokenVault: FakeTokenVault());
-      expect(deps.receptionFormViewModel.operatorId, 'demo-operario');
+      // A form opened before the restore keeps the operator it was built
+      // with: the session flow no longer rewrites form view models (H50).
+      final early = deps.newReceptionFormViewModel(operatorId: 'early');
       final flow = deps.sessionFlow..start();
       await _until(() => !flow.restoring);
       expect(flow.session?.userId, 'u1');
       expect(flow.session?.token, 'legacy-access');
       expect(deps.dailyReportsViewModel.companyId, 'firm-a');
       expect(deps.machineActivitiesViewModel.companyId, 'firm-a');
-      expect(deps.receptionFormViewModel.operatorId, 'u1');
-      expect(deps.machineActivityFormViewModel.operatorId, 'u1');
-      expect(deps.machineUsageFormViewModel.operatorId, 'u1');
+      expect(early.operatorId, 'early');
+      // Each opening builds a new form view model with the restored session.
+      final session = flow.session!;
+      final reception = deps.newReceptionFormViewModel(
+        operatorId: session.userId,
+      );
+      final activity = deps.newMachineActivityFormViewModel(
+        operatorId: session.userId,
+      );
+      final usage = deps.newMachineUsageFormViewModel(
+        operatorId: session.userId,
+        companyId: session.companyId,
+      );
+      final report = deps.newDailyReportFormViewModel();
+      expect(reception.operatorId, 'u1');
+      expect(activity.operatorId, 'u1');
+      expect(usage.operatorId, 'u1');
+      expect(usage.hasCompany, isTrue);
+      expect(
+        identical(
+          reception,
+          deps.newReceptionFormViewModel(operatorId: session.userId),
+        ),
+        isFalse,
+      );
+      expect(identical(report, deps.newDailyReportFormViewModel()), isFalse);
+      // The screen owns them, not the composition root.
+      for (final viewModel in [early, reception, activity, usage, report]) {
+        viewModel.dispose();
+      }
       deps.dispose();
     },
   );
@@ -78,11 +107,16 @@ void main() {
       flow.loginSucceeded(deps.loginViewModel.session!);
     }
 
+    final before = deps.newMachineUsageFormViewModel(operatorId: 'before');
     await login();
     final user = flow.session!.userId;
-    expect(deps.receptionFormViewModel.operatorId, user);
-    expect(deps.machineActivityFormViewModel.operatorId, user);
-    expect(deps.machineUsageFormViewModel.operatorId, user);
+    // The login does not rewrite a form view model; the next opening builds
+    // one with the signed-in user (H50).
+    expect(before.operatorId, 'before');
+    final usage = deps.newMachineUsageFormViewModel(operatorId: user);
+    expect(usage.operatorId, user);
+    before.dispose();
+    usage.dispose();
     expect(deps.dailyReportsViewModel.companyId, flow.session!.companyId);
 
     await flow.logout(discardPending: true);

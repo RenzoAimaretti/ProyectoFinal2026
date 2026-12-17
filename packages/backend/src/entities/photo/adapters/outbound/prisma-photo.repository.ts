@@ -19,6 +19,12 @@ const PHOTO_ALBUM_ORDER_BY = [
 export class PrismaPhotoRepository implements PhotoRepositoryPort {
   constructor(private readonly prisma: PrismaService) {}
 
+  async findById(id: string): Promise<PhotoRecord | null> {
+    const photo = await this.prisma.photo.findUnique({ where: { id } });
+
+    return photo ? toPhotoRecord(photo) : null;
+  }
+
   async findByEntity(
     entityType: PhotoEntityType,
     entityId: string,

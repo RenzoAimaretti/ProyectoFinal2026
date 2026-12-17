@@ -107,9 +107,9 @@ describe('LocalPhotoStorageAdapter.read references (H63)', () => {
   beforeEach(async () => {
     directory = await mkdtemp(join(tmpdir(), 'reception-photos-hardening-'));
     storage = new LocalPhotoStorageAdapter();
-    (storage as unknown as { directory: string }).directory = join(directory, 'receptions');
+    (storage as unknown as { root: string }).root = directory;
     await writeFile(join(directory, 'secret.png'), PNG);
-    await storage.store({ extension: 'png', bytes: PNG });
+    await storage.store({ entityType: 'RECEPCION', extension: 'png', bytes: PNG });
     await writeFile(join(directory, 'receptions', KEY), PNG);
   });
   afterEach(async () => { await rm(directory, { recursive: true, force: true }); });

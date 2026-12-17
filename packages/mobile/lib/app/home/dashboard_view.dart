@@ -10,6 +10,7 @@ import '../../domain/models/weather_reading.dart';
 import '../../presentation/components/selectors/multi_firma_selector.dart';
 import '../../presentation/components/status/sync_status_bar.dart';
 import '../common/decimal_format.dart';
+import '../common/owned_view_model.dart';
 import '../machinery/machine_activities_view.dart';
 import '../machinery/machine_activities_view_model.dart';
 import '../machinery/machine_activity_form_view.dart';
@@ -54,13 +55,13 @@ class DashboardView extends StatefulWidget {
     required this.onLogout,
     required this.tasksViewModel,
     required this.dailyReportsViewModel,
-    required this.dailyReportFormViewModel,
+    required this.newDailyReportFormViewModel,
     required this.receptionsViewModel,
-    required this.receptionFormViewModel,
+    required this.newReceptionFormViewModel,
     required this.machineActivitiesViewModel,
-    required this.machineActivityFormViewModel,
+    required this.newMachineActivityFormViewModel,
     required this.weatherViewModel,
-    required this.machineUsageFormViewModel,
+    required this.newMachineUsageFormViewModel,
     this.online,
   });
 
@@ -90,12 +91,22 @@ class DashboardView extends StatefulWidget {
 
   final TasksViewModel tasksViewModel;
   final DailyReportsViewModel dailyReportsViewModel;
-  final DailyReportFormViewModel dailyReportFormViewModel;
   final ReceptionsViewModel receptionsViewModel;
-  final ReceptionFormViewModel receptionFormViewModel;
   final MachineActivitiesViewModel machineActivitiesViewModel;
-  final MachineActivityFormViewModel machineActivityFormViewModel;
-  final MachineUsageFormViewModel machineUsageFormViewModel;
+
+  /// Form view model factories: each form screen builds its own view model
+  /// when it opens, with the session's current operator and firm, and
+  /// disposes it when it closes (H50).
+  final DailyReportFormViewModel Function() newDailyReportFormViewModel;
+  final ReceptionFormViewModel Function({required String operatorId})
+  newReceptionFormViewModel;
+  final MachineActivityFormViewModel Function({required String operatorId})
+  newMachineActivityFormViewModel;
+  final MachineUsageFormViewModel Function({
+    required String operatorId,
+    String? companyId,
+  })
+  newMachineUsageFormViewModel;
 
   /// Tarjeta de clima/viento (spec A12). El cableado vive en `main.dart`.
   final WeatherViewModel weatherViewModel;
@@ -182,13 +193,17 @@ class _DashboardViewState extends State<DashboardView> {
         );
       return;
     }
+    final operatorId = widget.session.userId;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => DailyReportFormView(
-          viewModel: widget.dailyReportFormViewModel,
-          task: task,
-          companyId: companyId,
-          operatorId: widget.session.userId,
+        builder: (_) => OwnedViewModel<DailyReportFormViewModel>(
+          create: widget.newDailyReportFormViewModel,
+          builder: (_, viewModel) => DailyReportFormView(
+            viewModel: viewModel,
+            task: task,
+            companyId: companyId,
+            operatorId: operatorId,
+          ),
         ),
       ),
     );
@@ -217,10 +232,13 @@ class _DashboardViewState extends State<DashboardView> {
       return;
     }
     if (_selectedIndex == 2) {
+      final operatorId = widget.session.userId;
       Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) => ReceptionFormView(
-            viewModel: widget.receptionFormViewModel,
+          builder: (_) => OwnedViewModel<ReceptionFormViewModel>(
+            create: () =>
+                widget.newReceptionFormViewModel(operatorId: operatorId),
+            builder: (_, viewModel) => ReceptionFormView(viewModel: viewModel),
           ),
         ),
       );
@@ -259,16 +277,30 @@ class _DashboardViewState extends State<DashboardView> {
       ),
     );
     if (destination == null || !mounted) return;
+    // Read once, when the form opens: the session of this moment.
+    final operatorId = widget.session.userId;
+    final companyId = widget.session.companyId;
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => destination == 'usage'
-            ? MachineUsageFormView(
-                viewModel: widget.machineUsageFormViewModel,
+            ? OwnedViewModel<MachineUsageFormViewModel>(
+                // Machines of the global firm, every one without a firm.
+                create: () => widget.newMachineUsageFormViewModel(
+                  operatorId: operatorId,
+                  companyId: companyId,
+                ),
+                builder: (_, viewModel) =>
+                    MachineUsageFormView(viewModel: viewModel),
               )
-            : MachineActivityFormView(
-                viewModel: widget.machineActivityFormViewModel,
-                // Fuel and maintenance cost go to the global firm (H24).
-                companyId: widget.session.companyId,
+            : OwnedViewModel<MachineActivityFormViewModel>(
+                create: () => widget.newMachineActivityFormViewModel(
+                  operatorId: operatorId,
+                ),
+                builder: (_, viewModel) => MachineActivityFormView(
+                  viewModel: viewModel,
+                  // Fuel and maintenance cost go to the global firm (H24).
+                  companyId: companyId,
+                ),
               ),
       ),
     );

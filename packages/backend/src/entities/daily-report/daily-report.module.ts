@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { PrismaModule } from '../../prisma/prisma.module';
+import { ClientModule } from '../client/client.module';
 import { PhotoModule } from '../photo/photo.module';
 import { ValuateDailyReportUseCase } from '../valuation/application/use-cases/valuate-daily-report.use-case';
 import { ValuationModule } from '../valuation/valuation.module';
@@ -24,6 +25,7 @@ import {
 } from './application/daily-report.ports';
 import { ApproveDailyReportUseCase } from './application/use-cases/approve-daily-report.use-case';
 import { CreateDailyReportUseCase } from './application/use-cases/create-daily-report.use-case';
+import { FindDailyReportForClientUseCase } from './application/use-cases/find-daily-report-for-client.use-case';
 import { FindDailyReportUseCase } from './application/use-cases/find-daily-report.use-case';
 import { FindDailyReportsByCompanyUseCase } from './application/use-cases/find-daily-reports-by-company.use-case';
 import { RejectDailyReportUseCase } from './application/use-cases/reject-daily-report.use-case';
@@ -37,7 +39,7 @@ import { DailyReportSystemClock } from './adapters/outbound/system-clock';
 import { ValuationDailyReportHookAdapter } from './adapters/outbound/valuation-daily-report-hook.adapter';
 
 @Module({
-  imports: [PrismaModule, PhotoModule, ValuationModule],
+  imports: [PrismaModule, PhotoModule, ValuationModule, ClientModule],
   controllers: [DailyReportController],
   providers: [
     PrismaDailyReportRepository,
@@ -82,6 +84,12 @@ import { ValuationDailyReportHookAdapter } from './adapters/outbound/valuation-d
       provide: FindDailyReportUseCase,
       useFactory: (repository: DailyReportRepositoryPort) =>
         new FindDailyReportUseCase(repository),
+      inject: [DAILY_REPORT_REPOSITORY],
+    },
+    {
+      provide: FindDailyReportForClientUseCase,
+      useFactory: (repository: DailyReportRepositoryPort) =>
+        new FindDailyReportForClientUseCase(repository),
       inject: [DAILY_REPORT_REPOSITORY],
     },
     {

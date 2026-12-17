@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../../prisma/prisma.service';
+import { dailyReportPhotoUrl } from '../../../daily-report/application/daily-report-photo-url';
 import type { GeoJsonPolygon } from '../../../lot/domain/lot-polygon';
 import type { LotLaborFact, LotRecipeFact } from '../../../lot/domain/lot-state';
 import type { ClientDashboardReaderPort } from '../../application/client-dashboard.ports';
@@ -185,7 +186,6 @@ export class PrismaClientDashboardReader
             select: {
               id: true,
               entityId: true,
-              localPath: true,
               orderIndex: true,
             },
           })
@@ -197,7 +197,7 @@ export class PrismaClientDashboardReader
       const mapped: ClientDashboardSourcePhoto = {
         id: photo.id,
         entityId: photo.entityId,
-        localPath: photo.localPath,
+        url: dailyReportPhotoUrl(photo.entityId, photo.id),
         orderIndex: photo.orderIndex,
       };
       if (bucket) bucket.push(mapped);

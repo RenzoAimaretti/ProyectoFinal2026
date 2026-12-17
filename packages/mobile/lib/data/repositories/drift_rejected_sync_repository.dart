@@ -28,8 +28,48 @@ class DriftRejectedSyncRepository implements RejectedSyncRepository {
   @override
   Stream<int> watchRejectedCount() => _db.syncQueueDao.watchFailedCount();
 
+  /// Puts the row back in the queue. For a reception or a daily report, its
+  /// rejected photos go back too: they waited for it, and their queue rows
+  /// come after it, so the FIFO queue still sends the record first.
   @override
-  Future<void> retry(String queueId) => _db.syncQueueDao.retryFailed(queueId);
+  Future<void> retry(String queueId) {
+    return _db.transaction(() async {
+      final row =
+          await (_db.select(
+                _db.syncQueue,
+              )..where((t) => t.id.equals(queueId) & t.status.equals('FAILED')))
+              .getSingleOrNull();
+      if (row == null) return;
+      await _db.syncQueueDao.retryFailed(queueId);
+
+      final photoType = switch (row.entity) {
+        SyncEntity.reception => PhotoEntityType.RECEPTION,
+        SyncEntity.dailyReport => PhotoEntityType.DAILY_REPORT,
+        _ => null,
+      };
+      if (photoType == null) return;
+      final photoIds = await (_db.selectOnly(_db.photos)
+            ..addColumns([_db.photos.id])
+            ..where(
+              _db.photos.entityType.equals(photoType.name) &
+                  _db.photos.entityId.equals(row.entityId),
+            ))
+          .map((r) => r.read(_db.photos.id)!)
+          .get();
+      if (photoIds.isEmpty) return;
+      final failedPhotoRows = await (_db.select(_db.syncQueue)
+            ..where(
+              (t) =>
+                  t.entity.equals(SyncEntity.photo) &
+                  t.entityId.isIn(photoIds) &
+                  t.status.equals('FAILED'),
+            ))
+          .get();
+      for (final photoRow in failedPhotoRows) {
+        await _db.syncQueueDao.retryFailed(photoRow.id);
+      }
+    });
+  }
 
   @override
   Future<List<String>> discard(String queueId) {
@@ -70,6 +110,9 @@ class DriftRejectedSyncRepository implements RejectedSyncRepository {
           await (_db.delete(
             _db.machineActivities,
           )..where((t) => t.id.equals(id))).go();
+        case SyncEntity.photo:
+          // Only this photo goes (S8.6); its record and other photos stay.
+          photoPaths.addAll(await _deletePhotoRows([id]));
       }
       await (_db.delete(
         _db.syncQueue,
@@ -91,8 +134,16 @@ class DriftRejectedSyncRepository implements RejectedSyncRepository {
                   t.entityId.equals(entityId),
             ))
             .get();
-    if (photos.isEmpty) return const [];
-    final photoIds = photos.map((p) => p.id).toList();
+    return _deletePhotoRows([for (final photo in photos) photo.id]);
+  }
+
+  /// Deletes the photo rows [photoIds] and their `PHOTO` queue rows; returns
+  /// the local paths of the photos that existed.
+  Future<List<String>> _deletePhotoRows(List<String> photoIds) async {
+    if (photoIds.isEmpty) return const [];
+    final photos = await (_db.select(
+      _db.photos,
+    )..where((t) => t.id.isIn(photoIds))).get();
     await (_db.delete(_db.syncQueue)..where(
           (t) => t.entity.equals(SyncEntity.photo) & t.entityId.isIn(photoIds),
         ))
@@ -110,10 +161,40 @@ class DriftRejectedSyncRepository implements RejectedSyncRepository {
   };
 
   Future<RejectedSyncItem> _item(SyncQueueEntry row) async {
+    if (row.entity == SyncEntity.photo) return _photoItem(row);
     final (date, detail) = await _describe(row.entity, row.entityId);
     return RejectedSyncItem(
       queueId: row.id,
       kind: _kindOf(row.entity),
+      recordId: row.entityId,
+      date: date,
+      detail: detail,
+      message: row.lastError,
+    );
+  }
+
+  /// A rejected photo (S8.6): labelled by the record it belongs to, with that
+  /// record's date and description so the operator recognizes it. A photo
+  /// whose row is gone is listed as another record.
+  Future<RejectedSyncItem> _photoItem(SyncQueueEntry row) async {
+    final photo = await (_db.select(
+      _db.photos,
+    )..where((t) => t.id.equals(row.entityId))).getSingleOrNull();
+    // `entityType` holds the [PhotoEntityType] name.
+    final (kind, parentEntity) = switch (photo?.entityType) {
+      'RECEPTION' => (RejectedSyncKind.receptionPhoto, SyncEntity.reception),
+      'DAILY_REPORT' => (
+        RejectedSyncKind.dailyReportPhoto,
+        SyncEntity.dailyReport,
+      ),
+      _ => (RejectedSyncKind.other, null),
+    };
+    final (date, detail) = parentEntity == null
+        ? (null, null)
+        : await _describe(parentEntity, photo!.entityId);
+    return RejectedSyncItem(
+      queueId: row.id,
+      kind: kind,
       recordId: row.entityId,
       date: date,
       detail: detail,

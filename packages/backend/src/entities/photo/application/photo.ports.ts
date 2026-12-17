@@ -16,6 +16,11 @@ export const PHOTO_STORAGE = Symbol('PHOTO_STORAGE');
  * `PhotoAttachmentPort`, which enforces the limit and the insert atomically.
  */
 export interface PhotoRepositoryPort {
+  /**
+   * Any photo with this id, whatever album holds it. Used only to recognise a
+   * replayed client photo id (S8.2) before any byte is written.
+   */
+  findById(id: string): Promise<PhotoRecord | null>;
   findByEntity(
     entityType: PhotoEntityType,
     entityId: string,
@@ -36,6 +41,12 @@ export interface PhotoRepositoryPort {
  * Capability: attach one photo while enforcing the five-photo limit of its
  * album (R008, CUU06/R014).
  *
+ * When the data carries a client id (S8.2) that is already stored, the stored
+ * photo is returned when it belongs to the same album, before the limit is
+ * checked, and `PhotoIdConflictError` is thrown when it belongs to another
+ * one. A returned photo whose `localPath` differs from the one passed in is
+ * therefore a replay, and the caller owns the file it stored.
+ *
  * The count that decides the limit and the insert that consumes the slot must
  * be one atomic decision: a separate read followed by a write lets two
  * concurrent attachments both observe a free slot and both persist, which
@@ -50,10 +61,12 @@ export interface PhotoAttachmentPort {
  * Capability: persist the bytes of one image privately and read them back.
  * `store` returns an opaque storage reference (never a public URL, H63) that is
  * kept as the photo `localPath`; `read` resolves a reference to its bytes, or
- * `null` when the reference is not a file this storage holds. Keeping the
+ * `null` when the reference is not a file this storage holds; `remove` deletes
+ * a stored file and ignores a reference it does not hold. Keeping the
  * filesystem behind a port lets the use cases stay free of Node file APIs.
  */
 export interface PhotoStoragePort {
   store(input: StorePhotoInput): Promise<string>;
   read(reference: string): Promise<Uint8Array | null>;
+  remove(reference: string): Promise<void>;
 }

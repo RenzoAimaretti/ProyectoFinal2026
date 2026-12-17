@@ -46,5 +46,7 @@ String rejectedSyncKindLabel(RejectedSyncKind kind) => switch (kind) {
   RejectedSyncKind.machineUsage => 'Uso de maquinaria',
   RejectedSyncKind.reception => 'Recepción',
   RejectedSyncKind.machineActivity => 'Actividad de maquinaria',
+  RejectedSyncKind.receptionPhoto => 'Foto de recepción',
+  RejectedSyncKind.dailyReportPhoto => 'Foto de parte diario',
   RejectedSyncKind.other => 'Otro registro',
 };

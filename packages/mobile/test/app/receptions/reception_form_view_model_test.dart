@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/app/receptions/reception_form_view_model.dart';
+import 'package:mobile/data/services/system_clock.dart';
 import 'package:mobile/domain/models/enums.dart';
 import 'package:mobile/domain/models/reception.dart';
 import 'package:mobile/domain/usecases/add_photo_usecase.dart';
@@ -17,6 +18,7 @@ void main() {
   late FakePhotoRepository photoRepo;
   late FakePhotoStorageRepository photoStorage;
   late FakePhotoPicker photoPicker;
+  late ReceptionFormViewModel Function(String operatorId) newSut;
   late ReceptionFormViewModel sut;
 
   setUp(() {
@@ -27,17 +29,18 @@ void main() {
     photoStorage = FakePhotoStorageRepository();
     photoPicker = FakePhotoPicker();
 
-    final createUseCase = CreateReceptionUseCase(receptionRepo);
+    final createUseCase = CreateReceptionUseCase(receptionRepo, const SystemClock());
     final addPhotoUseCase = AddPhotoUseCase(photoRepo, photoStorage);
 
-    sut = ReceptionFormViewModel(
+    newSut = (operatorId) => ReceptionFormViewModel(
       createUseCase: createUseCase,
-      operatorId: 'op-1',
+      operatorId: operatorId,
       clientReader: clientReader,
       inputReader: inputReader,
       addPhotoUseCase: addPhotoUseCase,
       photoPickerService: photoPicker,
     );
+    sut = newSut('op-1');
   });
 
   test('clients e inputs exponen streams de sus respectivos readers', () async {
@@ -58,21 +61,20 @@ void main() {
     expect(notifications, contains(2));
   });
 
-  test('reset limpia fotos capturadas y pone isSaving en false', () {
+  test('a new view model (next opening of the form) starts without photos '
+      'and not saving (H50)', () {
     sut.setPickedPhotos(['/tmp/photo1.jpg']);
     expect(sut.pickedPhotoPaths, isNotEmpty);
 
-    sut.reset();
+    final next = newSut('op-1');
 
-    expect(sut.pickedPhotoPaths, isEmpty);
-    expect(sut.isSaving, isFalse);
+    expect(next.pickedPhotoPaths, isEmpty);
+    expect(next.isSaving, isFalse);
   });
 
-  test('create stores the operator set via setOperator', () async {
-    final notifications = <String>[];
-    sut.addListener(() => notifications.add(sut.operatorId));
-
-    sut.setOperator('operator-2');
+  test('create stores the operator the view model was built with (H50)',
+      () async {
+    sut = newSut('operator-2');
     await sut.create(
       clientId: 'client-1',
       date: DateTime(2026, 6, 15),
@@ -82,7 +84,6 @@ void main() {
     );
 
     expect(sut.operatorId, 'operator-2');
-    expect(notifications.first, 'operator-2');
     final stored = await receptionRepo.watchAll().first;
     expect(stored.single.operatorId, 'operator-2');
   });

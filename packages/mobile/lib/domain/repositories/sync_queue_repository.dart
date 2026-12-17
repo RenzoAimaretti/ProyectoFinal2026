@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../models/enums.dart';
 import '../models/sync_queue_item.dart';
 
 /// Puerto del outbox `SyncQueue` (Sprint 2).
@@ -12,9 +13,12 @@ abstract class SyncQueuePort {
   ///
   /// With [entities], only rows of those entities are returned, so rows no
   /// handler can send never fill the batch and block the rest of the queue.
+  /// With [operations], a row of an entity listed there is returned only when
+  /// its operation is in that entity's set; other entities are not affected.
   Future<List<SyncQueueItem>> nextPendingBatch({
     int limit,
     Set<String>? entities,
+    Map<String, Set<SyncOperation>>? operations,
   });
 
   /// Marca una fila como `PROCESSING` antes de despacharla al handler.

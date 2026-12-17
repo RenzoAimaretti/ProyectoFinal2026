@@ -61,8 +61,9 @@ import { PrismaPhotoRepository } from './adapters/outbound/prisma-photo.reposito
       useFactory: (
         storage: PhotoStoragePort,
         attachment: PhotoAttachmentPort,
-      ) => new AttachPhotoFromDataUrlUseCase(storage, attachment),
-      inject: [PHOTO_STORAGE, PHOTO_ATTACHMENT],
+        repository: PhotoRepositoryPort,
+      ) => new AttachPhotoFromDataUrlUseCase(storage, attachment, repository),
+      inject: [PHOTO_STORAGE, PHOTO_ATTACHMENT, PHOTO_REPOSITORY],
     },
   ],
   exports: [
@@ -70,6 +71,7 @@ import { PrismaPhotoRepository } from './adapters/outbound/prisma-photo.reposito
     ListEntityPhotosUseCase,
     RemovePhotoUseCase,
     AttachPhotoFromDataUrlUseCase,
+    ReadEntityPhotoUseCase,
   ],
 })
 export class PhotoModule {}

@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile/app/common/date_text.dart';
 import 'package:mobile/app/common/user_message.dart';
 import 'package:mobile/app/receptions/reception_form_view.dart';
 import 'package:mobile/app/receptions/reception_form_view_model.dart';
 import 'package:mobile/core/theme/app_theme.dart';
+import 'package:mobile/core/utils/decimal_parser.dart';
+import 'package:mobile/data/services/system_clock.dart';
 import 'package:mobile/domain/models/catalogs.dart';
 import 'package:mobile/domain/models/enums.dart';
 import 'package:mobile/domain/models/reception.dart';
@@ -11,6 +14,7 @@ import 'package:mobile/domain/usecases/add_photo_usecase.dart';
 import 'package:mobile/domain/usecases/create_reception_usecase.dart';
 import 'package:mobile/presentation/components/buttons/primary_button.dart';
 import 'package:mobile/presentation/components/inputs/custom_dropdown.dart';
+import 'package:mobile/presentation/components/inputs/date_field.dart';
 
 import '../../domain/usecases/fakes.dart';
 import '../common/save_gate.dart';
@@ -53,7 +57,7 @@ void main() {
     inputReader = FakeInputReader();
     photoRepo = FakePhotoRepository();
     photoStorage = FakePhotoStorageRepository();
-    final createUseCase = CreateReceptionUseCase(receptionRepo);
+    final createUseCase = CreateReceptionUseCase(receptionRepo, const SystemClock());
     final addPhotoUseCase = AddPhotoUseCase(photoRepo, photoStorage);
     final photoPicker = FakePhotoPickerService();
 
@@ -97,6 +101,7 @@ void main() {
       await tester.pumpWidget(_buildTestable(viewModel));
       await tester.pumpAndSettle();
 
+      await tester.ensureVisible(find.byType(PrimaryButton));
       await tester.tap(find.byType(PrimaryButton));
       await tester.pumpAndSettle();
 
@@ -152,6 +157,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Guardar recepción.
+      await tester.ensureVisible(find.byType(PrimaryButton));
       await tester.tap(find.byType(PrimaryButton));
       await tester.pumpAndSettle();
 
@@ -195,7 +201,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Glifosato').last);
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField), '12,5');
+      await tester.enterText(find.byType(TextField).last, '12,5');
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.byType(PrimaryButton));
       await tester.tap(find.byType(PrimaryButton));
@@ -248,7 +254,7 @@ void main() {
 
       await tester.tap(find.text('Agregar insumo'));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField), '12.5');
+      await tester.enterText(find.byType(TextField).last, '12.5');
       await tester.pumpAndSettle();
       await tester.pageBack();
       await tester.pumpAndSettle();
@@ -327,20 +333,19 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Glifosato').last);
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField), '40');
+      await tester.enterText(find.byType(TextField).last, '40');
       await tester.pumpAndSettle();
-      final before = DateTime.now();
       await tester.ensureVisible(find.byType(PrimaryButton));
       await tester.tap(find.byType(PrimaryButton));
       await tester.pumpAndSettle();
-      final after = DateTime.now();
 
       final reception = (await receptionRepo.watchAll().first).single;
       expect(reception.operatorId, 'op-1');
       expect(reception.clientId, 'client-1');
       expect(reception.status, ReceptionStatus.PENDING_VALIDATION);
-      expect(reception.date.isBefore(before), isFalse);
-      expect(reception.date.isAfter(after), isFalse);
+      // The date field starts as today (H78).
+      final now = DateTime.now();
+      expect(reception.date, DateTime(now.year, now.month, now.day));
       final item = receptionRepo.lastItems.single;
       expect(item.inputId, 'input-1');
       expect(item.quantity, 40);
@@ -348,6 +353,56 @@ void main() {
 
       expect(find.text('Recepción de Insumos'), findsNothing);
       expect(find.text('Abrir'), findsOneWidget);
+    });
+  });
+
+  group('H78 — reception date', () {
+    Future<void> pickClient(WidgetTester tester) async {
+      clientReader.seed(Client(
+        id: 'client-1',
+        name: 'Agropecuaria Sur',
+        active: true,
+        createdAt: DateTime(2026, 1, 1),
+        updatedAt: DateTime(2026, 1, 1),
+        version: 1,
+        deleted: false,
+      ));
+      await tester.pumpWidget(_buildTestable(viewModel));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Seleccionar cliente...'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Agropecuaria Sur').last);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> save(WidgetTester tester) async {
+      await tester.ensureVisible(find.byType(PrimaryButton));
+      await tester.tap(find.byType(PrimaryButton));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('the date starts as today and the chosen day is saved',
+        (tester) async {
+      await pickClient(tester);
+      expect(find.text(formatDateText(DateTime.now())), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField).first, '10/06/2026');
+      await tester.pumpAndSettle();
+      await save(tester);
+
+      final reception = (await receptionRepo.watchAll().first).single;
+      expect(reception.date, DateTime(2026, 6, 10));
+    });
+
+    testWidgets('an invalid date is not saved and says why', (tester) async {
+      await pickClient(tester);
+
+      await tester.enterText(find.byType(TextField).first, '31/02/2026');
+      await tester.pumpAndSettle();
+      await save(tester);
+
+      expect(find.text(fechaInvalidaMensaje), findsOneWidget);
+      expect(await receptionRepo.watchAll().first, isEmpty);
     });
   });
 
@@ -421,6 +476,24 @@ void main() {
       expect(await receptionRepo.watchAll().first, hasLength(1));
       expect(find.text('Recepción de Insumos'), findsNothing);
       expect(find.text('Abrir'), findsOneWidget);
+    });
+  });
+
+  group('H78 — decimal comma', () {
+    testWidgets('a quantity with a dot says to use the comma', (tester) async {
+      await tester.pumpWidget(_buildTestable(viewModel));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Agregar insumo'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField).last, '12.5');
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byType(PrimaryButton));
+      await tester.tap(find.byType(PrimaryButton));
+      await tester.pumpAndSettle();
+
+      expect(find.text(decimalCommaMessage), findsOneWidget);
+      expect(await receptionRepo.watchAll().first, isEmpty);
     });
   });
 }

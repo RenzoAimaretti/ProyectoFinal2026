@@ -58,9 +58,21 @@ class MaxPhotosExceededException extends DomainException {
         );
 }
 
+/// R008 (S8.4, S8.5): a picked photo is not JPEG, PNG or WEBP, or is over
+/// 6 MB. [message] is the text the form shows.
+class InvalidPhotoFileException extends DomainException {
+  const InvalidPhotoFileException(super.message);
+}
+
 /// Hectáreas y horas deben ser mayores a cero (jornada obligatoria).
 class InvalidWorkDataException extends DomainException {
   const InvalidWorkDataException(super.message);
+}
+
+/// A reception describes goods already received: its date cannot be future
+/// (H78).
+class InvalidReceptionException extends DomainException {
+  const InvalidReceptionException(super.message);
 }
 
 /// La cantidad de un ítem de consumo/recepción debe ser mayor a cero.
@@ -115,6 +127,14 @@ class LoginFailedException extends DomainException {
 /// Error de sync retriable (5xx/red): el engine reintenta con backoff.
 class SyncRetriableException extends DomainException {
   const SyncRetriableException(super.message);
+}
+
+/// A retriable error that is not retried in the same cycle: the row stays
+/// `PENDING` after one try and the cycle stops, so the next trigger tries
+/// again. A photo upload that got no answer uses it: each try may wait
+/// minutes, and the rows behind it should not wait five of them.
+class SyncRetryNextCycleException extends SyncRetriableException {
+  const SyncRetryNextCycleException(super.message);
 }
 
 /// Error de sync permanente (4xx): poison message, la fila queda `FAILED` sin

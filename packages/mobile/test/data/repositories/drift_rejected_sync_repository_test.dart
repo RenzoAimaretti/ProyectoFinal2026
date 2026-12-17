@@ -272,6 +272,125 @@ void main() {
     expect(item.date, isNull);
   });
 
+  /// Marks the queue row of photo [photoId] FAILED; returns its queue id.
+  Future<String> failPhoto(String photoId, String message) async {
+    final row = await (db.select(
+      db.syncQueue,
+    )..where((t) => t.entityId.equals(photoId))).getSingle();
+    await db.syncQueueDao.markFailed(row.id, message);
+    return row.id;
+  }
+
+  test(
+    'S8.6: a rejected photo is listed as the photo of a reception or a daily '
+    'report, with the date and detail of that record',
+    () async {
+      await addReception('reception-1', date: DateTime.utc(2026, 12, 4));
+      await addDailyReport('report-1', date: DateTime.utc(2026, 12, 2));
+      await addPhoto('photo-r', 'RECEPTION', 'reception-1');
+      await addPhoto('photo-d', 'DAILY_REPORT', 'report-1');
+      await failPhoto('photo-r', 'Álbum completo');
+      await failPhoto('photo-d', 'Parte no encontrado');
+      final client = await (db.select(db.clients)..limit(1)).getSingle();
+
+      final items = await sut.watchRejected().first;
+      final byRecord = {for (final i in items) i.recordId: i};
+
+      expect(byRecord['photo-r']!.kind, RejectedSyncKind.receptionPhoto);
+      expect(byRecord['photo-r']!.message, 'Álbum completo');
+      expect(byRecord['photo-r']!.date?.toUtc(), DateTime.utc(2026, 12, 4));
+      expect(byRecord['photo-r']!.detail, client.name);
+      expect(byRecord['photo-d']!.kind, RejectedSyncKind.dailyReportPhoto);
+      expect(byRecord['photo-d']!.message, 'Parte no encontrado');
+      expect(byRecord['photo-d']!.date?.toUtc(), DateTime.utc(2026, 12, 2));
+    },
+  );
+
+  test(
+    'S8.6: discard of a rejected photo deletes the photo and its queue rows '
+    'and returns its file; the record and its other photos stay',
+    () async {
+      await addReception('reception-1', date: DateTime.utc(2026, 12, 4));
+      await addPhoto('photo-1', 'RECEPTION', 'reception-1');
+      await addPhoto('photo-2', 'RECEPTION', 'reception-1');
+      final id = await failPhoto('photo-1', 'Álbum completo');
+
+      final paths = await sut.discard(id);
+
+      expect(paths, ['/app-docs/photo-1.jpg']);
+      expect(await db.select(db.photos).map((r) => r.id).get(), ['photo-2']);
+      expect(await db.select(db.receptions).map((r) => r.id).get(), [
+        'reception-1',
+      ]);
+      expect(await db.select(db.receptionItems).get(), hasLength(1));
+      expect(await db.select(db.syncQueue).map((r) => r.entityId).get(), [
+        'photo-2',
+      ]);
+      expect(await sut.watchRejected().first, isEmpty);
+    },
+  );
+
+  test('S8.6: retry puts a rejected photo back in the queue', () async {
+    await addReception('reception-1', date: DateTime.utc(2026, 12, 4));
+    await addPhoto('photo-1', 'RECEPTION', 'reception-1');
+    final id = await failPhoto('photo-1', 'Error del servidor');
+
+    await sut.retry(id);
+
+    final row = await queueRow(id);
+    expect(row!.status, 'PENDING');
+    expect(row.attempts, 0);
+    expect(await sut.watchRejected().first, isEmpty);
+  });
+
+  test('retry of a rejected record also puts back its rejected photos, and '
+      'only those', () async {
+    await addReception('reception-1', date: DateTime.utc(2026, 12, 4));
+    await addReception('reception-2', date: DateTime.utc(2026, 12, 4));
+    await addDailyReport('report-1', date: DateTime.utc(2026, 12, 2));
+    await addPhoto('photo-1', 'RECEPTION', 'reception-1');
+    await addPhoto('photo-2', 'RECEPTION', 'reception-1');
+    await addPhoto('photo-3', 'RECEPTION', 'reception-2');
+    await addPhoto('photo-4', 'DAILY_REPORT', 'report-1');
+    final parentId = await enqueue(
+      'RECEPTION',
+      'reception-1',
+      createdAt: DateTime.utc(2026, 12, 4),
+      failedWith: 'Rechazado',
+    );
+    final failed1 = await failPhoto('photo-1', 'Esperando');
+    final failed3 = await failPhoto('photo-3', 'Esperando');
+    final failed4 = await failPhoto('photo-4', 'Esperando');
+
+    await sut.retry(parentId);
+
+    expect((await queueRow(parentId))!.status, 'PENDING');
+    final photo1 = (await queueRow(failed1))!;
+    expect(photo1.status, 'PENDING');
+    expect(photo1.attempts, 0);
+    expect(photo1.lastError, isNull);
+    // photo-2 was still PENDING; other records' photos stay rejected.
+    expect((await queueRow(failed3))!.status, 'FAILED');
+    expect((await queueRow(failed4))!.status, 'FAILED');
+  });
+
+  test('retry of a rejected daily report also puts back its rejected photos',
+      () async {
+    await addDailyReport('report-1', date: DateTime.utc(2026, 12, 2));
+    await addPhoto('photo-1', 'DAILY_REPORT', 'report-1');
+    final parentId = await enqueue(
+      'DAILY_REPORT',
+      'report-1',
+      createdAt: DateTime.utc(2026, 12, 2),
+      failedWith: 'Rechazado',
+    );
+    final failed = await failPhoto('photo-1', 'Esperando');
+
+    await sut.retry(parentId);
+
+    expect((await queueRow(failed))!.status, 'PENDING');
+  });
+
   test('watchRejectedCount counts FAILED rows only', () async {
     await addMachineUsage('usage-1', workDate: DateTime.utc(2026, 12, 3));
     await enqueue(

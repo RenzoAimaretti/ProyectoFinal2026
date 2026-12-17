@@ -25,6 +25,15 @@ export interface DailyReportRepositoryPort {
     id: string,
     companyId: string,
   ): Promise<DailyReportRecord | null>;
+  /**
+   * An approved report whose lot belongs to the client (lot -> farm ->
+   * client), on a lot and farm that are not deleted: exactly what the client
+   * dashboard shows a field owner (S8.7).
+   */
+  findByIdForClient(
+    id: string,
+    clientId: string,
+  ): Promise<DailyReportRecord | null>;
   findAllByCompany(companyId: string): Promise<DailyReportRecord[]>;
   /**
    * Records the terminal rejection of a pending report inside its company

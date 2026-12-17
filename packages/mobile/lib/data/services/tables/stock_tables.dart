@@ -38,20 +38,3 @@ class ReceptionItems extends Table {
   @override
   Set<Column> get primaryKey => {id};
 }
-
-@TableIndex(
-  name: 'unique_stocks_client_input',
-  unique: true,
-  columns: {#clientId, #inputId},
-)
-@DataClassName('Stock')
-class Stocks extends Table {
-  TextColumn get id => text().clientDefault(() => const Uuid().v4())();
-  TextColumn get clientId => text().references(Clients, #id)();
-  TextColumn get inputId => text().references(Inputs, #id)();
-  RealColumn get quantity => real()();
-  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
-
-  @override
-  Set<Column> get primaryKey => {id};
-}

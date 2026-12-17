@@ -53,7 +53,8 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
   MachineActivityType? _type;
 
   /// Catalog stream, opened once per form instead of on each build (H52).
-  late final Stream<List<Machine>> _machines = widget.viewModel.machines;
+  late final Stream<List<Machine>> _machines =
+      widget.viewModel.machinesFor(widget.companyId);
 
   /// Name of the global firm, from one subscription kept for the form's life
   /// (the firm row comes and goes with the activity type).
@@ -141,6 +142,8 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
   /// each type (R018–R021) are checked by the use case. Devuelve el mensaje de
   /// error, o null si es válido.
   String? _validar() {
+    final decimalError = decimalCommaError(_shownNumberTexts);
+    if (decimalError != null) return decimalError;
     if (_machineId == null) {
       return 'Seleccioná la máquina.';
     }
@@ -157,6 +160,20 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
     }
     return null;
   }
+
+  /// Numeric fields shown for the chosen type; text left in another type's
+  /// fields is not reported (H78).
+  List<String> get _shownNumberTexts => switch (_type) {
+        MachineActivityType.FUEL => [_litrosController.text],
+        MachineActivityType.MAINTENANCE ||
+        MachineActivityType.REPAIR =>
+          [_costoController.text],
+        MachineActivityType.FIELD_USAGE => [
+            _hectareasController.text,
+            _horasController.text,
+          ],
+        _ => const [],
+      };
 
   Future<void> _save() async {
     final error = _validar();

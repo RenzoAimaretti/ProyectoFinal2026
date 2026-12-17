@@ -32,9 +32,11 @@ import { PhotoRecord } from '../../application/photo.types';
 import { AttachPhotoFromDataUrlUseCase } from '../../application/use-cases/attach-photo-from-data-url.use-case';
 import { ListEntityPhotosUseCase } from '../../application/use-cases/list-entity-photos.use-case';
 import { ReadEntityPhotoUseCase } from '../../application/use-cases/read-entity-photo.use-case';
+import { resolveOwnClientId } from './resolve-own-client-id';
 import {
   EntityNotFoundError,
   InvalidInputError,
+  PhotoIdConflictError,
   PhotoLimitExceededError,
 } from '../../domain/errors';
 
@@ -47,6 +49,7 @@ type RequestWithUser = {
 };
 
 type AttachReceptionPhotoBody = {
+  id?: string;
   dataUrl: string;
   orderIndex?: number;
 };
@@ -65,6 +68,10 @@ const RECEPTION_ENTITY_TYPE = 'RECEPCION';
  * Photo files are never public (H63): their bytes are served only by
  * `GET /receptions/:id/photos/:photoId/file`, after the same scope check, and
  * every response points `url` at that route.
+ *
+ * An upload may carry the client photo id (S8.2): a replay of a photo already
+ * stored for this reception answers the stored photo with the usual 201, as a
+ * replayed record does, and an id stored for another entity answers 409.
  */
 @Controller('receptions')
 export class PhotoController {
@@ -92,7 +99,11 @@ export class PhotoController {
       const photo = await this.attachPhoto.execute(
         RECEPTION_ENTITY_TYPE,
         id,
-        { dataUrl: body?.dataUrl, orderIndex: body?.orderIndex },
+        {
+          id: body?.id,
+          dataUrl: body?.dataUrl,
+          orderIndex: body?.orderIndex,
+        },
       );
 
       return this.toResponse(photo);
@@ -156,26 +167,12 @@ export class PhotoController {
     user: RequestWithUser['user'],
   ): Promise<void> {
     if (user.role === 'PRODUCTOR') {
-      const clientId = await this.resolveOwnClientId(user);
+      const clientId = await resolveOwnClientId(this.clientUserReader, user);
       await this.findReception.execute(clientId, id);
       return;
     }
 
     await this.findReceptionByTenant.execute(id, user.tenantId);
-  }
-
-  private async resolveOwnClientId(user: RequestWithUser['user']): Promise<string> {
-    const clientId = await this.clientUserReader.findClientIdByUserId({
-      userId: user.id, tenantId: user.tenantId,
-    });
-
-    if (!clientId) {
-      throw new NotFoundException(
-        'El usuario autenticado no está vinculado a un cliente',
-      );
-    }
-
-    return clientId;
   }
 
   private toResponse(photo: PhotoRecord) {
@@ -197,7 +194,10 @@ export class PhotoController {
       throw new NotFoundException(error.message);
     }
 
-    if (error instanceof PhotoLimitExceededError) {
+    if (
+      error instanceof PhotoLimitExceededError ||
+      error instanceof PhotoIdConflictError
+    ) {
       throw new ConflictException(error.message);
     }
 

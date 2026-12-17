@@ -65,11 +65,17 @@ void main() {
     expect(notifications.last, isFalse);
   });
 
-  test('register stores the operator set via setOperator', () async {
-    final notifications = <String>[];
-    sut.addListener(() => notifications.add(sut.operatorId));
-
-    sut.setOperator('operator-2');
+  test('register stores the operator the view model was built with (H50)',
+      () async {
+    sut = MachineActivityFormViewModel(
+      registerUseCase: RegisterMachineActivityUseCase(
+        activityRepo,
+        const SystemClock(),
+      ),
+      operatorId: 'operator-2',
+      machineReader: machineReader,
+      companyReader: companyReader,
+    );
     await sut.register(MachineActivity(
       machineId: 'm-1',
       type: MachineActivityType.FUEL,
@@ -79,14 +85,45 @@ void main() {
     ));
 
     expect(sut.operatorId, 'operator-2');
-    expect(notifications.first, 'operator-2');
     final stored = await activityRepo.watchByMachine('m-1').first;
     expect(stored.single.operatorId, 'operator-2');
   });
 
   test('machines expone stream del MachineReader', () async {
-    final result = await sut.machines.first;
+    final result = await sut.machinesFor(null).first;
     expect(result, isEmpty);
+  });
+
+  Machine machine(String id, String companyId) => Machine(
+        id: id,
+        companyId: companyId,
+        name: 'Machine $id',
+        status: MachineStatus.ACTIVE,
+        createdAt: DateTime(2026, 1, 1),
+        updatedAt: DateTime(2026, 1, 1),
+        version: 1,
+        deleted: false,
+      );
+
+  test('H81: with a firm selected only that firm\'s machines are offered '
+      '(the server rejects an activity on another firm\'s machine)', () async {
+    machineReader
+      ..seed(machine('m-eliggi', 'comp-eliggi'))
+      ..seed(machine('m-tufoni', 'comp-eliggi-tufoni'));
+
+    final machines = await sut.machinesFor('comp-eliggi-tufoni').first;
+
+    expect(machines.map((m) => m.id), ['m-tufoni']);
+  });
+
+  test('H81: without a firm every machine is still offered', () async {
+    machineReader
+      ..seed(machine('m-eliggi', 'comp-eliggi'))
+      ..seed(machine('m-tufoni', 'comp-eliggi-tufoni'));
+
+    final machines = await sut.machinesFor(null).first;
+
+    expect(machines.map((m) => m.id), ['m-eliggi', 'm-tufoni']);
   });
 
   test('companies expone stream del CompanyReader', () async {
@@ -107,7 +144,7 @@ void main() {
       deleted: false,
     ));
 
-    final machines = await sut.machines.first;
+    final machines = await sut.machinesFor('c-1').first;
 
     expect(machines.map((m) => m.id), ['m-maint']);
   });

@@ -25,6 +25,7 @@ void main() {
   late FakePhotoRepository photoRepo;
   late FakePhotoStorageRepository photoStorage;
   late FakePhotoPicker photoPicker;
+  late DailyReportFormViewModel Function() newSut;
   late DailyReportFormViewModel sut;
 
   setUp(() {
@@ -47,7 +48,7 @@ void main() {
     );
     final addPhotoUseCase = AddPhotoUseCase(photoRepo, photoStorage);
 
-    sut = DailyReportFormViewModel(
+    newSut = () => DailyReportFormViewModel(
       createUseCase: createUseCase,
       inputReader: inputReader,
       lotReader: lotReader,
@@ -57,6 +58,7 @@ void main() {
       addPhotoUseCase: addPhotoUseCase,
       photoPickerService: photoPicker,
     );
+    sut = newSut();
   });
 
   group('H23 — R009 checked when the load starts', () {
@@ -93,11 +95,24 @@ void main() {
       expect(sut.recipeBlockMessage, isNull);
     });
 
-    test('reset clears a previous block', () async {
+    test('a new view model (next opening of the form) starts without the '
+        'previous block (H50)', () async {
       await sut.checkRecipe(task);
+      expect(sut.recipeBlockMessage, isNotNull);
 
-      sut.reset();
+      expect(newSut().recipeBlockMessage, isNull);
+    });
 
+    test('a check that ends after the form closed does not notify (H50)',
+        () async {
+      var notified = 0;
+      sut.addListener(() => notified++);
+
+      final check = sut.checkRecipe(task);
+      sut.dispose();
+      await check;
+
+      expect(notified, 0);
       expect(sut.recipeBlockMessage, isNull);
     });
   });
@@ -167,14 +182,14 @@ void main() {
     expect(await sut.lotName('inexistente'), 'inexistente');
   });
 
-  test('setPickedPhotos y reset manejan el estado de fotografías temporales',
-      () {
+  test('setPickedPhotos keeps the paths; a new view model (next opening) '
+      'starts without photos (H50)', () {
     sut.setPickedPhotos(['/tmp/foto.jpg']);
     expect(sut.pickedPhotoPaths, ['/tmp/foto.jpg']);
 
-    sut.reset();
-    expect(sut.pickedPhotoPaths, isEmpty);
-    expect(sut.isSaving, isFalse);
+    final next = newSut();
+    expect(next.pickedPhotoPaths, isEmpty);
+    expect(next.isSaving, isFalse);
   });
 
   test('create delega al use case (hereda lote/labor de la tarea) y persiste fotos',

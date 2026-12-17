@@ -56,7 +56,8 @@ class SessionFlow extends ChangeNotifier {
   final Stream<bool> _connectivityChanges;
   final Future<bool> Function() _checkOnline;
 
-  /// Forms that record the operator of the session (receptions, machinery).
+  /// Callbacks told the operator of each new session. Forms no longer need
+  /// it: each form screen builds its own view model with the operator (H50).
   final List<void Function(String userId)> _operatorTargets;
 
   /// State that must not reach the next user (weather card, login form); run
@@ -130,6 +131,9 @@ class SessionFlow extends ChangeNotifier {
   /// "Descartar y salir" warning; then nothing is reset.
   Future<void> logout({required bool discardPending}) async {
     await _logoutUseCase.execute(discardPending: discardPending);
+    // The app was torn down while the logout ran: the forms and the session
+    // controller are already disposed, so there is nothing left to reset.
+    if (_disposed) return;
     for (final reset in _logoutResets) {
       reset();
     }

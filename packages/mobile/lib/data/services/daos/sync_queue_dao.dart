@@ -71,15 +71,28 @@ class SyncQueueDao extends DatabaseAccessor<AppDatabase>
   /// Próximas filas `PENDING` en orden FIFO (`createdAt` ascendente).
   ///
   /// With [entities], only rows of those entities are returned.
+  ///
+  /// [operations] maps an entity to the operation names whose rows are
+  /// returned; rows of entities not in it are not filtered by operation.
   Future<List<SyncQueueEntry>> nextPendingBatch({
     int limit = 10,
     Set<String>? entities,
+    Map<String, Set<String>>? operations,
   }) {
     return (select(syncQueue)
           ..where((t) => t.status.equals('PENDING'))
           ..where((t) => entities == null
               ? const Constant(true)
               : t.entity.isIn(entities))
+          ..where((t) {
+            Expression<bool> allowed = const Constant(true);
+            for (final MapEntry(key: entity, value: names)
+                in (operations ?? const <String, Set<String>>{}).entries) {
+              allowed = allowed &
+                  (t.entity.equals(entity).not() | t.operation.isIn(names));
+            }
+            return allowed;
+          })
           ..orderBy([(t) => OrderingTerm.asc(t.createdAt)])
           ..limit(limit))
         .get();

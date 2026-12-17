@@ -294,11 +294,16 @@ export type DailyReportDTO = {
   items: DailyReportItemDTO[];
 };
 
+/**
+ * A daily report photo. `url` is an authenticated server route
+ * (`/daily-reports/:id/photos/:photoId/file`); fetch it with
+ * `downloadDailyReportPhoto`, never as a plain `<img src>` (R008).
+ */
 export type PhotoDTO = {
   id: string;
   entityType: string;
   entityId: string;
-  localPath: string;
+  url: string;
   orderIndex: number;
   createdAt: string;
 };
@@ -1238,6 +1243,13 @@ export function downloadEcheqPhoto(id: string): Promise<Blob> {
  * must be fetched with the bearer token and shown through an object URL.
  */
 export function downloadReceptionPhoto(url: string): Promise<Blob> {
+  return downloadProtectedBlob(url);
+}
+/**
+ * Downloads a daily report photo from the authenticated route its `url` points
+ * to (`/daily-reports/:id/photos/:photoId/file`), with the bearer token (R008).
+ */
+export function downloadDailyReportPhoto(url: string): Promise<Blob> {
   return downloadProtectedBlob(url);
 }
 

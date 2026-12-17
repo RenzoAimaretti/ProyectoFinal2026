@@ -90,8 +90,6 @@ class _DailyReportFormViewState extends State<DailyReportFormView> {
     _dateController = TextEditingController(text: today);
     _dateText = today;
     _initialDateText = today;
-    // Arranca limpio: descarta fotos/flag de un intento previo cancelado.
-    widget.viewModel.reset();
     // R009 when the load starts, not only on Guardar (H23).
     widget.viewModel.checkRecipe(widget.task);
     _inputChoices = widget.viewModel.watchInputChoices(widget.task.laborTypeId);
@@ -152,14 +150,18 @@ class _DailyReportFormViewState extends State<DailyReportFormView> {
   String? _stepError() {
     switch (_currentStep) {
       case 0:
-        return _ruleMessage(
+        return decimalCommaError([_hectareas, _horas]) ??
+            _ruleMessage(
           () => DailyReportRules.checkWork(
             hectares: parseDecimal(_hectareas),
             hours: parseDecimal(_horas),
           ),
         );
       case 1:
-        return _ruleMessage(() => DailyReportRules.checkItems(_itemQuantities));
+        return decimalCommaError(
+              [for (final item in _items) item.quantityText],
+            ) ??
+            _ruleMessage(() => DailyReportRules.checkItems(_itemQuantities));
       default:
         return null;
     }
