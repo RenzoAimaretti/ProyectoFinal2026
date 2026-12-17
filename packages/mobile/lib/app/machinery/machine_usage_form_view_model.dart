@@ -46,20 +46,13 @@ class MachineUsageFormViewModel extends ChangeNotifier {
   final MachineReader _machineReader;
   final LotReader? _lotReader;
   final LaborTypeReader? _laborTypeReader;
-  String _operatorId;
-  String? _companyId;
+  final String _operatorId;
+  final String? _companyId;
   Stream<List<MachineUsageTaskOption>>? _taskOptions;
 
+  /// Operario de la sesión. Fijo, como la firma: cada apertura del
+  /// formulario crea un view model con los de ese momento (H50).
   String get operatorId => _operatorId;
-
-  /// La sesión se restaura de forma asíncrona: el operario se actualiza al
-  /// resolverla para no registrar uso a nombre de otro usuario.
-  void setOperator(String operatorId) {
-    if (_operatorId == operatorId) return;
-    _operatorId = operatorId;
-    _taskOptions = null;
-    notifyListeners();
-  }
 
   /// Tareas asignadas al operario de la sesión: todo uso corresponde a una.
   Stream<List<Task>> get assignedTasks =>
@@ -102,14 +95,7 @@ class MachineUsageFormViewModel extends ChangeNotifier {
   }
 
   /// Whether a firm is selected, so an empty machine list can say whose.
-  bool get hasCompany => _companyId != null && _companyId!.isNotEmpty;
-
-  /// Cambia la firma activa (selector global) y refresca las máquinas.
-  void setCompany(String? companyId) {
-    if (_companyId == companyId) return;
-    _companyId = companyId;
-    notifyListeners();
-  }
+  bool get hasCompany => _companyId != null && _companyId.isNotEmpty;
 
   bool _isSaving = false;
   bool get isSaving => _isSaving;

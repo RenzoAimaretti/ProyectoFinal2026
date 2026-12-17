@@ -106,13 +106,13 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       onLogout: _sessionFlow.logout,
       tasksViewModel: deps.tasksViewModel,
       dailyReportsViewModel: deps.dailyReportsViewModel,
-      dailyReportFormViewModel: deps.dailyReportFormViewModel,
+      newDailyReportFormViewModel: deps.newDailyReportFormViewModel,
       receptionsViewModel: deps.receptionsViewModel,
-      receptionFormViewModel: deps.receptionFormViewModel,
+      newReceptionFormViewModel: deps.newReceptionFormViewModel,
       machineActivitiesViewModel: deps.machineActivitiesViewModel,
-      machineActivityFormViewModel: deps.machineActivityFormViewModel,
+      newMachineActivityFormViewModel: deps.newMachineActivityFormViewModel,
       weatherViewModel: deps.weatherViewModel,
-      machineUsageFormViewModel: deps.machineUsageFormViewModel,
+      newMachineUsageFormViewModel: deps.newMachineUsageFormViewModel,
     );
   }
 }

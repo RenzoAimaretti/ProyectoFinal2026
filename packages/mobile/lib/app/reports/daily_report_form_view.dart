@@ -90,8 +90,6 @@ class _DailyReportFormViewState extends State<DailyReportFormView> {
     _dateController = TextEditingController(text: today);
     _dateText = today;
     _initialDateText = today;
-    // Arranca limpio: descarta fotos/flag de un intento previo cancelado.
-    widget.viewModel.reset();
     // R009 when the load starts, not only on Guardar (H23).
     widget.viewModel.checkRecipe(widget.task);
     _inputChoices = widget.viewModel.watchInputChoices(widget.task.laborTypeId);

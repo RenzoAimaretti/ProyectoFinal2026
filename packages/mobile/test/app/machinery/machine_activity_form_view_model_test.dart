@@ -65,11 +65,17 @@ void main() {
     expect(notifications.last, isFalse);
   });
 
-  test('register stores the operator set via setOperator', () async {
-    final notifications = <String>[];
-    sut.addListener(() => notifications.add(sut.operatorId));
-
-    sut.setOperator('operator-2');
+  test('register stores the operator the view model was built with (H50)',
+      () async {
+    sut = MachineActivityFormViewModel(
+      registerUseCase: RegisterMachineActivityUseCase(
+        activityRepo,
+        const SystemClock(),
+      ),
+      operatorId: 'operator-2',
+      machineReader: machineReader,
+      companyReader: companyReader,
+    );
     await sut.register(MachineActivity(
       machineId: 'm-1',
       type: MachineActivityType.FUEL,
@@ -79,7 +85,6 @@ void main() {
     ));
 
     expect(sut.operatorId, 'operator-2');
-    expect(notifications.first, 'operator-2');
     final stored = await activityRepo.watchByMachine('m-1').first;
     expect(stored.single.operatorId, 'operator-2');
   });

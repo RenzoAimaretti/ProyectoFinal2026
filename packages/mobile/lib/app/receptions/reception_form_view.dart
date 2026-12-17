@@ -49,13 +49,6 @@ class _ReceptionFormViewState extends State<ReceptionFormView> {
       _items.isNotEmpty ||
       widget.viewModel.pickedPhotoPaths.isNotEmpty;
 
-  @override
-  void initState() {
-    super.initState();
-    // Arranca limpio: descarta fotos/flag de un intento previo cancelado.
-    widget.viewModel.reset();
-  }
-
   /// Rebuilds the leave guard while the operator edits the date.
   void _onDateChanged() => setState(() {});
 

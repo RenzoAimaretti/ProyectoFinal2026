@@ -98,6 +98,14 @@ class DailyReportFormViewModel extends ChangeNotifier {
     return controller.stream;
   }
 
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
   /// Nombre del lote para el encabezado de resumen (cae al id si no resuelve).
   Future<String> lotName(String lotId) async =>
       (await _lotReader.getById(lotId))?.name ?? lotId;
@@ -123,7 +131,8 @@ class DailyReportFormViewModel extends ChangeNotifier {
     } on LotWithoutRecipeException catch (error) {
       message = error.message;
     }
-    if (message == _recipeBlockMessage) return;
+    // The screen that owns this view model may have closed meanwhile (H50).
+    if (_disposed || message == _recipeBlockMessage) return;
     _recipeBlockMessage = message;
     notifyListeners();
   }
@@ -143,16 +152,6 @@ class DailyReportFormViewModel extends ChangeNotifier {
     _pickedPhotoPaths
       ..clear()
       ..addAll(paths);
-    notifyListeners();
-  }
-
-  /// Restablece el estado transitorio (fotos capturadas y flag de guardado)
-  /// al abrir una instancia nueva del formulario, para no arrastrar fotos de
-  /// un intento previo cancelado.
-  void reset() {
-    _pickedPhotoPaths.clear();
-    _isSaving = false;
-    _recipeBlockMessage = null;
     notifyListeners();
   }
 

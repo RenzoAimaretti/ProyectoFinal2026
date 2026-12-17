@@ -134,7 +134,6 @@ class AppDependencies {
       companyFilters: [
         (companyId) => dailyReportsViewModel.setCompany(companyId),
         (companyId) => machineActivitiesViewModel.setCompany(companyId),
-        (companyId) => machineUsageFormViewModel.setCompany(companyId),
       ],
     );
 
@@ -186,18 +185,22 @@ class AppDependencies {
     dailyReportsViewModel = DailyReportsViewModel(
       ListDailyReportsUseCase(dailyReportRepository),
     );
-    dailyReportFormViewModel = DailyReportFormViewModel(
-      createUseCase: CreateDailyReportUseCase(
-        dailyReportRepository,
-        recipeReader,
-        taskReader,
-        clock,
-      ),
+    // Each form screen builds its own view model when it opens and disposes
+    // it when it closes (H50); the use cases and readers are shared.
+    final createDailyReportUseCase = CreateDailyReportUseCase(
+      dailyReportRepository,
+      recipeReader,
+      taskReader,
+      clock,
+    );
+    final recipeRequirement = RecipeRequirement(recipeReader);
+    newDailyReportFormViewModel = () => DailyReportFormViewModel(
+      createUseCase: createDailyReportUseCase,
       inputReader: inputReader,
       lotReader: lotReader,
       laborTypeReader: laborTypeReader,
       laborTypeCategoryReader: laborTypeCategoryReader,
-      recipeRequirement: RecipeRequirement(recipeReader),
+      recipeRequirement: recipeRequirement,
       addPhotoUseCase: addPhotoUseCase,
       photoPickerService: photoPickerService,
     );
@@ -207,14 +210,19 @@ class AppDependencies {
     receptionsViewModel = ReceptionsViewModel(
       ListReceptionsUseCase(receptionRepository),
     );
-    receptionFormViewModel = ReceptionFormViewModel(
-      createUseCase: CreateReceptionUseCase(receptionRepository, clock),
-      clientReader: clientReader,
-      inputReader: inputReader,
-      addPhotoUseCase: addPhotoUseCase,
-      photoPickerService: photoPickerService,
-      operatorId: _initialOperatorId,
+    final createReceptionUseCase = CreateReceptionUseCase(
+      receptionRepository,
+      clock,
     );
+    newReceptionFormViewModel = ({required String operatorId}) =>
+        ReceptionFormViewModel(
+          createUseCase: createReceptionUseCase,
+          clientReader: clientReader,
+          inputReader: inputReader,
+          addPhotoUseCase: addPhotoUseCase,
+          photoPickerService: photoPickerService,
+          operatorId: operatorId,
+        );
 
     // Machinery activities (CUU08) and usage per task (R021).
     final machineActivityRepository = DriftMachineActivityRepository(db);
@@ -230,27 +238,33 @@ class AppDependencies {
         machineReader,
       ),
     );
-    machineActivityFormViewModel = MachineActivityFormViewModel(
-      registerUseCase: RegisterMachineActivityUseCase(
-        machineActivityRepository,
-        clock,
-      ),
-      machineReader: machineReader,
-      companyReader: companyReader,
-      operatorId: _initialOperatorId,
+    final registerMachineActivityUseCase = RegisterMachineActivityUseCase(
+      machineActivityRepository,
+      clock,
     );
-    machineUsageFormViewModel = MachineUsageFormViewModel(
-      registerUseCase: RegisterMachineUsageUseCase(
-        machineUsageRepository,
-        taskReader,
-        clock,
-      ),
-      taskReader: taskReader,
-      machineReader: machineReader,
-      lotReader: lotReader,
-      laborTypeReader: laborTypeReader,
-      operatorId: _initialOperatorId,
+    newMachineActivityFormViewModel = ({required String operatorId}) =>
+        MachineActivityFormViewModel(
+          registerUseCase: registerMachineActivityUseCase,
+          machineReader: machineReader,
+          companyReader: companyReader,
+          operatorId: operatorId,
+        );
+    final registerMachineUsageUseCase = RegisterMachineUsageUseCase(
+      machineUsageRepository,
+      taskReader,
+      clock,
     );
+    newMachineUsageFormViewModel =
+        ({required String operatorId, String? companyId}) =>
+            MachineUsageFormViewModel(
+              registerUseCase: registerMachineUsageUseCase,
+              taskReader: taskReader,
+              machineReader: machineReader,
+              lotReader: lotReader,
+              laborTypeReader: laborTypeReader,
+              operatorId: operatorId,
+              companyId: companyId,
+            );
 
     // Outbox badges: pending rows, and rows the server rejected (H28) with
     // the "Envíos con error" list. A retry does not change the queue size, so
@@ -300,11 +314,6 @@ class AppDependencies {
       connectivityChanges: connectivity.onConnectivityChanged.map(anyNetwork),
       checkOnline: () async =>
           anyNetwork(await connectivity.checkConnectivity()),
-      operatorTargets: [
-        receptionFormViewModel.setOperator,
-        machineActivityFormViewModel.setOperator,
-        machineUsageFormViewModel.setOperator,
-      ],
       logoutResets: [
         // The weather card must not show the previous user's reading (the
         // logout already deleted the local cache).
@@ -315,10 +324,6 @@ class AppDependencies {
       ],
     );
   }
-
-  /// Operator id the forms start with, until a session is adopted and sets
-  /// the signed-in user.
-  static const _initialOperatorId = 'demo-operario';
 
   final AppDatabase _database;
   final bool _ownsDatabase;
@@ -331,12 +336,24 @@ class AppDependencies {
   late final LoginViewModel loginViewModel;
   late final TasksViewModel tasksViewModel;
   late final DailyReportsViewModel dailyReportsViewModel;
-  late final DailyReportFormViewModel dailyReportFormViewModel;
   late final ReceptionsViewModel receptionsViewModel;
-  late final ReceptionFormViewModel receptionFormViewModel;
   late final MachineActivitiesViewModel machineActivitiesViewModel;
-  late final MachineActivityFormViewModel machineActivityFormViewModel;
-  late final MachineUsageFormViewModel machineUsageFormViewModel;
+
+  /// Form view model factories (H50): the screen that calls one owns the
+  /// result and disposes it when it closes. They take the session's current
+  /// operator (and firm, for the usage form) at that moment.
+  late final DailyReportFormViewModel Function() newDailyReportFormViewModel;
+  late final ReceptionFormViewModel Function({required String operatorId})
+  newReceptionFormViewModel;
+  late final MachineActivityFormViewModel Function({
+    required String operatorId,
+  })
+  newMachineActivityFormViewModel;
+  late final MachineUsageFormViewModel Function({
+    required String operatorId,
+    String? companyId,
+  })
+  newMachineUsageFormViewModel;
   late final WeatherViewModel weatherViewModel;
   late final RejectedSyncViewModel rejectedSyncViewModel;
   late final Stream<int> pendingSyncCount;
@@ -409,11 +426,7 @@ class AppDependencies {
     loginViewModel.dispose();
     dailyReportsViewModel.dispose();
     machineActivitiesViewModel.dispose();
-    dailyReportFormViewModel.dispose();
-    receptionFormViewModel.dispose();
-    machineActivityFormViewModel.dispose();
     weatherViewModel.dispose();
-    machineUsageFormViewModel.dispose();
     if (_ownsDatabase) _database.close();
     for (final close in _closeHttpClients) {
       close();

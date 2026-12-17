@@ -26,18 +26,11 @@ class MachineActivityFormViewModel extends ChangeNotifier {
   final RegisterMachineActivityUseCase _registerUseCase;
   final MachineReader _machineReader;
   final CompanyReader _companyReader;
-  String _operatorId;
+  final String _operatorId;
 
-  /// Operario de la sesión a cuyo nombre se registra la actividad.
+  /// Operario de la sesión a cuyo nombre se registra la actividad. Fijo: cada
+  /// apertura del formulario crea un view model con el de ese momento (H50).
   String get operatorId => _operatorId;
-
-  /// La sesión se restaura de forma asíncrona: el operario se actualiza al
-  /// resolverla para no registrar la actividad a nombre de otro usuario.
-  void setOperator(String operatorId) {
-    if (_operatorId == operatorId) return;
-    _operatorId = operatorId;
-    notifyListeners();
-  }
 
   // ── Catálogos (streams de drift) ────────────────────────────────────────
 

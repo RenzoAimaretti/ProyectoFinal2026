@@ -444,7 +444,8 @@ void main() {
         taskReader: tasks,
         machineReader: reader,
         operatorId: 'operator-1',
-      )..setCompany(companyId);
+        companyId: companyId,
+      );
       await tester.pumpWidget(MaterialApp(
         home: MachineUsageFormView(viewModel: viewModel),
       ));

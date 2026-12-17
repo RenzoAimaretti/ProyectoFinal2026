@@ -35,18 +35,11 @@ class ReceptionFormViewModel extends ChangeNotifier {
   final InputReader _inputReader;
   final AddPhotoUseCase _addPhotoUseCase;
   final PhotoPicker _photoPickerService;
-  String _operatorId;
+  final String _operatorId;
 
-  /// Operario de la sesión a cuyo nombre se registra la recepción.
+  /// Operario de la sesión a cuyo nombre se registra la recepción. Fijo: cada
+  /// apertura del formulario crea un view model con el de ese momento (H50).
   String get operatorId => _operatorId;
-
-  /// La sesión se restaura de forma asíncrona: el operario se actualiza al
-  /// resolverla para no registrar la recepción a nombre de otro usuario.
-  void setOperator(String operatorId) {
-    if (_operatorId == operatorId) return;
-    _operatorId = operatorId;
-    notifyListeners();
-  }
 
   // ── Catálogos (streams de drift) ────────────────────────────────────────
 
@@ -69,15 +62,6 @@ class ReceptionFormViewModel extends ChangeNotifier {
     _pickedPhotoPaths
       ..clear()
       ..addAll(paths);
-    notifyListeners();
-  }
-
-  /// Restablece el estado transitorio (fotos capturadas y flag de guardado)
-  /// al abrir una instancia nueva del formulario, para no arrastrar fotos de
-  /// un intento previo cancelado.
-  void reset() {
-    _pickedPhotoPaths.clear();
-    _isSaving = false;
     notifyListeners();
   }
 
