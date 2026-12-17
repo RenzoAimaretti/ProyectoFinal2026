@@ -140,7 +140,7 @@ class CustomDropdown<T> extends StatelessWidget {
         ),
         errorText: errorText,
       ),
-      dropdownColor: context.colorScheme.surface,
+      dropdownColor: context.colorScheme.surfaceContainerLowest,
     );
   }
 }

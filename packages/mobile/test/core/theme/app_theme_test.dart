@@ -3,9 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/core/theme/app_theme.dart';
 import 'package:mobile/core/theme/theme_context.dart';
 
-/// Pins every theme value to what the screens showed before they started
-/// reading the theme (H53), so moving them to `Theme.of(context)` is proven
-/// to change nothing. A palette change (H9) updates these values on purpose.
+/// Pins every theme value, so a theme change is always deliberate. The
+/// values follow the web's palette and fonts (H9): Inter for the body,
+/// Fraunces for display, headline and title styles.
 void main() {
   late ThemeData theme;
 
@@ -64,52 +64,52 @@ void main() {
 
     expect(s.brightness, Brightness.light);
     expect(actual, const <String, Color>{
-      'primary': Color(0xFF2E6F40),
+      'primary': Color(0xFF3A7D44),
       'onPrimary': Color(0xFFFFFFFF),
-      'primaryContainer': Color(0xFFB7F0C5),
-      'onPrimaryContainer': Color(0xFF002109),
-      'primaryFixed': Color(0xFF2E6F40),
-      'primaryFixedDim': Color(0xFF2E6F40),
+      'primaryContainer': Color(0xFFE8EFE6),
+      'onPrimaryContainer': Color(0xFF1A3323),
+      'primaryFixed': Color(0xFF3A7D44),
+      'primaryFixedDim': Color(0xFF3A7D44),
       'onPrimaryFixed': Color(0xFFFFFFFF),
       'onPrimaryFixedVariant': Color(0xFFFFFFFF),
-      'secondary': Color(0xFF795548),
+      'secondary': Color(0xFFC8754F),
       'onSecondary': Color(0xFFFFFFFF),
-      'secondaryContainer': Color(0xFFEFEBE9),
-      'onSecondaryContainer': Color(0xFF3E2723),
-      'secondaryFixed': Color(0xFF795548),
-      'secondaryFixedDim': Color(0xFF795548),
+      'secondaryContainer': Color(0xFFF6E9E3),
+      'onSecondaryContainer': Color(0xFF9C4F2F),
+      'secondaryFixed': Color(0xFFC8754F),
+      'secondaryFixedDim': Color(0xFFC8754F),
       'onSecondaryFixed': Color(0xFFFFFFFF),
       'onSecondaryFixedVariant': Color(0xFFFFFFFF),
-      'tertiary': Color(0xFF795548),
+      'tertiary': Color(0xFFC8754F),
       'onTertiary': Color(0xFFFFFFFF),
-      'tertiaryContainer': Color(0xFF795548),
+      'tertiaryContainer': Color(0xFFC8754F),
       'onTertiaryContainer': Color(0xFFFFFFFF),
-      'tertiaryFixed': Color(0xFF795548),
-      'tertiaryFixedDim': Color(0xFF795548),
+      'tertiaryFixed': Color(0xFFC8754F),
+      'tertiaryFixedDim': Color(0xFFC8754F),
       'onTertiaryFixed': Color(0xFFFFFFFF),
       'onTertiaryFixedVariant': Color(0xFFFFFFFF),
-      'error': Color(0xFFD32F2F),
+      'error': Color(0xFF9C4F2F),
       'onError': Color(0xFFFFFFFF),
-      'errorContainer': Color(0xFFD32F2F),
+      'errorContainer': Color(0xFF9C4F2F),
       'onErrorContainer': Color(0xFFFFFFFF),
-      'surface': Color(0xFFFBFDF7),
-      'onSurface': Color(0xFF1C1B1F),
-      'surfaceDim': Color(0xFFFBFDF7),
-      'surfaceBright': Color(0xFFFBFDF7),
-      'surfaceContainerLowest': Color(0xFFFBFDF7),
-      'surfaceContainerLow': Color(0xFFFBFDF7),
-      'surfaceContainer': Color(0xFFFBFDF7),
-      'surfaceContainerHigh': Color(0xFFFBFDF7),
-      'surfaceContainerHighest': Color(0xFFFBFDF7),
-      'onSurfaceVariant': Color(0xFF49454F),
-      'outline': Color(0xFF79747E),
-      'outlineVariant': Color(0xFFCAC4D0),
+      'surface': Color(0xFFF4F5F1),
+      'onSurface': Color(0xFF151A20),
+      'surfaceDim': Color(0xFFF4F5F1),
+      'surfaceBright': Color(0xFFF4F5F1),
+      'surfaceContainerLowest': Color(0xFFFFFFFF),
+      'surfaceContainerLow': Color(0xFFF4F5F1),
+      'surfaceContainer': Color(0xFFF4F5F1),
+      'surfaceContainerHigh': Color(0xFFF4F5F1),
+      'surfaceContainerHighest': Color(0xFFF4F5F1),
+      'onSurfaceVariant': Color(0xFF545F6B),
+      'outline': Color(0xFFCED6CB),
+      'outlineVariant': Color(0xFFE3E7E0),
       'shadow': Color(0xFF000000),
       'scrim': Color(0xFF000000),
-      'inverseSurface': Color(0xFF1C1B1F),
-      'onInverseSurface': Color(0xFFFBFDF7),
+      'inverseSurface': Color(0xFF151A20),
+      'onInverseSurface': Color(0xFFF4F5F1),
       'inversePrimary': Color(0xFFFFFFFF),
-      'surfaceTint': Color(0xFF2E6F40),
+      'surfaceTint': Color(0xFF3A7D44),
     });
   });
 
@@ -131,7 +131,8 @@ void main() {
     String describe(TextStyle? s) =>
         'size=${s!.fontSize} weight=${s.fontWeight?.value} '
         'spacing=${s.letterSpacing} height=${s.height} '
-        'color=${s.color?.toARGB32().toRadixString(16)}';
+        'color=${s.color?.toARGB32().toRadixString(16)} '
+        'family=${s.fontFamily}';
 
     expect(
       <String, String>{
@@ -153,35 +154,35 @@ void main() {
       },
       <String, String>{
         'displayLarge':
-            'size=57.0 weight=400 spacing=-0.25 height=1.12 color=ff1c1b1f',
+            'size=57.0 weight=400 spacing=-0.25 height=1.12 color=ff151a20 family=Inter',
         'displayMedium':
-            'size=45.0 weight=400 spacing=0.0 height=1.16 color=ff1c1b1f',
+            'size=45.0 weight=400 spacing=0.0 height=1.16 color=ff151a20 family=Inter',
         'displaySmall':
-            'size=36.0 weight=400 spacing=0.0 height=1.22 color=ff1c1b1f',
+            'size=36.0 weight=400 spacing=0.0 height=1.22 color=ff151a20 family=Inter',
         'headlineLarge':
-            'size=32.0 weight=400 spacing=0.0 height=1.25 color=ff1c1b1f',
+            'size=32.0 weight=400 spacing=0.0 height=1.25 color=ff151a20 family=Inter',
         'headlineMedium':
-            'size=28.0 weight=400 spacing=0.0 height=1.29 color=ff1c1b1f',
+            'size=28.0 weight=400 spacing=0.0 height=1.29 color=ff151a20 family=Inter',
         'headlineSmall':
-            'size=24.0 weight=400 spacing=0.0 height=1.33 color=ff1c1b1f',
+            'size=24.0 weight=400 spacing=0.0 height=1.33 color=ff151a20 family=Inter',
         'titleLarge':
-            'size=22.0 weight=400 spacing=0.0 height=1.27 color=ff1c1b1f',
+            'size=22.0 weight=400 spacing=0.0 height=1.27 color=ff151a20 family=Inter',
         'titleMedium':
-            'size=16.0 weight=500 spacing=0.15 height=1.5 color=ff1c1b1f',
+            'size=16.0 weight=500 spacing=0.15 height=1.5 color=ff151a20 family=Inter',
         'titleSmall':
-            'size=14.0 weight=500 spacing=0.1 height=1.43 color=ff1c1b1f',
+            'size=14.0 weight=500 spacing=0.1 height=1.43 color=ff151a20 family=Inter',
         'bodyLarge':
-            'size=16.0 weight=400 spacing=0.5 height=1.5 color=ff1c1b1f',
+            'size=16.0 weight=400 spacing=0.5 height=1.5 color=ff151a20 family=Inter',
         'bodyMedium':
-            'size=14.0 weight=400 spacing=0.25 height=1.43 color=ff1c1b1f',
+            'size=14.0 weight=400 spacing=0.25 height=1.43 color=ff151a20 family=Inter',
         'bodySmall':
-            'size=12.0 weight=400 spacing=0.4 height=1.33 color=ff1c1b1f',
+            'size=12.0 weight=400 spacing=0.4 height=1.33 color=ff151a20 family=Inter',
         'labelLarge':
-            'size=14.0 weight=500 spacing=0.1 height=1.43 color=ff1c1b1f',
+            'size=14.0 weight=500 spacing=0.1 height=1.43 color=ff151a20 family=Inter',
         'labelMedium':
-            'size=12.0 weight=500 spacing=0.5 height=1.33 color=ff1c1b1f',
+            'size=12.0 weight=500 spacing=0.5 height=1.33 color=ff151a20 family=Inter',
         'labelSmall':
-            'size=11.0 weight=500 spacing=0.5 height=1.45 color=ff1c1b1f',
+            'size=11.0 weight=500 spacing=0.5 height=1.45 color=ff151a20 family=Inter',
       },
     );
   });
@@ -217,31 +218,31 @@ void main() {
         'firmColors': p.firmColors.map(one).join(','),
       },
       <String, String>{
-        'success': 'ff2e7d32/ffe8f5e9',
-        'warning': 'ffed6c02/fffff3e0',
-        'info': 'ff0288d1/ffe1f5fe',
-        'error': 'ffd32f2f/ffffebee',
-        'danger': 'ffc62828/fffff5f5',
-        'approved': 'ff2e7d32/ffe8f5e9',
-        'pending': 'ffed6c02/fffff3e0',
-        'rejected': 'ffd32f2f/ffffebee',
-        'taskInProgress': 'ff0288d1/ffe1f5fe',
-        'taskCompleted': 'ff2e7d32/ffe8f5e9',
-        'taskCancelled': 'ffd32f2f/ffffebee',
-        'syncPending': 'ffed6c02/fffff3e0',
-        'syncSynced': 'ff2e7d32/ffe8f5e9',
-        'syncFailed': 'ffc62828/fffff5f5',
-        'online': 'ff0288d1/ffe1f5fe',
-        'offline': 'ffd32f2f/ffffebee',
-        'surfaceContainer': 'fff1f5ed',
-        'surfaceContainerHigh': 'ffe6eae2',
-        'primaryStrong': 'ff1b4d2a',
-        'firmColors': 'ff2e6f40,ff795548,ff0288d1,ff6a1b9a,ffb26500',
+        'success': 'ff2f6b38/ffe8efe6',
+        'warning': 'ff8a6a12/fff6efdc',
+        'info': 'ff2f6b38/ffe8efe6',
+        'error': 'ff9c4f2f/fff6e9e3',
+        'danger': 'ff9c4f2f/fff6e9e3',
+        'approved': 'ff2f6b38/ffe8efe6',
+        'pending': 'ff8a6a12/fff6efdc',
+        'rejected': 'ff9c4f2f/fff6e9e3',
+        'taskInProgress': 'ff2f6b38/ffe8efe6',
+        'taskCompleted': 'ff2f6b38/ffe8efe6',
+        'taskCancelled': 'ff9c4f2f/fff6e9e3',
+        'syncPending': 'ff8a6a12/fff6efdc',
+        'syncSynced': 'ff2f6b38/ffe8efe6',
+        'syncFailed': 'ff9c4f2f/fff6e9e3',
+        'online': 'ff2f6b38/ffe8efe6',
+        'offline': 'ff9c4f2f/fff6e9e3',
+        'surfaceContainer': 'ffeceee8',
+        'surfaceContainerHigh': 'ffe3e7e0',
+        'primaryStrong': 'ff2f6b38',
+        'firmColors': 'ff3a7d44,ffc8754f,ff6b8f4e,ffb9821a,ff545f6b',
       },
     );
   });
 
-  test('the text style extension keeps every size and only sets the size', () {
+  test('the text style extension keeps every size and the display face', () {
     final s = theme.extension<AppTextStyles>()!;
 
     expect(
@@ -255,9 +256,9 @@ void main() {
         'caption': s.caption,
       },
       const <String, TextStyle>{
-        'display': TextStyle(fontSize: 28),
-        'headline': TextStyle(fontSize: 24),
-        'title': TextStyle(fontSize: 16),
+        'display': TextStyle(fontFamily: 'Fraunces', fontSize: 28),
+        'headline': TextStyle(fontFamily: 'Fraunces', fontSize: 24),
+        'title': TextStyle(fontFamily: 'Fraunces', fontSize: 16),
         'emphasis': TextStyle(fontSize: 15),
         'body': TextStyle(fontSize: 14),
         'label': TextStyle(fontSize: 13),

@@ -39,7 +39,7 @@ class SecondaryButton extends StatelessWidget {
         minimumSize: const Size(0, 48),
         padding: const EdgeInsets.symmetric(horizontal: 24),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(8),
         ),
       ),
       child: child,

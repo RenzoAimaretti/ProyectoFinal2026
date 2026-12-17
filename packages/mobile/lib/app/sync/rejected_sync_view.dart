@@ -132,7 +132,7 @@ class _RejectedSyncCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final date = item.date;
     return Material(
-      color: context.colorScheme.surface,
+      color: context.colorScheme.surfaceContainerLowest,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
         side: BorderSide(color: context.colorScheme.outlineVariant),

@@ -48,7 +48,7 @@ void main() {
           .ancestor(of: find.byType(ListTile), matching: find.byType(Material))
           .first,
     );
-    expect(nearestMaterial.color, AppColors.surface);
+    expect(nearestMaterial.color, AppColors.card);
     expect(nearestMaterial.clipBehavior, Clip.antiAlias);
     expect(nearestMaterial.shape, isA<RoundedRectangleBorder>());
 

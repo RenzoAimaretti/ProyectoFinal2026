@@ -183,7 +183,7 @@ class _TaskTile extends StatelessWidget {
       ),
       title: Text(
         title,
-        style: context.textStyles.body.copyWith(
+        style: context.textStyles.title.copyWith(
           fontWeight: FontWeight.w600,
           color: context.colorScheme.onSurface,
         ),

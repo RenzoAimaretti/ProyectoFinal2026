@@ -86,7 +86,7 @@ class _ReceptionTile extends StatelessWidget {
       ),
       title: Text(
         reception.clientName,
-        style: context.textStyles.body.copyWith(
+        style: context.textStyles.title.copyWith(
           fontWeight: FontWeight.w600,
           color: context.colorScheme.onSurface,
         ),

@@ -94,6 +94,9 @@ abstract final class AppTheme {
         backgroundColor: AppColors.primary,
         foregroundColor: AppColors.onPrimary,
         elevation: 2,
+        focusElevation: 2,
+        hoverElevation: 3,
+        highlightElevation: 3,
         shape: CircleBorder(),
       ),
 
@@ -150,6 +153,33 @@ abstract final class AppTheme {
           side: const BorderSide(color: AppColors.outlineVariant),
         ),
         margin: EdgeInsets.zero,
+      ),
+
+      // ── NavigationBar ─────────────────────────────────────────────────
+      // Selected tab in the brand green wash (the web's active nav pill),
+      // not Material's secondary container (terracotta here).
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: AppColors.card,
+        indicatorColor: AppColors.primaryContainer,
+        surfaceTintColor: Colors.transparent,
+        iconTheme: WidgetStateProperty.resolveWith(
+          (states) => IconThemeData(
+            color: states.contains(WidgetState.selected)
+                ? AppColors.primaryDark
+                : AppColors.onSurfaceVariant,
+          ),
+        ),
+        labelTextStyle: WidgetStateProperty.resolveWith(
+          (states) => TextStyle(
+            fontSize: 12,
+            fontWeight: states.contains(WidgetState.selected)
+                ? FontWeight.w600
+                : FontWeight.w500,
+            color: states.contains(WidgetState.selected)
+                ? AppColors.primaryDark
+                : AppColors.onSurfaceVariant,
+          ),
+        ),
       ),
 
       // ── Divider ───────────────────────────────────────────────────────

@@ -539,7 +539,7 @@ class _DailyReportFormViewState extends State<DailyReportFormView> {
             width: double.infinity,
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: context.colorScheme.surface,
+              color: context.colorScheme.surfaceContainerLowest,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: context.colorScheme.outlineVariant),
             ),

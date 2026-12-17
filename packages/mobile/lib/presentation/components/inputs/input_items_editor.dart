@@ -151,7 +151,7 @@ class _InputItemsEditorState extends State<InputItemsEditor> {
       key: ValueKey(line),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: context.colorScheme.surface,
+        color: context.colorScheme.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: context.colorScheme.outlineVariant),
       ),

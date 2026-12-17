@@ -98,7 +98,7 @@ class _ActivityTile extends StatelessWidget {
       ),
       title: Text(
         activity.machineName,
-        style: context.textStyles.body.copyWith(
+        style: context.textStyles.title.copyWith(
           fontWeight: FontWeight.w600,
           color: context.colorScheme.onSurface,
         ),
