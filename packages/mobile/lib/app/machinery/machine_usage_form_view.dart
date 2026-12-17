@@ -251,7 +251,13 @@ class _MachineUsageFormViewState extends State<MachineUsageFormView> {
         final machines = snapshot.data ?? const <Machine>[];
         return CustomDropdown<String>(
           label: 'Máquina',
-          hint: 'Seleccionar máquina...',
+          // An empty list disables the dropdown, so say why instead of
+          // inviting a pick that cannot happen.
+          hint: machines.isNotEmpty
+              ? 'Seleccionar máquina...'
+              : widget.viewModel.hasCompany
+                  ? 'No hay máquinas activas para esta firma'
+                  : 'No hay máquinas activas',
           items: machines
               .map(
                 (machine) => DropdownMenuItem<String>(

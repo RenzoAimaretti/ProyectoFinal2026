@@ -412,4 +412,76 @@ void main() {
       expect(find.text('Abrir'), findsOneWidget);
     });
   });
+
+  group('the firm has no active machine', () {
+    Future<void> pumpWith(
+      WidgetTester tester, {
+      String? companyId,
+      List<Machine> machines = const [],
+    }) async {
+      final tasks = FakeTaskReader()
+        ..seed(const Task(
+          id: 'task-1',
+          lotId: 'lot-1',
+          laborTypeId: 'labor-1',
+          status: TaskStatus.IN_PROGRESS,
+        ));
+      final reader = FakeMachineReader();
+      machines.forEach(reader.seed);
+      final viewModel = MachineUsageFormViewModel(
+        registerUseCase: RegisterMachineUsageUseCase(
+          FakeMachineUsageRepository(),
+          tasks,
+          const SystemClock(),
+        ),
+        taskReader: tasks,
+        machineReader: reader,
+        operatorId: 'operator-1',
+      )..setCompany(companyId);
+      await tester.pumpWidget(MaterialApp(
+        home: MachineUsageFormView(viewModel: viewModel),
+      ));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a firm with no active machine says so in the dropdown',
+        (tester) async {
+      final now = DateTime(2026);
+      await pumpWith(tester, companyId: 'company-2', machines: [
+        Machine(
+          id: 'machine-1', companyId: 'company-1', name: 'Tractor',
+          status: MachineStatus.ACTIVE, createdAt: now, updatedAt: now,
+          version: 1, deleted: false,
+        ),
+      ]);
+
+      expect(
+        find.text('No hay máquinas activas para esta firma'),
+        findsOneWidget,
+      );
+      expect(find.text('Seleccionar máquina...'), findsNothing);
+    });
+
+    testWidgets('with no firm chosen and no machine, it says none is active',
+        (tester) async {
+      await pumpWith(tester);
+
+      expect(find.text('No hay máquinas activas'), findsOneWidget);
+      expect(find.text('Seleccionar máquina...'), findsNothing);
+    });
+
+    testWidgets('with machines, the hint still asks to pick one',
+        (tester) async {
+      final now = DateTime(2026);
+      await pumpWith(tester, companyId: 'company-1', machines: [
+        Machine(
+          id: 'machine-1', companyId: 'company-1', name: 'Tractor',
+          status: MachineStatus.ACTIVE, createdAt: now, updatedAt: now,
+          version: 1, deleted: false,
+        ),
+      ]);
+
+      expect(find.text('Seleccionar máquina...'), findsOneWidget);
+    });
+  });
 }

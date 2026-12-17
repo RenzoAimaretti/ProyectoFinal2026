@@ -203,6 +203,15 @@ class CatalogSeeder {
         brand: const Value('Metalfor'),
         status: MachineStatus.ACTIVE.name,
       ),
+      // Every demo firm needs an active machine, or usage cannot be logged
+      // while it is selected.
+      MachinesCompanion.insert(
+        id: const Value('machine-tractor-tufoni'),
+        companyId: 'comp-eliggi-tufoni',
+        name: 'Tractor Pauny 280',
+        brand: const Value('Pauny'),
+        status: MachineStatus.ACTIVE.name,
+      ),
     ]);
   }
 

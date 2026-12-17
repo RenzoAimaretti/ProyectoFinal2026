@@ -101,6 +101,9 @@ class MachineUsageFormViewModel extends ChangeNotifier {
     );
   }
 
+  /// Whether a firm is selected, so an empty machine list can say whose.
+  bool get hasCompany => _companyId != null && _companyId!.isNotEmpty;
+
   /// Cambia la firma activa (selector global) y refresca las máquinas.
   void setCompany(String? companyId) {
     if (_companyId == companyId) return;
