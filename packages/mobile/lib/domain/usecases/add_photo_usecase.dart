@@ -39,7 +39,53 @@ class AddPhotoUseCase {
       localPath: storedPath,
       orderIndex: orderIndex,
     );
-    await _photoRepository.add(photo);
+    try {
+      await _photoRepository.add(photo);
+    } catch (_) {
+      // H41: a copy without its row would never be cleaned up.
+      await _discard([storedPath]);
+      rethrow;
+    }
     return photo;
+  }
+
+  /// Saves a new entity together with its photos (R008, H40).
+  ///
+  /// Copies [sourcePaths] to app storage first, then calls [saveOwner] with
+  /// the stored paths, in the same order; [saveOwner] must write the entity
+  /// and its photo rows in one transaction. If a copy or [saveOwner] fails,
+  /// every file copied here is deleted and the error is rethrown, so a failed
+  /// save leaves nothing behind and can simply be retried.
+  Future<T> attachToNewEntity<T>({
+    required PhotoEntityType entityType,
+    required List<String> sourcePaths,
+    required Future<T> Function(List<String> storedPaths) saveOwner,
+  }) async {
+    if (sourcePaths.length > maxPhotosPerEntity) {
+      // The entity has no id yet.
+      throw MaxPhotosExceededException(entityType, 'new');
+    }
+
+    final storedPaths = <String>[];
+    try {
+      for (final sourcePath in sourcePaths) {
+        storedPaths.add(await _storage.copyToAppDocs(sourcePath));
+      }
+      return await saveOwner(List.unmodifiable(storedPaths));
+    } catch (_) {
+      await _discard(storedPaths);
+      rethrow;
+    }
+  }
+
+  /// Best-effort cleanup: a failed delete must not hide the original error.
+  Future<void> _discard(List<String> storedPaths) async {
+    for (final path in storedPaths) {
+      try {
+        await _storage.deleteFile(path);
+      } catch (_) {
+        // The original failure is the one the caller needs to see.
+      }
+    }
   }
 }

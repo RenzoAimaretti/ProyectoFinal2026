@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/app/receptions/reception_form_view_model.dart';
 import 'package:mobile/domain/models/enums.dart';
@@ -6,6 +8,7 @@ import 'package:mobile/domain/usecases/add_photo_usecase.dart';
 import 'package:mobile/domain/usecases/create_reception_usecase.dart';
 
 import '../../domain/usecases/fakes.dart';
+import '../photo_picker_fakes.dart';
 
 void main() {
   late FakeReceptionRepository receptionRepo;
@@ -13,22 +16,23 @@ void main() {
   late FakeInputReader inputReader;
   late FakePhotoRepository photoRepo;
   late FakePhotoStorageRepository photoStorage;
-  late FakePhotoPickerService photoPicker;
+  late FakePhotoPicker photoPicker;
   late ReceptionFormViewModel sut;
 
   setUp(() {
-    receptionRepo = FakeReceptionRepository();
+    photoRepo = FakePhotoRepository();
+    receptionRepo = FakeReceptionRepository(photos: photoRepo);
     clientReader = FakeClientReader();
     inputReader = FakeInputReader();
-    photoRepo = FakePhotoRepository();
     photoStorage = FakePhotoStorageRepository();
-    photoPicker = FakePhotoPickerService();
+    photoPicker = FakePhotoPicker();
 
     final createUseCase = CreateReceptionUseCase(receptionRepo);
     final addPhotoUseCase = AddPhotoUseCase(photoRepo, photoStorage);
 
     sut = ReceptionFormViewModel(
       createUseCase: createUseCase,
+      operatorId: 'op-1',
       clientReader: clientReader,
       inputReader: inputReader,
       addPhotoUseCase: addPhotoUseCase,
@@ -64,6 +68,25 @@ void main() {
     expect(sut.isSaving, isFalse);
   });
 
+  test('create stores the operator set via setOperator', () async {
+    final notifications = <String>[];
+    sut.addListener(() => notifications.add(sut.operatorId));
+
+    sut.setOperator('operator-2');
+    await sut.create(
+      clientId: 'client-1',
+      date: DateTime(2026, 6, 15),
+      items: const [
+        ReceptionItem(inputId: 'input-1', quantity: 50.0, unit: 'L'),
+      ],
+    );
+
+    expect(sut.operatorId, 'operator-2');
+    expect(notifications.first, 'operator-2');
+    final stored = await receptionRepo.watchAll().first;
+    expect(stored.single.operatorId, 'operator-2');
+  });
+
   test('create delega a use case, persiste fotos y limpia temporales', () async {
     sut.setPickedPhotos(['/tmp/remito.jpg']);
 
@@ -93,5 +116,50 @@ void main() {
     // Temporales limpiados.
     expect(sut.pickedPhotoPaths, isEmpty);
     expect(sut.isSaving, isFalse);
+  });
+  group('H40: saving with photos is atomic', () {
+    Future<void> save() => sut.create(
+          clientId: 'client-1',
+          date: DateTime(2026, 6, 15),
+          items: const [
+            ReceptionItem(inputId: 'input-1', quantity: 50.0, unit: 'L'),
+          ],
+        );
+
+    test('a failed photo copy leaves no reception, no photo and no copied file',
+        () async {
+      sut.setPickedPhotos(['/tmp/a.jpg', '/tmp/b.jpg']);
+      photoStorage.copyErrors['/tmp/b.jpg'] =
+          const FileSystemException('No space left on device');
+
+      await expectLater(save(), throwsA(isA<FileSystemException>()));
+
+      expect(await receptionRepo.watchAll().first, isEmpty);
+      expect(await photoRepo.countByEntity(PhotoEntityType.RECEPTION, 'rec-1'),
+          0);
+      expect(photoStorage.copiedPaths, hasLength(1));
+      expect(photoStorage.remainingPaths, isEmpty);
+      expect(sut.pickedPhotoPaths, ['/tmp/a.jpg', '/tmp/b.jpg']);
+      expect(sut.isSaving, isFalse);
+    });
+
+    test('Guardar again after a failure saves exactly one reception', () async {
+      sut.setPickedPhotos(['/tmp/a.jpg', '/tmp/b.jpg']);
+      photoStorage.copyErrors['/tmp/b.jpg'] =
+          const FileSystemException('No space left on device');
+      await expectLater(save(), throwsA(isA<FileSystemException>()));
+
+      photoStorage.copyErrors.clear();
+      await save();
+
+      final receptions = await receptionRepo.watchAll().first;
+      expect(receptions, hasLength(1));
+      final photos = await photoRepo
+          .watchByEntity(PhotoEntityType.RECEPTION, receptions.single.id!)
+          .first;
+      expect(photos.map((p) => p.orderIndex), [0, 1]);
+      expect(photoStorage.remainingPaths, photos.map((p) => p.localPath));
+      expect(sut.pickedPhotoPaths, isEmpty);
+    });
   });
 }

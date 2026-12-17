@@ -10,6 +10,9 @@ import 'catalog_tables.dart';
 class Receptions extends Table {
   TextColumn get id => text().clientDefault(() => const Uuid().v4())();
   TextColumn get clientId => text().references(Clients, #id)();
+  // userId del backend, sin FK local. Nullable: las filas previas a la v7 se
+  // completan con el usuario de la sesión al migrar.
+  TextColumn get operatorId => text().nullable()();
   DateTimeColumn get date => dateTime()();
   TextColumn get status => text()();
   TextColumn get rejectionReason => text().nullable()();

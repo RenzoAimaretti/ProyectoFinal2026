@@ -186,7 +186,7 @@ describe('Reception use cases', () => {
     it.each(invalidInputCases)(
       'rejects %s before touching any port',
       async (_label, clientId, input) => {
-        await expect(useCase.execute(clientId, input)).rejects.toBeInstanceOf(
+        await expect(useCase.execute(clientId, input, 'tenant-1')).rejects.toBeInstanceOf(
           InvalidInputError,
         );
 
@@ -209,7 +209,7 @@ describe('Reception use cases', () => {
       'rejects %s before touching any port',
       async (_label, input) => {
         await expect(
-          useCase.execute('client-1', input),
+          useCase.execute('client-1', input, 'tenant-1'),
         ).rejects.toBeInstanceOf(InvalidInputError);
 
         expect(repository.create).not.toHaveBeenCalled();
@@ -221,7 +221,7 @@ describe('Reception use cases', () => {
         useCase.execute('client-1', {
           ...validInput,
           items: undefined,
-        } as unknown as CreateReceptionInput),
+        } as unknown as CreateReceptionInput, 'tenant-1'),
       ).rejects.toBeInstanceOf(InvalidInputError);
 
       expect(repository.create).not.toHaveBeenCalled();
@@ -231,10 +231,24 @@ describe('Reception use cases', () => {
       clientReader.findById.mockResolvedValue(null);
 
       await expect(
-        useCase.execute('client-9', validInput),
+        useCase.execute('client-9', validInput, 'tenant-1'),
       ).rejects.toBeInstanceOf(InvalidRelationError);
 
       expect(clientReader.findById).toHaveBeenCalledWith('client-9');
+      expect(inputReader.findExistingForTenant).not.toHaveBeenCalled();
+      expect(repository.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects a client of another tenant exactly like a missing client (H58)', async () => {
+      clientReader.findById.mockResolvedValue({
+        id: 'client-1',
+        tenantId: 'tenant-2',
+      });
+
+      const attempt = useCase.execute('client-1', validInput, 'tenant-1');
+
+      await expect(attempt).rejects.toBeInstanceOf(InvalidRelationError);
+      await expect(attempt).rejects.toThrow('Client with id client-1 not found');
       expect(inputReader.findExistingForTenant).not.toHaveBeenCalled();
       expect(repository.create).not.toHaveBeenCalled();
     });
@@ -245,7 +259,7 @@ describe('Reception use cases', () => {
       ]);
 
       await expect(
-        useCase.execute('client-1', validInput),
+        useCase.execute('client-1', validInput, 'tenant-1'),
       ).rejects.toBeInstanceOf(InvalidRelationError);
 
       expect(inputReader.findExistingForTenant).toHaveBeenCalledWith(
@@ -262,10 +276,11 @@ describe('Reception use cases', () => {
         useCase.execute('client-1', {
           ...validInput,
           status: 'VALIDADA',
-        } as unknown as CreateReceptionInput),
+        } as unknown as CreateReceptionInput, 'tenant-1'),
       ).resolves.toEqual(baseReception);
 
       expect(repository.create).toHaveBeenCalledWith({
+        tenantId: 'tenant-1',
         clientId: 'client-1',
         date: new Date('2026-04-01T00:00:00.000Z'),
         status: 'PENDIENTE_VALIDACION',
@@ -285,9 +300,10 @@ describe('Reception use cases', () => {
           { inputId: 'input-1', quantity: 10, validatedQuantity: 3 },
           { inputId: 'input-2', quantity: 4, validatedQuantity: 4 },
         ],
-      } as unknown as CreateReceptionInput);
+      } as unknown as CreateReceptionInput, 'tenant-1');
 
       expect(repository.create).toHaveBeenCalledWith({
+        tenantId: 'tenant-1',
         clientId: 'client-1',
         date: new Date('2026-04-01T00:00:00.000Z'),
         status: 'PENDIENTE_VALIDACION',
@@ -297,6 +313,62 @@ describe('Reception use cases', () => {
         ],
       });
     });
+    it('creates the reception with the client-generated id scoped to the caller tenant', async () => {
+      const clientGeneratedId = '0b5e0f3a-6c1d-4f7e-9a2b-3c4d5e6f7a8b';
+      repository.create.mockResolvedValue({
+        ...baseReception,
+        id: clientGeneratedId,
+      });
+
+      await expect(
+        useCase.execute(
+          'client-1',
+          { ...validInput, id: clientGeneratedId },
+          'tenant-1',
+        ),
+      ).resolves.toEqual({ ...baseReception, id: clientGeneratedId });
+
+      expect(repository.create).toHaveBeenCalledTimes(1);
+      expect(repository.create).toHaveBeenCalledWith({
+        id: clientGeneratedId,
+        tenantId: 'tenant-1',
+        clientId: 'client-1',
+        date: new Date('2026-04-01T00:00:00.000Z'),
+        status: 'PENDIENTE_VALIDACION',
+        items: [
+          { inputId: 'input-1', quantity: 10, unit: 'L' },
+          { inputId: 'input-2', quantity: 4, unit: 'kg' },
+        ],
+      });
+    });
+
+    it('leaves the id to the server when the client sends none', async () => {
+      repository.create.mockResolvedValue(baseReception);
+
+      await useCase.execute('client-1', validInput, 'tenant-1');
+
+      expect(repository.create.mock.calls[0][0].id).toBeUndefined();
+    });
+
+    it.each([
+      ['a non uuid string', 'reception-1'],
+      ['an empty string', ''],
+      ['a number', 42],
+    ])(
+      'rejects %s as the client-generated id before touching any port',
+      async (_label, id) => {
+        const attempt = useCase.execute(
+          'client-1',
+          { ...validInput, id } as unknown as CreateReceptionInput,
+          'tenant-1',
+        );
+
+        await expect(attempt).rejects.toBeInstanceOf(InvalidInputError);
+        await expect(attempt).rejects.toThrow('El campo id debe ser un UUID válido');
+        expect(clientReader.findById).not.toHaveBeenCalled();
+        expect(repository.create).not.toHaveBeenCalled();
+      },
+    );
   });
 
   describe('ValidateReceptionUseCase', () => {

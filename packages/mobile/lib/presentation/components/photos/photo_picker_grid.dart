@@ -1,8 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../data/services/photo_picker_service.dart';
+import '../../../core/theme/theme_context.dart';
+import '../../../domain/repositories/photo_picker.dart';
 
 const double _tileSize = 80;
 
@@ -10,7 +10,7 @@ enum _PhotoSource { camera, gallery }
 
 /// Grilla de fotos del Design System Agropecuario (máx 5 por entidad, R008).
 ///
-/// Captura fotos reales (cámara/galería) vía [PhotoPickerService], muestra
+/// Captura fotos reales (cámara/galería) vía el puerto [PhotoPicker], muestra
 /// miniaturas con `Image.file` y notifica la lista de rutas seleccionadas por
 /// [onPathsChanged]. La persistencia en drift (vía `AddPhotoUseCase`) la
 /// coordina el ViewModel del formulario al guardar: esta grilla solo gestiona
@@ -27,8 +27,10 @@ class PhotoPickerGrid extends StatefulWidget {
   /// Máximo de fotos permitidas (R008).
   final int maxPhotos;
 
-  /// Servicio opcional; si es null se crea uno interno.
-  final PhotoPickerService? photoPickerService;
+  /// Photo source injected from the composition root. When null the grid only
+  /// shows the given photos and the add tile stays disabled: the widget never
+  /// creates a concrete picker.
+  final PhotoPicker? photoPickerService;
 
   /// Rutas ya seleccionadas (modo controlado desde el ViewModel).
   final List<String> initialPaths;
@@ -42,9 +44,6 @@ class PhotoPickerGrid extends StatefulWidget {
 }
 
 class _PhotoPickerGridState extends State<PhotoPickerGrid> {
-  late final PhotoPickerService _service =
-      widget.photoPickerService ?? PhotoPickerService();
-
   late List<String> _paths;
 
   @override
@@ -64,7 +63,7 @@ class _PhotoPickerGridState extends State<PhotoPickerGrid> {
   Future<void> _addPhoto() async {
     final source = await showModalBottomSheet<_PhotoSource>(
       context: context,
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.colorScheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
@@ -73,17 +72,17 @@ class _PhotoPickerGridState extends State<PhotoPickerGrid> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(
+              leading: Icon(
                 Icons.photo_camera_outlined,
-                color: AppColors.primary,
+                color: context.colorScheme.primary,
               ),
               title: const Text('Cámara'),
               onTap: () => Navigator.pop(context, _PhotoSource.camera),
             ),
             ListTile(
-              leading: const Icon(
+              leading: Icon(
                 Icons.photo_library_outlined,
-                color: AppColors.primary,
+                color: context.colorScheme.primary,
               ),
               title: const Text('Galería'),
               onTap: () => Navigator.pop(context, _PhotoSource.gallery),
@@ -93,17 +92,44 @@ class _PhotoPickerGridState extends State<PhotoPickerGrid> {
       ),
     );
 
-    if (source == null || !mounted) return;
+    final picker = widget.photoPickerService;
+    if (source == null || picker == null || !mounted) return;
 
-    final path = source == _PhotoSource.camera
-        ? await _service.pickFromCamera()
-        : await _service.pickFromGallery();
+    final String? path;
+    try {
+      path = source == _PhotoSource.camera
+          ? await picker.pickFromCamera()
+          : await picker.pickFromGallery();
+    } on PhotoPickFailure catch (e) {
+      if (mounted) _showError(_failureMessage(source, e));
+      return;
+    } catch (_) {
+      // Any other plugin error must not escape as an uncaught exception.
+      if (mounted) _showError(_genericError);
+      return;
+    }
 
     // Usuario canceló la captura.
-    if (path == null || !mounted) return;
+    final picked = path;
+    if (picked == null || !mounted) return;
 
-    setState(() => _paths.add(path));
+    setState(() => _paths.add(picked));
     widget.onPathsChanged?.call(List.unmodifiable(_paths));
+  }
+
+  static const _genericError = 'No se pudo obtener la foto. Intentá de nuevo.';
+
+  String _failureMessage(_PhotoSource source, PhotoPickFailure failure) {
+    if (!failure.permissionDenied) return _genericError;
+    final target = source == _PhotoSource.camera ? 'la cámara' : 'la galería';
+    return 'No hay permiso para usar $target. '
+        'Se puede habilitar desde los ajustes del teléfono.';
+  }
+
+  void _showError(String message) {
+    ScaffoldMessenger.maybeOf(context)
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   void _removePhoto(String path) {
@@ -114,6 +140,7 @@ class _PhotoPickerGridState extends State<PhotoPickerGrid> {
   @override
   Widget build(BuildContext context) {
     final isFull = _paths.length >= widget.maxPhotos;
+    final canAdd = !isFull && widget.photoPickerService != null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -123,20 +150,18 @@ class _PhotoPickerGridState extends State<PhotoPickerGrid> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text(
+            Text(
               'Fotografías',
-              style: TextStyle(
-                fontSize: 13,
+              style: context.textStyles.label.copyWith(
                 fontWeight: FontWeight.w500,
-                color: AppColors.onSurfaceVariant,
+                color: context.colorScheme.onSurfaceVariant,
               ),
             ),
             Text(
               '${_paths.length}/${widget.maxPhotos}',
-              style: const TextStyle(
-                fontSize: 13,
+              style: context.textStyles.label.copyWith(
                 fontWeight: FontWeight.w600,
-                color: AppColors.primary,
+                color: context.colorScheme.primary,
               ),
             ),
           ],
@@ -150,7 +175,7 @@ class _PhotoPickerGridState extends State<PhotoPickerGrid> {
           children: [
             for (final path in _paths)
               _PhotoTile(path: path, onRemove: () => _removePhoto(path)),
-            _AddTile(enabled: !isFull, onTap: isFull ? null : _addPhoto),
+            _AddTile(enabled: canAdd, onTap: canAdd ? _addPhoto : null),
           ],
         ),
       ],
@@ -171,7 +196,7 @@ class _PhotoTile extends StatelessWidget {
       width: _tileSize,
       height: _tileSize,
       decoration: BoxDecoration(
-        color: AppColors.primaryContainer,
+        color: context.colorScheme.primaryContainer,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Stack(
@@ -183,11 +208,11 @@ class _PhotoTile extends StatelessWidget {
               width: _tileSize,
               height: _tileSize,
               fit: BoxFit.cover,
-              errorBuilder: (context, error, stack) => const Center(
+              errorBuilder: (context, error, stack) => Center(
                 child: Icon(
                   Icons.image_outlined,
                   size: 32,
-                  color: AppColors.primary,
+                  color: context.colorScheme.primary,
                 ),
               ),
             ),
@@ -200,14 +225,14 @@ class _PhotoTile extends StatelessWidget {
               child: Container(
                 width: 22,
                 height: 22,
-                decoration: const BoxDecoration(
-                  color: AppColors.offline,
+                decoration: BoxDecoration(
+                  color: context.colorScheme.error,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.close,
                   size: 14,
-                  color: AppColors.onPrimary,
+                  color: context.colorScheme.onError,
                 ),
               ),
             ),
@@ -235,17 +260,21 @@ class _AddTile extends StatelessWidget {
         height: _tileSize,
         decoration: BoxDecoration(
           color: enabled
-              ? AppColors.surfaceContainer
-              : AppColors.surfaceContainerHigh,
+              ? context.palette.surfaceContainer
+              : context.palette.surfaceContainerHigh,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: enabled ? AppColors.outlineVariant : AppColors.outline,
+            color: enabled
+                ? context.colorScheme.outlineVariant
+                : context.colorScheme.outline,
           ),
         ),
         child: Icon(
           Icons.add_a_photo_outlined,
           size: 28,
-          color: enabled ? AppColors.primary : AppColors.outline,
+          color: enabled
+              ? context.colorScheme.primary
+              : context.colorScheme.outline,
         ),
       ),
     );

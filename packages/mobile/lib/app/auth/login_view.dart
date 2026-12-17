@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/theme_context.dart';
 import '../../presentation/components/buttons/primary_button.dart';
 import '../../presentation/components/inputs/custom_text_field.dart';
 import 'login_view_model.dart';
@@ -18,7 +18,7 @@ class LoginView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.colorScheme.surface,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -36,34 +36,32 @@ class LoginView extends StatelessWidget {
                         width: 72,
                         height: 72,
                         decoration: BoxDecoration(
-                          color: AppColors.primaryContainer,
+                          color: context.colorScheme.primaryContainer,
                           borderRadius: BorderRadius.circular(20),
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.agriculture_rounded,
                           size: 40,
-                          color: AppColors.primary,
+                          color: context.colorScheme.primary,
                         ),
                       ),
                     ),
                     const SizedBox(height: 16),
-                    const Text(
+                    Text(
                       'Agrolify',
                       textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 28,
+                      style: context.textStyles.display.copyWith(
                         fontWeight: FontWeight.bold,
-                        color: AppColors.onSurface,
+                        color: context.colorScheme.onSurface,
                         letterSpacing: -0.5,
                       ),
                     ),
                     const SizedBox(height: 6),
-                    const Text(
+                    Text(
                       'Plataforma de Gestión Agrícola y Ganadera',
                       textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: AppColors.onSurfaceVariant,
+                      style: context.textStyles.body.copyWith(
+                        color: context.colorScheme.onSurfaceVariant,
                       ),
                     ),
                     const SizedBox(height: 36),
@@ -73,26 +71,27 @@ class LoginView extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: AppColors.dangerBg,
+                          color: context.palette.danger.container,
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
-                            color: AppColors.danger.withValues(alpha: 0.3),
+                            color: context.palette.danger.color.withValues(
+                              alpha: 0.3,
+                            ),
                           ),
                         ),
                         child: Row(
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.error_outline,
-                              color: AppColors.danger,
+                              color: context.palette.danger.color,
                               size: 20,
                             ),
                             const SizedBox(width: 10),
                             Expanded(
                               child: Text(
                                 viewModel.errorMessage!,
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  color: AppColors.danger,
+                                style: context.textStyles.label.copyWith(
+                                  color: context.palette.danger.color,
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),

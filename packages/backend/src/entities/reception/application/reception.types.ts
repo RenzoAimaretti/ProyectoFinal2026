@@ -23,7 +23,10 @@ export type ReceptionItemRecord = {
 
 export type ReceptionPhotoRecord = {
   id: string;
-  /** Public path the photo is served from; the client prefixes the API base. */
+  /**
+   * Authenticated route the photo is served from (H63); the client prefixes
+   * the API base and sends its bearer token. See `receptionPhotoUrl`.
+   */
   url: string;
   orderIndex: number;
 };
@@ -60,6 +63,12 @@ export type CreateReceptionItemInput = {
  * catalogue to keep a single unit per `{ clientId, inputId }` stock balance.
  */
 export type CreateReceptionInput = {
+  /**
+   * Optional id generated on the device (uuid). When present the reception is
+   * stored with exactly this id, so an offline outbox can retry the create
+   * after a lost response without creating a duplicate.
+   */
+  id?: string;
   date: string;
   items: CreateReceptionItemInput[];
 };
@@ -71,6 +80,14 @@ export type CreateReceptionItemData = {
 };
 
 export type CreateReceptionData = {
+  /** Client-generated id; absent means the database generates it. */
+  id?: string;
+  /**
+   * Tenant of the caller. A retry of a client-generated id only returns the
+   * stored reception when it belongs to this tenant and to the same client;
+   * without it the duplicate is never resolved to an existing record.
+   */
+  tenantId?: string;
   clientId: string;
   date: Date;
   status: ReceptionStatus;

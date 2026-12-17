@@ -6,6 +6,9 @@ import '../models/enums.dart';
 import '../repositories/daily_report_repository.dart';
 import '../repositories/recipe_reader.dart';
 import '../repositories/task_reader.dart';
+import '../services/clock.dart';
+import '../validation/daily_report_rules.dart';
+import '../validation/recipe_requirement.dart';
 
 /// CUU05: crea un parte diario (cabecera + ítems) con estado inicial
 /// [DailyReportStatus.PENDING_APPROVAL]. El parte nace de una [Task] (R007):
@@ -14,13 +17,15 @@ import '../repositories/task_reader.dart';
 class CreateDailyReportUseCase {
   CreateDailyReportUseCase(
     this._repository,
-    this._recipeReader,
+    RecipeReader recipeReader,
     this._taskReader,
-  );
+    this._clock,
+  ) : _recipeRequirement = RecipeRequirement(recipeReader);
 
   final DailyReportRepository _repository;
-  final RecipeReader _recipeReader;
+  final RecipeRequirement _recipeRequirement;
   final TaskReader _taskReader;
+  final Clock _clock;
 
   Future<String> execute({
     required String operatorId,
@@ -30,6 +35,7 @@ class CreateDailyReportUseCase {
     required double hectares,
     required double hours,
     required List<DailyReportItem> items,
+    List<String> photoPaths = const [],
   }) async {
     // R007: el parte hereda lote y labor de la tarea referenciada.
     final task = await _taskReader.getById(taskId);
@@ -39,32 +45,16 @@ class CreateDailyReportUseCase {
     final lotId = task.lotId;
     final laborTypeId = task.laborTypeId;
 
-    // R009: sin receta agronómica no se habilita la carga del parte.
-    final recipes = await _recipeReader.watchByLot(lotId).first;
-    if (recipes.isEmpty) {
-      throw LotWithoutRecipeException(lotId, lotName: task.lotName);
-    }
+    // R009: sin receta agronómica no se habilita la carga del parte. El
+    // asistente ya lo avisa al abrirse; acá se vuelve a exigir (H23).
+    await _recipeRequirement.ensureFor(task);
 
-    // Jornada: hectáreas y horas son obligatorias y mayores a cero.
-    if (hectares <= 0 || hours <= 0) {
-      throw const InvalidWorkDataException(
-        'Las hectáreas y las horas deben ser mayores a 0',
-      );
-    }
-
-    // Al menos un insumo consumido (misma regla que el backend).
-    if (items.isEmpty) {
-      throw const DailyReportWithoutItemsException();
-    }
-
-    // Cada ítem de consumo debe tener cantidad mayor a cero.
-    for (final item in items) {
-      if (item.quantity <= 0) {
-        throw InvalidItemQuantityException(
-          'La cantidad del insumo ${item.inputId} debe ser mayor a 0',
-        );
-      }
-    }
+    // Las mismas reglas que el asistente aplica paso a paso (H45): fecha no
+    // futura, jornada con hectáreas y horas > 0, al menos un insumo y
+    // cantidades > 0.
+    DailyReportRules.checkDate(date, now: _clock.now());
+    DailyReportRules.checkWork(hectares: hectares, hours: hours);
+    DailyReportRules.checkItems([for (final item in items) item.quantity]);
 
     final report = DailyReport(
       operatorId: operatorId,
@@ -78,8 +68,9 @@ class CreateDailyReportUseCase {
       status: DailyReportStatus.PENDING_APPROVAL,
     );
 
-    // Devuelve el id del parte para que el formulario pueda asociar las fotos
-    // (R008) a la entidad recién creada.
-    return _repository.create(report, items);
+    // [photoPaths] are files already copied to app storage (see
+    // `AddPhotoUseCase.attachToNewEntity`): the report and its photo rows are
+    // saved in one transaction (R008, H40).
+    return _repository.createWithPhotos(report, items, photoPaths);
   }
 }

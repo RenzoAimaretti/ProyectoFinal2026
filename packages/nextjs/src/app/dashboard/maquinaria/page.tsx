@@ -21,7 +21,7 @@ import { DataTable, type DataTableColumn } from "@/components/ui/table";
 import { Pager, usePagination } from "@/components/ui/pagination";
 import { MachineIcon, PlusIcon } from "@/components/ui/icons";
 import { navItems } from "@/components/ui/nav";
-import { canManageFleet, machineTypeOptions, summarizeUsage } from "./metrics";
+import { canManageFleet, formatCalendarDay, machineTypeOptions, summarizeUsage } from "./metrics";
 import {
   ApiError,
   apiGet,
@@ -261,7 +261,7 @@ export default function MaquinariaPage() {
     { key: "status", header: "Estado", render: ({ machine }) => <Badge tone={STATUS_TONE[machine.status]}>{MACHINE_STATUS_LABELS[machine.status]}</Badge> },
     { key: "hours", header: "Horas acumuladas", align: "right", render: ({ usageHours }) => `${fmtNumber(usageHours)} h` },
     { key: "hectares", header: "Hectáreas", align: "right", render: ({ hectares }) => `${fmtNumber(hectares)} ha` },
-    { key: "lastUse", header: "Último uso", render: ({ machine }) => fmtDate(latestDate(usages.filter(usage => usage.machineId === machine.id && usage.workDate).map(usage => usage.workDate!))) },
+    { key: "lastUse", header: "Último uso", render: ({ machine }) => formatCalendarDay(latestDate(usages.filter(usage => usage.machineId === machine.id && usage.workDate).map(usage => usage.workDate!))) },
     { key: "alert", header: "Mantenimiento", render: ({ machine }) => alerts.some(alert => alert.id === machine.id && alert.due)
       ? <Badge tone="wheat">Alerta</Badge> : "—" },
   ];
@@ -426,7 +426,7 @@ export default function MaquinariaPage() {
     } },
     { key: "hours", header: "Horas", align: "right", render: usage => `${fmtNumber(usage.usageHours ?? 0)} h` },
     { key: "hectares", header: "Hectáreas", align: "right", render: usage => `${fmtNumber(usage.hectares ?? 0)} ha` },
-    { key: "date", header: "Fecha", render: usage => usage.workDate ? fmtDate(usage.workDate) : "Sin fecha registrada" },
+    { key: "date", header: "Fecha", render: usage => usage.workDate ? formatCalendarDay(usage.workDate) : "Sin fecha registrada" },
   ];
   const alertColumns: DataTableColumn<MachineAlertDTO>[] = [
     { key: "machine", header: "Máquina", render: alert => <span className="font-semibold text-ink">{alert.name}</span> },
@@ -439,7 +439,8 @@ export default function MaquinariaPage() {
     </div> },
   ];
   const historyColumns: DataTableColumn<HistoryRow>[] = [
-    { key: "date", header: "Fecha", render: row => fmtDate(row.date) },
+    // A usage with a workDate is a calendar day; activities and createdAt are instants.
+    { key: "date", header: "Fecha", render: row => row.kind === "usage" && row.record.workDate ? formatCalendarDay(row.record.workDate) : fmtDate(row.date) },
     { key: "machine", header: "Máquina", render: row => machines.find(machine => machine.id === row.machineId)?.name || row.machineId },
     { key: "event", header: "Registro", render: row => row.kind === "usage" ? "Uso por tarea" : MACHINE_ACTIVITY_TYPE_LABELS[row.record.type] },
     { key: "detail", header: "Detalle", render: row => <>

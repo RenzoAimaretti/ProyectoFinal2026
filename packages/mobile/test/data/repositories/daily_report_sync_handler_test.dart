@@ -199,6 +199,27 @@ void main() {
     expect(remote.calls, isEmpty);
   });
 
+  test('no active session → SyncSessionUnavailableException and nothing is '
+      'sent (H32)', () async {
+    final reportId = await repository.create(newReport(), const [
+      DailyReportItem(inputId: 'input-1', quantity: 5, unit: 'L'),
+    ]);
+    final sessionRepo = _FakeSessionRepository();
+    final remote = _FakeRemoteRepo();
+    final handler = DailyReportSyncHandler(
+      db: db,
+      remoteRepository: remote,
+      sessionRepository: sessionRepo,
+      tokenRefresher: TokenRefresher(AuthApiService(), sessionRepo),
+    );
+
+    await expectLater(
+      handler.handle(itemFor(reportId)),
+      throwsA(isA<SyncSessionUnavailableException>()),
+    );
+    expect(remote.calls, isEmpty);
+  });
+
   test('parte inexistente → SyncPermanentException', () async {
     final sessionRepo = _FakeSessionRepository()
       ..seed(Session(
@@ -250,6 +271,38 @@ class _FakeRemoteRepo implements DailyReportRemoteRepository {
 }
 
 class _FakeSessionRepository implements SessionRepository {
+  @override
+  Future<bool> clearIfCurrent({
+    required String userId,
+    required String? refreshToken,
+  }) async {
+    final stored = await current();
+    if (stored == null ||
+        stored.userId != userId ||
+        stored.refreshToken != refreshToken) {
+      return false;
+    }
+    await clear();
+    return true;
+  }
+
+  @override
+  Future<Session?> replaceIfCurrent(
+    Session Function(Session stored) update, {
+    required String userId,
+    required String? refreshToken,
+  }) async {
+    final stored = await current();
+    if (stored == null ||
+        stored.userId != userId ||
+        stored.refreshToken != refreshToken) {
+      return null;
+    }
+    final updated = update(stored);
+    await save(updated);
+    return updated;
+  }
+
   Session? _session;
   bool clearCalled = false;
 

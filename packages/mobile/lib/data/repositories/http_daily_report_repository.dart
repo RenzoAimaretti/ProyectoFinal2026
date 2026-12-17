@@ -10,9 +10,16 @@ import '../services/daily_report_api_service.dart';
 /// delega el transporte en [DailyReportApiService].
 class HttpDailyReportRepository implements DailyReportRemoteRepository {
   HttpDailyReportRepository({DailyReportApiService? apiService})
-      : _apiService = apiService ?? DailyReportApiService();
+      : _ownsService = apiService == null,
+        _apiService = apiService ?? DailyReportApiService();
 
   final DailyReportApiService _apiService;
+  final bool _ownsService;
+
+  /// Closes the API service when this repository created it.
+  void close() {
+    if (_ownsService) _apiService.close();
+  }
 
   @override
   Future<void> push(
@@ -31,7 +38,9 @@ class HttpDailyReportRepository implements DailyReportRemoteRepository {
       payload: {
         'id': id,
         'taskId': report.taskId,
-        'date': report.date.toIso8601String(),
+        // An explicit UTC instant: the backend parses a string without an
+        // offset in the server's time zone, which can shift the day (H68).
+        'date': report.date.toUtc().toIso8601String(),
         'hectares': report.hectares,
         'hours': report.hours,
         'items': [

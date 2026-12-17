@@ -1,3 +1,4 @@
+import { PrismaClientKnownRequestError } from '@prisma/client/runtime/client';
 import {
   MachineActivityRecord,
   RegisterMachineActivityData,
@@ -150,5 +151,98 @@ describe('PrismaMachineActivityRepository', () => {
     prisma.machineActivity.findMany.mockResolvedValue([]);
 
     await expect(repository.findAllByCompany('company-2')).resolves.toEqual([]);
+  });
+
+  describe('idempotent create on a client-generated id', () => {
+    const clientGeneratedId = '0b5e0f3a-6c1d-4f7e-9a2b-3c4d5e6f7a8b';
+    const dataWithId: RegisterMachineActivityData = {
+      id: clientGeneratedId,
+      machineId: 'machine-1',
+      companyId: 'company-1',
+      type: 'COMBUSTIBLE',
+      date: new Date('2026-03-09T00:00:00.000Z'),
+      liters: 120,
+      receipt: 'A-0001',
+      cost: null,
+      spareParts: null,
+      usageHours: null,
+      hectares: null,
+      observations: null,
+    };
+    const replayedActivity = { ...persistedActivity, id: clientGeneratedId };
+    const replayedRecord: MachineActivityRecord = {
+      ...expectedRecord,
+      id: clientGeneratedId,
+    };
+
+    function duplicateIdError() {
+      return new PrismaClientKnownRequestError(
+        'Unique constraint failed on the id',
+        { code: 'P2002', clientVersion: '7.8.0' },
+      );
+    }
+
+    it('creates the activity with the id generated on the device', async () => {
+      prisma.machineActivity.create.mockResolvedValue(replayedActivity);
+
+      await expect(repository.create(dataWithId)).resolves.toEqual(
+        replayedRecord,
+      );
+
+      expect(prisma.machineActivity.create).toHaveBeenCalledWith({
+        data: { ...dataWithId, fuelMovement: 'INCOME' },
+      });
+    });
+
+    it('returns the stored activity when a retry hits the same id inside the caller company', async () => {
+      prisma.machineActivity.create.mockRejectedValue(duplicateIdError());
+      prisma.machineActivity.findFirst.mockResolvedValue(replayedActivity);
+
+      await expect(repository.create(dataWithId)).resolves.toEqual(
+        replayedRecord,
+      );
+
+      expect(prisma.machineActivity.create).toHaveBeenCalledTimes(1);
+      expect(prisma.machineActivity.findFirst).toHaveBeenCalledWith({
+        where: { id: clientGeneratedId, companyId: 'company-1' },
+      });
+    });
+
+    it('rethrows the duplicate when the id belongs to another company', async () => {
+      const duplicate = duplicateIdError();
+      prisma.machineActivity.create.mockRejectedValue(duplicate);
+      prisma.machineActivity.findFirst.mockResolvedValue(null);
+
+      await expect(
+        repository.create({ ...dataWithId, companyId: 'company-2' }),
+      ).rejects.toBe(duplicate);
+
+      expect(prisma.machineActivity.findFirst).toHaveBeenCalledWith({
+        where: { id: clientGeneratedId, companyId: 'company-2' },
+      });
+    });
+
+    it('rethrows a duplicate without a lookup when the server generates the id', async () => {
+      const duplicate = duplicateIdError();
+      prisma.machineActivity.create.mockRejectedValue(duplicate);
+
+      await expect(
+        repository.create({ ...dataWithId, id: undefined }),
+      ).rejects.toBe(duplicate);
+
+      expect(prisma.machineActivity.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('rethrows other Prisma errors unchanged', async () => {
+      const other = new PrismaClientKnownRequestError('Table does not exist', {
+        code: 'P2021',
+        clientVersion: '7.8.0',
+      });
+      prisma.machineActivity.create.mockRejectedValue(other);
+
+      await expect(repository.create(dataWithId)).rejects.toBe(other);
+
+      expect(prisma.machineActivity.findFirst).not.toHaveBeenCalled();
+    });
   });
 });

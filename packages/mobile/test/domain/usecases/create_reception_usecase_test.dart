@@ -16,6 +16,7 @@ void main() {
 
   test('crea recepción con ítems válidos → PENDING_VALIDATION', () async {
     final id = await sut.execute(
+      operatorId: 'op-1',
       clientId: 'client-1',
       date: DateTime(2026, 6, 15),
       items: [
@@ -26,9 +27,24 @@ void main() {
     expect(id, isNotEmpty);
   });
 
+  test('stores the operator on the reception', () async {
+    await sut.execute(
+      operatorId: 'operator-1',
+      clientId: 'client-1',
+      date: DateTime(2026, 6, 15),
+      items: [
+        const ReceptionItem(inputId: 'input-1', quantity: 100, unit: 'KG'),
+      ],
+    );
+
+    final stored = await receptionRepo.watchAll().first;
+    expect(stored.single.operatorId, 'operator-1');
+  });
+
   test('cantidad de ítem ≤ 0 → InvalidItemQuantityException', () async {
     expect(
       () => sut.execute(
+        operatorId: 'op-1',
         clientId: 'client-1',
         date: DateTime(2026, 6, 15),
         items: [
@@ -42,6 +58,7 @@ void main() {
   test('cantidad negativa → InvalidItemQuantityException', () async {
     expect(
       () => sut.execute(
+        operatorId: 'op-1',
         clientId: 'client-1',
         date: DateTime(2026, 6, 15),
         items: [
@@ -50,5 +67,17 @@ void main() {
       ),
       throwsA(isA<InvalidItemQuantityException>()),
     );
+  });
+  test('H40: saves the stored photo paths with the reception, in order',
+      () async {
+    final id = await sut.execute(
+      operatorId: 'op-1',
+      clientId: 'client-1',
+      date: DateTime(2026, 6, 15),
+      items: const [ReceptionItem(inputId: 'input-1', quantity: 100, unit: 'KG')],
+      photoPaths: const ['/docs/a.jpg', '/docs/b.jpg'],
+    );
+
+    expect(receptionRepo.photoPathsOf(id), ['/docs/a.jpg', '/docs/b.jpg']);
   });
 }

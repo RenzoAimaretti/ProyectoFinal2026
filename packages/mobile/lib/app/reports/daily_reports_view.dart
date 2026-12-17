@@ -1,21 +1,32 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/theme_context.dart';
 import '../../domain/models/daily_report_summary.dart';
 import '../../domain/models/enums.dart';
 import '../../presentation/components/badges/status_badge.dart';
+import '../../presentation/components/badges/sync_rejected_badge.dart';
 import '../../presentation/components/empty_state.dart';
 import 'daily_reports_view_model.dart';
 import '../../presentation/components/cards/list_item_tile.dart';
+import '../common/date_text.dart';
+import '../common/decimal_format.dart';
+import '../sync/rejected_ids_builder.dart';
 
 /// Bandeja de partes diarios (CUU05).
 ///
 /// Lista los [DailyReportSummary] vía `StreamBuilder` sobre el ViewModel. El
 /// lote y la labor se muestran por su NOMBRE resuelto (join D2), no por id.
 class DailyReportsView extends StatelessWidget {
-  const DailyReportsView({super.key, required this.viewModel});
+  const DailyReportsView({
+    super.key,
+    required this.viewModel,
+    this.rejectedIds,
+  });
 
   final DailyReportsViewModel viewModel;
+
+  /// Ids of the records the server rejected, marked in the list (H59).
+  final Stream<Set<String>>? rejectedIds;
 
   @override
   Widget build(BuildContext context) {
@@ -41,12 +52,17 @@ class DailyReportsView extends StatelessWidget {
               );
             }
 
-            return ListView.separated(
-              padding: const EdgeInsets.all(16),
-              itemCount: reports.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 8),
-              itemBuilder: (context, index) =>
-                  _DailyReportTile(report: reports[index]),
+            return RejectedIdsBuilder(
+              rejectedIds: rejectedIds,
+              builder: (context, rejected) => ListView.separated(
+                padding: const EdgeInsets.all(16),
+                itemCount: reports.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 8),
+                itemBuilder: (context, index) => _DailyReportTile(
+                  report: reports[index],
+                  rejected: rejected.contains(reports[index].id),
+                ),
+              ),
             );
           },
         );
@@ -57,9 +73,12 @@ class DailyReportsView extends StatelessWidget {
 
 /// Fila de un parte: lote + labor (nombres), fecha, hectáreas y estado.
 class _DailyReportTile extends StatelessWidget {
-  const _DailyReportTile({required this.report});
+  const _DailyReportTile({required this.report, required this.rejected});
 
   final DailyReportSummary report;
+
+  /// The server rejected this record (H59): it never reached approval.
+  final bool rejected;
 
   @override
   Widget build(BuildContext context) {
@@ -67,31 +86,31 @@ class _DailyReportTile extends StatelessWidget {
       leading: Container(
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: AppColors.primaryContainer,
+          color: context.colorScheme.primaryContainer,
           borderRadius: BorderRadius.circular(10),
         ),
-        child: const Icon(
+        child: Icon(
           Icons.landscape,
           size: 20,
-          color: AppColors.primary,
+          color: context.colorScheme.primary,
         ),
       ),
       title: Text(
         '${report.lotName} · ${report.laborName}',
-        style: const TextStyle(
-          fontSize: 14,
+        style: context.textStyles.title.copyWith(
           fontWeight: FontWeight.w600,
-          color: AppColors.onSurface,
+          color: context.colorScheme.onSurface,
         ),
       ),
       subtitle: Text(
-        '${_formatDate(report.date)} · ${_formatHa(report.hectares)}',
-        style: const TextStyle(
-          fontSize: 12,
-          color: AppColors.onSurfaceVariant,
+        '${formatDateText(report.date)} · ${formatDecimal(report.hectares)} ha',
+        style: context.textStyles.caption.copyWith(
+          color: context.colorScheme.onSurfaceVariant,
         ),
       ),
-      trailing: _statusBadge(report.status),
+      trailing: rejected
+          ? const RejectedRecordBadge()
+          : _statusBadge(report.status),
     );
   }
 
@@ -100,28 +119,13 @@ class _DailyReportTile extends StatelessWidget {
       case DailyReportStatus.APPROVED:
         return StatusBadge.fromType(StatusType.approved);
       case DailyReportStatus.REJECTED:
-        return const StatusBadge(
+        return StatusBadge(
           label: 'Rechazado',
-          color: AppColors.offline,
-          backgroundColor: AppColors.offlineBg,
+          tone: (p) => p.rejected,
           icon: Icons.cancel,
         );
       case DailyReportStatus.PENDING_APPROVAL:
         return StatusBadge.fromType(StatusType.pending);
     }
-  }
-
-  static String _formatDate(DateTime d) {
-    final dd = d.day.toString().padLeft(2, '0');
-    final mm = d.month.toString().padLeft(2, '0');
-    return '$dd/$mm/${d.year}';
-  }
-
-  static String _formatHa(double value) {
-    // 120.0 → "120 ha"; 12.5 → "12.5 ha".
-    final text = value == value.roundToDouble()
-        ? value.toStringAsFixed(0)
-        : value.toString();
-    return '$text ha';
   }
 }

@@ -65,6 +65,19 @@ void main() {
     expect(await repository.countPendingSync(), 2);
   });
 
+  test('countPendingSync leaves rejected rows out and countRejectedSync counts them',
+      () async {
+    await addPendingDailyReport('report-1');
+    await addPendingDailyReport('report-2');
+    await addPendingDailyReport('report-3');
+    final rows = await db.select(db.syncQueue).get();
+    await db.syncQueueDao.markProcessing(rows[0].id);
+    await db.syncQueueDao.markFailed(rows[1].id, 'rechazado');
+
+    expect(await repository.countPendingSync(), 2);
+    expect(await repository.countRejectedSync(), 1);
+  });
+
   test('clearAll vacía catálogo, registros locales y outbox, sin tocar la sesión', () async {
     await addPendingDailyReport('report-1');
     await addSession();
@@ -79,5 +92,29 @@ void main() {
         expect(rows, isEmpty, reason: '${table.actualTableName} debería quedar vacía');
       }
     }
+  });
+
+  test('clearAll is all or nothing: a failure on the last table keeps every '
+      'row (H71)', () async {
+    await addPendingDailyReport('report-1');
+    final before = <String, int>{
+      for (final table in db.allTables)
+        table.actualTableName: (await db.select(table).get()).length,
+    };
+    // `companies` is the last table cleared: everything before it was already
+    // deleted when it fails.
+    await db.customStatement(
+      "CREATE TRIGGER block_company_delete BEFORE DELETE ON companies "
+      "BEGIN SELECT RAISE(ABORT, 'disk error'); END",
+    );
+
+    await expectLater(repository.clearAll(), throwsA(anything));
+
+    for (final table in db.allTables) {
+      final rows = await db.select(table).get();
+      expect(rows, hasLength(before[table.actualTableName]),
+          reason: '${table.actualTableName} must be untouched');
+    }
+    expect(await repository.countPendingSync(), 1);
   });
 }

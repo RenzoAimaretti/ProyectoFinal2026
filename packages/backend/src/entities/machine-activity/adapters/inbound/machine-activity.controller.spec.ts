@@ -185,4 +185,62 @@ describe('MachineActivityController', () => {
       }),
     ).rejects.toThrow(BadRequestException);
   });
+
+  it('forwards the client-generated id to the use case', async () => {
+    const clientGeneratedId = '0b5e0f3a-6c1d-4f7e-9a2b-3c4d5e6f7a8b';
+    registerMachineActivity.execute.mockResolvedValue({
+      ...mockActivity,
+      id: clientGeneratedId,
+    });
+    const body = {
+      id: clientGeneratedId,
+      machineId: 'machine-1',
+      type: 'COMBUSTIBLE' as const,
+      date: '2026-03-09T00:00:00.000Z',
+      liters: 120,
+    };
+
+    await expect(controller.create(req as never, body)).resolves.toEqual({
+      ...mockActivity,
+      id: clientGeneratedId,
+    });
+
+    expect(registerMachineActivity.execute).toHaveBeenCalledWith(
+      'company-1',
+      body,
+    );
+  });
+
+  it('answers 400 for a client-generated id that is not a uuid, without creating', async () => {
+    const repository = {
+      create: jest.fn(),
+      findByIdForCompany: jest.fn(),
+      findAllByCompany: jest.fn(),
+      attachReceiptIfAbsent: jest.fn(),
+      findReceiptForCompany: jest.fn(),
+    };
+    const machineReader = { findByIdForCompany: jest.fn() };
+    const realController = new MachineActivityController(
+      findAllMachineActivities,
+      findMachineActivity,
+      new RegisterMachineActivityUseCase(repository, machineReader, {
+        now: () => new Date('2026-03-10T12:00:00.000Z'),
+      }),
+      attachFuelReceipt,
+      readFuelReceipt,
+    );
+
+    const attempt = realController.create(req as never, {
+      id: 'not-a-uuid',
+      machineId: 'machine-1',
+      type: 'COMBUSTIBLE',
+      date: '2026-03-09T00:00:00.000Z',
+      liters: 120,
+    });
+
+    await expect(attempt).rejects.toThrow(BadRequestException);
+    await expect(attempt).rejects.toThrow('El campo id debe ser un UUID válido');
+    expect(machineReader.findByIdForCompany).not.toHaveBeenCalled();
+    expect(repository.create).not.toHaveBeenCalled();
+  });
 });

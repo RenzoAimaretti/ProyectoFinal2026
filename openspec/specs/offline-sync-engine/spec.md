@@ -1,7 +1,7 @@
 # Delta Spec — Sprint 2: Motor de Sincronización Offline & API de Partes
 
 **Change:** `sprint2-sync-offline-partes`
-**Alcance:** conectar la base local drift (Sprint 1) con el backend: motor de sync offline-first sobre la outbox, endpoint `DailyReport` y persistencia del `refreshToken`. Solo `DAILY_REPORT` queda cableado end-to-end.
+**Alcance:** conectar la base local drift (Sprint 1) con el backend: motor de sync offline-first sobre la outbox, endpoint `DailyReport` y persistencia del `refreshToken`. Originalmente solo `DAILY_REPORT` quedaba cableado end-to-end; hoy también `MACHINE_USAGE`, `RECEPTION` y `MACHINE_ACTIVITY` (ver Pendientes).
 
 ## Propósito
 
@@ -21,21 +21,21 @@ El motor MUST drenar la outbox en orden FIFO: lee filas `PENDING` vía `SyncQueu
 - **THEN** queda PENDING sin procesarse (habilitación futura sin tocar el engine).
 
 #### Requirement: Ciclo de vida de la cola
-Una fila de outbox MUST transicionar `PENDING → PROCESSING → DONE | FAILED`. Las filas `DONE` se **borran** (sin retención de auditoría). Las filas `FAILED` se **conservan** con `attempts+1` y `lastError`. El badge de sync cuenta **solo** `PENDING`.
+Una fila de outbox MUST transicionar `PENDING → PROCESSING → DONE | FAILED`. Las filas `DONE` se **borran** (sin retención de auditoría). Las filas `FAILED` se **conservan** con `attempts+1` y `lastError`. El badge de pendientes cuenta las filas `PENDING` y `PROCESSING` (las que todavía se van a enviar); las `FAILED` se muestran aparte (ver "Rechazos del servidor visibles y resolubles").
 
 - **GIVEN** una fila PENDING enviada con éxito
 - **WHEN** el backend confirma la creación
 - **THEN** la fila se elimina y no aparece en el badge.
 - **GIVEN** una fila con error permanente (4xx)
 - **WHEN** el motor la marca FAILED
-- **THEN** se conserva con `attempts+1` y `lastError` descriptivo, y no cuenta en el badge.
+- **THEN** se conserva con `attempts+1` y `lastError` descriptivo, y no cuenta en el badge de pendientes.
 
 #### Requirement: Retry con backoff y poison message
-El motor MUST distinguir errores retriables de permanentes: **5xx/red** reintenta con backoff exponencial (máx. 5 intentos); **4xx** marca `FAILED` inmediato (poison message: no reintenta ni bloquea la cola).
+El motor MUST distinguir errores retriables de permanentes: **5xx/red** reintenta con backoff exponencial (máx. 5 intentos por ciclo; agotados, la fila queda `PENDING` y el ciclo termina hasta el próximo disparo, nunca `FAILED`); **4xx** marca `FAILED` inmediato (poison message: no reintenta ni bloquea la cola).
 
 - **GIVEN** una fila cuyo POST devuelve 500 o falla por red
 - **WHEN** el motor procesa
-- **THEN** reintenta con backoff exponencial hasta 5 intentos.
+- **THEN** reintenta con backoff exponencial hasta 5 intentos; si siguen fallando, la fila queda `PENDING` y el ciclo termina.
 - **GIVEN** una fila cuyo POST devuelve 4xx
 - **WHEN** el motor procesa
 - **THEN** la marca FAILED sin reintentar y continúa con la siguiente PENDING.
@@ -97,7 +97,7 @@ El móvil MUST persistir el `refreshToken` en la tabla `Session` (migración dri
 - **THEN** el refreshToken queda persistido junto al token en SQLite.
 
 #### Requirement: Refresh-on-401 con un retry
-Ante un HTTP 401 durante el sync, el móvil MUST refrescar el token una vez y reintentar la petición; si el refresh falla, la fila queda FAILED y (para autenticación) la sesión se limpia forzando re-login.
+Ante un HTTP 401 durante el sync, el móvil MUST refrescar el token una vez y reintentar la petición; si el servidor rechaza el refresh (4xx), la fila queda FAILED y la sesión se limpia forzando re-login; si el refresh falla por red o 5xx, la sesión se conserva y la fila queda PENDING (error retriable).
 
 - **GIVEN** una fila cuyo POST recibe 401
 - **WHEN** el motor refresca el token
@@ -105,6 +105,12 @@ Ante un HTTP 401 durante el sync, el móvil MUST refrescar el token una vez y re
 - **GIVEN** un refresh que falla (token inválido)
 - **WHEN** el móvil procesa
 - **THEN** marca la fila FAILED y limpia la sesión para que el operario re-inicie sesión.
+- **GIVEN** un refresh que falla por red o 5xx
+- **WHEN** el móvil procesa
+- **THEN** conserva la sesión y la fila queda PENDING para el próximo ciclo.
+- **GIVEN** que no hay sesión activa (un refresh rechazado ya la limpió)
+- **WHEN** el motor procesa las filas restantes
+- **THEN** quedan PENDING y el ciclo termina, para sincronizarse cuando el operario vuelva a iniciar sesión.
 
 ### Área D — Boundary mapper de enums
 
@@ -147,16 +153,30 @@ El móvil MUST descargar el catálogo al restaurar la sesión, al iniciar sesió
 El catálogo ficticio MUST cargarse únicamente al entrar en modo demo, nunca al arrancar la app ni con una sesión real.
 
 #### Requirement: Cierre de sesión con datos sin sincronizar
-Al cerrar sesión, el móvil MUST borrar los datos de negocio locales (catálogo, registros y outbox) además de la sesión, para que el próximo usuario no herede datos ni envíos pendientes de otro. Si quedan registros sin sincronizar, MUST avisar cuántos hay y ofrecer "Descartar y salir"; sin esa confirmación no cierra la sesión.
+Al cerrar sesión, el móvil MUST borrar los datos de negocio locales (catálogo, registros y outbox) además de la sesión, para que el próximo usuario no herede datos ni envíos pendientes de otro. Si quedan registros sin sincronizar, MUST avisar cuántos hay, separando los pendientes (el mismo número que el badge de pendientes) de los rechazados con error, y ofrecer "Descartar y salir"; sin esa confirmación no cierra la sesión.
 
 - **GIVEN** un operario con 3 registros sin sincronizar
 - **WHEN** toca "Cerrar sesión"
 - **THEN** ve el aviso "Hay 3 registros sin sincronizar" con "Cancelar" y "Descartar y salir".
 - **WHEN** elige "Descartar y salir"
 - **THEN** se borran los pendientes y el catálogo local, y la sesión se cierra.
+- **GIVEN** un operario con 2 registros pendientes y 1 rechazado por el servidor
+- **WHEN** toca "Cerrar sesión"
+- **THEN** ve el aviso "Hay 2 registros pendientes y 1 con error sin sincronizar".
+
+#### Requirement: Rechazos del servidor visibles y resolubles
+Un registro que el servidor rechaza (fila `FAILED`) MUST quedar visible y resoluble: junto al badge de pendientes, un indicador rojo "N con error" (sin rechazos no se muestra nada). Al tocarlo se abre "Envíos con error", que lista cada registro rechazado con su tipo ("Parte diario", "Uso de maquinaria", "Recepción", "Actividad de maquinaria"), su fecha cuando la tiene y el motivo del servidor (`lastError`). Cada registro ofrece dos acciones; el registro no se edita.
+
+- **GIVEN** un uso de maquinaria rechazado con "Machine esta en mantenimiento o inactiva"
+- **WHEN** el operario abre "Envíos con error"
+- **THEN** ve "Uso de maquinaria", la fecha del uso y ese motivo.
+- **WHEN** toca "Reintentar"
+- **THEN** la fila vuelve a `PENDING` con `attempts` en 0 y sin `lastError`, se dispara un ciclo de sync y el registro sale de la lista.
+- **WHEN** toca "Descartar" y confirma
+- **THEN** en una sola transacción se borran el registro local, sus ítems, sus fotos (filas y sus filas `PHOTO` de la cola) y su fila de la cola; los archivos de las fotos se borran después, best-effort. El registro desaparece de su lista y de "Envíos con error".
 
 ## Pendientes / Fuera de alcance
 
-- Solo `DAILY_REPORT` cableado end-to-end. `RECEPTION`, `MACHINE_ACTIVITY`, `PHOTO` y `STOCK` existen en la cola pero **sin endpoint backend** este sprint.
+- `DAILY_REPORT`, `MACHINE_USAGE`, `RECEPTION` y `MACHINE_ACTIVITY` se sincronizan end-to-end. `PHOTO` y `STOCK` existen en la cola sin handler: el motor solo lee filas de entidades con handler, así que no bloquean la cola.
 - Down-sync de catálogos: resuelto en el Área E. Las filas retiradas que siguen referenciadas quedan en el dispositivo (no se marcan `deleted`), y no hay pull incremental (`since`/`version`): cada pull es una foto completa.
 - No hay migración de enums del backend.

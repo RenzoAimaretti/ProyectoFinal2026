@@ -59,6 +59,25 @@ void main() {
     expect(batch.first.entityId, 'r1');
   });
 
+  test('nextPendingBatch with entities returns only those entities (H33)',
+      () async {
+    for (var n = 0; n < 3; n++) {
+      await seed(
+          id: 'photo$n', entity: 'PHOTO', entityId: 'p$n',
+          createdAt: DateTime(2026, 1, 1, 0, n));
+    }
+    await seed(
+        id: 'report', entity: 'DAILY_REPORT', entityId: 'r1',
+        createdAt: DateTime(2026, 1, 2));
+
+    final batch = await store.nextPendingBatch(
+      limit: 2,
+      entities: {'DAILY_REPORT', 'MACHINE_USAGE'},
+    );
+
+    expect(batch.map((i) => i.id), ['report']);
+  });
+
   test('markDone borra la fila', () async {
     await seed(id: 'a', entity: 'DAILY_REPORT', entityId: 'r1');
 

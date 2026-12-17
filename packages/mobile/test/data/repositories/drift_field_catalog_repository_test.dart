@@ -166,6 +166,38 @@ void main() {
     expect((await db.select(db.lots).get()).map((r) => r.id), containsAll(['lot-1', 'lot-2']));
   });
 
+  test('writes the whole catalog in one batch inside one transaction (H52)',
+      () async {
+    final counter = _WriteCounter();
+    // Replace the shared database so only one AppDatabase is open at a time.
+    await db.close();
+    db = AppDatabase.forTesting(NativeDatabase.memory().interceptWith(counter));
+    final counted = db;
+    final store = DriftFieldCatalogRepository(counted);
+    await store.replaceWith(catalog(withSecondLot: true));
+    await counted.into(counted.dailyReports).insert(
+          DailyReportsCompanion.insert(
+            id: const Value('report-1'),
+            operatorId: 'op-1',
+            companyId: 'company-1',
+            taskId: 'task-2',
+            lotId: 'lot-2',
+            laborTypeId: 'labor-1',
+            date: DateTime.utc(2026, 11, 3),
+            hectares: 10,
+            hours: 2,
+            status: 'PENDING',
+          ),
+        );
+    counter.reset();
+
+    await store.replaceWith(catalog());
+
+    expect(counter.singleWrites, 0, reason: 'no row-by-row writes');
+    expect(counter.batches, 1);
+    expect(counter.commits, 1);
+  });
+
   test('la foto real retira los datos demo que nada referencia', () async {
     await CatalogSeeder.seedIfEmpty(db);
 
@@ -179,4 +211,62 @@ void main() {
     expect(await db.select(db.machines).get(), hasLength(2));
     expect((await db.select(db.tasks).get()).map((r) => r.id), ['task-1']);
   });
+}
+
+/// Counts how the repository talks to SQLite.
+class _WriteCounter extends QueryInterceptor {
+  int singleWrites = 0;
+  int batches = 0;
+  int commits = 0;
+
+  void reset() {
+    singleWrites = 0;
+    batches = 0;
+    commits = 0;
+  }
+
+  @override
+  Future<int> runInsert(
+    QueryExecutor executor,
+    String statement,
+    List<Object?> args,
+  ) {
+    singleWrites++;
+    return super.runInsert(executor, statement, args);
+  }
+
+  @override
+  Future<int> runUpdate(
+    QueryExecutor executor,
+    String statement,
+    List<Object?> args,
+  ) {
+    singleWrites++;
+    return super.runUpdate(executor, statement, args);
+  }
+
+  @override
+  Future<int> runDelete(
+    QueryExecutor executor,
+    String statement,
+    List<Object?> args,
+  ) {
+    singleWrites++;
+    return super.runDelete(executor, statement, args);
+  }
+
+  @override
+  Future<void> runBatched(
+    QueryExecutor executor,
+    BatchedStatements statements,
+  ) {
+    batches++;
+    return super.runBatched(executor, statements);
+  }
+
+  @override
+  Future<void> commitTransaction(TransactionExecutor inner) {
+    commits++;
+    return super.commitTransaction(inner);
+  }
 }

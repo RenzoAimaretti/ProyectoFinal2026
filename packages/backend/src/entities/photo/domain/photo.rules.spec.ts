@@ -109,33 +109,73 @@ describe('Photo domain rules', () => {
   });
 
   describe('parsePhotoDataUrl', () => {
+    const PNG_BYTES = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex');
+    const JPEG_BYTES = Buffer.from('ffd8ffe000104a464946ffd9', 'hex');
+    const WEBP_BYTES = Buffer.concat([
+      Buffer.from('RIFF'),
+      Buffer.from('04000000', 'hex'),
+      Buffer.from('WEBPVP8 '),
+    ]);
+    const dataUrl = (mimeType: string, bytes: Buffer) =>
+      `data:${mimeType};base64,${bytes.toString('base64')}`;
+    const pngOfSize = (size: number) => {
+      const bytes = Buffer.alloc(size);
+      PNG_BYTES.copy(bytes);
+      return bytes;
+    };
+
     it.each([
-      ['image/png', 'png'],
-      ['image/jpeg', 'jpg'],
-      ['image/jpg', 'jpg'],
-      ['image/webp', 'webp'],
-    ])('accepts %s and maps it to .%s', (mimeType, extension) => {
-      const parsed = parsePhotoDataUrl(`data:${mimeType};base64,AA==`);
+      ['image/png', 'png', PNG_BYTES],
+      ['image/jpeg', 'jpg', JPEG_BYTES],
+      ['image/jpg', 'jpg', JPEG_BYTES],
+      ['image/webp', 'webp', WEBP_BYTES],
+    ])('accepts a real %s and maps it to .%s', (mimeType, extension, bytes) => {
+      const parsed = parsePhotoDataUrl(dataUrl(mimeType, bytes));
 
       expect(parsed.mimeType).toBe(mimeType);
       expect(parsed.extension).toBe(extension);
-      expect(parsed.base64).toBe('AA==');
-      expect(parsed.byteLength).toBe(1);
+      expect(Buffer.from(parsed.bytes)).toEqual(bytes);
+      expect(parsed.byteLength).toBe(bytes.length);
+    });
+
+    it.each([
+      [
+        'a text body labelled image/png',
+        'image/png',
+        Buffer.from('<html>hi</html>'),
+      ],
+      ['a JPEG labelled image/png', 'image/png', JPEG_BYTES],
+      ['a PNG labelled image/jpeg', 'image/jpeg', PNG_BYTES],
+      ['a PNG labelled image/jpg', 'image/jpg', PNG_BYTES],
+      ['a PNG labelled image/webp', 'image/webp', PNG_BYTES],
+    ])(
+      'rejects %s because its bytes do not match the type (H63)',
+      (_label, mimeType, bytes) => {
+        expect(() => parsePhotoDataUrl(dataUrl(mimeType, bytes))).toThrow(
+          new InvalidInputError(
+            'dataUrl content does not match its image type',
+          ),
+        );
+      },
+    );
+
+    it('accepts a camera JPEG with bytes after its end marker', () => {
+      const trailing = Buffer.concat([JPEG_BYTES, Buffer.from('0011', 'hex')]);
+
+      expect(parsePhotoDataUrl(dataUrl('image/jpeg', trailing)).bytes).toEqual(
+        Uint8Array.from(trailing),
+      );
     });
 
     it('accepts a decoded payload exactly at the 6 MB limit', () => {
-      const base64 = Buffer.alloc(MAX_PHOTO_BYTES).toString('base64');
-
       expect(() =>
-        parsePhotoDataUrl(`data:image/png;base64,${base64}`),
+        parsePhotoDataUrl(dataUrl('image/png', pngOfSize(MAX_PHOTO_BYTES))),
       ).not.toThrow();
     });
 
     it('rejects a decoded payload above the 6 MB limit', () => {
-      const base64 = Buffer.alloc(MAX_PHOTO_BYTES + 1).toString('base64');
-
       expect(() =>
-        parsePhotoDataUrl(`data:image/png;base64,${base64}`),
+        parsePhotoDataUrl(dataUrl('image/png', pngOfSize(MAX_PHOTO_BYTES + 1))),
       ).toThrow(InvalidInputError);
     });
 
@@ -147,7 +187,10 @@ describe('Photo domain rules', () => {
       ['a data URL without the base64 marker', 'data:image/png,AA=='],
       ['a raw URL', 'https://cdn.example.com/photo.png'],
       ['base64 with invalid characters', 'data:image/png;base64,AAAA$'],
-      ['base64 whose length is not a multiple of four', 'data:image/png;base64,AAA'],
+      [
+        'base64 whose length is not a multiple of four',
+        'data:image/png;base64,AAA',
+      ],
     ])('rejects %s', (_label, value) => {
       expect(() => parsePhotoDataUrl(value)).toThrow(InvalidInputError);
     });

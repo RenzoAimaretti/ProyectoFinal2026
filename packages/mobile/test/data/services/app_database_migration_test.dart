@@ -3,18 +3,11 @@ import 'package:mobile/data/services/app_database.dart';
 
 import '../../data/repositories/drift_test_helper.dart';
 
-/// Covers what the version 4 schema declares: the two new tables, the new
-/// nullable column on `inputs`, and the fact that foreign keys are enforced at
-/// runtime.
+/// Covers what the schema declares: the categories and their labour link,
+/// task-linked machine usage, the operator on receptions and activities, and
+/// the fact that foreign keys are enforced at runtime.
 ///
-/// NOT covered here: the `onUpgrade` step that moves an existing version 3
-/// install to version 4. Reproducing a version 3 database faithfully needs
-/// drift's schema-verification setup (`drift_dev schema` plus a `schema_dir`
-/// and `SchemaVerifier`), which this project does not have configured, and a
-/// hand-rolled rollback does not work: SQLite refuses `ALTER TABLE ... DROP
-/// COLUMN` on a column that participates in a foreign key, which `category_id`
-/// does. Rather than fake it, the gap is stated here. Setting that tooling up is
-/// its own task.
+/// Upgrades are covered in `app_database_upgrade_test.dart`.
 void main() {
   late AppDatabase db;
 
@@ -79,6 +72,21 @@ void main() {
 
     // Historical standalone activities stay declared and readable.
     expect(await tableNames(), contains('machine_activities'));
+  });
+
+  test('version 7 declares a nullable operator on receptions and activities',
+      () async {
+    expect(db.schemaVersion, 7);
+
+    for (final table in ['receptions', 'machine_activities']) {
+      final columns =
+          await db.customSelect('PRAGMA table_info($table)').get();
+      final operator = columns.where(
+        (row) => row.data['name'] == 'operator_id',
+      );
+      expect(operator, hasLength(1), reason: table);
+      expect(operator.single.data['notnull'], 0, reason: table);
+    }
   });
 
   test('a machine usage cannot reference an unknown task', () async {

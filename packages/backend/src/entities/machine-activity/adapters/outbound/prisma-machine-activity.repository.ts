@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { PrismaClientKnownRequestError } from '@prisma/client/runtime/client';
 import { PrismaService } from '../../../../prisma/prisma.service';
 import { MachineActivityRepositoryPort } from '../../application/machine-activity.ports';
 import {
@@ -33,27 +34,50 @@ export class PrismaMachineActivityRepository
 {
   constructor(private readonly prisma: PrismaService) {}
 
+  /**
+   * A create that carries a client-generated id is idempotent: when the id
+   * already exists (P2002) the stored activity is returned instead, but only if
+   * it belongs to the caller company. Anything else is rethrown, so a retry
+   * never reads another company's activity.
+   */
   async create(
     data: RegisterMachineActivityData,
   ): Promise<MachineActivityRecord> {
-    const activity = await this.prisma.machineActivity.create({
-      data: {
-        machineId: data.machineId,
-        companyId: data.companyId,
-        type: data.type,
-        fuelMovement: data.fuelMovement ?? (data.type === 'COMBUSTIBLE' ? 'INCOME' : null),
-        date: data.date,
-        liters: data.liters,
-        receipt: data.receipt,
-        cost: data.cost,
-        spareParts: data.spareParts,
-        usageHours: data.usageHours,
-        hectares: data.hectares,
-        observations: data.observations,
-      },
-    });
+    try {
+      const activity = await this.prisma.machineActivity.create({
+        data: {
+          id: data.id,
+          machineId: data.machineId,
+          companyId: data.companyId,
+          type: data.type,
+          fuelMovement: data.fuelMovement ?? (data.type === 'COMBUSTIBLE' ? 'INCOME' : null),
+          date: data.date,
+          liters: data.liters,
+          receipt: data.receipt,
+          cost: data.cost,
+          spareParts: data.spareParts,
+          usageHours: data.usageHours,
+          hectares: data.hectares,
+          observations: data.observations,
+        },
+      });
 
-    return this.toMachineActivityRecord(activity);
+      return this.toMachineActivityRecord(activity);
+    } catch (error) {
+      if (
+        error instanceof PrismaClientKnownRequestError &&
+        error.code === 'P2002' &&
+        data.id
+      ) {
+        const existing = await this.findByIdForCompany(
+          data.id,
+          data.companyId,
+        );
+        if (existing) return existing;
+      }
+
+      throw error;
+    }
   }
 
   async findByIdForCompany(

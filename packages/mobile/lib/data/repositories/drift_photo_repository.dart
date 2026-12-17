@@ -17,15 +17,7 @@ class DriftPhotoRepository implements PhotoRepository {
 
   @override
   Future<void> add(domain.Photo photo) {
-    return _db.transaction(() async {
-      final id = photo.id ?? const Uuid().v4();
-      await _db.into(_db.photos).insert(photo.fromDomain(id: id));
-      await enqueueSync(
-        db: _db,
-        entity: SyncEntity.photo,
-        entityId: id,
-      );
-    });
+    return _db.transaction(() => insertPhotoRow(db: _db, photo: photo));
   }
 
   @override
@@ -54,5 +46,39 @@ class DriftPhotoRepository implements PhotoRepository {
         operation: SyncOperation.DELETE,
       );
     });
+  }
+}
+
+/// Inserts a photo row and its `PHOTO` sync queue row inside the transaction
+/// already opened by the calling drift adapter (D9: entity + queue atomic).
+/// Shared by [DriftPhotoRepository.add] and the adapters that save an entity
+/// together with its photos (H40).
+Future<void> insertPhotoRow({
+  required AppDatabase db,
+  required domain.Photo photo,
+}) async {
+  final id = photo.id ?? const Uuid().v4();
+  await db.into(db.photos).insert(photo.fromDomain(id: id));
+  await enqueueSync(db: db, entity: SyncEntity.photo, entityId: id);
+}
+
+/// Inserts one photo row per stored path in [localPaths] for the entity,
+/// with `orderIndex` = position, inside the caller's transaction.
+Future<void> insertPhotoRows({
+  required AppDatabase db,
+  required PhotoEntityType entityType,
+  required String entityId,
+  required List<String> localPaths,
+}) async {
+  for (var i = 0; i < localPaths.length; i++) {
+    await insertPhotoRow(
+      db: db,
+      photo: domain.Photo(
+        entityType: entityType,
+        entityId: entityId,
+        localPath: localPaths[i],
+        orderIndex: i,
+      ),
+    );
   }
 }

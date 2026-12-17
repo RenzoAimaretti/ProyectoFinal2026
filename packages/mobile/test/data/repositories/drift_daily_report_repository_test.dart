@@ -108,4 +108,63 @@ void main() {
     final pendingCount = await db.syncQueueDao.watchPendingCount().first;
     expect(pendingCount, greaterThan(0));
   });
+  group('H40: createWithPhotos', () {
+    const items = [DailyReportItem(inputId: 'input-1', quantity: 5, unit: 'L')];
+
+    Future<List<String>> queueEntities() async {
+      final rows = await db
+          .customSelect('SELECT entity FROM sync_queue ORDER BY rowid')
+          .get();
+      return rows.map((r) => r.read<String>('entity')).toList();
+    }
+
+    test('saves the photo rows with the report, queued after it', () async {
+      final id = await sut.createWithPhotos(
+        newReport(),
+        items,
+        const ['/docs/photos/a.jpg', '/docs/photos/b.jpg'],
+      );
+
+      final photos = await (db.select(db.photos)
+            ..orderBy([(t) => OrderingTerm(expression: t.orderIndex)]))
+          .get();
+      expect(photos.map((p) => p.entityType), ['DAILY_REPORT', 'DAILY_REPORT']);
+      expect(photos.map((p) => p.entityId), [id, id]);
+      expect(photos.map((p) => p.localPath),
+          ['/docs/photos/a.jpg', '/docs/photos/b.jpg']);
+      expect(photos.map((p) => p.orderIndex), [0, 1]);
+      expect(await queueEntities(), ['DAILY_REPORT', 'PHOTO', 'PHOTO']);
+      final queuedPhotoIds = (await (db.select(db.syncQueue)
+                ..where((t) => t.entity.equals('PHOTO')))
+              .get())
+          .map((q) => q.entityId);
+      expect(queuedPhotoIds, unorderedEquals(photos.map((p) => p.id)));
+    });
+
+    test('a failing photo insert leaves no report, item, photo or queue row',
+        () async {
+      await db.customStatement(
+        "CREATE TRIGGER fail_photo BEFORE INSERT ON photos "
+        "BEGIN SELECT RAISE(ABORT, 'disk I/O error'); END;",
+      );
+
+      await expectLater(
+        sut.createWithPhotos(newReport(), items, const ['/docs/photos/a.jpg']),
+        throwsA(anything),
+      );
+
+      expect(await db.select(db.dailyReports).get(), isEmpty);
+      expect(await db.select(db.dailyReportItems).get(), isEmpty);
+      expect(await db.select(db.photos).get(), isEmpty);
+      expect(await db.select(db.syncQueue).get(), isEmpty);
+    });
+
+    test('create keeps saving a report without photos', () async {
+      await sut.create(newReport(), items);
+
+      expect(await db.select(db.dailyReports).get(), hasLength(1));
+      expect(await db.select(db.photos).get(), isEmpty);
+      expect(await queueEntities(), ['DAILY_REPORT']);
+    });
+  });
 }

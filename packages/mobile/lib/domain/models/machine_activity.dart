@@ -5,6 +5,7 @@ import 'enums.dart';
 class MachineActivity {
   const MachineActivity({
     this.id,
+    this.operatorId,
     required this.machineId,
     required this.type,
     required this.date,
@@ -21,6 +22,10 @@ class MachineActivity {
   });
 
   final String? id;
+
+  /// Usuario del backend que registró la actividad. `null` solo en filas
+  /// previas a la v7 sin sesión al migrar: nunca se sincronizan.
+  final String? operatorId;
   final String machineId;
   final MachineActivityType type;
   final DateTime date;
@@ -43,4 +48,23 @@ class MachineActivity {
   final String? observations;
   final DateTime? createdAt;
   final DateTime? updatedAt;
+
+  /// Copia de la actividad registrada a nombre de [operatorId].
+  MachineActivity withOperator(String operatorId) => MachineActivity(
+        id: id,
+        operatorId: operatorId,
+        machineId: machineId,
+        type: type,
+        date: date,
+        liters: liters,
+        receipt: receipt,
+        cost: cost,
+        spareParts: spareParts,
+        usageHours: usageHours,
+        hectares: hectares,
+        companyId: companyId,
+        observations: observations,
+        createdAt: createdAt,
+        updatedAt: updatedAt,
+      );
 }

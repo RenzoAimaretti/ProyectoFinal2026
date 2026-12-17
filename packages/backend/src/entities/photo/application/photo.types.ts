@@ -37,9 +37,15 @@ export type AttachPhotoFromDataUrlInput = {
 
 /**
  * The decoded payload handed to the storage capability after the data URL has
- * been validated. `base64` is the raw payload without the `data:` prefix.
+ * been validated: the exact bytes whose signature was checked.
  */
 export type StorePhotoInput = {
   extension: string;
-  base64: string;
+  bytes: Uint8Array;
+};
+
+/** The content of one stored photo, ready to be served to an allowed caller. */
+export type PhotoFile = {
+  mimeType: string;
+  bytes: Uint8Array;
 };

@@ -4,6 +4,7 @@ import '../models/enums.dart';
 import '../models/session.dart';
 import '../repositories/demo_catalog_seeder.dart';
 import '../repositories/session_repository.dart';
+import '../services/clock.dart';
 
 /// CUU00 (modo demo): login offline sin backend, para desarrollo y demos.
 ///
@@ -12,10 +13,11 @@ import '../repositories/session_repository.dart';
 /// el único punto donde se cargan datos demo, así nunca se mezclan con los de
 /// un login real.
 class DemoLoginUseCase {
-  DemoLoginUseCase(this._sessionRepository, this._demoCatalog);
+  DemoLoginUseCase(this._sessionRepository, this._demoCatalog, this._clock);
 
   final SessionRepository _sessionRepository;
   final DemoCatalogSeeder _demoCatalog;
+  final Clock _clock;
 
   Future<Session> execute() async {
     final session = Session(
@@ -25,7 +27,7 @@ class DemoLoginUseCase {
       role: UserRole.operario,
       token: '',
       companyId: null,
-      lastAccessedAt: DateTime.now(),
+      lastAccessedAt: _clock.now(),
     );
     await _demoCatalog.seed();
     await _sessionRepository.save(session);

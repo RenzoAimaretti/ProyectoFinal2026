@@ -31,6 +31,18 @@ export class PrismaPhotoRepository implements PhotoRepositoryPort {
     return photos.map((photo) => toPhotoRecord(photo));
   }
 
+  async findInEntity(
+    id: string,
+    entityType: PhotoEntityType,
+    entityId: string,
+  ): Promise<PhotoRecord | null> {
+    const photo = await this.prisma.photo.findFirst({
+      where: { id, entityType, entityId },
+    });
+
+    return photo ? toPhotoRecord(photo) : null;
+  }
+
   async deleteFromEntity(
     id: string,
     entityType: PhotoEntityType,

@@ -86,7 +86,7 @@ El `Stock` MUST modelarse como **global por cliente** (`@@unique(clientId, input
 ### Área 4 — Maquinaria (CUU08) — R018, R019, R020, R021
 
 #### Requirement: Registro de actividades de maquinaria
-El móvil MUST permitir registrar actividades sobre máquina en `MachineActivity` (tabla única con campos nullable según tipo), en modo offline: **combustible** (litros + comprobante, R018), **mantenimiento/reparación** (costos + repuestos, R020) y **uso en campo** (horas + hectáreas, R021).
+El móvil MUST permitir registrar actividades sobre máquina en `MachineActivity` (tabla única con campos nullable según tipo), en modo offline: **combustible** (litros obligatorios + comprobante opcional, R018), **mantenimiento/reparación** (costos + repuestos, R020) y **uso en campo** (horas + hectáreas, R021).
 
 - **GIVEN** un operario autenticado y una máquina registrada
 - **WHEN** registra una actividad de cualquiera de los tipos soportados

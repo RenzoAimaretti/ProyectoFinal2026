@@ -1,30 +1,47 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/theme_context.dart';
+import '../../core/utils/decimal_parser.dart';
 import '../../domain/models/catalogs.dart';
 import '../../domain/models/enums.dart';
 import '../../domain/models/machine_activity.dart';
 import '../../presentation/components/buttons/primary_button.dart';
+import '../../presentation/components/dialogs/unsaved_changes_guard.dart';
 import '../../presentation/components/inputs/custom_dropdown.dart';
 import '../../presentation/components/inputs/custom_text_field.dart';
 import '../../presentation/components/inputs/date_field.dart';
 import '../../presentation/components/selectors/activity_type_selector.dart';
+import '../common/date_text.dart';
+import '../common/user_message.dart';
 import 'machine_activity_form_view_model.dart';
 
 /// Formulario de alta de actividad de maquinaria (CUU08).
 ///
 /// Formulario dinámico según el tipo de actividad seleccionado:
-/// - Combustible: litros + comprobante + firma (obligatoria, R019).
+/// - Combustible: litros + comprobante; la firma (obligatoria, R019) es la
+///   del selector global del dashboard (H24), como en el parte diario.
 /// - Mantenimiento / Reparación: costo + descripción del trabajo.
 /// - Uso en campo: horas de uso + hectáreas.
 ///
-/// Valida en el form (espejo del `RegisterMachineActivityUseCase`), delega la
-/// persistencia al ViewModel y al guardar vuelve a la lista (que se refresca
-/// vía stream).
+/// The form checks only what the use case cannot see (machine and type chosen,
+/// a readable date, the dashboard firm); the amounts, the description and the
+/// no-future date are `RegisterMachineActivityUseCase` rules, whose message is
+/// shown as is (H45). Al guardar vuelve a la lista (que se refresca vía
+/// stream).
 class MachineActivityFormView extends StatefulWidget {
-  const MachineActivityFormView({super.key, required this.viewModel});
+  const MachineActivityFormView({
+    super.key,
+    required this.viewModel,
+    this.companyId,
+  });
 
   final MachineActivityFormViewModel viewModel;
+
+  /// Firm selected on the dashboard (`Session.companyId`). The activity is
+  /// stored with it (R019); the form does not ask for it again (H24).
+  final String? companyId;
 
   @override
   State<MachineActivityFormView> createState() =>
@@ -35,11 +52,22 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
   String? _machineId;
   MachineActivityType? _type;
 
-  /// Firma/razón social que asume el costo de combustible (R019).
-  String? _companyId;
+  /// Catalog stream, opened once per form instead of on each build (H52).
+  late final Stream<List<Machine>> _machines = widget.viewModel.machines;
+
+  /// Name of the global firm, from one subscription kept for the form's life
+  /// (the firm row comes and goes with the activity type).
+  StreamSubscription<List<Company>>? _companiesSubscription;
+  String? _companyName;
+
+  /// Shown when fuel is chosen and the dashboard has no firm selected.
+  static const _noFirmMessage =
+      'Elegí una firma en la pantalla principal para cargar combustible.';
 
   // Controllers por campo (persisten el texto al alternar entre tipos).
-  final _fechaController = TextEditingController();
+  /// The date starts as today, editable, like every form (H15).
+  final String _initialDate = formatDateText(DateTime.now());
+  late final _fechaController = TextEditingController(text: _initialDate);
   final _litrosController = TextEditingController();
   final _comprobanteController = TextEditingController();
   final _costoController = TextEditingController();
@@ -48,8 +76,50 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
   final _hectareasController = TextEditingController();
   final _observacionesController = TextEditingController();
 
+  late final List<TextEditingController> _textControllers = [
+    _fechaController,
+    _litrosController,
+    _comprobanteController,
+    _costoController,
+    _descripcionController,
+    _horasController,
+    _hectareasController,
+    _observacionesController,
+  ];
+
+  /// Rebuilds the leave guard while the operator types.
+  late final Listenable _textFields = Listenable.merge(_textControllers);
+
+  /// Whether the operator entered anything that leaving would discard. The
+  /// date prefilled with today only counts once it was changed.
+  bool get _hasUnsavedData =>
+      _machineId != null ||
+      _type != null ||
+      _fechaController.text != _initialDate ||
+      _textControllers
+          .where((controller) => controller != _fechaController)
+          .any((controller) => controller.text.trim().isNotEmpty);
+
+  @override
+  void initState() {
+    super.initState();
+    final companyId = widget.companyId;
+    if (companyId != null) {
+      _companiesSubscription = widget.viewModel.companies.listen((companies) {
+        final name = companies
+            .where((c) => c.id == companyId)
+            .map((c) => c.name)
+            .firstOrNull;
+        if (mounted && name != _companyName) {
+          setState(() => _companyName = name);
+        }
+      });
+    }
+  }
+
   @override
   void dispose() {
+    _companiesSubscription?.cancel();
     _fechaController.dispose();
     _litrosController.dispose();
     _comprobanteController.dispose();
@@ -67,9 +137,9 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
-  /// Espejo de las reglas de dominio (R018–R021): valida máquina, tipo, fecha
-  /// y los campos numéricos del tipo elegido. Devuelve el mensaje de error, o
-  /// null si es válido.
+  /// Checks the choices, the date text and the dashboard firm. The fields of
+  /// each type (R018–R021) are checked by the use case. Devuelve el mensaje de
+  /// error, o null si es válido.
   String? _validar() {
     if (_machineId == null) {
       return 'Seleccioná la máquina.';
@@ -80,36 +150,10 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
     if (!isValidDate(_fechaController.text)) {
       return fechaInvalidaMensaje;
     }
-    switch (_type!) {
-      case MachineActivityType.FUEL:
-        final litros = double.tryParse(_litrosController.text);
-        if (litros == null || litros <= 0) {
-          return 'Los litros de combustible deben ser mayores a 0.';
-        }
-        if (_companyId == null) {
-          return 'Seleccioná la firma para discriminar el costo.';
-        }
-        break;
-      case MachineActivityType.MAINTENANCE:
-      case MachineActivityType.REPAIR:
-        final costo = double.tryParse(_costoController.text);
-        if (costo == null || costo <= 0) {
-          return 'El costo debe ser mayor a 0.';
-        }
-        if (_descripcionController.text.trim().isEmpty) {
-          return 'Ingresá la descripción del trabajo.';
-        }
-        break;
-      case MachineActivityType.FIELD_USAGE:
-        final horas = double.tryParse(_horasController.text);
-        if (horas == null || horas <= 0) {
-          return 'Las horas de uso deben ser mayores a 0.';
-        }
-        final hectareas = double.tryParse(_hectareasController.text);
-        if (hectareas == null || hectareas <= 0) {
-          return 'Las hectáreas deben ser mayores a 0.';
-        }
-        break;
+    // Fuel is paid by the dashboard firm (R019): the form says where to
+    // choose it, which the use case cannot.
+    if (_type == MachineActivityType.FUEL && widget.companyId == null) {
+      return _noFirmMessage;
     }
     return null;
   }
@@ -124,9 +168,10 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
     try {
       await widget.viewModel.register(_buildActivity());
       if (mounted) Navigator.pop(context);
-    } catch (e) {
-      final message = e.toString().replaceAll('Exception: ', '');
-      _showMessage(message);
+    } catch (error, stackTrace) {
+      // The form may have been closed while saving (H51).
+      if (!mounted) return;
+      _showMessage(userMessage(error, stackTrace));
     }
   }
 
@@ -136,32 +181,21 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
     return MachineActivity(
       machineId: _machineId!,
       type: _type!,
-      date: _parseDate(_fechaController.text),
-      liters: _parseDouble(_litrosController.text),
+      date: parseDateText(_fechaController.text)!,
+      liters: parseDecimal(_litrosController.text),
       receipt: _orNull(_comprobanteController.text),
-      cost: _parseDouble(_costoController.text),
+      cost: parseDecimal(_costoController.text),
       spareParts: _orNull(_descripcionController.text),
-      usageHours: _parseDouble(_horasController.text),
-      hectares: _parseDouble(_hectareasController.text),
-      companyId: _companyId,
+      usageHours: parseDecimal(_horasController.text),
+      hectares: parseDecimal(_hectareasController.text),
+      companyId: widget.companyId,
       observations: _orNull(_observacionesController.text),
     );
   }
 
-  static double? _parseDouble(String value) => double.tryParse(value.trim());
-
   static String? _orNull(String value) {
     final trimmed = value.trim();
     return trimmed.isEmpty ? null : trimmed;
-  }
-
-  static DateTime _parseDate(String value) {
-    final match =
-        RegExp(r'^(\d{2})/(\d{2})/(\d{4})$').firstMatch(value.trim())!;
-    final day = int.parse(match.group(1)!);
-    final month = int.parse(match.group(2)!);
-    final year = int.parse(match.group(3)!);
-    return DateTime(year, month, day);
   }
 
   /// Construye la sección dinámica según el tipo seleccionado.
@@ -184,14 +218,14 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
             prefixIcon: Icons.receipt_long,
           ),
           const SizedBox(height: 16),
-          _firmaDropdown(),
+          _firmaInfo(),
         ];
       case MachineActivityType.MAINTENANCE:
       case MachineActivityType.REPAIR:
         return [
           CustomTextField(
             label: 'Costo',
-            hint: '0.00',
+            hint: '0,00',
             controller: _costoController,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             prefixIcon: Icons.attach_money,
@@ -212,6 +246,17 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
             children: [
               Expanded(
                 child: CustomTextField(
+                  label: 'Hectáreas',
+                  hint: '0,0',
+                  controller: _hectareasController,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  prefixIcon: Icons.landscape,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: CustomTextField(
                   label: 'Horas de uso',
                   hint: '0',
                   controller: _horasController,
@@ -220,25 +265,16 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
                   prefixIcon: Icons.timer_outlined,
                 ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: CustomTextField(
-                  label: 'Hectáreas',
-                  hint: '0.0',
-                  controller: _hectareasController,
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
-                  prefixIcon: Icons.landscape,
-                ),
-              ),
             ],
           ),
         ];
       case null:
-        return const [
+        return [
           Text(
             'Seleccioná un tipo de actividad para ver los campos.',
-            style: TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant),
+            style: context.textStyles.label.copyWith(
+              color: context.colorScheme.onSurfaceVariant,
+            ),
           ),
         ];
     }
@@ -246,7 +282,7 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
 
   Widget _machineDropdown() {
     return StreamBuilder<List<Machine>>(
-      stream: widget.viewModel.machines,
+      stream: _machines,
       builder: (context, snapshot) {
         final machines = snapshot.data ?? const <Machine>[];
         return CustomDropdown<String>(
@@ -268,57 +304,96 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
     );
   }
 
-  Widget _firmaDropdown() {
-    return StreamBuilder<List<Company>>(
-      stream: widget.viewModel.companies,
-      builder: (context, snapshot) {
-        final companies = snapshot.data ?? const <Company>[];
-        return CustomDropdown<String>(
-          label: 'Firma',
-          hint: 'Seleccionar firma...',
-          items: companies
-              .map(
-                (c) => DropdownMenuItem<String>(
-                  value: c.id,
-                  child: Text(c.name),
+  /// Read-only firm that pays the fuel (R019): the dashboard's global firm.
+  Widget _firmaInfo() {
+    final companyId = widget.companyId;
+    if (companyId == null) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: context.palette.warning.container,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Text(
+          _noFirmMessage,
+          style: context.textStyles.label.copyWith(
+            color: context.palette.warning.color,
+          ),
+        ),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Firma',
+          style: context.textStyles.label.copyWith(
+            fontWeight: FontWeight.w500,
+            color: context.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            Icon(
+              Icons.business,
+              size: 20,
+              color: context.colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                _companyName ?? 'Firma seleccionada',
+                style: context.textStyles.emphasis.copyWith(
+                  color: context.colorScheme.onSurface,
                 ),
-              )
-              .toList(),
-          value: _companyId,
-          prefixIcon: Icons.business,
-          onChanged: (v) => setState(() => _companyId = v),
-        );
-      },
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
+      // The guard follows the typed text and the saving state (H51).
+      listenable: Listenable.merge([_textFields, widget.viewModel]),
+      builder: (context, child) => UnsavedChangesGuard(
+        hasUnsavedChanges: _hasUnsavedData,
+        isSaving: widget.viewModel.isSaving,
+        child: child!,
+      ),
+      child: _buildForm(),
+    );
+  }
+
+  Widget _buildForm() {
+    return ListenableBuilder(
       listenable: widget.viewModel,
       builder: (context, _) {
         return Scaffold(
-          backgroundColor: AppColors.surface,
+          backgroundColor: context.colorScheme.surface,
           appBar: AppBar(title: const Text('Actividad de Maquinaria')),
           body: SingleChildScrollView(
             padding: const EdgeInsets.all(20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Máquina',
-                  style: TextStyle(
-                    fontSize: 16,
+                  style: context.textStyles.title.copyWith(
                     fontWeight: FontWeight.w700,
-                    color: AppColors.onSurface,
+                    color: context.colorScheme.onSurface,
                   ),
                 ),
                 const SizedBox(height: 4),
-                const Text(
+                Text(
                   'Registrá una actividad sobre la máquina seleccionada.',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: AppColors.onSurfaceVariant,
+                  style: context.textStyles.label.copyWith(
+                    color: context.colorScheme.onSurfaceVariant,
                   ),
                 ),
                 const SizedBox(height: 16),

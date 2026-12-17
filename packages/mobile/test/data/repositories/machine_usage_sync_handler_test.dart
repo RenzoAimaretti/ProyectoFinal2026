@@ -64,14 +64,16 @@ void main() {
     expect(remote.calls, hasLength(1));
     final call = remote.calls.single;
     expect(call.token, 'tok');
-    expect(call.payload['id'], 'usage-1');
-    expect(call.payload['machineId'], 'machine-1');
-    expect(call.payload['taskId'], 'task-1');
-    expect(call.payload['operatorId'], 'u1');
-    expect(call.payload['usageHours'], 2);
-    expect(call.payload['hectares'], 7);
-    expect(call.payload['workDate'], '2026-03-08');
-    expect(call.payload['observations'], 'Turno noche');
+    // The port takes the domain usage (H47); the wire payload is built and
+    // pinned in http_machine_usage_repository_test.dart.
+    expect(call.usage.id, 'usage-1');
+    expect(call.usage.machineId, 'machine-1');
+    expect(call.usage.taskId, 'task-1');
+    expect(call.usage.operatorId, 'u1');
+    expect(call.usage.usageHours, 2);
+    expect(call.usage.hectares, 7);
+    expect(call.usage.workDate.toUtc(), DateTime.utc(2026, 3, 8));
+    expect(call.usage.observations, 'Turno noche');
   });
 
   test('401 → refresca el token y reintenta UNA vez', () async {
@@ -149,7 +151,7 @@ void main() {
     expect(remote.calls, isEmpty);
   });
 
-  test('sin sesión activa → SyncPermanentException', () async {
+  test('no active session → SyncSessionUnavailableException (H32)', () async {
     await repository.create(MachineUsage(
       id: 'usage-3',
       machineId: 'machine-1',
@@ -167,7 +169,7 @@ void main() {
 
     await expectLater(
       handler.handle(itemFor('usage-3')),
-      throwsA(isA<SyncPermanentException>()),
+      throwsA(isA<SyncSessionUnavailableException>()),
     );
   });
 }
@@ -204,8 +206,8 @@ Future<void> _seedCatalog(AppDatabase db) async {
 }
 
 class _Call {
-  _Call(this.payload, this.token);
-  final Map<String, dynamic> payload;
+  _Call(this.usage, this.token);
+  final MachineUsage usage;
   final String token;
 }
 
@@ -214,11 +216,8 @@ class _FakeRemote implements MachineUsageRemoteRepository {
   Exception? firstError;
 
   @override
-  Future<void> push(
-    Map<String, dynamic> payload, {
-    required String token,
-  }) async {
-    calls.add(_Call(payload, token));
+  Future<void> push(MachineUsage usage, {required String token}) async {
+    calls.add(_Call(usage, token));
     if (firstError != null) {
       final error = firstError!;
       firstError = null;
@@ -228,6 +227,38 @@ class _FakeRemote implements MachineUsageRemoteRepository {
 }
 
 class _FakeSessions implements SessionRepository {
+  @override
+  Future<bool> clearIfCurrent({
+    required String userId,
+    required String? refreshToken,
+  }) async {
+    final stored = await current();
+    if (stored == null ||
+        stored.userId != userId ||
+        stored.refreshToken != refreshToken) {
+      return false;
+    }
+    await clear();
+    return true;
+  }
+
+  @override
+  Future<Session?> replaceIfCurrent(
+    Session Function(Session stored) update, {
+    required String userId,
+    required String? refreshToken,
+  }) async {
+    final stored = await current();
+    if (stored == null ||
+        stored.userId != userId ||
+        stored.refreshToken != refreshToken) {
+      return null;
+    }
+    final updated = update(stored);
+    await save(updated);
+    return updated;
+  }
+
   Session? _session;
 
   void seed(String token) {

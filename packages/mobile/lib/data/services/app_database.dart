@@ -88,35 +88,47 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(QueryExecutor executor) : super(executor);
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
+
+  /// The oldest schema an upgrade starts from (H49). No real device ever ran
+  /// a build older than version 7, and the steps that led to it were never
+  /// tested (the version 1 step could not even run), so an older database is
+  /// dropped and created again instead of migrated.
+  static const _oldestSupportedVersion = 7;
+
+  /// Drops every table an older build left, then creates the current schema.
+  Future<void> _rebuild(Migrator m) async {
+    // Dropping a parent table with child rows fails while foreign keys are
+    // enforced. Drift runs upgrades outside a transaction, so the pragma
+    // applies here; `beforeOpen` turns them back on.
+    await customStatement('PRAGMA foreign_keys = OFF');
+    final tables = await customSelect(
+      "SELECT name FROM sqlite_master WHERE type = 'table' "
+      "AND name NOT LIKE 'sqlite_%'",
+    ).get();
+    for (final table in tables) {
+      await customStatement(
+        'DROP TABLE IF EXISTS "${table.read<String>('name')}"',
+      );
+    }
+    await m.createAll();
+  }
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onCreate: (m) => m.createAll(),
         onUpgrade: (m, from, to) async {
-          if (from < 2) {
-            await m.createTable(tasks);
-            await m.createTable(taskOperators);
-            await m.addColumn(dailyReports, dailyReports.taskId);
+          if (from < _oldestSupportedVersion) {
+            await _rebuild(m);
+            return;
           }
-          if (from < 3) {
-            await m.addColumn(sessions, sessions.refreshToken);
-          }
-          if (from < 4) {
-            await m.createTable(inputCategories);
-            await m.createTable(laborTypeCategories);
-            await m.addColumn(inputs, inputs.categoryId);
-          }
-          if (from < 5) {
-            // Uso ligado a tarea (R021). Las actividades historicas, incluidos
-            // los USO_CAMPO antiguos, se conservan sin reescribirse.
-            await m.createTable(machineUsages);
-          }
-          if (from < 6) {
-            // Cache de clima (Sprint 3). Aditiva: tabla nueva, ninguna fila
-            // existente se toca.
-            await m.createTable(weatherCache);
-          }
+          // Steps for versions after 7 go here, one `if (from < N)` each.
+          // `createTable` does not create the table's `@TableIndex` indexes:
+          // add an `m.createIndex` for each. After bumping `schemaVersion`,
+          // run `dart run drift_dev make-migrations`: it saves the new
+          // snapshot next to `drift_schemas/app_database/drift_schema_v7.json`
+          // and generates upgrade tests under `test/drift/` that compare each
+          // upgraded database with a fresh install.
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');

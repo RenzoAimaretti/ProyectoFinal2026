@@ -12,8 +12,14 @@ class DriftSyncQueueStore implements SyncQueuePort {
   final AppDatabase _db;
 
   @override
-  Future<List<SyncQueueItem>> nextPendingBatch({int limit = 10}) async {
-    final rows = await _db.syncQueueDao.nextPendingBatch(limit: limit);
+  Future<List<SyncQueueItem>> nextPendingBatch({
+    int limit = 10,
+    Set<String>? entities,
+  }) async {
+    final rows = await _db.syncQueueDao.nextPendingBatch(
+      limit: limit,
+      entities: entities,
+    );
     return rows.map(_toItem).toList();
   }
 

@@ -10,8 +10,8 @@ import 'package:mobile/domain/models/machine_usage.dart';
 import 'package:mobile/domain/models/photo.dart';
 import 'package:mobile/domain/models/reception.dart';
 import 'package:mobile/domain/models/reception_summary.dart';
+import 'package:mobile/domain/models/rejected_sync_item.dart';
 import 'package:mobile/domain/models/session.dart';
-import 'package:mobile/domain/models/stock.dart';
 import 'package:mobile/domain/models/task.dart';
 import 'package:mobile/domain/repositories/auth_repository.dart';
 import 'package:mobile/domain/repositories/daily_report_repository.dart';
@@ -28,10 +28,10 @@ import 'package:mobile/domain/repositories/labor_type_category_reader.dart';
 import 'package:mobile/domain/repositories/lot_reader.dart';
 import 'package:mobile/domain/repositories/machine_reader.dart';
 import 'package:mobile/domain/repositories/reception_repository.dart';
+import 'package:mobile/domain/repositories/rejected_sync_repository.dart';
 import 'package:mobile/domain/repositories/recipe_reader.dart';
 import 'package:mobile/data/services/photo_picker_service.dart';
 import 'package:mobile/domain/repositories/session_repository.dart';
-import 'package:mobile/domain/repositories/stock_repository.dart';
 import 'package:mobile/domain/repositories/task_reader.dart';
 import 'package:mobile/domain/repositories/demo_catalog_seeder.dart';
 import 'package:mobile/domain/repositories/local_data_repository.dart';
@@ -75,6 +75,38 @@ class FakeAuthRepository implements AuthRepository {
 // ─── Session ─────────────────────────────────────────────────────────────────
 
 class FakeSessionRepository implements SessionRepository {
+  @override
+  Future<bool> clearIfCurrent({
+    required String userId,
+    required String? refreshToken,
+  }) async {
+    final stored = await current();
+    if (stored == null ||
+        stored.userId != userId ||
+        stored.refreshToken != refreshToken) {
+      return false;
+    }
+    await clear();
+    return true;
+  }
+
+  @override
+  Future<Session?> replaceIfCurrent(
+    Session Function(Session stored) update, {
+    required String userId,
+    required String? refreshToken,
+  }) async {
+    final stored = await current();
+    if (stored == null ||
+        stored.userId != userId ||
+        stored.refreshToken != refreshToken) {
+      return null;
+    }
+    final updated = update(stored);
+    await save(updated);
+    return updated;
+  }
+
   Session? _session;
   bool saveCalled = false;
   bool clearCalled = false;
@@ -97,15 +129,52 @@ class FakeSessionRepository implements SessionRepository {
 
 class FakeLocalDataRepository implements LocalDataRepository {
   int pending = 0;
+  int rejected = 0;
   bool clearAllCalled = false;
 
   @override
   Future<int> countPendingSync() async => pending;
 
   @override
+  Future<int> countRejectedSync() async => rejected;
+
+  @override
   Future<void> clearAll() async {
     clearAllCalled = true;
     pending = 0;
+    rejected = 0;
+  }
+}
+
+class FakeRejectedSyncRepository implements RejectedSyncRepository {
+  final _items = StreamController<List<RejectedSyncItem>>.broadcast();
+  final List<String> retried = [];
+  final List<String> discarded = [];
+
+  /// Photo paths [discard] returns, per queue row id.
+  final Map<String, List<String>> photoPathsByQueueId = {};
+
+  void emit(List<RejectedSyncItem> items) => _items.add(items);
+
+  @override
+  Stream<List<RejectedSyncItem>> watchRejected() => _items.stream;
+
+  @override
+  Stream<int> watchRejectedCount() =>
+      _items.stream.map((items) => items.length);
+
+  @override
+  Future<void> retry(String queueId) async => retried.add(queueId);
+
+  /// When set, [discard] throws it instead of deleting.
+  Object? discardError;
+
+  @override
+  Future<List<String>> discard(String queueId) async {
+    final error = discardError;
+    if (error != null) throw error;
+    discarded.add(queueId);
+    return photoPathsByQueueId[queueId] ?? const [];
   }
 }
 
@@ -119,6 +188,11 @@ class FakeDemoCatalogSeeder implements DemoCatalogSeeder {
 // ─── DailyReport ─────────────────────────────────────────────────────────────
 
 class FakeDailyReportRepository implements DailyReportRepository {
+  /// [photos], when given, receives the photo rows saved with a report, like
+  /// the shared local database does.
+  FakeDailyReportRepository({FakePhotoRepository? photos}) : _photos = photos;
+
+  final FakePhotoRepository? _photos;
   final List<DailyReport> _reports = [];
   final List<List<DailyReportItem>> _items = [];
   int _idCounter = 0;
@@ -142,14 +216,24 @@ class FakeDailyReportRepository implements DailyReportRepository {
     return id;
   }
 
+  final Map<String, List<String>> _photoPaths = {};
+
+  /// Goes through [create] so subclasses that override it still see the save.
   @override
-  Stream<List<DailyReport>> watchPending() {
-    return Stream.value(
-      _reports
-          .where((r) => r.status == DailyReportStatus.PENDING_APPROVAL)
-          .toList(),
-    );
+  Future<String> createWithPhotos(
+    DailyReport report,
+    List<DailyReportItem> items,
+    List<String> photoPaths,
+  ) async {
+    final id = await create(report, items);
+    _photoPaths[id] = List.of(photoPaths);
+    await _photos?._addAllFor(PhotoEntityType.DAILY_REPORT, id, photoPaths);
+    return id;
   }
+
+  /// Stored photo paths saved with the report [id], in order.
+  List<String> photoPathsOf(String id) => _photoPaths[id] ?? const [];
+
 
   @override
   Stream<List<DailyReport>> watchByFilter({
@@ -208,6 +292,11 @@ class FakeDailyReportRepository implements DailyReportRepository {
 // ─── Reception ───────────────────────────────────────────────────────────────
 
 class FakeReceptionRepository implements ReceptionRepository {
+  /// [photos], when given, receives the photo rows saved with a reception,
+  /// like the shared local database does.
+  FakeReceptionRepository({FakePhotoRepository? photos}) : _photos = photos;
+
+  final FakePhotoRepository? _photos;
   final List<Reception> _receptions = [];
   int _idCounter = 0;
 
@@ -216,12 +305,31 @@ class FakeReceptionRepository implements ReceptionRepository {
     final id = 'rec-${++_idCounter}';
     _receptions.add(Reception(
       id: id,
+      operatorId: reception.operatorId,
       clientId: reception.clientId,
       date: reception.date,
       status: reception.status,
     ));
     return id;
   }
+
+  final Map<String, List<String>> _photoPaths = {};
+
+  /// Goes through [create] so subclasses that override it still see the save.
+  @override
+  Future<String> createWithPhotos(
+    Reception reception,
+    List<ReceptionItem> items,
+    List<String> photoPaths,
+  ) async {
+    final id = await create(reception, items);
+    _photoPaths[id] = List.of(photoPaths);
+    await _photos?._addAllFor(PhotoEntityType.RECEPTION, id, photoPaths);
+    return id;
+  }
+
+  /// Stored photo paths saved with the reception [id], in order.
+  List<String> photoPathsOf(String id) => _photoPaths[id] ?? const [];
 
   @override
   Stream<List<Reception>> watchAll() {
@@ -254,46 +362,6 @@ class FakeReceptionRepository implements ReceptionRepository {
           .toList(),
     );
   }
-}
-
-// ─── Stock ───────────────────────────────────────────────────────────────────
-
-class FakeStockRepository implements StockRepository {
-  final List<Stock> _stocks = [];
-
-  @override
-  Future<void> upsertIncrement(
-      String clientId, String inputId, double delta) async {
-    final idx = _stocks.indexWhere(
-        (s) => s.clientId == clientId && s.inputId == inputId);
-    if (idx >= 0) {
-      final old = _stocks[idx];
-      _stocks[idx] = Stock(
-        id: old.id,
-        clientId: old.clientId,
-        inputId: old.inputId,
-        quantity: old.quantity + delta,
-        updatedAt: DateTime.now(),
-      );
-    } else {
-      _stocks.add(Stock(
-        id: 'stock-${_stocks.length + 1}',
-        clientId: clientId,
-        inputId: inputId,
-        quantity: delta,
-        updatedAt: DateTime.now(),
-      ));
-    }
-  }
-
-  @override
-  Stream<List<Stock>> watchByClient(String clientId) {
-    return Stream.value(
-        _stocks.where((s) => s.clientId == clientId).toList());
-  }
-
-  @override
-  Stream<List<Stock>> watchAll() => Stream.value(List.unmodifiable(_stocks));
 }
 
 // ─── MachineActivity ─────────────────────────────────────────────────────────
@@ -353,8 +421,13 @@ class FakePhotoRepository implements PhotoRepository {
   final List<Photo> _photos = [];
   int _idCounter = 0;
 
+  /// When non-null, [add] throws it and stores nothing.
+  Object? addError;
+
   @override
   Future<void> add(Photo photo) async {
+    final error = addError;
+    if (error != null) throw error;
     _photos.add(Photo(
       id: 'photo-${++_idCounter}',
       entityType: photo.entityType,
@@ -386,6 +459,22 @@ class FakePhotoRepository implements PhotoRepository {
   Future<void> delete(String id) async {
     _photos.removeWhere((p) => p.id == id);
   }
+
+  /// Photo rows saved together with their owner (`createWithPhotos`).
+  Future<void> _addAllFor(
+    PhotoEntityType entityType,
+    String entityId,
+    List<String> localPaths,
+  ) async {
+    for (var i = 0; i < localPaths.length; i++) {
+      await add(Photo(
+        entityType: entityType,
+        entityId: entityId,
+        localPath: localPaths[i],
+        orderIndex: i,
+      ));
+    }
+  }
 }
 
 // ─── PhotoStorage ────────────────────────────────────────────────────────────
@@ -394,9 +483,21 @@ class FakePhotoStorageRepository implements PhotoStorageRepository {
   final List<String> copiedPaths = [];
   final List<String> deletedPaths = [];
 
+  /// Copy failures by source path: copying a listed source throws its error.
+  final Map<String, Object> copyErrors = {};
+
+  int _copies = 0;
+
+  /// Stored files that were copied and never deleted.
+  List<String> get remainingPaths =>
+      copiedPaths.where((path) => !deletedPaths.contains(path)).toList();
+
   @override
   Future<String> copyToAppDocs(String sourcePath) async {
-    final stored = '/fake/app-docs/${sourcePath.split('/').last}';
+    final error = copyErrors[sourcePath];
+    if (error != null) throw error;
+    // Unique like the real adapter, so a retry never reuses a deleted name.
+    final stored = '/fake/app-docs/${++_copies}-${sourcePath.split('/').last}';
     copiedPaths.add(stored);
     return stored;
   }

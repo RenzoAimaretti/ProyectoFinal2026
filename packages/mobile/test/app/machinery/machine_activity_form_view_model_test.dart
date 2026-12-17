@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/app/machinery/machine_activity_form_view_model.dart';
+import 'package:mobile/data/services/system_clock.dart';
+import 'package:mobile/domain/models/catalogs.dart';
 import 'package:mobile/domain/models/enums.dart';
 import 'package:mobile/domain/models/machine_activity.dart';
 import 'package:mobile/domain/usecases/register_machine_activity_usecase.dart';
@@ -16,10 +18,14 @@ void main() {
     activityRepo = FakeMachineActivityRepository();
     machineReader = FakeMachineReader();
     companyReader = FakeCompanyReader();
-    final registerUseCase = RegisterMachineActivityUseCase(activityRepo);
+    final registerUseCase = RegisterMachineActivityUseCase(
+      activityRepo,
+      const SystemClock(),
+    );
 
     sut = MachineActivityFormViewModel(
       registerUseCase: registerUseCase,
+      operatorId: 'op-1',
       machineReader: machineReader,
       companyReader: companyReader,
     );
@@ -59,6 +65,25 @@ void main() {
     expect(notifications.last, isFalse);
   });
 
+  test('register stores the operator set via setOperator', () async {
+    final notifications = <String>[];
+    sut.addListener(() => notifications.add(sut.operatorId));
+
+    sut.setOperator('operator-2');
+    await sut.register(MachineActivity(
+      machineId: 'm-1',
+      type: MachineActivityType.FUEL,
+      date: DateTime(2026, 6, 15),
+      liters: 50.0,
+      companyId: 'company-1',
+    ));
+
+    expect(sut.operatorId, 'operator-2');
+    expect(notifications.first, 'operator-2');
+    final stored = await activityRepo.watchByMachine('m-1').first;
+    expect(stored.single.operatorId, 'operator-2');
+  });
+
   test('machines expone stream del MachineReader', () async {
     final result = await sut.machines.first;
     expect(result, isEmpty);
@@ -67,5 +92,23 @@ void main() {
   test('companies expone stream del CompanyReader', () async {
     final result = await sut.companies.first;
     expect(result, isEmpty);
+  });
+
+  test('H29: keeps offering machines in maintenance (a maintenance '
+      'activity is recorded on them)', () async {
+    machineReader.seed(Machine(
+      id: 'm-maint',
+      companyId: 'c-1',
+      name: 'Agrale 5020',
+      status: MachineStatus.MAINTENANCE,
+      createdAt: DateTime(2026, 1, 1),
+      updatedAt: DateTime(2026, 1, 1),
+      version: 1,
+      deleted: false,
+    ));
+
+    final machines = await sut.machines.first;
+
+    expect(machines.map((m) => m.id), ['m-maint']);
   });
 }

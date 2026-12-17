@@ -52,6 +52,12 @@ dependencies:
   # Gate/trigger de conectividad para el motor de sincronización (Sprint 2).
   connectivity_plus: ^6.1.0
 
+  # Session tokens in the platform secret store (Android Keystore), never in
+  # the SQLite database (H30).
+  flutter_secure_storage: ^11.2.0
+  flutter_localizations:
+    sdk: flutter
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -77,6 +83,16 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  # Fraunces and Inter, the web's display and body faces (D1, L65). Variable
+  # fonts under the SIL Open Font License (assets/fonts/OFL-*.txt).
+  fonts:
+    - family: Fraunces
+      fonts:
+        - asset: assets/fonts/Fraunces-Variable.ttf
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Variable.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:

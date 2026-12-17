@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import '../../domain/errors.dart';
 import '../../domain/models/session.dart';
 import '../../domain/usecases/demo_login_usecase.dart';
 import '../../domain/usecases/login_usecase.dart';
@@ -105,14 +106,32 @@ class LoginViewModel extends ChangeNotifier {
       _session = session;
       _isLoggedIn = true;
       _isLoading = false;
+      // The password is only needed for the request: never keep it in memory.
+      _password = '';
       notifyListeners();
       return true;
     } catch (e) {
-      _errorMessage = e.toString().replaceAll('Exception: ', '');
+      _errorMessage = _loginErrorMessage(e);
       _isLoading = false;
       notifyListeners();
       return false;
     }
+  }
+
+  /// Back to the initial state. Called on logout: this view model lives for
+  /// the whole app, and the login fields render empty, so any credential left
+  /// here would log the next person in as the previous user.
+  void reset() {
+    _email = '';
+    _password = '';
+    _isLoading = false;
+    _obscurePassword = true;
+    _errorMessage = null;
+    _emailError = null;
+    _passwordError = null;
+    _isLoggedIn = false;
+    _session = null;
+    notifyListeners();
   }
 
   /// CUU00 (modo demo): login offline sin backend, para desarrollo/demos.
@@ -133,10 +152,36 @@ class LoginViewModel extends ChangeNotifier {
       notifyListeners();
       return true;
     } catch (e) {
-      _errorMessage = e.toString().replaceAll('Exception: ', '');
+      _errorMessage = _loginErrorMessage(e);
       _isLoading = false;
       notifyListeners();
       return false;
     }
   }
+}
+
+/// Shown for an error the login flow does not expect (a database or file
+/// error, a bug): its text may hold paths or internals, so it is only logged.
+const _unexpectedLoginError = 'No se pudo iniciar sesión. Intente nuevamente.';
+
+/// A message the user can read for a failed login (H44). Only the backend's
+/// own text for a rejected login or a lockout is shown as is: the backend
+/// writes it for the user (for example the lockout time left).
+String _loginErrorMessage(Object error) {
+  if (error is! LoginFailedException) {
+    debugPrint('Unexpected login error: $error');
+    return _unexpectedLoginError;
+  }
+  return switch (error.failure) {
+    LoginFailure.invalidCredentials =>
+      error.serverMessage ?? 'Usuario o contraseña incorrectos',
+    LoginFailure.accountLocked => error.serverMessage ??
+        'Cuenta bloqueada temporalmente por exceso de intentos fallidos',
+    LoginFailure.serverUnavailable =>
+      'El servidor no está disponible. Intente nuevamente más tarde.',
+    LoginFailure.noConnection =>
+      'No se pudo conectar con el servidor. Verifique su conexión.',
+    LoginFailure.invalidResponse => 'Respuesta inválida del servidor',
+    LoginFailure.rejected => 'Error de autenticación',
+  };
 }

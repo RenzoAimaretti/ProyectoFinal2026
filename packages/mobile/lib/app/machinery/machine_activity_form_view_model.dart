@@ -17,20 +17,36 @@ class MachineActivityFormViewModel extends ChangeNotifier {
     required RegisterMachineActivityUseCase registerUseCase,
     required MachineReader machineReader,
     required CompanyReader companyReader,
+    required String operatorId,
   })  : _registerUseCase = registerUseCase,
+        _operatorId = operatorId,
         _machineReader = machineReader,
         _companyReader = companyReader;
 
   final RegisterMachineActivityUseCase _registerUseCase;
   final MachineReader _machineReader;
   final CompanyReader _companyReader;
+  String _operatorId;
+
+  /// Operario de la sesión a cuyo nombre se registra la actividad.
+  String get operatorId => _operatorId;
+
+  /// La sesión se restaura de forma asíncrona: el operario se actualiza al
+  /// resolverla para no registrar la actividad a nombre de otro usuario.
+  void setOperator(String operatorId) {
+    if (_operatorId == operatorId) return;
+    _operatorId = operatorId;
+    notifyListeners();
+  }
 
   // ── Catálogos (streams de drift) ────────────────────────────────────────
 
-  /// Máquinas para el selector (todas, demo).
+  /// Máquinas para el selector (todas, demo). Each read opens a new stream:
+  /// the form keeps the one it opened (H52).
   Stream<List<Machine>> get machines => _machineReader.watchAll();
 
-  /// Firmas/razones sociales para discriminar el costo de combustible (R019).
+  /// Firmas/razones sociales, to show the name of the global firm (R019).
+  /// Each read opens a new stream: the form keeps the one it opened (H52).
   Stream<List<Company>> get companies => _companyReader.watchAll();
 
   // ── Guardado ────────────────────────────────────────────────────────────
@@ -43,7 +59,7 @@ class MachineActivityFormViewModel extends ChangeNotifier {
     _isSaving = true;
     notifyListeners();
     try {
-      await _registerUseCase.execute(activity);
+      await _registerUseCase.execute(activity, operatorId: _operatorId);
     } finally {
       _isSaving = false;
       notifyListeners();

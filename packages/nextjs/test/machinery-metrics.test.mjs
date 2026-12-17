@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { summarizeUsage, canManageFleet, machineTypeOptions, MACHINE_TYPE_DEFAULTS, resolveMachineType, NEW_MACHINE_TYPE_OPTION } from '../src/app/dashboard/maquinaria/metrics.ts';
+import { summarizeUsage, canManageFleet, machineTypeOptions, MACHINE_TYPE_DEFAULTS, resolveMachineType, NEW_MACHINE_TYPE_OPTION, formatCalendarDay } from '../src/app/dashboard/maquinaria/metrics.ts';
 
 test('usage totals come only from task-linked usages, never legacy activities', () => {
   const usages = [
@@ -33,4 +33,12 @@ test('a new machine type comes from the free-text field only when requested', ()
   assert.equal(resolveMachineType('Tractor', 'ignored'), 'Tractor');
   assert.equal(resolveMachineType(NEW_MACHINE_TYPE_OPTION, '   '), '');
   assert.equal(resolveMachineType('', ''), '');
+});
+
+test('a machine usage work date is shown as its calendar day in any time zone', () => {
+  assert.equal(formatCalendarDay('2026-12-09T00:00:00.000Z'), '09/12/2026');
+  assert.equal(formatCalendarDay('2026-12-09'), '09/12/2026');
+  assert.equal(formatCalendarDay(null), '—');
+  assert.equal(formatCalendarDay(undefined), '—');
+  assert.equal(formatCalendarDay('not a date'), '—');
 });

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../domain/models/catalogs.dart';
+import '../../domain/models/enums.dart';
 import '../../domain/models/machine_usage.dart';
 import '../../domain/models/task.dart';
 import '../../domain/repositories/machine_reader.dart';
@@ -85,12 +86,23 @@ class MachineUsageFormViewModel extends ChangeNotifier {
       );
 
   /// Máquinas de la firma activa; sin firma seleccionada, todas.
+  ///
+  /// Only active machines are offered (H29): the server rejects a usage on a
+  /// machine in maintenance or out of service.
   Stream<List<Machine>> get machines {
     final companyId = _companyId;
-    return companyId == null || companyId.isEmpty
+    final all = companyId == null || companyId.isEmpty
         ? _machineReader.watchAll()
         : _machineReader.watchByCompany(companyId);
+    return all.map(
+      (machines) => machines
+          .where((machine) => machine.status == MachineStatus.ACTIVE)
+          .toList(),
+    );
   }
+
+  /// Whether a firm is selected, so an empty machine list can say whose.
+  bool get hasCompany => _companyId != null && _companyId!.isNotEmpty;
 
   /// Cambia la firma activa (selector global) y refresca las máquinas.
   void setCompany(String? companyId) {

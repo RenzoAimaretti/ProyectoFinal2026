@@ -2,17 +2,20 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
-import '../../data/services/photo_picker_service.dart';
 import '../../domain/models/catalogs.dart';
 import '../../domain/models/daily_report.dart';
+import '../../domain/errors.dart';
 import '../../domain/models/enums.dart';
 import '../../domain/models/input_compatibility.dart';
+import '../../domain/models/task.dart';
 import '../../domain/repositories/input_reader.dart';
 import '../../domain/repositories/labor_type_reader.dart';
 import '../../domain/repositories/labor_type_category_reader.dart';
 import '../../domain/repositories/lot_reader.dart';
+import '../../domain/repositories/photo_picker.dart';
 import '../../domain/usecases/add_photo_usecase.dart';
 import '../../domain/usecases/create_daily_report_usecase.dart';
+import '../../domain/validation/recipe_requirement.dart';
 
 /// ViewModel del formulario de alta de parte diario (CUU05).
 ///
@@ -30,13 +33,15 @@ class DailyReportFormViewModel extends ChangeNotifier {
     required LotReader lotReader,
     required LaborTypeReader laborTypeReader,
     required LaborTypeCategoryReader laborTypeCategoryReader,
+    required RecipeRequirement recipeRequirement,
     required AddPhotoUseCase addPhotoUseCase,
-    required PhotoPickerService photoPickerService,
+    required PhotoPicker photoPickerService,
   })  : _createUseCase = createUseCase,
         _inputReader = inputReader,
         _lotReader = lotReader,
         _laborTypeReader = laborTypeReader,
         _laborTypeCategoryReader = laborTypeCategoryReader,
+        _recipeRequirement = recipeRequirement,
         _addPhotoUseCase = addPhotoUseCase,
         _photoPickerService = photoPickerService;
 
@@ -45,8 +50,9 @@ class DailyReportFormViewModel extends ChangeNotifier {
   final LotReader _lotReader;
   final LaborTypeReader _laborTypeReader;
   final LaborTypeCategoryReader _laborTypeCategoryReader;
+  final RecipeRequirement _recipeRequirement;
   final AddPhotoUseCase _addPhotoUseCase;
-  final PhotoPickerService _photoPickerService;
+  final PhotoPicker _photoPickerService;
 
   // ── Catálogos (streams de drift) ────────────────────────────────────────
 
@@ -100,6 +106,28 @@ class DailyReportFormViewModel extends ChangeNotifier {
   Future<String> laborName(String laborTypeId) async =>
       (await _laborTypeReader.getById(laborTypeId))?.name ?? laborTypeId;
 
+  // ── R009: receta del lote al iniciar la carga (H23) ─────────────────────
+
+  String? _recipeBlockMessage;
+
+  /// Why the load cannot start on the current task (its lot has no agronomic
+  /// recipe, R009), or null when it can. The save checks it again.
+  String? get recipeBlockMessage => _recipeBlockMessage;
+
+  /// Checks R009 for [task] when the operator starts the load, so the wizard
+  /// blocks it right away instead of on Guardar (H23).
+  Future<void> checkRecipe(Task task) async {
+    String? message;
+    try {
+      await _recipeRequirement.ensureFor(task);
+    } on LotWithoutRecipeException catch (error) {
+      message = error.message;
+    }
+    if (message == _recipeBlockMessage) return;
+    _recipeBlockMessage = message;
+    notifyListeners();
+  }
+
   // ── Fotos (se persisten al confirmar) ───────────────────────────────────
 
   final List<String> _pickedPhotoPaths = [];
@@ -107,9 +135,9 @@ class DailyReportFormViewModel extends ChangeNotifier {
   /// Rutas de fotos ya capturadas (archivos temporales del picker).
   List<String> get pickedPhotoPaths => List.unmodifiable(_pickedPhotoPaths);
 
-  /// Servicio de captura, expuesto para que `PhotoPickerGrid` lo use sin que
-  /// la vista lo instancie.
-  PhotoPickerService get photoPickerService => _photoPickerService;
+  /// Photo source port, exposed so `PhotoPickerGrid` uses it without the
+  /// view creating one.
+  PhotoPicker get photoPickerService => _photoPickerService;
 
   void setPickedPhotos(List<String> paths) {
     _pickedPhotoPaths
@@ -124,6 +152,7 @@ class DailyReportFormViewModel extends ChangeNotifier {
   void reset() {
     _pickedPhotoPaths.clear();
     _isSaving = false;
+    _recipeBlockMessage = null;
     notifyListeners();
   }
 
@@ -133,8 +162,9 @@ class DailyReportFormViewModel extends ChangeNotifier {
   bool get isSaving => _isSaving;
 
   /// Crea el parte (delega validaciones a [CreateDailyReportUseCase], que
-  /// hereda lote/labor de la tarea y valida R009) y, si hay fotos capturadas,
-  /// las asocia al parte recién creado (R008).
+  /// hereda lote/labor de la tarea y valida R009) junto con las fotos
+  /// capturadas (R008). Todo se guarda o nada (H40): si falla, el formulario
+  /// conserva sus fotos y volver a guardar no duplica el parte.
   Future<void> create({
     required String operatorId,
     required String companyId,
@@ -148,24 +178,20 @@ class DailyReportFormViewModel extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final reportId = await _createUseCase.execute(
-        operatorId: operatorId,
-        companyId: companyId,
-        taskId: taskId,
-        date: date,
-        hectares: hectares,
-        hours: hours,
-        items: items,
+      await _addPhotoUseCase.attachToNewEntity(
+        entityType: PhotoEntityType.DAILY_REPORT,
+        sourcePaths: List.of(_pickedPhotoPaths),
+        saveOwner: (photoPaths) => _createUseCase.execute(
+          operatorId: operatorId,
+          companyId: companyId,
+          taskId: taskId,
+          date: date,
+          hectares: hectares,
+          hours: hours,
+          items: items,
+          photoPaths: photoPaths,
+        ),
       );
-
-      for (var i = 0; i < _pickedPhotoPaths.length; i++) {
-        await _addPhotoUseCase.execute(
-          entityType: PhotoEntityType.DAILY_REPORT,
-          entityId: reportId,
-          sourcePath: _pickedPhotoPaths[i],
-          orderIndex: i,
-        );
-      }
 
       _pickedPhotoPaths.clear();
     } finally {

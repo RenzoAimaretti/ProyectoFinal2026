@@ -68,6 +68,48 @@ class InvalidItemQuantityException extends DomainException {
   const InvalidItemQuantityException(super.message);
 }
 
+// ─── Authentication ──────────────────────────────────────────────────────────
+
+/// Why the auth port could not log the user in.
+enum LoginFailure {
+  /// The backend rejected the email or password (HTTP 401).
+  invalidCredentials,
+
+  /// Too many failed attempts: the account is locked for a while (HTTP 423).
+  accountLocked,
+
+  /// The backend answered with a server error (HTTP 5xx).
+  serverUnavailable,
+
+  /// The request never got an answer (no network, timeout).
+  noConnection,
+
+  /// The backend answered 200 with a body the app cannot read.
+  invalidResponse,
+
+  /// Any other rejection (another 4xx).
+  rejected,
+}
+
+/// A login attempt failed. The auth adapter translates its transport errors
+/// into this, so nothing from the HTTP layer crosses the `AuthRepository` port
+/// (H47). The presentation layer turns [failure] into a message for the user.
+///
+/// [serverMessage] is the message the backend wrote, when it sent one (for
+/// example the lockout text with the remaining time); [remainingSeconds] is
+/// the lockout time left, when known.
+class LoginFailedException extends DomainException {
+  LoginFailedException(
+    this.failure, {
+    this.serverMessage,
+    this.remainingSeconds,
+  }) : super('Login failed: ${failure.name}');
+
+  final LoginFailure failure;
+  final String? serverMessage;
+  final int? remainingSeconds;
+}
+
 // ─── Sincronización (Sprint 2) ────────────────────────────────────────────────
 
 /// Error de sync retriable (5xx/red): el engine reintenta con backoff.
@@ -81,6 +123,13 @@ class SyncPermanentException extends DomainException {
   const SyncPermanentException(super.message);
 }
 
+/// No active session to push with (for example, a rejected refresh already
+/// cleared it). The engine leaves the row `PENDING` and stops the cycle, so
+/// the queue syncs again once the operator logs back in.
+class SyncSessionUnavailableException extends DomainException {
+  const SyncSessionUnavailableException(super.message);
+}
+
 /// HTTP 401: la maneja el handler (refresh-on-401 con un retry), no el engine.
 class SyncUnauthorizedException extends DomainException {
   const SyncUnauthorizedException(super.message);
@@ -89,9 +138,22 @@ class SyncUnauthorizedException extends DomainException {
 /// Logout con registros del outbox sin enviar: si se cierra la sesión se
 /// descartan (nunca se envían con el token de otro usuario). La UI pide
 /// confirmación explícita antes de reintentar con `discardPending: true`.
+///
+/// [pendingCount] counts records still waiting to be sent (the same number as
+/// the pending badge); [rejectedCount] counts the ones the server rejected.
 class PendingSyncOnLogoutException extends DomainException {
-  PendingSyncOnLogoutException(this.pendingCount)
-      : super('Hay $pendingCount registros sin sincronizar');
+  PendingSyncOnLogoutException(this.pendingCount, {this.rejectedCount = 0})
+    : super(
+        rejectedCount == 0
+            ? 'Hay $pendingCount registros sin sincronizar'
+            : pendingCount == 0
+            ? 'Hay $rejectedCount '
+                  '${rejectedCount == 1 ? 'registro' : 'registros'} con '
+                  'error sin sincronizar'
+            : 'Hay $pendingCount registros pendientes y $rejectedCount '
+                  'con error sin sincronizar',
+      );
 
   final int pendingCount;
+  final int rejectedCount;
 }

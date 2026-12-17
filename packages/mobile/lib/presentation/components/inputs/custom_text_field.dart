@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/theme_context.dart';
 
 /// Input de texto estandarizado del Design System Agropecuario.
 ///
@@ -80,8 +80,15 @@ class CustomTextField extends StatelessWidget {
   /// Formateadores de entrada (máscaras, límites de longitud, filtros).
   final List<TextInputFormatter>? inputFormatters;
 
+  /// The text the field shows, from the theme.
+  static TextStyle _inputStyle(BuildContext context) =>
+      context.textStyles.emphasis.copyWith(
+        color: context.colorScheme.onSurface,
+      );
+
   @override
   Widget build(BuildContext context) {
+    final inputStyle = _inputStyle(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -89,10 +96,9 @@ class CustomTextField extends StatelessWidget {
         // ── Label ───────────────────────────────────────────────────────
         Text(
           label,
-          style: const TextStyle(
-            fontSize: 13,
+          style: context.textStyles.label.copyWith(
             fontWeight: FontWeight.w500,
-            color: AppColors.onSurfaceVariant,
+            color: context.colorScheme.onSurfaceVariant,
           ),
         ),
         const SizedBox(height: 6),
@@ -109,16 +115,11 @@ class CustomTextField extends StatelessWidget {
           maxLines: maxLines,
           autofocus: autofocus,
           inputFormatters: inputFormatters,
-          style: const TextStyle(
-            fontSize: 15,
-            color: AppColors.onSurface,
-          ),
+          style: inputStyle,
           decoration: InputDecoration(
             hintText: hint,
-            prefixIcon: prefixIcon != null
-                ? Icon(prefixIcon, size: 20, color: AppColors.onSurfaceVariant)
-                : null,
-            suffixIcon: _buildSuffix(),
+            prefixIcon: _buildPrefix(context, inputStyle),
+            suffixIcon: _buildSuffix(context),
             errorText: errorText,
           ),
         ),
@@ -126,10 +127,45 @@ class CustomTextField extends StatelessWidget {
     );
   }
 
-  Widget? _buildSuffix() {
+  /// The leading icon. The decorator centers it on the whole field, so in a
+  /// multi-line field it is lifted to the first line, next to the hint (H15).
+  Widget? _buildPrefix(BuildContext context, TextStyle inputStyle) {
+    final icon = prefixIcon;
+    if (icon == null) return null;
+    final glyph = Icon(
+      icon,
+      size: 20,
+      color: context.colorScheme.onSurfaceVariant,
+    );
+    if (maxLines <= 1) return glyph;
+
+    // Same style the TextField uses, to know the height of one line.
+    final style = Theme.of(context).textTheme.bodyLarge?.merge(inputStyle) ??
+        inputStyle;
+    final painter = TextPainter(
+      text: TextSpan(text: ' ', style: style),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final lineHeight = painter.preferredLineHeight;
+    painter.dispose();
+
+    // Padding below the icon equal to the extra lines moves its center from
+    // the middle of the field to the middle of the first line.
+    return Padding(
+      padding: EdgeInsets.only(bottom: lineHeight * (maxLines - 1)),
+      child: glyph,
+    );
+  }
+
+  Widget? _buildSuffix(BuildContext context) {
     final icon = suffixIcon;
     if (icon == null) return null;
-    final glyph = Icon(icon, size: 20, color: AppColors.onSurfaceVariant);
+    final glyph = Icon(
+      icon,
+      size: 20,
+      color: context.colorScheme.onSurfaceVariant,
+    );
     if (onSuffixTap == null) return glyph;
     return IconButton(
       icon: glyph,

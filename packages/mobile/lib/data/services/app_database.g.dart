@@ -7763,6 +7763,17 @@ class $ReceptionsTable extends Receptions
       'REFERENCES clients (id)',
     ),
   );
+  static const VerificationMeta _operatorIdMeta = const VerificationMeta(
+    'operatorId',
+  );
+  @override
+  late final GeneratedColumn<String> operatorId = GeneratedColumn<String>(
+    'operator_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _dateMeta = const VerificationMeta('date');
   @override
   late final GeneratedColumn<DateTime> date = GeneratedColumn<DateTime>(
@@ -7842,6 +7853,7 @@ class $ReceptionsTable extends Receptions
   List<GeneratedColumn> get $columns => [
     id,
     clientId,
+    operatorId,
     date,
     status,
     rejectionReason,
@@ -7872,6 +7884,12 @@ class $ReceptionsTable extends Receptions
       );
     } else if (isInserting) {
       context.missing(_clientIdMeta);
+    }
+    if (data.containsKey('operator_id')) {
+      context.handle(
+        _operatorIdMeta,
+        operatorId.isAcceptableOrUnknown(data['operator_id']!, _operatorIdMeta),
+      );
     }
     if (data.containsKey('date')) {
       context.handle(
@@ -7945,6 +7963,10 @@ class $ReceptionsTable extends Receptions
         DriftSqlType.string,
         data['${effectivePrefix}client_id'],
       )!,
+      operatorId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}operator_id'],
+      ),
       date: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}date'],
@@ -7985,6 +8007,7 @@ class $ReceptionsTable extends Receptions
 class Reception extends DataClass implements Insertable<Reception> {
   final String id;
   final String clientId;
+  final String? operatorId;
   final DateTime date;
   final String status;
   final String? rejectionReason;
@@ -7995,6 +8018,7 @@ class Reception extends DataClass implements Insertable<Reception> {
   const Reception({
     required this.id,
     required this.clientId,
+    this.operatorId,
     required this.date,
     required this.status,
     this.rejectionReason,
@@ -8008,6 +8032,9 @@ class Reception extends DataClass implements Insertable<Reception> {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
     map['client_id'] = Variable<String>(clientId);
+    if (!nullToAbsent || operatorId != null) {
+      map['operator_id'] = Variable<String>(operatorId);
+    }
     map['date'] = Variable<DateTime>(date);
     map['status'] = Variable<String>(status);
     if (!nullToAbsent || rejectionReason != null) {
@@ -8028,6 +8055,9 @@ class Reception extends DataClass implements Insertable<Reception> {
     return ReceptionsCompanion(
       id: Value(id),
       clientId: Value(clientId),
+      operatorId: operatorId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(operatorId),
       date: Value(date),
       status: Value(status),
       rejectionReason: rejectionReason == null && nullToAbsent
@@ -8052,6 +8082,7 @@ class Reception extends DataClass implements Insertable<Reception> {
     return Reception(
       id: serializer.fromJson<String>(json['id']),
       clientId: serializer.fromJson<String>(json['clientId']),
+      operatorId: serializer.fromJson<String?>(json['operatorId']),
       date: serializer.fromJson<DateTime>(json['date']),
       status: serializer.fromJson<String>(json['status']),
       rejectionReason: serializer.fromJson<String?>(json['rejectionReason']),
@@ -8067,6 +8098,7 @@ class Reception extends DataClass implements Insertable<Reception> {
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
       'clientId': serializer.toJson<String>(clientId),
+      'operatorId': serializer.toJson<String?>(operatorId),
       'date': serializer.toJson<DateTime>(date),
       'status': serializer.toJson<String>(status),
       'rejectionReason': serializer.toJson<String?>(rejectionReason),
@@ -8080,6 +8112,7 @@ class Reception extends DataClass implements Insertable<Reception> {
   Reception copyWith({
     String? id,
     String? clientId,
+    Value<String?> operatorId = const Value.absent(),
     DateTime? date,
     String? status,
     Value<String?> rejectionReason = const Value.absent(),
@@ -8090,6 +8123,7 @@ class Reception extends DataClass implements Insertable<Reception> {
   }) => Reception(
     id: id ?? this.id,
     clientId: clientId ?? this.clientId,
+    operatorId: operatorId.present ? operatorId.value : this.operatorId,
     date: date ?? this.date,
     status: status ?? this.status,
     rejectionReason: rejectionReason.present
@@ -8104,6 +8138,9 @@ class Reception extends DataClass implements Insertable<Reception> {
     return Reception(
       id: data.id.present ? data.id.value : this.id,
       clientId: data.clientId.present ? data.clientId.value : this.clientId,
+      operatorId: data.operatorId.present
+          ? data.operatorId.value
+          : this.operatorId,
       date: data.date.present ? data.date.value : this.date,
       status: data.status.present ? data.status.value : this.status,
       rejectionReason: data.rejectionReason.present
@@ -8125,6 +8162,7 @@ class Reception extends DataClass implements Insertable<Reception> {
     return (StringBuffer('Reception(')
           ..write('id: $id, ')
           ..write('clientId: $clientId, ')
+          ..write('operatorId: $operatorId, ')
           ..write('date: $date, ')
           ..write('status: $status, ')
           ..write('rejectionReason: $rejectionReason, ')
@@ -8140,6 +8178,7 @@ class Reception extends DataClass implements Insertable<Reception> {
   int get hashCode => Object.hash(
     id,
     clientId,
+    operatorId,
     date,
     status,
     rejectionReason,
@@ -8154,6 +8193,7 @@ class Reception extends DataClass implements Insertable<Reception> {
       (other is Reception &&
           other.id == this.id &&
           other.clientId == this.clientId &&
+          other.operatorId == this.operatorId &&
           other.date == this.date &&
           other.status == this.status &&
           other.rejectionReason == this.rejectionReason &&
@@ -8166,6 +8206,7 @@ class Reception extends DataClass implements Insertable<Reception> {
 class ReceptionsCompanion extends UpdateCompanion<Reception> {
   final Value<String> id;
   final Value<String> clientId;
+  final Value<String?> operatorId;
   final Value<DateTime> date;
   final Value<String> status;
   final Value<String?> rejectionReason;
@@ -8177,6 +8218,7 @@ class ReceptionsCompanion extends UpdateCompanion<Reception> {
   const ReceptionsCompanion({
     this.id = const Value.absent(),
     this.clientId = const Value.absent(),
+    this.operatorId = const Value.absent(),
     this.date = const Value.absent(),
     this.status = const Value.absent(),
     this.rejectionReason = const Value.absent(),
@@ -8189,6 +8231,7 @@ class ReceptionsCompanion extends UpdateCompanion<Reception> {
   ReceptionsCompanion.insert({
     this.id = const Value.absent(),
     required String clientId,
+    this.operatorId = const Value.absent(),
     required DateTime date,
     required String status,
     this.rejectionReason = const Value.absent(),
@@ -8203,6 +8246,7 @@ class ReceptionsCompanion extends UpdateCompanion<Reception> {
   static Insertable<Reception> custom({
     Expression<String>? id,
     Expression<String>? clientId,
+    Expression<String>? operatorId,
     Expression<DateTime>? date,
     Expression<String>? status,
     Expression<String>? rejectionReason,
@@ -8215,6 +8259,7 @@ class ReceptionsCompanion extends UpdateCompanion<Reception> {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (clientId != null) 'client_id': clientId,
+      if (operatorId != null) 'operator_id': operatorId,
       if (date != null) 'date': date,
       if (status != null) 'status': status,
       if (rejectionReason != null) 'rejection_reason': rejectionReason,
@@ -8229,6 +8274,7 @@ class ReceptionsCompanion extends UpdateCompanion<Reception> {
   ReceptionsCompanion copyWith({
     Value<String>? id,
     Value<String>? clientId,
+    Value<String?>? operatorId,
     Value<DateTime>? date,
     Value<String>? status,
     Value<String?>? rejectionReason,
@@ -8241,6 +8287,7 @@ class ReceptionsCompanion extends UpdateCompanion<Reception> {
     return ReceptionsCompanion(
       id: id ?? this.id,
       clientId: clientId ?? this.clientId,
+      operatorId: operatorId ?? this.operatorId,
       date: date ?? this.date,
       status: status ?? this.status,
       rejectionReason: rejectionReason ?? this.rejectionReason,
@@ -8260,6 +8307,9 @@ class ReceptionsCompanion extends UpdateCompanion<Reception> {
     }
     if (clientId.present) {
       map['client_id'] = Variable<String>(clientId.value);
+    }
+    if (operatorId.present) {
+      map['operator_id'] = Variable<String>(operatorId.value);
     }
     if (date.present) {
       map['date'] = Variable<DateTime>(date.value);
@@ -8293,6 +8343,7 @@ class ReceptionsCompanion extends UpdateCompanion<Reception> {
     return (StringBuffer('ReceptionsCompanion(')
           ..write('id: $id, ')
           ..write('clientId: $clientId, ')
+          ..write('operatorId: $operatorId, ')
           ..write('date: $date, ')
           ..write('status: $status, ')
           ..write('rejectionReason: $rejectionReason, ')
@@ -9068,6 +9119,17 @@ class $MachineActivitiesTable extends MachineActivities
       'REFERENCES machines (id)',
     ),
   );
+  static const VerificationMeta _operatorIdMeta = const VerificationMeta(
+    'operatorId',
+  );
+  @override
+  late final GeneratedColumn<String> operatorId = GeneratedColumn<String>(
+    'operator_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _typeMeta = const VerificationMeta('type');
   @override
   late final GeneratedColumn<String> type = GeneratedColumn<String>(
@@ -9201,6 +9263,7 @@ class $MachineActivitiesTable extends MachineActivities
   List<GeneratedColumn> get $columns => [
     id,
     machineId,
+    operatorId,
     type,
     date,
     liters,
@@ -9236,6 +9299,12 @@ class $MachineActivitiesTable extends MachineActivities
       );
     } else if (isInserting) {
       context.missing(_machineIdMeta);
+    }
+    if (data.containsKey('operator_id')) {
+      context.handle(
+        _operatorIdMeta,
+        operatorId.isAcceptableOrUnknown(data['operator_id']!, _operatorIdMeta),
+      );
     }
     if (data.containsKey('type')) {
       context.handle(
@@ -9333,6 +9402,10 @@ class $MachineActivitiesTable extends MachineActivities
         DriftSqlType.string,
         data['${effectivePrefix}machine_id'],
       )!,
+      operatorId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}operator_id'],
+      ),
       type: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}type'],
@@ -9393,6 +9466,7 @@ class $MachineActivitiesTable extends MachineActivities
 class MachineActivity extends DataClass implements Insertable<MachineActivity> {
   final String id;
   final String machineId;
+  final String? operatorId;
   final String type;
   final DateTime date;
   final double? liters;
@@ -9408,6 +9482,7 @@ class MachineActivity extends DataClass implements Insertable<MachineActivity> {
   const MachineActivity({
     required this.id,
     required this.machineId,
+    this.operatorId,
     required this.type,
     required this.date,
     this.liters,
@@ -9426,6 +9501,9 @@ class MachineActivity extends DataClass implements Insertable<MachineActivity> {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
     map['machine_id'] = Variable<String>(machineId);
+    if (!nullToAbsent || operatorId != null) {
+      map['operator_id'] = Variable<String>(operatorId);
+    }
     map['type'] = Variable<String>(type);
     map['date'] = Variable<DateTime>(date);
     if (!nullToAbsent || liters != null) {
@@ -9461,6 +9539,9 @@ class MachineActivity extends DataClass implements Insertable<MachineActivity> {
     return MachineActivitiesCompanion(
       id: Value(id),
       machineId: Value(machineId),
+      operatorId: operatorId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(operatorId),
       type: Value(type),
       date: Value(date),
       liters: liters == null && nullToAbsent
@@ -9498,6 +9579,7 @@ class MachineActivity extends DataClass implements Insertable<MachineActivity> {
     return MachineActivity(
       id: serializer.fromJson<String>(json['id']),
       machineId: serializer.fromJson<String>(json['machineId']),
+      operatorId: serializer.fromJson<String?>(json['operatorId']),
       type: serializer.fromJson<String>(json['type']),
       date: serializer.fromJson<DateTime>(json['date']),
       liters: serializer.fromJson<double?>(json['liters']),
@@ -9518,6 +9600,7 @@ class MachineActivity extends DataClass implements Insertable<MachineActivity> {
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
       'machineId': serializer.toJson<String>(machineId),
+      'operatorId': serializer.toJson<String?>(operatorId),
       'type': serializer.toJson<String>(type),
       'date': serializer.toJson<DateTime>(date),
       'liters': serializer.toJson<double?>(liters),
@@ -9536,6 +9619,7 @@ class MachineActivity extends DataClass implements Insertable<MachineActivity> {
   MachineActivity copyWith({
     String? id,
     String? machineId,
+    Value<String?> operatorId = const Value.absent(),
     String? type,
     DateTime? date,
     Value<double?> liters = const Value.absent(),
@@ -9551,6 +9635,7 @@ class MachineActivity extends DataClass implements Insertable<MachineActivity> {
   }) => MachineActivity(
     id: id ?? this.id,
     machineId: machineId ?? this.machineId,
+    operatorId: operatorId.present ? operatorId.value : this.operatorId,
     type: type ?? this.type,
     date: date ?? this.date,
     liters: liters.present ? liters.value : this.liters,
@@ -9568,6 +9653,9 @@ class MachineActivity extends DataClass implements Insertable<MachineActivity> {
     return MachineActivity(
       id: data.id.present ? data.id.value : this.id,
       machineId: data.machineId.present ? data.machineId.value : this.machineId,
+      operatorId: data.operatorId.present
+          ? data.operatorId.value
+          : this.operatorId,
       type: data.type.present ? data.type.value : this.type,
       date: data.date.present ? data.date.value : this.date,
       liters: data.liters.present ? data.liters.value : this.liters,
@@ -9594,6 +9682,7 @@ class MachineActivity extends DataClass implements Insertable<MachineActivity> {
     return (StringBuffer('MachineActivity(')
           ..write('id: $id, ')
           ..write('machineId: $machineId, ')
+          ..write('operatorId: $operatorId, ')
           ..write('type: $type, ')
           ..write('date: $date, ')
           ..write('liters: $liters, ')
@@ -9614,6 +9703,7 @@ class MachineActivity extends DataClass implements Insertable<MachineActivity> {
   int get hashCode => Object.hash(
     id,
     machineId,
+    operatorId,
     type,
     date,
     liters,
@@ -9633,6 +9723,7 @@ class MachineActivity extends DataClass implements Insertable<MachineActivity> {
       (other is MachineActivity &&
           other.id == this.id &&
           other.machineId == this.machineId &&
+          other.operatorId == this.operatorId &&
           other.type == this.type &&
           other.date == this.date &&
           other.liters == this.liters &&
@@ -9650,6 +9741,7 @@ class MachineActivity extends DataClass implements Insertable<MachineActivity> {
 class MachineActivitiesCompanion extends UpdateCompanion<MachineActivity> {
   final Value<String> id;
   final Value<String> machineId;
+  final Value<String?> operatorId;
   final Value<String> type;
   final Value<DateTime> date;
   final Value<double?> liters;
@@ -9666,6 +9758,7 @@ class MachineActivitiesCompanion extends UpdateCompanion<MachineActivity> {
   const MachineActivitiesCompanion({
     this.id = const Value.absent(),
     this.machineId = const Value.absent(),
+    this.operatorId = const Value.absent(),
     this.type = const Value.absent(),
     this.date = const Value.absent(),
     this.liters = const Value.absent(),
@@ -9683,6 +9776,7 @@ class MachineActivitiesCompanion extends UpdateCompanion<MachineActivity> {
   MachineActivitiesCompanion.insert({
     this.id = const Value.absent(),
     required String machineId,
+    this.operatorId = const Value.absent(),
     required String type,
     required DateTime date,
     this.liters = const Value.absent(),
@@ -9702,6 +9796,7 @@ class MachineActivitiesCompanion extends UpdateCompanion<MachineActivity> {
   static Insertable<MachineActivity> custom({
     Expression<String>? id,
     Expression<String>? machineId,
+    Expression<String>? operatorId,
     Expression<String>? type,
     Expression<DateTime>? date,
     Expression<double>? liters,
@@ -9719,6 +9814,7 @@ class MachineActivitiesCompanion extends UpdateCompanion<MachineActivity> {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (machineId != null) 'machine_id': machineId,
+      if (operatorId != null) 'operator_id': operatorId,
       if (type != null) 'type': type,
       if (date != null) 'date': date,
       if (liters != null) 'liters': liters,
@@ -9738,6 +9834,7 @@ class MachineActivitiesCompanion extends UpdateCompanion<MachineActivity> {
   MachineActivitiesCompanion copyWith({
     Value<String>? id,
     Value<String>? machineId,
+    Value<String?>? operatorId,
     Value<String>? type,
     Value<DateTime>? date,
     Value<double?>? liters,
@@ -9755,6 +9852,7 @@ class MachineActivitiesCompanion extends UpdateCompanion<MachineActivity> {
     return MachineActivitiesCompanion(
       id: id ?? this.id,
       machineId: machineId ?? this.machineId,
+      operatorId: operatorId ?? this.operatorId,
       type: type ?? this.type,
       date: date ?? this.date,
       liters: liters ?? this.liters,
@@ -9779,6 +9877,9 @@ class MachineActivitiesCompanion extends UpdateCompanion<MachineActivity> {
     }
     if (machineId.present) {
       map['machine_id'] = Variable<String>(machineId.value);
+    }
+    if (operatorId.present) {
+      map['operator_id'] = Variable<String>(operatorId.value);
     }
     if (type.present) {
       map['type'] = Variable<String>(type.value);
@@ -9827,6 +9928,7 @@ class MachineActivitiesCompanion extends UpdateCompanion<MachineActivity> {
     return (StringBuffer('MachineActivitiesCompanion(')
           ..write('id: $id, ')
           ..write('machineId: $machineId, ')
+          ..write('operatorId: $operatorId, ')
           ..write('type: $type, ')
           ..write('date: $date, ')
           ..write('liters: $liters, ')
@@ -20748,6 +20850,7 @@ typedef $$ReceptionsTableCreateCompanionBuilder =
     ReceptionsCompanion Function({
       Value<String> id,
       required String clientId,
+      Value<String?> operatorId,
       required DateTime date,
       required String status,
       Value<String?> rejectionReason,
@@ -20761,6 +20864,7 @@ typedef $$ReceptionsTableUpdateCompanionBuilder =
     ReceptionsCompanion Function({
       Value<String> id,
       Value<String> clientId,
+      Value<String?> operatorId,
       Value<DateTime> date,
       Value<String> status,
       Value<String?> rejectionReason,
@@ -20822,6 +20926,11 @@ class $$ReceptionsTableFilterComposer
   });
   ColumnFilters<String> get id => $composableBuilder(
     column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get operatorId => $composableBuilder(
+    column: $table.operatorId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -20923,6 +21032,11 @@ class $$ReceptionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get operatorId => $composableBuilder(
+    column: $table.operatorId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get date => $composableBuilder(
     column: $table.date,
     builder: (column) => ColumnOrderings(column),
@@ -20993,6 +21107,11 @@ class $$ReceptionsTableAnnotationComposer
   });
   GeneratedColumn<String> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get operatorId => $composableBuilder(
+    column: $table.operatorId,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<DateTime> get date =>
       $composableBuilder(column: $table.date, builder: (column) => column);
@@ -21100,6 +21219,7 @@ class $$ReceptionsTableTableManager
               ({
                 Value<String> id = const Value.absent(),
                 Value<String> clientId = const Value.absent(),
+                Value<String?> operatorId = const Value.absent(),
                 Value<DateTime> date = const Value.absent(),
                 Value<String> status = const Value.absent(),
                 Value<String?> rejectionReason = const Value.absent(),
@@ -21111,6 +21231,7 @@ class $$ReceptionsTableTableManager
               }) => ReceptionsCompanion(
                 id: id,
                 clientId: clientId,
+                operatorId: operatorId,
                 date: date,
                 status: status,
                 rejectionReason: rejectionReason,
@@ -21124,6 +21245,7 @@ class $$ReceptionsTableTableManager
               ({
                 Value<String> id = const Value.absent(),
                 required String clientId,
+                Value<String?> operatorId = const Value.absent(),
                 required DateTime date,
                 required String status,
                 Value<String?> rejectionReason = const Value.absent(),
@@ -21135,6 +21257,7 @@ class $$ReceptionsTableTableManager
               }) => ReceptionsCompanion.insert(
                 id: id,
                 clientId: clientId,
+                operatorId: operatorId,
                 date: date,
                 status: status,
                 rejectionReason: rejectionReason,
@@ -22053,6 +22176,7 @@ typedef $$MachineActivitiesTableCreateCompanionBuilder =
     MachineActivitiesCompanion Function({
       Value<String> id,
       required String machineId,
+      Value<String?> operatorId,
       required String type,
       required DateTime date,
       Value<double?> liters,
@@ -22071,6 +22195,7 @@ typedef $$MachineActivitiesTableUpdateCompanionBuilder =
     MachineActivitiesCompanion Function({
       Value<String> id,
       Value<String> machineId,
+      Value<String?> operatorId,
       Value<String> type,
       Value<DateTime> date,
       Value<double?> liters,
@@ -22145,6 +22270,11 @@ class $$MachineActivitiesTableFilterComposer
   });
   ColumnFilters<String> get id => $composableBuilder(
     column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get operatorId => $composableBuilder(
+    column: $table.operatorId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -22264,6 +22394,11 @@ class $$MachineActivitiesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get operatorId => $composableBuilder(
+    column: $table.operatorId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get type => $composableBuilder(
     column: $table.type,
     builder: (column) => ColumnOrderings(column),
@@ -22377,6 +22512,11 @@ class $$MachineActivitiesTableAnnotationComposer
   });
   GeneratedColumn<String> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get operatorId => $composableBuilder(
+    column: $table.operatorId,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get type =>
       $composableBuilder(column: $table.type, builder: (column) => column);
@@ -22499,6 +22639,7 @@ class $$MachineActivitiesTableTableManager
               ({
                 Value<String> id = const Value.absent(),
                 Value<String> machineId = const Value.absent(),
+                Value<String?> operatorId = const Value.absent(),
                 Value<String> type = const Value.absent(),
                 Value<DateTime> date = const Value.absent(),
                 Value<double?> liters = const Value.absent(),
@@ -22515,6 +22656,7 @@ class $$MachineActivitiesTableTableManager
               }) => MachineActivitiesCompanion(
                 id: id,
                 machineId: machineId,
+                operatorId: operatorId,
                 type: type,
                 date: date,
                 liters: liters,
@@ -22533,6 +22675,7 @@ class $$MachineActivitiesTableTableManager
               ({
                 Value<String> id = const Value.absent(),
                 required String machineId,
+                Value<String?> operatorId = const Value.absent(),
                 required String type,
                 required DateTime date,
                 Value<double?> liters = const Value.absent(),
@@ -22549,6 +22692,7 @@ class $$MachineActivitiesTableTableManager
               }) => MachineActivitiesCompanion.insert(
                 id: id,
                 machineId: machineId,
+                operatorId: operatorId,
                 type: type,
                 date: date,
                 liters: liters,

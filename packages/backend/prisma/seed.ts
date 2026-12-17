@@ -1104,7 +1104,9 @@ async function main(): Promise<void> {
     // --- Tareas de hoy (tablero en vivo) ----------------------------------
     // Dates are computed at seed time so the board always shows current-day
     // tasks, regardless of when the seed runs. Mixed statuses across both
-    // campos keep the operator assignment visible in the board.
+    // campos keep the operator assignment visible in the board. did(271),
+    // did(274) and did(531) are also assigned to the field operator, so the
+    // mobile app has open tasks (one with a recipe) after a real login.
     const todayAt = (hours: number, minutes: number): Date => {
       const date = new Date();
       date.setHours(hours, minutes, 0, 0);
@@ -1131,7 +1133,7 @@ async function main(): Promise<void> {
         laborTypeId: laborTypeFertilizacion.id,
         status: 'EN_PROGRESO',
         startedAt: todayAt(8, 30),
-        operators: { connect: [{ id: USER_ID }] },
+        operators: { connect: [{ id: USER_ID }, { id: OPERARIO_USER_ID }] },
       },
     });
     await prisma.task.create({
@@ -1162,7 +1164,7 @@ async function main(): Promise<void> {
         laborTypeId: laborTypePesaje.id,
         status: 'PENDIENTE',
         startedAt: todayAt(13, 0),
-        operators: { connect: [{ id: USER_ID }] },
+        operators: { connect: [{ id: USER_ID }, { id: OPERARIO_USER_ID }] },
       },
     });
     await prisma.task.create({
@@ -1184,7 +1186,7 @@ async function main(): Promise<void> {
         status: 'EN_PROGRESO',
         prescriptionStatus: 'CON_RECETA',
         startedAt: todayAt(9, 45),
-        operators: { connect: [{ id: USER_ID }] },
+        operators: { connect: [{ id: USER_ID }, { id: OPERARIO_USER_ID }] },
       },
     });
     await prisma.task.create({

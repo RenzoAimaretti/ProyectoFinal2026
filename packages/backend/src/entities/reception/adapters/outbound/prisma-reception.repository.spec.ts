@@ -1,3 +1,4 @@
+import { PrismaClientKnownRequestError } from '@prisma/client/runtime/client';
 import {
   CreateReceptionData,
   ReceptionRecord,
@@ -171,8 +172,16 @@ describe('PrismaReceptionRepository', () => {
     ).resolves.toEqual({
       ...expectedRecord,
       photos: [
-        { id: 'photo-1', url: '/uploads/receptions/a.png', orderIndex: 0 },
-        { id: 'photo-2', url: '/uploads/receptions/b.png', orderIndex: 1 },
+        {
+          id: 'photo-1',
+          url: '/receptions/reception-1/photos/photo-1/file',
+          orderIndex: 0,
+        },
+        {
+          id: 'photo-2',
+          url: '/receptions/reception-1/photos/photo-2/file',
+          orderIndex: 1,
+        },
       ],
     });
 
@@ -238,5 +247,131 @@ describe('PrismaReceptionRepository', () => {
     await expect(
       repository.findByIdForTenant('reception-1', 'tenant-2'),
     ).resolves.toBeNull();
+  });
+
+  describe('idempotent create on a client-generated id', () => {
+    const clientGeneratedId = '0b5e0f3a-6c1d-4f7e-9a2b-3c4d5e6f7a8b';
+    const replayedReception = { ...persistedReception, id: clientGeneratedId };
+    const replayedRecord: ReceptionRecord = {
+      ...expectedRecord,
+      id: clientGeneratedId,
+    };
+    const dataWithId: CreateReceptionData = {
+      id: clientGeneratedId,
+      tenantId: 'tenant-1',
+      clientId: 'client-1',
+      date: new Date('2026-04-01T00:00:00.000Z'),
+      status: 'PENDIENTE_VALIDACION',
+      items: [
+        { inputId: 'input-1', quantity: 10, unit: 'L' },
+        { inputId: 'input-2', quantity: 4, unit: 'kg' },
+      ],
+    };
+
+    function duplicateIdError() {
+      return new PrismaClientKnownRequestError(
+        'Unique constraint failed on the id',
+        { code: 'P2002', clientVersion: '7.8.0' },
+      );
+    }
+
+    it('creates the reception with the id generated on the device', async () => {
+      prisma.reception.create.mockResolvedValue(replayedReception);
+
+      await expect(repository.create(dataWithId)).resolves.toEqual(
+        replayedRecord,
+      );
+
+      expect(prisma.reception.create).toHaveBeenCalledWith({
+        data: {
+          id: clientGeneratedId,
+          clientId: 'client-1',
+          date: new Date('2026-04-01T00:00:00.000Z'),
+          status: 'PENDIENTE_VALIDACION',
+          items: {
+            create: [
+              { inputId: 'input-1', quantity: 10, unit: 'L' },
+              { inputId: 'input-2', quantity: 4, unit: 'kg' },
+            ],
+          },
+        },
+        include: expectedInclude,
+      });
+    });
+
+    it('returns the stored reception when a retry hits the same id inside the caller tenant', async () => {
+      prisma.reception.create.mockRejectedValue(duplicateIdError());
+      prisma.reception.findFirst.mockResolvedValue(replayedReception);
+
+      await expect(repository.create(dataWithId)).resolves.toEqual(
+        replayedRecord,
+      );
+
+      expect(prisma.reception.create).toHaveBeenCalledTimes(1);
+      expect(prisma.reception.findFirst).toHaveBeenCalledWith({
+        where: { id: clientGeneratedId, client: { tenantId: 'tenant-1' } },
+        include: expectedInclude,
+      });
+    });
+
+    it('rethrows the duplicate when the id belongs to another tenant', async () => {
+      const duplicate = duplicateIdError();
+      prisma.reception.create.mockRejectedValue(duplicate);
+      prisma.reception.findFirst.mockResolvedValue(null);
+
+      await expect(
+        repository.create({ ...dataWithId, tenantId: 'tenant-2' }),
+      ).rejects.toBe(duplicate);
+
+      expect(prisma.reception.findFirst).toHaveBeenCalledWith({
+        where: { id: clientGeneratedId, client: { tenantId: 'tenant-2' } },
+        include: expectedInclude,
+      });
+    });
+
+    it('rethrows the duplicate when the id belongs to another client of the tenant', async () => {
+      const duplicate = duplicateIdError();
+      prisma.reception.create.mockRejectedValue(duplicate);
+      prisma.reception.findFirst.mockResolvedValue({
+        ...replayedReception,
+        clientId: 'client-2',
+      });
+
+      await expect(repository.create(dataWithId)).rejects.toBe(duplicate);
+    });
+
+    it('rethrows the duplicate without a lookup when no caller tenant is given', async () => {
+      const duplicate = duplicateIdError();
+      prisma.reception.create.mockRejectedValue(duplicate);
+
+      await expect(
+        repository.create({ ...dataWithId, tenantId: undefined }),
+      ).rejects.toBe(duplicate);
+
+      expect(prisma.reception.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('rethrows a duplicate without a lookup when the server generates the id', async () => {
+      const duplicate = duplicateIdError();
+      prisma.reception.create.mockRejectedValue(duplicate);
+
+      await expect(
+        repository.create({ ...dataWithId, id: undefined }),
+      ).rejects.toBe(duplicate);
+
+      expect(prisma.reception.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('rethrows other Prisma errors unchanged', async () => {
+      const other = new PrismaClientKnownRequestError('Table does not exist', {
+        code: 'P2021',
+        clientVersion: '7.8.0',
+      });
+      prisma.reception.create.mockRejectedValue(other);
+
+      await expect(repository.create(dataWithId)).rejects.toBe(other);
+
+      expect(prisma.reception.findFirst).not.toHaveBeenCalled();
+    });
   });
 });

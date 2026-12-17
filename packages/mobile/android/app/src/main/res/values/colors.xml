@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Agrolify primary brand colour: the color-agro-green token in
+         packages/nextjs/src/app/globals.css ("Mature Forest Green" in
+         packages/nextjs/DESIGN.md). Launch screen background. -->
+    <color name="agrolify_brand">#3A7D44</color>
+</resources>

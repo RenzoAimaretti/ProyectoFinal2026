@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/theme_context.dart';
+import '../../core/utils/decimal_parser.dart';
 import '../../domain/models/catalogs.dart';
 import '../../domain/models/machine_usage.dart';
 import '../../presentation/components/buttons/primary_button.dart';
+import '../../presentation/components/dialogs/unsaved_changes_guard.dart';
 import '../../presentation/components/inputs/custom_dropdown.dart';
 import '../../presentation/components/inputs/custom_text_field.dart';
 import '../../presentation/components/inputs/date_field.dart';
+import '../common/date_text.dart';
+import '../common/user_message.dart';
 import 'machine_usage_form_view_model.dart';
 
 /// Formulario de uso de maquinaria ligado a una tarea (CUU08, R021).
@@ -14,6 +18,10 @@ import 'machine_usage_form_view_model.dart';
 /// Todo el uso en campo corresponde a una tarea: se elige la tarea asignada, la
 /// máquina, las horas y/o hectáreas, la fecha real del trabajo y notas
 /// opcionales. El guardado local encola el push idempotente (T12).
+///
+/// The form only checks what the use case cannot see (choices made and a
+/// readable date); the measures and the no-future date are the use case's
+/// rules, whose message is shown as is (H45).
 class MachineUsageFormView extends StatefulWidget {
   const MachineUsageFormView({super.key, required this.viewModel});
 
@@ -26,10 +34,32 @@ class MachineUsageFormView extends StatefulWidget {
 class _MachineUsageFormViewState extends State<MachineUsageFormView> {
   String? _taskId;
   String? _machineId;
-  final _fechaController = TextEditingController();
+  /// The date starts as today, editable, like every form (H15).
+  final String _initialDate = formatDateText(DateTime.now());
+  late final _fechaController = TextEditingController(text: _initialDate);
   final _horasController = TextEditingController();
   final _hectareasController = TextEditingController();
   final _observacionesController = TextEditingController();
+
+  late final List<TextEditingController> _textControllers = [
+    _fechaController,
+    _horasController,
+    _hectareasController,
+    _observacionesController,
+  ];
+
+  /// Rebuilds the leave guard while the operator types.
+  late final Listenable _textFields = Listenable.merge(_textControllers);
+
+  /// Whether the operator entered anything that leaving would discard. The
+  /// date prefilled with today only counts once it was changed.
+  bool get _hasUnsavedData =>
+      _taskId != null ||
+      _machineId != null ||
+      _fechaController.text != _initialDate ||
+      _textControllers
+          .where((controller) => controller != _fechaController)
+          .any((controller) => controller.text.trim().isNotEmpty);
 
   @override
   void dispose() {
@@ -56,17 +86,6 @@ class _MachineUsageFormViewState extends State<MachineUsageFormView> {
     if (!isValidDate(_fechaController.text)) {
       return fechaInvalidaMensaje;
     }
-    final horas = double.tryParse(_horasController.text.trim());
-    final hectareas = double.tryParse(_hectareasController.text.trim());
-    if (horas == null && hectareas == null) {
-      return 'Cargá las horas de uso o las hectáreas trabajadas.';
-    }
-    if (horas != null && horas <= 0) {
-      return 'Las horas de uso deben ser mayores a 0.';
-    }
-    if (hectareas != null && hectareas <= 0) {
-      return 'Las hectáreas deben ser mayores a 0.';
-    }
     return null;
   }
 
@@ -83,15 +102,17 @@ class _MachineUsageFormViewState extends State<MachineUsageFormView> {
           taskId: _taskId!,
           machineId: _machineId!,
           operatorId: widget.viewModel.operatorId,
-          usageHours: double.tryParse(_horasController.text.trim()),
-          hectares: double.tryParse(_hectareasController.text.trim()),
-          workDate: _parseDate(_fechaController.text),
+          usageHours: parseDecimal(_horasController.text),
+          hectares: parseDecimal(_hectareasController.text),
+          workDate: parseDateText(_fechaController.text)!,
           observations: _orNull(_observacionesController.text),
         ),
       );
       if (mounted) Navigator.pop(context);
-    } catch (e) {
-      _showMessage(e.toString().replaceAll('Exception: ', ''));
+    } catch (error, stackTrace) {
+      // The form may have been closed while saving (H51).
+      if (!mounted) return;
+      _showMessage(userMessage(error, stackTrace));
     }
   }
 
@@ -100,42 +121,44 @@ class _MachineUsageFormViewState extends State<MachineUsageFormView> {
     return trimmed.isEmpty ? null : trimmed;
   }
 
-  static DateTime _parseDate(String value) {
-    final match = RegExp(r'^(\d{2})/(\d{2})/(\d{4})$').firstMatch(value.trim())!;
-    return DateTime(
-      int.parse(match.group(3)!),
-      int.parse(match.group(2)!),
-      int.parse(match.group(1)!),
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      // The guard follows the typed text and the saving state (H51).
+      listenable: Listenable.merge([_textFields, widget.viewModel]),
+      builder: (context, child) => UnsavedChangesGuard(
+        hasUnsavedChanges: _hasUnsavedData,
+        isSaving: widget.viewModel.isSaving,
+        child: child!,
+      ),
+      child: _buildForm(),
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildForm() {
     return ListenableBuilder(
       listenable: widget.viewModel,
       builder: (context, _) {
         return Scaffold(
-          backgroundColor: AppColors.surface,
+          backgroundColor: context.colorScheme.surface,
           appBar: AppBar(title: const Text('Uso de Maquinaria')),
           body: SingleChildScrollView(
             padding: const EdgeInsets.all(20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Uso por tarea',
-                  style: TextStyle(
-                    fontSize: 16,
+                  style: context.textStyles.title.copyWith(
                     fontWeight: FontWeight.w700,
-                    color: AppColors.onSurface,
+                    color: context.colorScheme.onSurface,
                   ),
                 ),
                 const SizedBox(height: 4),
-                const Text(
+                Text(
                   'Todo el uso en campo se registra sobre la tarea donde se trabajó.',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: AppColors.onSurfaceVariant,
+                  style: context.textStyles.label.copyWith(
+                    color: context.colorScheme.onSurfaceVariant,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -150,23 +173,23 @@ class _MachineUsageFormViewState extends State<MachineUsageFormView> {
                   children: [
                     Expanded(
                       child: CustomTextField(
+                        label: 'Hectáreas',
+                        hint: '0,0',
+                        controller: _hectareasController,
+                        keyboardType:
+                            const TextInputType.numberWithOptions(decimal: true),
+                        prefixIcon: Icons.landscape,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: CustomTextField(
                         label: 'Horas de uso',
                         hint: '0',
                         controller: _horasController,
                         keyboardType:
                             const TextInputType.numberWithOptions(decimal: true),
                         prefixIcon: Icons.timer_outlined,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: CustomTextField(
-                        label: 'Hectáreas',
-                        hint: '0.0',
-                        controller: _hectareasController,
-                        keyboardType:
-                            const TextInputType.numberWithOptions(decimal: true),
-                        prefixIcon: Icons.landscape,
                       ),
                     ),
                   ],
@@ -228,7 +251,13 @@ class _MachineUsageFormViewState extends State<MachineUsageFormView> {
         final machines = snapshot.data ?? const <Machine>[];
         return CustomDropdown<String>(
           label: 'Máquina',
-          hint: 'Seleccionar máquina...',
+          // An empty list disables the dropdown, so say why instead of
+          // inviting a pick that cannot happen.
+          hint: machines.isNotEmpty
+              ? 'Seleccionar máquina...'
+              : widget.viewModel.hasCompany
+                  ? 'No hay máquinas activas para esta firma'
+                  : 'No hay máquinas activas',
           items: machines
               .map(
                 (machine) => DropdownMenuItem<String>(

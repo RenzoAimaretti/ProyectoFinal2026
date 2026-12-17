@@ -8,6 +8,7 @@ import 'enum_converters.dart';
 extension MachineActivityRowMapper on MachineActivity {
   domain.MachineActivity toDomain() => domain.MachineActivity(
         id: id,
+        operatorId: operatorId,
         machineId: machineId,
         type: machineActivityTypeFromText(type),
         date: date,
@@ -30,6 +31,7 @@ extension MachineActivityDomainMapper on domain.MachineActivity {
     final resolvedId = id ?? this.id;
     return MachineActivitiesCompanion.insert(
       id: Value.absentIfNull(resolvedId),
+      operatorId: Value.absentIfNull(operatorId),
       machineId: machineId,
       type: machineActivityTypeToText(type),
       date: date,

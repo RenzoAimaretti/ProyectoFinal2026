@@ -8,15 +8,16 @@ const storedRecord: PhotoRecord = {
   id: 'photo-1',
   entityType: 'RECEPCION',
   entityId: 'reception-1',
-  localPath: '/uploads/receptions/generated.png',
+  localPath: '0b8a4f8e-3c1d-4f7a-9a51-6f2f6f0c1a2b.png',
   orderIndex: 1,
   createdAt: new Date('2026-10-01T10:00:00.000Z'),
 };
 
-const PNG_DATA_URL = 'data:image/png;base64,AA==';
+const PNG_BYTES = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex');
+const PNG_DATA_URL = `data:image/png;base64,${PNG_BYTES.toString('base64')}`;
 
 function createStorage(): jest.Mocked<PhotoStoragePort> {
-  return { store: jest.fn() };
+  return { store: jest.fn(), read: jest.fn() };
 }
 
 function createAttachment(): jest.Mocked<PhotoAttachmentPort> {
@@ -30,7 +31,7 @@ describe('AttachPhotoFromDataUrlUseCase', () => {
 
   beforeEach(() => {
     storage = createStorage();
-    storage.store.mockResolvedValue('/uploads/receptions/generated.png');
+    storage.store.mockResolvedValue('0b8a4f8e-3c1d-4f7a-9a51-6f2f6f0c1a2b.png');
     attachment = createAttachment();
     attachment.attachWithLimit.mockResolvedValue(storedRecord);
     useCase = new AttachPhotoFromDataUrlUseCase(storage, attachment);
@@ -44,14 +45,14 @@ describe('AttachPhotoFromDataUrlUseCase', () => {
       }),
     ).resolves.toEqual(storedRecord);
 
-    expect(storage.store).toHaveBeenCalledWith({
-      extension: 'png',
-      base64: 'AA==',
-    });
+    expect(storage.store).toHaveBeenCalledTimes(1);
+    const [stored] = storage.store.mock.calls[0];
+    expect(stored.extension).toBe('png');
+    expect(Buffer.from(stored.bytes)).toEqual(PNG_BYTES);
     expect(attachment.attachWithLimit).toHaveBeenCalledWith({
       entityType: 'RECEPCION',
       entityId: 'reception-1',
-      localPath: '/uploads/receptions/generated.png',
+      localPath: '0b8a4f8e-3c1d-4f7a-9a51-6f2f6f0c1a2b.png',
       orderIndex: 1,
     });
   });
@@ -71,6 +72,19 @@ describe('AttachPhotoFromDataUrlUseCase', () => {
       useCase.execute('RECEPCION', 'reception-1', {
         dataUrl: 'data:image/gif;base64,AA==',
       }),
+    ).rejects.toThrow(InvalidInputError);
+
+    expect(storage.store).not.toHaveBeenCalled();
+    expect(attachment.attachWithLimit).not.toHaveBeenCalled();
+  });
+
+  it('rejects a non-image body labelled image/png before writing anything (H63)', async () => {
+    const disguised = `data:image/png;base64,${Buffer.from(
+      '<script>alert(1)</script>',
+    ).toString('base64')}`;
+
+    await expect(
+      useCase.execute('RECEPCION', 'reception-1', { dataUrl: disguised }),
     ).rejects.toThrow(InvalidInputError);
 
     expect(storage.store).not.toHaveBeenCalled();

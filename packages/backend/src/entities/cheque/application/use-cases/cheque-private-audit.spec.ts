@@ -116,6 +116,8 @@ describe('Cheque private photos and status history', () => {
     for (const value of [
       png,
       'data:image/jpeg;base64,' + Buffer.from('not jpeg').toString('base64'),
+      'data:image/jpeg;base64,' +
+        Buffer.from('ffd8ffe00010ffd90011', 'hex').toString('base64'),
       'data:application/pdf;base64,' +
         Buffer.from('%PDF-abc%%EOF').toString('base64'),
       `data:image/png;base64,${Buffer.alloc(6 * 1024 * 1024 + 1).toString('base64')}`,

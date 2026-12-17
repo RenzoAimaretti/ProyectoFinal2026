@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/theme_context.dart';
 import '../../../domain/models/enums.dart';
 
 /// Descripción visual de un tipo de actividad de maquinaria.
@@ -75,10 +75,9 @@ class ActivityTypeSelector extends StatelessWidget {
         // ── Label ───────────────────────────────────────────────────────
         Text(
           label,
-          style: const TextStyle(
-            fontSize: 13,
+          style: context.textStyles.label.copyWith(
             fontWeight: FontWeight.w500,
-            color: AppColors.onSurfaceVariant,
+            color: context.colorScheme.onSurfaceVariant,
           ),
         ),
         const SizedBox(height: 10),
@@ -99,19 +98,22 @@ class ActivityTypeSelector extends StatelessWidget {
                 option.icon,
                 size: 18,
                 color: isSelected
-                    ? AppColors.primary
-                    : AppColors.onSurfaceVariant,
+                    ? context.colorScheme.primary
+                    : context.colorScheme.onSurfaceVariant,
               ),
               label: Text(option.label),
-              labelStyle: TextStyle(
-                fontSize: 13,
+              labelStyle: context.textStyles.label.copyWith(
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                color: isSelected ? AppColors.primary : AppColors.onSurfaceVariant,
+                color: isSelected
+                    ? context.colorScheme.primary
+                    : context.colorScheme.onSurfaceVariant,
               ),
-              backgroundColor: AppColors.surfaceContainer,
-              selectedColor: AppColors.primaryContainer,
+              backgroundColor: context.palette.surfaceContainer,
+              selectedColor: context.colorScheme.primaryContainer,
               side: BorderSide(
-                color: isSelected ? AppColors.primary : AppColors.outlineVariant,
+                color: isSelected
+                    ? context.colorScheme.primary
+                    : context.colorScheme.outlineVariant,
                 width: isSelected ? 2 : 1,
               ),
               shape: RoundedRectangleBorder(

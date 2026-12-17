@@ -1,490 +1,74 @@
-import 'dart:async';
-
-import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 
 import 'app/auth/login_view.dart';
-import 'app/auth/login_view_model.dart';
 import 'app/home/dashboard_view.dart';
-import 'app/home/weather_view_model.dart';
-import 'app/machinery/machine_activities_view_model.dart';
-import 'app/machinery/machine_activity_form_view_model.dart';
-import 'app/machinery/machine_usage_form_view_model.dart';
-import 'app/receptions/reception_form_view_model.dart';
-import 'app/receptions/receptions_view_model.dart';
-import 'app/reports/daily_report_form_view_model.dart';
-import 'app/reports/daily_reports_view_model.dart';
-import 'app/tasks/tasks_view_model.dart';
-import 'core/theme/app_colors.dart';
+import 'app/session/session_flow.dart';
+import 'composition/app_dependencies.dart';
+import 'core/config/app_locale.dart';
 import 'core/theme/app_theme.dart';
-import 'data/repositories/daily_report_sync_handler.dart';
-import 'data/repositories/drift_catalog_readers.dart';
-import 'data/repositories/drift_daily_report_repository.dart';
-import 'data/repositories/drift_machine_activity_repository.dart';
-import 'data/repositories/drift_field_catalog_repository.dart';
-import 'data/repositories/drift_machine_usage_repository.dart';
-import 'data/repositories/drift_photo_repository.dart';
-import 'data/repositories/drift_reception_repository.dart';
-import 'data/repositories/drift_session_repository.dart';
-import 'data/repositories/drift_sync_queue_store.dart';
-import 'data/repositories/machine_usage_sync_handler.dart';
-import 'data/repositories/drift_task_reader.dart';
-import 'data/repositories/drift_weather_cache_repository.dart';
-import 'data/repositories/flutter_sync_delayer.dart';
-import 'data/repositories/http_auth_repository.dart';
-import 'data/repositories/http_daily_report_repository.dart';
-import 'data/repositories/http_weather_repository.dart';
-import 'data/repositories/http_machine_usage_repository.dart';
-import 'data/repositories/path_provider_photo_storage_repository.dart';
-import 'data/repositories/sync_queue_writer.dart';
-import 'data/repositories/token_refresher.dart';
+import 'core/theme/theme_context.dart';
 import 'data/services/app_database.dart';
-import 'data/services/auth_api_service.dart';
-import 'data/repositories/drift_local_data_repository.dart';
-import 'data/services/field_catalog_api_service.dart';
-import 'data/services/photo_picker_service.dart';
-import 'data/services/weather_api_service.dart';
-import 'domain/models/catalogs.dart' as domain;
-import 'domain/models/session.dart';
-import 'domain/repositories/session_repository.dart';
-import 'domain/repositories/task_reader.dart';
-import 'domain/repositories/weather_repository.dart';
-import 'domain/usecases/add_photo_usecase.dart';
-import 'domain/usecases/create_daily_report_usecase.dart';
-import 'domain/usecases/create_reception_usecase.dart';
-import 'domain/usecases/delete_photo_usecase.dart';
-import 'domain/usecases/demo_login_usecase.dart';
-import 'domain/usecases/get_weather_usecase.dart';
-import 'domain/usecases/list_assigned_tasks_usecase.dart';
-import 'domain/usecases/list_daily_reports_usecase.dart';
-import 'domain/usecases/list_machine_activities_usecase.dart';
-import 'domain/usecases/list_machine_history_usecase.dart';
-import 'domain/usecases/list_receptions_usecase.dart';
-import 'domain/usecases/login_usecase.dart';
-import 'domain/usecases/logout_usecase.dart';
-import 'domain/services/sync_engine.dart';
-import 'domain/usecases/register_machine_activity_usecase.dart';
-import 'domain/services/outbox_sync_trigger.dart';
-import 'domain/usecases/refresh_field_catalog_usecase.dart';
-import 'domain/usecases/register_machine_usage_usecase.dart';
-import 'domain/usecases/restore_session_usecase.dart';
-import 'presentation/preview/components_preview_screen.dart';
-
-/// Flag para validación de prototipos (showroom). En `false` (default) muestra
-/// el flujo real: login / demo → dashboard. En `true` muestra el showroom de
-/// componentes.
-const bool kShowDesignSystem = false;
+import 'domain/repositories/token_vault.dart';
 
 void main() {
   runApp(const MyApp());
 }
 
 class MyApp extends StatefulWidget {
-  const MyApp({super.key, this.database});
+  const MyApp({super.key, this.database, this.tokenVault});
 
+  /// The local database; the app opens its own when null.
   final AppDatabase? database;
+
+  /// Where the session tokens are kept; the platform secure storage when
+  /// null (H30).
+  final TokenVault? tokenVault;
 
   @override
   State<MyApp> createState() => _MyAppState();
 }
 
+/// Thin shell: builds the [AppDependencies], forwards the app lifecycle to the
+/// [SessionFlow] and picks the screen for the session state.
 class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
-  late final AppDatabase _database;
-  late final DriftSessionRepository _sessionRepository;
-  late final LoginViewModel _loginViewModel;
-  late final LogoutUseCase _logoutUseCase;
-  late final TasksViewModel _tasksViewModel;
-  late final DailyReportsViewModel _dailyReportsViewModel;
-  late final DailyReportFormViewModel _dailyReportFormViewModel;
-  late final ReceptionsViewModel _receptionsViewModel;
-  late final ReceptionFormViewModel _receptionFormViewModel;
-  late final MachineActivitiesViewModel _machineActivitiesViewModel;
-  late final MachineActivityFormViewModel _machineActivityFormViewModel;
-  late final WeatherViewModel _weatherViewModel;
-  late final MachineUsageFormViewModel _machineUsageFormViewModel;
-  late final RestoreSessionUseCase _restoreSessionUseCase;
+  late final AppDependencies _dependencies;
 
-  /// Catálogo de campo autenticado (tareas, máquinas y taxonomía del tenant).
-  RefreshFieldCatalogUseCase? _refreshFieldCatalogUseCase;
-
-  /// Motor de sincronización (Sprint 2) + gate de conectividad.
-  SyncEngine? _syncEngine;
-  late final Connectivity _connectivity;
-  StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
-  StreamSubscription<int>? _outboxTriggerSubscription;
-
-  /// Pendientes de sincronización (badge del dashboard).
-  late final Stream<int> _pendingSyncCount;
-
-  /// Razones sociales reales (catálogo) para el selector global de firma.
-  late final Stream<List<domain.Company>> _companies;
-
-  /// Dependencias de fotos (CUU05/06), cableadas aquí para que los formularios
-  /// de Phase 7 las consuman. Públicas porque aún no tienen consumidor y el
-  /// linter no marca como no usados los campos públicos.
-  late final AddPhotoUseCase addPhotoUseCase;
-  late final DeletePhotoUseCase deletePhotoUseCase;
-  late final PhotoPickerService photoPickerService;
-
-  Session? _session;
-
-  /// true mientras se resuelve la restauración de sesión al arranque (CUU00).
-  bool _restoringSession = true;
+  SessionFlow get _sessionFlow => _dependencies.sessionFlow;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    // Composition root: AppDatabase singleton → adapters → use cases → VMs.
-    // Los widgets NO instancian repositorios ni servicios.
-    _database = widget.database ?? AppDatabase();
-    final authApiService = AuthApiService();
-    final authRepository = HttpAuthRepository(apiService: authApiService);
-    final sessionRepository = DriftSessionRepository(_database);
-    _sessionRepository = sessionRepository;
-
-    final loginUseCase = LoginUseCase(authRepository, sessionRepository);
-    final demoLoginUseCase = DemoLoginUseCase(
-      sessionRepository,
-      DriftDemoCatalogSeeder(_database),
+    _dependencies = AppDependencies(
+      database: widget.database,
+      tokenVault: widget.tokenVault,
     );
-    _logoutUseCase = LogoutUseCase(
-      authRepository,
-      sessionRepository,
-      DriftLocalDataRepository(_database),
-    );
-    _loginViewModel = LoginViewModel(
-      loginUseCase: loginUseCase,
-      demoLoginUseCase: demoLoginUseCase,
-    );
-
-    // Restauración de sesión (CUU00): si hay sesión local arranca directo en el
-    // dashboard; si no, en login. Corre en background para no bloquear el UI.
-    _restoreSessionUseCase = RestoreSessionUseCase(sessionRepository);
-    unawaited(_restoreSession());
-
-    // Badge "pendientes de sincronización": el stream se construye en data
-    // (SyncQueueDao) y se inyecta aquí; el badge solo recibe Stream<int>.
-    _pendingSyncCount = _database.syncQueueDao.watchPendingCount();
-
-    // Sync al guardar: una fila nueva en el outbox dispara un ciclo (el gate
-    // de `_maybeRunSync` sigue exigiendo token y conectividad).
-    _outboxTriggerSubscription = OutboxSyncTrigger(
-      queuedRows: _database.syncQueueDao.watchQueuedCount(),
-      runSync: _maybeRunSync,
-    ).start();
-
-    // Motor de sincronización (Sprint 2): composition root del outbox.
-    _setupSyncEngine(authApiService, sessionRepository);
-
-    // Gate/trigger de conectividad: al recuperar señal dispara un ciclo de push
-    // y un pull del catálogo. La conectividad es heurística de trigger; la
-    // sonda real es el intento HTTP.
-    _connectivity = Connectivity();
-    _connectivitySubscription = _connectivity.onConnectivityChanged.listen(
-      (results) {
-        if (results.any((r) => r != ConnectivityResult.none)) {
-          unawaited(_maybeRunSync());
-          unawaited(_refreshFieldCatalog());
-        }
-      },
-      onError: (Object _) {
-        // Sin plugin de plataforma (tests) o error transitorio: ignorar.
-      },
-    );
-
-    // Fotos (CUU05/06): storage físico + persistencia drift + use cases.
-    final photoStorage = PathProviderPhotoStorageRepository();
-    final photoRepository = DriftPhotoRepository(_database);
-    addPhotoUseCase = AddPhotoUseCase(photoRepository, photoStorage);
-    deletePhotoUseCase = DeletePhotoUseCase(photoRepository, photoStorage);
-    photoPickerService = PhotoPickerService();
-
-    // Catálogos (readers drift) para los selectores de CUU05/06/08.
-    final companyReader = DriftCompanyReader(_database);
-    final clientReader = DriftClientReader(_database);
-    final lotReader = DriftLotReader(_database);
-    final laborTypeReader = DriftLaborTypeReader(_database);
-    final inputReader = DriftInputReader(_database);
-    final laborTypeCategoryReader = DriftLaborTypeCategoryReader(_database);
-    final recipeReader = DriftRecipeReader(_database);
-    final machineReader = DriftMachineReader(_database);
-
-    // Tareas (CUU08): lector drift + use case + ViewModel.
-    final taskReader = DriftTaskReader(_database);
-    final listAssignedTasksUseCase = ListAssignedTasksUseCase(taskReader);
-    _tasksViewModel = TasksViewModel(listAssignedTasksUseCase, taskReader);
-
-    // Clima y viento (spec A12): servicio HTTP → cache drift → repositorio →
-    // use case → ViewModel. Los widgets NO instancian nada de esto.
-    final weatherApiService = WeatherApiService();
-    final weatherCache = DriftWeatherCacheRepository(_database);
-    final weatherRepository = HttpWeatherRepository(
-      apiService: weatherApiService,
-      cache: weatherCache,
-      sessionRepository: sessionRepository,
-    );
-    final getWeatherUseCase = GetWeatherUseCase(weatherRepository);
-    _weatherViewModel = WeatherViewModel(
-      getWeatherUseCase,
-      resolveLocation: () => _resolveWeatherLocation(
-        taskReader,
-        sessionRepository,
-        weatherRepository,
-      ),
-    );
-
-    // Selector global de firma (post-login): stream de razones sociales reales.
-    _companies = companyReader.watchAll();
-
-    // Parte diario (CUU05): repositorio + use cases + ViewModels. El parte
-    // hereda lote/labor de la tarea (R007) y la firma del selector global.
-    final dailyReportRepository = DriftDailyReportRepository(_database);
-    final listDailyReportsUseCase = ListDailyReportsUseCase(dailyReportRepository);
-    final createDailyReportUseCase = CreateDailyReportUseCase(
-      dailyReportRepository,
-      recipeReader,
-      taskReader,
-    );
-
-    _dailyReportsViewModel = DailyReportsViewModel(listDailyReportsUseCase);
-    _dailyReportFormViewModel = DailyReportFormViewModel(
-      createUseCase: createDailyReportUseCase,
-      inputReader: inputReader,
-      lotReader: lotReader,
-      laborTypeReader: laborTypeReader,
-      laborTypeCategoryReader: laborTypeCategoryReader,
-      addPhotoUseCase: addPhotoUseCase,
-      photoPickerService: photoPickerService,
-    );
-
-    // Recepción de insumos (CUU06): solo lectura en el móvil. El alta sigue
-    // disponible; la validación es responsabilidad del web.
-    final receptionRepository = DriftReceptionRepository(_database);
-    final listReceptionsUseCase = ListReceptionsUseCase(receptionRepository);
-    final createReceptionUseCase = CreateReceptionUseCase(receptionRepository);
-
-    _receptionsViewModel = ReceptionsViewModel(listReceptionsUseCase);
-    _receptionFormViewModel = ReceptionFormViewModel(
-      createUseCase: createReceptionUseCase,
-      clientReader: clientReader,
-      inputReader: inputReader,
-      addPhotoUseCase: addPhotoUseCase,
-      photoPickerService: photoPickerService,
-    );
-
-    // Actividades de maquinaria (CUU08): repositorio + use cases + ViewModels.
-    final machineActivityRepository =
-        DriftMachineActivityRepository(_database);
-    final listMachineActivitiesUseCase =
-        ListMachineActivitiesUseCase(machineActivityRepository);
-    final registerMachineActivityUseCase =
-        RegisterMachineActivityUseCase(machineActivityRepository);
-
-    final machineUsageRepository = DriftMachineUsageRepository(_database);
-    _machineActivitiesViewModel = MachineActivitiesViewModel(
-      listMachineActivitiesUseCase,
-      ListMachineHistoryUseCase(
-        listMachineActivitiesUseCase, machineUsageRepository, machineReader,
-      ),
-    );
-    _machineActivityFormViewModel = MachineActivityFormViewModel(
-      registerUseCase: registerMachineActivityUseCase,
-      machineReader: machineReader,
-      companyReader: companyReader,
-    );
-
-    // Uso por tarea (R021): persistencia local + cola MACHINE_USAGE idempotente.
-    final registerMachineUsageUseCase = RegisterMachineUsageUseCase(
-      machineUsageRepository,
-      taskReader,
-    );
-    _machineUsageFormViewModel = MachineUsageFormViewModel(
-      registerUseCase: registerMachineUsageUseCase,
-      taskReader: taskReader,
-      machineReader: machineReader,
-      lotReader: lotReader,
-      laborTypeReader: laborTypeReader,
-      // El operario de la sesión se fija al iniciar; el demo usa su propio id.
-      operatorId: _session?.userId ?? 'demo-operario',
-    );
-
-    _refreshFieldCatalogUseCase = RefreshFieldCatalogUseCase(
-      source: FieldCatalogApiService(),
-      store: DriftFieldCatalogRepository(_database),
-      sessionRepository: sessionRepository,
-      tokenRefresher: TokenRefresher(authApiService, sessionRepository),
-    );
-  }
-
-  /// Resuelve la ubicación con la que se pide el clima (spec A12).
-  ///
-  /// El móvil no tiene GPS ni lote seleccionado: se usa el lote de la primera
-  /// tarea asignada al operario. Las tareas locales todavía salen del seed demo
-  /// (el down-sync de catálogos quedó fuera del Sprint 2), así que sin tareas
-  /// se cae al primer lote con coordenadas del backend, igual que el dashboard
-  /// web. Si nada resuelve, devuelve `null` y la tarjeta queda con el cache
-  /// local.
-  Future<WeatherLocation?> _resolveWeatherLocation(
-    TaskReader taskReader,
-    SessionRepository sessionRepository,
-    WeatherRepository weatherRepository,
-  ) async {
-    try {
-      final session = await sessionRepository.current();
-      if (session == null) return null;
-      final tasks = await taskReader.watchAssignedTo(session.userId).first;
-      for (final task in tasks) {
-        if (task.lotId.isNotEmpty) {
-          return WeatherLocation(lotId: task.lotId);
-        }
-      }
-    } catch (_) {
-      // Sin tareas locales o sin plugin de plataforma: probar el backend.
-    }
-    try {
-      final lotId = await weatherRepository.defaultLotId();
-      if (lotId != null) return WeatherLocation(lotId: lotId);
-    } catch (_) {
-      // Sin red o sin sesión: la tarjeta queda con el cache local.
-    }
-    return null;
-  }
-
-  /// Composition root del motor de sincronización (Sprint 2).
-  ///
-  /// `SyncEngine` es genérico y vive en `domain/`; aquí se cablea el store
-  /// drift, el handler concreto `DAILY_REPORT` y el delayer real.
-  void _setupSyncEngine(
-    AuthApiService authApiService,
-    DriftSessionRepository sessionRepository,
-  ) {
-    final store = DriftSyncQueueStore(_database);
-    final remoteRepository = HttpDailyReportRepository();
-    final tokenRefresher = TokenRefresher(authApiService, sessionRepository);
-    final dailyReportHandler = DailyReportSyncHandler(
-      db: _database,
-      remoteRepository: remoteRepository,
-      sessionRepository: sessionRepository,
-      tokenRefresher: tokenRefresher,
-    );
-    final machineUsageHandler = MachineUsageSyncHandler(
-      db: _database,
-      remoteRepository: HttpMachineUsageRepository(),
-      sessionRepository: sessionRepository,
-      tokenRefresher: tokenRefresher,
-    );
-    _syncEngine = SyncEngine(
-      queue: store,
-      handlers: {
-        SyncEntity.dailyReport: dailyReportHandler,
-        SyncEntity.machineUsage: machineUsageHandler,
-      },
-      delayer: FlutterSyncDelayer(),
-    );
-  }
-
-  /// Gate por ciclo: sesión con token no vacío (el demo `''` no dispara) y
-  /// conectividad != none. Un fallo de red deja la fila PENDING (spec A5).
-  Future<void> _maybeRunSync() async {
-    final session = _session;
-    if (session == null || session.token.isEmpty) return;
-    if (!await _isConnected()) return;
-    await _syncEngine?.runCycle();
-  }
-
-  Future<bool> _isConnected() async {
-    try {
-      final results = await _connectivity.checkConnectivity();
-      return results.any((r) => r != ConnectivityResult.none);
-    } catch (_) {
-      // Error de plataforma (tests sin plugin): dejamos que el intento HTTP
-      // real decida; asumimos conectado para no bloquear el flujo real.
-      return true;
-    }
+    _sessionFlow
+      ..addListener(_onSessionChanged)
+      ..start();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
-      unawaited(_maybeRunSync());
-      unawaited(_refreshFieldCatalog());
-    }
-  }
-
-  /// Restaura la sesión local al arranque (CUU00). Al resolver desactiva
-  /// `_restoringSession` para que `build` pase de la pantalla de carga a
-  /// login (sin sesión) o al dashboard (con sesión).
-  Future<void> _restoreSession() async {
-    final session = await _restoreSessionUseCase.execute();
-    if (mounted) {
-      setState(() {
-        _session = session;
-        _restoringSession = false;
-      });
-      if (session != null) {
-        _machineUsageFormViewModel.setOperator(session.userId);
-        _machineUsageFormViewModel.setCompany(session.companyId);
-      }
-    }
-    unawaited(_maybeRunSync());
-    unawaited(_refreshFieldCatalog());
-  }
-
-  /// Pull best-effort del catálogo de campo: una falla de red no bloquea la app,
-  /// que sigue operando con lo ya cacheado.
-  Future<void> _refreshFieldCatalog() async {
-    try {
-      await _refreshFieldCatalogUseCase?.execute();
-    } catch (e) {
-      debugPrint('Actualización de catálogo de campo falló: $e');
-    }
+    if (state == AppLifecycleState.resumed) _sessionFlow.appResumed();
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _connectivitySubscription?.cancel();
-    _outboxTriggerSubscription?.cancel();
-    _loginViewModel.dispose();
-    _dailyReportsViewModel.dispose();
-    _machineActivitiesViewModel.dispose();
-    _dailyReportFormViewModel.dispose();
-    _receptionFormViewModel.dispose();
-    _machineActivityFormViewModel.dispose();
-    _weatherViewModel.dispose();
-    _machineUsageFormViewModel.dispose();
-    if (widget.database == null) {
-      _database.close();
-    }
+    _sessionFlow.removeListener(_onSessionChanged);
+    _dependencies.dispose();
     super.dispose();
   }
 
-  /// Cambio de firma global (post-login): persiste `Session.companyId` y
-  /// refresca las listas que se filtran por firma (partes + maquinaria).
-  void _handleFirmChanged(String companyId) {
-    final session = _session;
-    if (session == null || session.companyId == companyId) return;
-    final updated = session.copyWith(companyId: companyId);
-    _dailyReportsViewModel.setCompany(companyId);
-    _machineActivitiesViewModel.setCompany(companyId);
-    _machineUsageFormViewModel.setCompany(companyId);
-    setState(() => _session = updated);
-    // Persistencia local best-effort: no bloquea la UI.
-    unawaited(_sessionRepository.save(updated));
+  /// Rebuilds when the restore finishes and whenever the session changes.
+  void _onSessionChanged() {
+    if (mounted) setState(() {});
   }
 
-  /// Logout (CUU00): con pendientes sin confirmar el use case lanza
-  /// `PendingSyncOnLogoutException`, que `LogoutButton` convierte en el aviso
-  /// "Descartar y salir".
-  Future<void> _handleLogout({required bool discardPending}) async {
-    await _logoutUseCase.execute(discardPending: discardPending);
-    // La tarjeta de clima no debe mostrarle al próximo usuario la lectura del
-    // anterior (el cache local ya lo borró el logout).
-    _weatherViewModel.reset();
-    if (mounted) {
-      setState(() => _session = null);
-    }
+  void _onLoginSuccess() {
+    final session = _dependencies.loginViewModel.session;
+    if (session != null) _sessionFlow.loginSucceeded(session);
   }
 
   @override
@@ -492,57 +76,58 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     return MaterialApp(
       title: 'Agrolify',
       debugShowCheckedModeBanner: false,
+      // Argentine Spanish for Material widgets (date picker, dialogs) (H65).
+      locale: appLocale,
+      supportedLocales: appSupportedLocales,
+      localizationsDelegates: appLocalizationsDelegates,
       theme: AppTheme.lightTheme,
-      home: kShowDesignSystem
-          ? const ComponentsPreviewScreen()
-          : _restoringSession
-              ? const _SessionLoadingView()
-              : _session != null
-                  ? DashboardView(
-                      session: _session!,
-                      companies: _companies,
-                      onFirmChanged: _handleFirmChanged,
-                      pendingSyncCount: _pendingSyncCount,
-                      onLogout: _handleLogout,
-                      tasksViewModel: _tasksViewModel,
-                      dailyReportsViewModel: _dailyReportsViewModel,
-                      dailyReportFormViewModel: _dailyReportFormViewModel,
-                      receptionsViewModel: _receptionsViewModel,
-                      receptionFormViewModel: _receptionFormViewModel,
-                      machineActivitiesViewModel: _machineActivitiesViewModel,
-                      machineActivityFormViewModel: _machineActivityFormViewModel,
-                      weatherViewModel: _weatherViewModel,
-                      machineUsageFormViewModel: _machineUsageFormViewModel,
-                    )
-                  : LoginView(
-                      viewModel: _loginViewModel,
-                      onLoginSuccess: () {
-                        final session = _loginViewModel.session;
-                        if (session != null) {
-                          setState(() => _session = session);
-                          _machineUsageFormViewModel.setOperator(session.userId);
-                          _machineUsageFormViewModel.setCompany(session.companyId);
-                          unawaited(_maybeRunSync());
-                          unawaited(_refreshFieldCatalog());
-                        }
-                      },
-                    ),
+      home: _home(),
+    );
+  }
+
+  Widget _home() {
+    if (_sessionFlow.restoring) return const _SessionLoadingView();
+    final session = _sessionFlow.session;
+    final deps = _dependencies;
+    if (session == null) {
+      return LoginView(
+        viewModel: deps.loginViewModel,
+        onLoginSuccess: _onLoginSuccess,
+      );
+    }
+    return DashboardView(
+      online: _sessionFlow.online,
+      session: session,
+      companies: deps.companies,
+      onFirmChanged: _sessionFlow.changeFirm,
+      pendingSyncCount: deps.pendingSyncCount,
+      rejectedSyncCount: deps.rejectedSyncCount,
+      rejectedSyncViewModel: deps.rejectedSyncViewModel,
+      onLogout: _sessionFlow.logout,
+      tasksViewModel: deps.tasksViewModel,
+      dailyReportsViewModel: deps.dailyReportsViewModel,
+      dailyReportFormViewModel: deps.dailyReportFormViewModel,
+      receptionsViewModel: deps.receptionsViewModel,
+      receptionFormViewModel: deps.receptionFormViewModel,
+      machineActivitiesViewModel: deps.machineActivitiesViewModel,
+      machineActivityFormViewModel: deps.machineActivityFormViewModel,
+      weatherViewModel: deps.weatherViewModel,
+      machineUsageFormViewModel: deps.machineUsageFormViewModel,
     );
   }
 }
 
-/// Pantalla de arranque mientras se restaura la sesión local (CUU00). Evita el
-/// "flash" del login antes de saber si hay sesión persistida.
+/// Startup screen while the stored session is restored (CUU00). It avoids
+/// flashing the login before the app knows whether a session exists.
 class _SessionLoadingView extends StatelessWidget {
   const _SessionLoadingView();
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
-      backgroundColor: AppColors.surface,
-      body: Center(
-        child: CircularProgressIndicator(color: AppColors.primary),
-      ),
+    final colors = context.colorScheme;
+    return Scaffold(
+      backgroundColor: colors.surface,
+      body: Center(child: CircularProgressIndicator(color: colors.primary)),
     );
   }
 }

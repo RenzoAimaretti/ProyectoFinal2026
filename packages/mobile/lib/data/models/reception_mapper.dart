@@ -8,6 +8,7 @@ import 'enum_converters.dart';
 extension ReceptionRowMapper on Reception {
   domain.Reception toDomain() => domain.Reception(
         id: id,
+        operatorId: operatorId,
         clientId: clientId,
         date: date,
         status: receptionStatusFromText(status),
@@ -25,6 +26,7 @@ extension ReceptionDomainMapper on domain.Reception {
     final resolvedId = id ?? this.id;
     return ReceptionsCompanion.insert(
       id: Value.absentIfNull(resolvedId),
+      operatorId: Value.absentIfNull(operatorId),
       clientId: clientId,
       date: date,
       status: receptionStatusToText(status),

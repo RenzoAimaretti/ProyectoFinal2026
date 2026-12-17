@@ -12,7 +12,6 @@ abstract final class SyncEntity {
   static const String machineActivity = 'MACHINE_ACTIVITY';
   static const String machineUsage = 'MACHINE_USAGE';
   static const String photo = 'PHOTO';
-  static const String stock = 'STOCK';
 }
 
 /// Inserta una fila en `SyncQueue` dentro de la transacción ya abierta por el

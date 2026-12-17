@@ -1,9 +1,10 @@
 export const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:3001";
 
 /**
- * Resolves a server-relative asset path (e.g. `/uploads/receptions/x.jpg`)
- * against the API base. Absolute URLs and `data:`/`blob:` URLs are returned
- * unchanged, so callers can safely render `<img src={assetUrl(photo.url)} />`.
+ * Resolves a server-relative asset path against the API base. Absolute URLs and
+ * `data:`/`blob:` URLs are returned unchanged. It adds no credentials, so it is
+ * only for public paths: reception photos are protected and are fetched with
+ * `downloadReceptionPhoto` instead.
  */
 export function assetUrl(url: string): string {
   if (!url) return url;
@@ -711,7 +712,11 @@ export type ReceptionItemDTO = {
 
 export type ReceptionPhotoDTO = {
   id: string;
-  /** Server-relative path (e.g. `/uploads/receptions/x.jpg`); use `assetUrl`. */
+  /**
+   * Authenticated server route (`/receptions/:id/photos/:photoId/file`); fetch
+   * it with `downloadReceptionPhoto`, never as a plain `<img src>`. A local
+   * `data:` or `blob:` preview is shown as is.
+   */
   url: string;
   orderIndex: number;
   entityType?: string;
@@ -1210,7 +1215,8 @@ export function uploadChequePhoto(id: string, slot: "front" | "back", dataUrl: s
 export function uploadEcheqPhoto(id: string, dataUrl: string): Promise<{ attached: true }> {
   return apiPost(`/echeqs/${encodeURIComponent(id)}/photo`, { dataUrl });
 }
-async function downloadInstrumentPhoto(path: string): Promise<Blob> {
+/** Downloads protected bytes from a server path with the API bearer token. */
+async function downloadProtectedBlob(path: string): Promise<Blob> {
   const token = getToken();
   const res = await fetch(`${API_BASE}${path}`, {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
@@ -1221,10 +1227,18 @@ async function downloadInstrumentPhoto(path: string): Promise<Blob> {
   return res.blob();
 }
 export function downloadChequePhoto(id: string, slot: "front" | "back"): Promise<Blob> {
-  return downloadInstrumentPhoto(`/cheques/${encodeURIComponent(id)}/photos/${slot}`);
+  return downloadProtectedBlob(`/cheques/${encodeURIComponent(id)}/photos/${slot}`);
 }
 export function downloadEcheqPhoto(id: string): Promise<Blob> {
-  return downloadInstrumentPhoto(`/echeqs/${encodeURIComponent(id)}/photo`);
+  return downloadProtectedBlob(`/echeqs/${encodeURIComponent(id)}/photo`);
+}
+/**
+ * Downloads a reception photo from the authenticated route its `url` points to
+ * (`/receptions/:id/photos/:photoId/file`). The photo is never public, so it
+ * must be fetched with the bearer token and shown through an object URL.
+ */
+export function downloadReceptionPhoto(url: string): Promise<Blob> {
+  return downloadProtectedBlob(url);
 }
 
 /* ------------------------------------------------------------------ */

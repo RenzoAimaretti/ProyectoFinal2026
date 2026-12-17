@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/theme_context.dart';
 
 /// Razón social disponible en el selector de firmas.
 class FirmaRazonSocial {
@@ -7,7 +7,7 @@ class FirmaRazonSocial {
     required this.id,
     required this.name,
     required this.initials,
-    this.color = AppColors.primary,
+    this.colorIndex = 0,
   });
 
   final String id;
@@ -16,8 +16,9 @@ class FirmaRazonSocial {
   /// Iniciales que se muestran en el avatar (máx 2 chars).
   final String initials;
 
-  /// Color del avatar y borde cuando está seleccionado.
-  final Color color;
+  /// Which of the theme's firm colors paints the avatar and the selected
+  /// border (`AppPalette.firmColors`, cycled by index).
+  final int colorIndex;
 
   /// Razones sociales predefinidas del grupo Eliggi.
   static const List<FirmaRazonSocial> predefined = [
@@ -25,19 +26,18 @@ class FirmaRazonSocial {
       id: 'eliggi',
       name: 'Eliggi',
       initials: 'EL',
-      color: Color(0xFF2E6F40),
     ),
     FirmaRazonSocial(
       id: 'eliggi_tufoni',
       name: 'Eliggi Tufoni',
       initials: 'ET',
-      color: Color(0xFF795548),
+      colorIndex: 1,
     ),
     FirmaRazonSocial(
       id: 'eliggi_nestor',
       name: 'Eliggi Néstor',
       initials: 'EN',
-      color: Color(0xFF0288D1),
+      colorIndex: 2,
     ),
   ];
 }
@@ -54,6 +54,7 @@ class MultiFirmaSelector extends StatelessWidget {
     this.selectedId,
     this.onSelected,
     this.enabled = true,
+    this.prompt,
   });
 
   /// Lista de razones sociales disponibles.
@@ -67,6 +68,11 @@ class MultiFirmaSelector extends StatelessWidget {
 
   /// Si es false, el selector aparece deshabilitado.
   final bool enabled;
+
+  /// Short call to action shown next to the label (for example while no firm
+  /// is chosen). It is one line, so showing or hiding it never moves the
+  /// chips (H12).
+  final String? prompt;
 
   /// Constructor rápido con las razones sociales predefinidas.
   factory MultiFirmaSelector.predefined({
@@ -89,13 +95,30 @@ class MultiFirmaSelector extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         // ── Label ───────────────────────────────────────────────────────
-        const Text(
-          'Razón social / Firma',
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w500,
-            color: AppColors.onSurfaceVariant,
-          ),
+        Row(
+          children: [
+            Text(
+              'Razón social / Firma',
+              style: context.textStyles.label.copyWith(
+                fontWeight: FontWeight.w500,
+                color: context.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            if (prompt != null) ...[
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  prompt!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.textStyles.label.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: context.palette.warning.color,
+                  ),
+                ),
+              ),
+            ],
+          ],
         ),
         const SizedBox(height: 10),
 
@@ -132,19 +155,25 @@ class _FirmaChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final color = context.palette.firmColor(razon.colorIndex);
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         curve: Curves.easeInOut,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        // The selected border is 1 px thicker: the padding gives that pixel
+        // back so the chip content does not move when selected (H12).
+        padding: EdgeInsets.symmetric(
+          horizontal: isSelected ? 14 : 15,
+          vertical: isSelected ? 10 : 11,
+        ),
         decoration: BoxDecoration(
           color: isSelected
-              ? razon.color.withValues(alpha: 0.1)
-              : AppColors.surfaceContainer,
+              ? color.withValues(alpha: 0.1)
+              : context.palette.surfaceContainer,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: isSelected ? razon.color : AppColors.outlineVariant,
+            color: isSelected ? color : context.colorScheme.outlineVariant,
             width: isSelected ? 2 : 1,
           ),
         ),
@@ -156,16 +185,15 @@ class _FirmaChip extends StatelessWidget {
               width: 32,
               height: 32,
               decoration: BoxDecoration(
-                color: razon.color,
+                color: color,
                 borderRadius: BorderRadius.circular(8),
               ),
               alignment: Alignment.center,
               child: Text(
                 razon.initials,
-                style: const TextStyle(
-                  fontSize: 12,
+                style: context.textStyles.caption.copyWith(
                   fontWeight: FontWeight.w700,
-                  color: Colors.white,
+                  color: context.colorScheme.onPrimary,
                 ),
               ),
             ),
@@ -174,10 +202,11 @@ class _FirmaChip extends StatelessWidget {
             // Nombre
             Text(
               razon.name,
-              style: TextStyle(
-                fontSize: 13,
+              style: context.textStyles.label.copyWith(
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                color: isSelected ? razon.color : AppColors.onSurfaceVariant,
+                color: isSelected
+                    ? color
+                    : context.colorScheme.onSurfaceVariant,
               ),
             ),
 
@@ -187,7 +216,7 @@ class _FirmaChip extends StatelessWidget {
               Icon(
                 Icons.check_circle,
                 size: 16,
-                color: razon.color,
+                color: color,
               ),
             ],
           ],

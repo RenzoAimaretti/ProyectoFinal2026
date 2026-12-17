@@ -20,6 +20,11 @@ export interface PhotoRepositoryPort {
     entityType: PhotoEntityType,
     entityId: string,
   ): Promise<PhotoRecord[]>;
+  findInEntity(
+    id: string,
+    entityType: PhotoEntityType,
+    entityId: string,
+  ): Promise<PhotoRecord | null>;
   deleteFromEntity(
     id: string,
     entityType: PhotoEntityType,
@@ -42,11 +47,13 @@ export interface PhotoAttachmentPort {
 }
 
 /**
- * Capability: persist the bytes of one image and return the public path the API
- * serves it from. Keeping the filesystem behind a port lets the attach use case
- * stay free of Node file APIs and makes the size/mime behavior testable with a
- * fake storage.
+ * Capability: persist the bytes of one image privately and read them back.
+ * `store` returns an opaque storage reference (never a public URL, H63) that is
+ * kept as the photo `localPath`; `read` resolves a reference to its bytes, or
+ * `null` when the reference is not a file this storage holds. Keeping the
+ * filesystem behind a port lets the use cases stay free of Node file APIs.
  */
 export interface PhotoStoragePort {
   store(input: StorePhotoInput): Promise<string>;
+  read(reference: string): Promise<Uint8Array | null>;
 }

@@ -13,6 +13,9 @@ import 'task_tables.dart';
 class MachineActivities extends Table {
   TextColumn get id => text().clientDefault(() => const Uuid().v4())();
   TextColumn get machineId => text().references(Machines, #id)();
+  // userId del backend, sin FK local. Nullable: las filas previas a la v7 se
+  // completan con el usuario de la sesión al migrar.
+  TextColumn get operatorId => text().nullable()();
   TextColumn get type => text()();
   DateTimeColumn get date => dateTime()();
   RealColumn get liters => real().nullable()();

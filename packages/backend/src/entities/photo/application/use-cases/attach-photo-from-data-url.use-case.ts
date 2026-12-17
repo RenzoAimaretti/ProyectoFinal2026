@@ -9,7 +9,7 @@ import { AttachPhotoFromDataUrlInput, PhotoRecord } from '../photo.types';
 
 /**
  * Attaches a photo whose bytes arrive as a base64 data URL. The data URL is
- * validated (mime and 6 MB limit) before anything is written, then the decoded
+ * validated (mime, file signature and 6 MB limit) before anything is written, then the decoded
  * payload is stored through `PhotoStoragePort`, and only then the album slot is
  * claimed through `PhotoAttachmentPort`, which enforces the five-photo limit
  * atomically with the insert.
@@ -36,7 +36,7 @@ export class AttachPhotoFromDataUrlUseCase {
 
     const localPath = await this.storage.store({
       extension: parsed.extension,
-      base64: parsed.base64,
+      bytes: parsed.bytes,
     });
 
     return this.attachment.attachWithLimit({

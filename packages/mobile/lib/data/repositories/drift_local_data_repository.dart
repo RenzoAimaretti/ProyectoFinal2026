@@ -12,15 +12,17 @@ class DriftLocalDataRepository implements LocalDataRepository {
   final AppDatabase _db;
 
   @override
-  Future<int> countPendingSync() {
-    final count = _db.syncQueue.id.count();
-    final query = _db.selectOnly(_db.syncQueue)..addColumns([count]);
-    return query.map((row) => row.read(count) ?? 0).getSingle();
-  }
+  Future<int> countPendingSync() => _db.syncQueueDao.countPending();
+
+  @override
+  Future<int> countRejectedSync() => _db.syncQueueDao.countFailed();
 
   /// Borra en orden hijo → padre para respetar las claves foráneas (están
   /// activas). Si se agrega una tabla al esquema, el test de este adaptador
   /// falla hasta que se sume acá.
+  ///
+  /// One transaction: a failure on any table rolls every delete back, so a
+  /// failed logout never leaves the data half deleted (H71).
   @override
   Future<void> clearAll() {
     final tablesChildFirst = <TableInfo>[
