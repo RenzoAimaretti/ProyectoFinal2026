@@ -8726,369 +8726,6 @@ class ReceptionItemsCompanion extends UpdateCompanion<ReceptionItem> {
   }
 }
 
-class $StocksTable extends Stocks with TableInfo<$StocksTable, Stock> {
-  @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  $StocksTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _idMeta = const VerificationMeta('id');
-  @override
-  late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    clientDefault: () => const Uuid().v4(),
-  );
-  static const VerificationMeta _clientIdMeta = const VerificationMeta(
-    'clientId',
-  );
-  @override
-  late final GeneratedColumn<String> clientId = GeneratedColumn<String>(
-    'client_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES clients (id)',
-    ),
-  );
-  static const VerificationMeta _inputIdMeta = const VerificationMeta(
-    'inputId',
-  );
-  @override
-  late final GeneratedColumn<String> inputId = GeneratedColumn<String>(
-    'input_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES inputs (id)',
-    ),
-  );
-  static const VerificationMeta _quantityMeta = const VerificationMeta(
-    'quantity',
-  );
-  @override
-  late final GeneratedColumn<double> quantity = GeneratedColumn<double>(
-    'quantity',
-    aliasedName,
-    false,
-    type: DriftSqlType.double,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
-    'updatedAt',
-  );
-  @override
-  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
-    'updated_at',
-    aliasedName,
-    false,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: false,
-    defaultValue: currentDateAndTime,
-  );
-  @override
-  List<GeneratedColumn> get $columns => [
-    id,
-    clientId,
-    inputId,
-    quantity,
-    updatedAt,
-  ];
-  @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
-  static const String $name = 'stocks';
-  @override
-  VerificationContext validateIntegrity(
-    Insertable<Stock> instance, {
-    bool isInserting = false,
-  }) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('id')) {
-      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
-    }
-    if (data.containsKey('client_id')) {
-      context.handle(
-        _clientIdMeta,
-        clientId.isAcceptableOrUnknown(data['client_id']!, _clientIdMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_clientIdMeta);
-    }
-    if (data.containsKey('input_id')) {
-      context.handle(
-        _inputIdMeta,
-        inputId.isAcceptableOrUnknown(data['input_id']!, _inputIdMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_inputIdMeta);
-    }
-    if (data.containsKey('quantity')) {
-      context.handle(
-        _quantityMeta,
-        quantity.isAcceptableOrUnknown(data['quantity']!, _quantityMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_quantityMeta);
-    }
-    if (data.containsKey('updated_at')) {
-      context.handle(
-        _updatedAtMeta,
-        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
-      );
-    }
-    return context;
-  }
-
-  @override
-  Set<GeneratedColumn> get $primaryKey => {id};
-  @override
-  Stock map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return Stock(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      clientId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}client_id'],
-      )!,
-      inputId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}input_id'],
-      )!,
-      quantity: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}quantity'],
-      )!,
-      updatedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}updated_at'],
-      )!,
-    );
-  }
-
-  @override
-  $StocksTable createAlias(String alias) {
-    return $StocksTable(attachedDatabase, alias);
-  }
-}
-
-class Stock extends DataClass implements Insertable<Stock> {
-  final String id;
-  final String clientId;
-  final String inputId;
-  final double quantity;
-  final DateTime updatedAt;
-  const Stock({
-    required this.id,
-    required this.clientId,
-    required this.inputId,
-    required this.quantity,
-    required this.updatedAt,
-  });
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    map['id'] = Variable<String>(id);
-    map['client_id'] = Variable<String>(clientId);
-    map['input_id'] = Variable<String>(inputId);
-    map['quantity'] = Variable<double>(quantity);
-    map['updated_at'] = Variable<DateTime>(updatedAt);
-    return map;
-  }
-
-  StocksCompanion toCompanion(bool nullToAbsent) {
-    return StocksCompanion(
-      id: Value(id),
-      clientId: Value(clientId),
-      inputId: Value(inputId),
-      quantity: Value(quantity),
-      updatedAt: Value(updatedAt),
-    );
-  }
-
-  factory Stock.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return Stock(
-      id: serializer.fromJson<String>(json['id']),
-      clientId: serializer.fromJson<String>(json['clientId']),
-      inputId: serializer.fromJson<String>(json['inputId']),
-      quantity: serializer.fromJson<double>(json['quantity']),
-      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
-    );
-  }
-  @override
-  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return <String, dynamic>{
-      'id': serializer.toJson<String>(id),
-      'clientId': serializer.toJson<String>(clientId),
-      'inputId': serializer.toJson<String>(inputId),
-      'quantity': serializer.toJson<double>(quantity),
-      'updatedAt': serializer.toJson<DateTime>(updatedAt),
-    };
-  }
-
-  Stock copyWith({
-    String? id,
-    String? clientId,
-    String? inputId,
-    double? quantity,
-    DateTime? updatedAt,
-  }) => Stock(
-    id: id ?? this.id,
-    clientId: clientId ?? this.clientId,
-    inputId: inputId ?? this.inputId,
-    quantity: quantity ?? this.quantity,
-    updatedAt: updatedAt ?? this.updatedAt,
-  );
-  Stock copyWithCompanion(StocksCompanion data) {
-    return Stock(
-      id: data.id.present ? data.id.value : this.id,
-      clientId: data.clientId.present ? data.clientId.value : this.clientId,
-      inputId: data.inputId.present ? data.inputId.value : this.inputId,
-      quantity: data.quantity.present ? data.quantity.value : this.quantity,
-      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
-    );
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('Stock(')
-          ..write('id: $id, ')
-          ..write('clientId: $clientId, ')
-          ..write('inputId: $inputId, ')
-          ..write('quantity: $quantity, ')
-          ..write('updatedAt: $updatedAt')
-          ..write(')'))
-        .toString();
-  }
-
-  @override
-  int get hashCode => Object.hash(id, clientId, inputId, quantity, updatedAt);
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is Stock &&
-          other.id == this.id &&
-          other.clientId == this.clientId &&
-          other.inputId == this.inputId &&
-          other.quantity == this.quantity &&
-          other.updatedAt == this.updatedAt);
-}
-
-class StocksCompanion extends UpdateCompanion<Stock> {
-  final Value<String> id;
-  final Value<String> clientId;
-  final Value<String> inputId;
-  final Value<double> quantity;
-  final Value<DateTime> updatedAt;
-  final Value<int> rowid;
-  const StocksCompanion({
-    this.id = const Value.absent(),
-    this.clientId = const Value.absent(),
-    this.inputId = const Value.absent(),
-    this.quantity = const Value.absent(),
-    this.updatedAt = const Value.absent(),
-    this.rowid = const Value.absent(),
-  });
-  StocksCompanion.insert({
-    this.id = const Value.absent(),
-    required String clientId,
-    required String inputId,
-    required double quantity,
-    this.updatedAt = const Value.absent(),
-    this.rowid = const Value.absent(),
-  }) : clientId = Value(clientId),
-       inputId = Value(inputId),
-       quantity = Value(quantity);
-  static Insertable<Stock> custom({
-    Expression<String>? id,
-    Expression<String>? clientId,
-    Expression<String>? inputId,
-    Expression<double>? quantity,
-    Expression<DateTime>? updatedAt,
-    Expression<int>? rowid,
-  }) {
-    return RawValuesInsertable({
-      if (id != null) 'id': id,
-      if (clientId != null) 'client_id': clientId,
-      if (inputId != null) 'input_id': inputId,
-      if (quantity != null) 'quantity': quantity,
-      if (updatedAt != null) 'updated_at': updatedAt,
-      if (rowid != null) 'rowid': rowid,
-    });
-  }
-
-  StocksCompanion copyWith({
-    Value<String>? id,
-    Value<String>? clientId,
-    Value<String>? inputId,
-    Value<double>? quantity,
-    Value<DateTime>? updatedAt,
-    Value<int>? rowid,
-  }) {
-    return StocksCompanion(
-      id: id ?? this.id,
-      clientId: clientId ?? this.clientId,
-      inputId: inputId ?? this.inputId,
-      quantity: quantity ?? this.quantity,
-      updatedAt: updatedAt ?? this.updatedAt,
-      rowid: rowid ?? this.rowid,
-    );
-  }
-
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    if (id.present) {
-      map['id'] = Variable<String>(id.value);
-    }
-    if (clientId.present) {
-      map['client_id'] = Variable<String>(clientId.value);
-    }
-    if (inputId.present) {
-      map['input_id'] = Variable<String>(inputId.value);
-    }
-    if (quantity.present) {
-      map['quantity'] = Variable<double>(quantity.value);
-    }
-    if (updatedAt.present) {
-      map['updated_at'] = Variable<DateTime>(updatedAt.value);
-    }
-    if (rowid.present) {
-      map['rowid'] = Variable<int>(rowid.value);
-    }
-    return map;
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('StocksCompanion(')
-          ..write('id: $id, ')
-          ..write('clientId: $clientId, ')
-          ..write('inputId: $inputId, ')
-          ..write('quantity: $quantity, ')
-          ..write('updatedAt: $updatedAt, ')
-          ..write('rowid: $rowid')
-          ..write(')'))
-        .toString();
-  }
-}
-
 class $MachineActivitiesTable extends MachineActivities
     with TableInfo<$MachineActivitiesTable, MachineActivity> {
   @override
@@ -12410,7 +12047,6 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   );
   late final $ReceptionsTable receptions = $ReceptionsTable(this);
   late final $ReceptionItemsTable receptionItems = $ReceptionItemsTable(this);
-  late final $StocksTable stocks = $StocksTable(this);
   late final $MachineActivitiesTable machineActivities =
       $MachineActivitiesTable(this);
   late final $MachineUsagesTable machineUsages = $MachineUsagesTable(this);
@@ -12466,10 +12102,6 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'idx_reception_items_reception_id',
     'CREATE INDEX idx_reception_items_reception_id ON reception_items (reception_id)',
   );
-  late final Index uniqueStocksClientInput = Index(
-    'unique_stocks_client_input',
-    'CREATE UNIQUE INDEX unique_stocks_client_input ON stocks (client_id, input_id)',
-  );
   late final Index idxMachineActivitiesMachineDate = Index(
     'idx_machine_activities_machine_date',
     'CREATE INDEX idx_machine_activities_machine_date ON machine_activities (machine_id, date)',
@@ -12519,7 +12151,6 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     this as AppDatabase,
   );
   late final ReceptionsDao receptionsDao = ReceptionsDao(this as AppDatabase);
-  late final StocksDao stocksDao = StocksDao(this as AppDatabase);
   late final MachineActivitiesDao machineActivitiesDao = MachineActivitiesDao(
     this as AppDatabase,
   );
@@ -12554,7 +12185,6 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     dailyReportItems,
     receptions,
     receptionItems,
-    stocks,
     machineActivities,
     machineUsages,
     photos,
@@ -12573,7 +12203,6 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     idxReceptionsClientId,
     idxReceptionsStatus,
     idxReceptionItemsReceptionId,
-    uniqueStocksClientInput,
     idxMachineActivitiesMachineDate,
     idxMachineUsagesTaskId,
     idxMachineUsagesMachineId,
@@ -13234,25 +12863,6 @@ final class $$ClientsTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
-
-  static MultiTypedResultKey<$StocksTable, List<Stock>> _stocksRefsTable(
-    _$AppDatabase db,
-  ) => MultiTypedResultKey.fromTable(
-    db.stocks,
-    aliasName: 'clients__id__stocks__client_id',
-  );
-
-  $$StocksTableProcessedTableManager get stocksRefs {
-    final manager = $$StocksTableTableManager(
-      $_db,
-      $_db.stocks,
-    ).filter((f) => f.clientId.id.sqlEquals($_itemColumn<String>('id')!));
-
-    final cache = $_typedResult.readTableOrNull(_stocksRefsTable($_db));
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: cache),
-    );
-  }
 }
 
 class $$ClientsTableFilterComposer
@@ -13345,31 +12955,6 @@ class $$ClientsTableFilterComposer
           }) => $$ReceptionsTableFilterComposer(
             $db: $db,
             $table: $db.receptions,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-
-  Expression<bool> stocksRefs(
-    Expression<bool> Function($$StocksTableFilterComposer f) f,
-  ) {
-    final $$StocksTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.stocks,
-      getReferencedColumn: (t) => t.clientId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$StocksTableFilterComposer(
-            $db: $db,
-            $table: $db.stocks,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -13512,31 +13097,6 @@ class $$ClientsTableAnnotationComposer
     );
     return f(composer);
   }
-
-  Expression<T> stocksRefs<T extends Object>(
-    Expression<T> Function($$StocksTableAnnotationComposer a) f,
-  ) {
-    final $$StocksTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.stocks,
-      getReferencedColumn: (t) => t.clientId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$StocksTableAnnotationComposer(
-            $db: $db,
-            $table: $db.stocks,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
 }
 
 class $$ClientsTableTableManager
@@ -13552,11 +13112,7 @@ class $$ClientsTableTableManager
           $$ClientsTableUpdateCompanionBuilder,
           (Client, $$ClientsTableReferences),
           Client,
-          PrefetchHooks Function({
-            bool farmsRefs,
-            bool receptionsRefs,
-            bool stocksRefs,
-          })
+          PrefetchHooks Function({bool farmsRefs, bool receptionsRefs})
         > {
   $$ClientsTableTableManager(_$AppDatabase db, $ClientsTable table)
     : super(
@@ -13621,77 +13177,46 @@ class $$ClientsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback:
-              ({
-                farmsRefs = false,
-                receptionsRefs = false,
-                stocksRefs = false,
-              }) {
-                return PrefetchHooks(
-                  db: db,
-                  explicitlyWatchedTables: [
-                    if (farmsRefs) db.farms,
-                    if (receptionsRefs) db.receptions,
-                    if (stocksRefs) db.stocks,
-                  ],
-                  addJoins: null,
-                  getPrefetchedDataCallback: (items) async {
-                    return [
-                      if (farmsRefs)
-                        await $_getPrefetchedData<Client, $ClientsTable, Farm>(
-                          currentTable: table,
-                          referencedTable: $$ClientsTableReferences
-                              ._farmsRefsTable(db),
-                          managerFromTypedResult: (p0) =>
-                              $$ClientsTableReferences(db, table, p0).farmsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.clientId == item.id,
-                              ),
-                          typedResults: items,
-                        ),
-                      if (receptionsRefs)
-                        await $_getPrefetchedData<
-                          Client,
-                          $ClientsTable,
-                          Reception
-                        >(
-                          currentTable: table,
-                          referencedTable: $$ClientsTableReferences
-                              ._receptionsRefsTable(db),
-                          managerFromTypedResult: (p0) =>
-                              $$ClientsTableReferences(
-                                db,
-                                table,
-                                p0,
-                              ).receptionsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.clientId == item.id,
-                              ),
-                          typedResults: items,
-                        ),
-                      if (stocksRefs)
-                        await $_getPrefetchedData<Client, $ClientsTable, Stock>(
-                          currentTable: table,
-                          referencedTable: $$ClientsTableReferences
-                              ._stocksRefsTable(db),
-                          managerFromTypedResult: (p0) =>
-                              $$ClientsTableReferences(
-                                db,
-                                table,
-                                p0,
-                              ).stocksRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.clientId == item.id,
-                              ),
-                          typedResults: items,
-                        ),
-                    ];
-                  },
-                );
+          prefetchHooksCallback: ({farmsRefs = false, receptionsRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [
+                if (farmsRefs) db.farms,
+                if (receptionsRefs) db.receptions,
+              ],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (farmsRefs)
+                    await $_getPrefetchedData<Client, $ClientsTable, Farm>(
+                      currentTable: table,
+                      referencedTable: $$ClientsTableReferences._farmsRefsTable(
+                        db,
+                      ),
+                      managerFromTypedResult: (p0) =>
+                          $$ClientsTableReferences(db, table, p0).farmsRefs,
+                      referencedItemsForCurrentItem: (item, referencedItems) =>
+                          referencedItems.where((e) => e.clientId == item.id),
+                      typedResults: items,
+                    ),
+                  if (receptionsRefs)
+                    await $_getPrefetchedData<Client, $ClientsTable, Reception>(
+                      currentTable: table,
+                      referencedTable: $$ClientsTableReferences
+                          ._receptionsRefsTable(db),
+                      managerFromTypedResult: (p0) => $$ClientsTableReferences(
+                        db,
+                        table,
+                        p0,
+                      ).receptionsRefs,
+                      referencedItemsForCurrentItem: (item, referencedItems) =>
+                          referencedItems.where((e) => e.clientId == item.id),
+                      typedResults: items,
+                    ),
+                ];
               },
+            );
+          },
         ),
       );
 }
@@ -13708,11 +13233,7 @@ typedef $$ClientsTableProcessedTableManager =
       $$ClientsTableUpdateCompanionBuilder,
       (Client, $$ClientsTableReferences),
       Client,
-      PrefetchHooks Function({
-        bool farmsRefs,
-        bool receptionsRefs,
-        bool stocksRefs,
-      })
+      PrefetchHooks Function({bool farmsRefs, bool receptionsRefs})
     >;
 typedef $$FarmsTableCreateCompanionBuilder =
     FarmsCompanion Function({
@@ -16327,25 +15848,6 @@ final class $$InputsTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
-
-  static MultiTypedResultKey<$StocksTable, List<Stock>> _stocksRefsTable(
-    _$AppDatabase db,
-  ) => MultiTypedResultKey.fromTable(
-    db.stocks,
-    aliasName: 'inputs__id__stocks__input_id',
-  );
-
-  $$StocksTableProcessedTableManager get stocksRefs {
-    final manager = $$StocksTableTableManager(
-      $_db,
-      $_db.stocks,
-    ).filter((f) => f.inputId.id.sqlEquals($_itemColumn<String>('id')!));
-
-    final cache = $_typedResult.readTableOrNull(_stocksRefsTable($_db));
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: cache),
-    );
-  }
 }
 
 class $$InputsTableFilterComposer
@@ -16486,31 +15988,6 @@ class $$InputsTableFilterComposer
           }) => $$ReceptionItemsTableFilterComposer(
             $db: $db,
             $table: $db.receptionItems,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-
-  Expression<bool> stocksRefs(
-    Expression<bool> Function($$StocksTableFilterComposer f) f,
-  ) {
-    final $$StocksTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.stocks,
-      getReferencedColumn: (t) => t.inputId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$StocksTableFilterComposer(
-            $db: $db,
-            $table: $db.stocks,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -16724,31 +16201,6 @@ class $$InputsTableAnnotationComposer
     );
     return f(composer);
   }
-
-  Expression<T> stocksRefs<T extends Object>(
-    Expression<T> Function($$StocksTableAnnotationComposer a) f,
-  ) {
-    final $$StocksTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.stocks,
-      getReferencedColumn: (t) => t.inputId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$StocksTableAnnotationComposer(
-            $db: $db,
-            $table: $db.stocks,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
 }
 
 class $$InputsTableTableManager
@@ -16769,7 +16221,6 @@ class $$InputsTableTableManager
             bool recipeItemsRefs,
             bool dailyReportItemsRefs,
             bool receptionItemsRefs,
-            bool stocksRefs,
           })
         > {
   $$InputsTableTableManager(_$AppDatabase db, $InputsTable table)
@@ -16843,7 +16294,6 @@ class $$InputsTableTableManager
                 recipeItemsRefs = false,
                 dailyReportItemsRefs = false,
                 receptionItemsRefs = false,
-                stocksRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -16851,7 +16301,6 @@ class $$InputsTableTableManager
                     if (recipeItemsRefs) db.recipeItems,
                     if (dailyReportItemsRefs) db.dailyReportItems,
                     if (receptionItemsRefs) db.receptionItems,
-                    if (stocksRefs) db.stocks,
                   ],
                   addJoins:
                       <
@@ -16950,19 +16399,6 @@ class $$InputsTableTableManager
                               ),
                           typedResults: items,
                         ),
-                      if (stocksRefs)
-                        await $_getPrefetchedData<Input, $InputsTable, Stock>(
-                          currentTable: table,
-                          referencedTable: $$InputsTableReferences
-                              ._stocksRefsTable(db),
-                          managerFromTypedResult: (p0) =>
-                              $$InputsTableReferences(db, table, p0).stocksRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.inputId == item.id,
-                              ),
-                          typedResults: items,
-                        ),
                     ];
                   },
                 );
@@ -16988,7 +16424,6 @@ typedef $$InputsTableProcessedTableManager =
         bool recipeItemsRefs,
         bool dailyReportItemsRefs,
         bool receptionItemsRefs,
-        bool stocksRefs,
       })
     >;
 typedef $$MachinesTableCreateCompanionBuilder =
@@ -21771,407 +21206,6 @@ typedef $$ReceptionItemsTableProcessedTableManager =
       ReceptionItem,
       PrefetchHooks Function({bool receptionId, bool inputId})
     >;
-typedef $$StocksTableCreateCompanionBuilder =
-    StocksCompanion Function({
-      Value<String> id,
-      required String clientId,
-      required String inputId,
-      required double quantity,
-      Value<DateTime> updatedAt,
-      Value<int> rowid,
-    });
-typedef $$StocksTableUpdateCompanionBuilder =
-    StocksCompanion Function({
-      Value<String> id,
-      Value<String> clientId,
-      Value<String> inputId,
-      Value<double> quantity,
-      Value<DateTime> updatedAt,
-      Value<int> rowid,
-    });
-
-final class $$StocksTableReferences
-    extends BaseReferences<_$AppDatabase, $StocksTable, Stock> {
-  $$StocksTableReferences(super.$_db, super.$_table, super.$_typedResult);
-
-  static $ClientsTable _clientIdTable(_$AppDatabase db) =>
-      db.clients.createAlias('stocks__client_id__clients__id');
-
-  $$ClientsTableProcessedTableManager get clientId {
-    final $_column = $_itemColumn<String>('client_id')!;
-
-    final manager = $$ClientsTableTableManager(
-      $_db,
-      $_db.clients,
-    ).filter((f) => f.id.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_clientIdTable($_db));
-    if (item == null) return manager;
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: [item]),
-    );
-  }
-
-  static $InputsTable _inputIdTable(_$AppDatabase db) =>
-      db.inputs.createAlias('stocks__input_id__inputs__id');
-
-  $$InputsTableProcessedTableManager get inputId {
-    final $_column = $_itemColumn<String>('input_id')!;
-
-    final manager = $$InputsTableTableManager(
-      $_db,
-      $_db.inputs,
-    ).filter((f) => f.id.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_inputIdTable($_db));
-    if (item == null) return manager;
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: [item]),
-    );
-  }
-}
-
-class $$StocksTableFilterComposer
-    extends Composer<_$AppDatabase, $StocksTable> {
-  $$StocksTableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<double> get quantity => $composableBuilder(
-    column: $table.quantity,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
-    column: $table.updatedAt,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  $$ClientsTableFilterComposer get clientId {
-    final $$ClientsTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.clientId,
-      referencedTable: $db.clients,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$ClientsTableFilterComposer(
-            $db: $db,
-            $table: $db.clients,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-
-  $$InputsTableFilterComposer get inputId {
-    final $$InputsTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.inputId,
-      referencedTable: $db.inputs,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$InputsTableFilterComposer(
-            $db: $db,
-            $table: $db.inputs,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-}
-
-class $$StocksTableOrderingComposer
-    extends Composer<_$AppDatabase, $StocksTable> {
-  $$StocksTableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<double> get quantity => $composableBuilder(
-    column: $table.quantity,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
-    column: $table.updatedAt,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  $$ClientsTableOrderingComposer get clientId {
-    final $$ClientsTableOrderingComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.clientId,
-      referencedTable: $db.clients,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$ClientsTableOrderingComposer(
-            $db: $db,
-            $table: $db.clients,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-
-  $$InputsTableOrderingComposer get inputId {
-    final $$InputsTableOrderingComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.inputId,
-      referencedTable: $db.inputs,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$InputsTableOrderingComposer(
-            $db: $db,
-            $table: $db.inputs,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-}
-
-class $$StocksTableAnnotationComposer
-    extends Composer<_$AppDatabase, $StocksTable> {
-  $$StocksTableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<double> get quantity =>
-      $composableBuilder(column: $table.quantity, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get updatedAt =>
-      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
-
-  $$ClientsTableAnnotationComposer get clientId {
-    final $$ClientsTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.clientId,
-      referencedTable: $db.clients,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$ClientsTableAnnotationComposer(
-            $db: $db,
-            $table: $db.clients,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-
-  $$InputsTableAnnotationComposer get inputId {
-    final $$InputsTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.inputId,
-      referencedTable: $db.inputs,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$InputsTableAnnotationComposer(
-            $db: $db,
-            $table: $db.inputs,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-}
-
-class $$StocksTableTableManager
-    extends
-        RootTableManager<
-          _$AppDatabase,
-          $StocksTable,
-          Stock,
-          $$StocksTableFilterComposer,
-          $$StocksTableOrderingComposer,
-          $$StocksTableAnnotationComposer,
-          $$StocksTableCreateCompanionBuilder,
-          $$StocksTableUpdateCompanionBuilder,
-          (Stock, $$StocksTableReferences),
-          Stock,
-          PrefetchHooks Function({bool clientId, bool inputId})
-        > {
-  $$StocksTableTableManager(_$AppDatabase db, $StocksTable table)
-    : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $$StocksTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$StocksTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$StocksTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> id = const Value.absent(),
-                Value<String> clientId = const Value.absent(),
-                Value<String> inputId = const Value.absent(),
-                Value<double> quantity = const Value.absent(),
-                Value<DateTime> updatedAt = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => StocksCompanion(
-                id: id,
-                clientId: clientId,
-                inputId: inputId,
-                quantity: quantity,
-                updatedAt: updatedAt,
-                rowid: rowid,
-              ),
-          createCompanionCallback:
-              ({
-                Value<String> id = const Value.absent(),
-                required String clientId,
-                required String inputId,
-                required double quantity,
-                Value<DateTime> updatedAt = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => StocksCompanion.insert(
-                id: id,
-                clientId: clientId,
-                inputId: inputId,
-                quantity: quantity,
-                updatedAt: updatedAt,
-                rowid: rowid,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) =>
-                    (e.readTable(table), $$StocksTableReferences(db, table, e)),
-              )
-              .toList(),
-          prefetchHooksCallback: ({clientId = false, inputId = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (clientId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.clientId,
-                                referencedTable: $$StocksTableReferences
-                                    ._clientIdTable(db),
-                                referencedColumn: $$StocksTableReferences
-                                    ._clientIdTable(db)
-                                    .id,
-                              )
-                              as T;
-                    }
-                    if (inputId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.inputId,
-                                referencedTable: $$StocksTableReferences
-                                    ._inputIdTable(db),
-                                referencedColumn: $$StocksTableReferences
-                                    ._inputIdTable(db)
-                                    .id,
-                              )
-                              as T;
-                    }
-
-                    return state;
-                  },
-              getPrefetchedDataCallback: (items) async {
-                return [];
-              },
-            );
-          },
-        ),
-      );
-}
-
-typedef $$StocksTableProcessedTableManager =
-    ProcessedTableManager<
-      _$AppDatabase,
-      $StocksTable,
-      Stock,
-      $$StocksTableFilterComposer,
-      $$StocksTableOrderingComposer,
-      $$StocksTableAnnotationComposer,
-      $$StocksTableCreateCompanionBuilder,
-      $$StocksTableUpdateCompanionBuilder,
-      (Stock, $$StocksTableReferences),
-      Stock,
-      PrefetchHooks Function({bool clientId, bool inputId})
-    >;
 typedef $$MachineActivitiesTableCreateCompanionBuilder =
     MachineActivitiesCompanion Function({
       Value<String> id,
@@ -24404,8 +23438,6 @@ class $AppDatabaseManager {
       $$ReceptionsTableTableManager(_db, _db.receptions);
   $$ReceptionItemsTableTableManager get receptionItems =>
       $$ReceptionItemsTableTableManager(_db, _db.receptionItems);
-  $$StocksTableTableManager get stocks =>
-      $$StocksTableTableManager(_db, _db.stocks);
   $$MachineActivitiesTableTableManager get machineActivities =>
       $$MachineActivitiesTableTableManager(_db, _db.machineActivities);
   $$MachineUsagesTableTableManager get machineUsages =>

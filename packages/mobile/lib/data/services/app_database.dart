@@ -17,7 +17,6 @@ import 'daos/machines_dao.dart';
 import 'daos/photos_dao.dart';
 import 'daos/receptions_dao.dart';
 import 'daos/recipes_dao.dart';
-import 'daos/stocks_dao.dart';
 import 'daos/sync_queue_dao.dart';
 import 'daos/tasks_dao.dart';
 import 'daos/weather_cache_dao.dart';
@@ -50,7 +49,6 @@ part 'app_database.g.dart';
     DailyReportItems,
     Receptions,
     ReceptionItems,
-    Stocks,
     MachineActivities,
     MachineUsages,
     Photos,
@@ -72,7 +70,6 @@ part 'app_database.g.dart';
     RecipesDao,
     DailyReportsDao,
     ReceptionsDao,
-    StocksDao,
     MachineActivitiesDao,
     MachineUsagesDao,
     PhotosDao,
@@ -88,7 +85,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(QueryExecutor executor) : super(executor);
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   /// The oldest schema an upgrade starts from (H49). No real device ever ran
   /// a build older than version 7, and the steps that led to it were never
@@ -122,11 +119,16 @@ class AppDatabase extends _$AppDatabase {
             await _rebuild(m);
             return;
           }
-          // Steps for versions after 7 go here, one `if (from < N)` each.
+          if (from < 8) {
+            // H77: `stocks` was never written; dropping it also drops its
+            // `unique_stocks_client_input` index.
+            await m.deleteTable('stocks');
+          }
+          // Steps for later versions go here, one `if (from < N)` each.
           // `createTable` does not create the table's `@TableIndex` indexes:
           // add an `m.createIndex` for each. After bumping `schemaVersion`,
           // run `dart run drift_dev make-migrations`: it saves the new
-          // snapshot next to `drift_schemas/app_database/drift_schema_v7.json`
+          // snapshot next to `drift_schemas/app_database/drift_schema_v8.json`
           // and generates upgrade tests under `test/drift/` that compare each
           // upgraded database with a fresh install.
         },

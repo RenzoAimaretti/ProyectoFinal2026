@@ -18,7 +18,7 @@ const _activeRecipeStatus = 'ACTIVE';
 ///    labores → categorías → insumos → vínculos → máquinas → tareas →
 ///    recetas), reemplazando operarios de cada tarea e ítems de cada receta;
 /// 2. reconciliación en orden inverso: retira lo que ya no viene salvo que un
-///    registro local (parte, recepción, stock, uso de máquina) lo referencie.
+///    registro local (parte, recepción, uso de máquina) lo referencie.
 ///    Una tarea retirada pierde sus operarios aunque se conserve, así deja de
 ///    figurar como asignada.
 ///
@@ -229,7 +229,6 @@ class DriftFieldCatalogRepository implements FieldCatalogStore {
       (_db.recipeItems, _db.recipeItems.inputId),
       (_db.dailyReportItems, _db.dailyReportItems.inputId),
       (_db.receptionItems, _db.receptionItems.inputId),
-      (_db.stocks, _db.stocks.inputId),
     ]);
     _deleteAbsent(
       batch,
@@ -252,7 +251,6 @@ class DriftFieldCatalogRepository implements FieldCatalogStore {
     _deleteAbsent(batch, _db.clients, _db.clients.id, absent.clients, [
       (_db.farms, _db.farms.clientId),
       (_db.receptions, _db.receptions.clientId),
-      (_db.stocks, _db.stocks.clientId),
     ]);
     _deleteAbsent(batch, _db.laborTypes, _db.laborTypes.id, absent.laborTypes, [
       (_db.tasks, _db.tasks.laborTypeId),
