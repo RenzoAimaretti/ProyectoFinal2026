@@ -53,7 +53,8 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
   MachineActivityType? _type;
 
   /// Catalog stream, opened once per form instead of on each build (H52).
-  late final Stream<List<Machine>> _machines = widget.viewModel.machines;
+  late final Stream<List<Machine>> _machines =
+      widget.viewModel.machinesFor(widget.companyId);
 
   /// Name of the global firm, from one subscription kept for the form's life
   /// (the firm row comes and goes with the activity type).

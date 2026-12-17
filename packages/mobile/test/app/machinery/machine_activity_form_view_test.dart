@@ -541,8 +541,31 @@ void main() {
       await tester.enterText(find.byType(TextField).at(1), '12');
       await tester.pumpAndSettle();
 
-      expect(countingMachines.allCalls, 1);
+      expect(countingMachines.allCalls + countingMachines.byCompanyCalls, 1);
       expect(countingCompanies.allCalls, lessThanOrEqualTo(1));
+    });
+
+    testWidgets('H81: with a firm selected the machine list only offers that '
+        'firm\'s machines', (tester) async {
+      countingMachines.seed(
+        Machine(
+          id: 'm-2',
+          companyId: 'c-2',
+          name: 'Tractor Pauny 280',
+          status: MachineStatus.ACTIVE,
+          createdAt: DateTime(2026, 1, 1),
+          updatedAt: DateTime(2026, 1, 1),
+          version: 1,
+          deleted: false,
+        ),
+      );
+      await pumpForm(tester, companyId: 'c-2');
+
+      await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Tractor Pauny 280'), findsWidgets);
+      expect(find.text('Tractor New Holland'), findsNothing);
     });
   });
 }

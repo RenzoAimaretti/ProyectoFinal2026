@@ -85,8 +85,40 @@ void main() {
   });
 
   test('machines expone stream del MachineReader', () async {
-    final result = await sut.machines.first;
+    final result = await sut.machinesFor(null).first;
     expect(result, isEmpty);
+  });
+
+  Machine machine(String id, String companyId) => Machine(
+        id: id,
+        companyId: companyId,
+        name: 'Machine $id',
+        status: MachineStatus.ACTIVE,
+        createdAt: DateTime(2026, 1, 1),
+        updatedAt: DateTime(2026, 1, 1),
+        version: 1,
+        deleted: false,
+      );
+
+  test('H81: with a firm selected only that firm\'s machines are offered '
+      '(the server rejects an activity on another firm\'s machine)', () async {
+    machineReader
+      ..seed(machine('m-eliggi', 'comp-eliggi'))
+      ..seed(machine('m-tufoni', 'comp-eliggi-tufoni'));
+
+    final machines = await sut.machinesFor('comp-eliggi-tufoni').first;
+
+    expect(machines.map((m) => m.id), ['m-tufoni']);
+  });
+
+  test('H81: without a firm every machine is still offered', () async {
+    machineReader
+      ..seed(machine('m-eliggi', 'comp-eliggi'))
+      ..seed(machine('m-tufoni', 'comp-eliggi-tufoni'));
+
+    final machines = await sut.machinesFor(null).first;
+
+    expect(machines.map((m) => m.id), ['m-eliggi', 'm-tufoni']);
   });
 
   test('companies expone stream del CompanyReader', () async {
@@ -107,7 +139,7 @@ void main() {
       deleted: false,
     ));
 
-    final machines = await sut.machines.first;
+    final machines = await sut.machinesFor('c-1').first;
 
     expect(machines.map((m) => m.id), ['m-maint']);
   });
