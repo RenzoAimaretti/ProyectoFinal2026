@@ -7,13 +7,14 @@ import { AlertIcon, CameraIcon } from "@/components/ui/icons";
 import {
   ApiError,
   approveDailyReport,
-  assetUrl,
+  downloadDailyReportPhoto,
   getDailyReport,
   listDailyReportPhotos,
   rejectDailyReport,
   type DailyReportDTO,
   type PhotoDTO,
 } from "@/api/client";
+import { ReceptionPhotoGallery } from "@/components/reviews/reception-review-drawer";
 
 /* ------------------------------------------------------------------ */
 /* Formatting & error helpers                                          */
@@ -95,6 +96,10 @@ function NotebookRow({ label, value }: { label: string; value: React.ReactNode }
   );
 }
 
+/**
+ * The report's photos sit behind an authenticated route (R008): the shared
+ * gallery fetches each one with the bearer token.
+ */
 function PhotoStrip({ photos }: { photos: PhotoDTO[] }) {
   if (photos.length === 0) {
     return (
@@ -106,60 +111,12 @@ function PhotoStrip({ photos }: { photos: PhotoDTO[] }) {
     );
   }
 
-  const ordered = [...photos].sort((a, b) => a.orderIndex - b.orderIndex);
-
   return (
-    <div className="flex gap-3 overflow-x-auto pb-1">
-      {ordered.map((p, idx) => {
-        const isRenderable =
-          /^https?:\/\//i.test(p.localPath) ||
-          p.localPath.startsWith("/uploads/") ||
-          p.localPath.startsWith("data:image/");
-
-        if (isRenderable) {
-          const resolved = assetUrl(p.localPath);
-          const img = (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={resolved}
-              alt={`Foto ${idx + 1} del parte`}
-              className="h-28 w-40 shrink-0 rounded-lg border border-agro-border object-cover transition-opacity hover:opacity-90"
-            />
-          );
-
-          if (p.localPath.startsWith("data:image/")) {
-            return <div key={p.id}>{img}</div>;
-          }
-
-          return (
-            <a
-              key={p.id}
-              href={resolved}
-              target="_blank"
-              rel="noopener noreferrer"
-              title="Abrir foto en tamaño completo"
-              className="shrink-0"
-            >
-              {img}
-            </a>
-          );
-        }
-
-        const fileName = p.localPath.split(/[\\/]/).pop() || p.localPath;
-        return (
-          <div
-            key={p.id}
-            title={p.localPath}
-            className="flex h-28 w-40 shrink-0 flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-agro-border bg-base-subtle/40 p-3 text-center"
-          >
-            <span className="text-ink-faint">
-              <CameraIcon />
-            </span>
-            <span className="w-full truncate text-xs font-medium text-ink-soft">{fileName}</span>
-          </div>
-        );
-      })}
-    </div>
+    <ReceptionPhotoGallery
+      photos={photos}
+      subject="del parte"
+      download={downloadDailyReportPhoto}
+    />
   );
 }
 

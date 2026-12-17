@@ -81,9 +81,15 @@ function describeReceptionError(err: unknown): string {
 export function ReceptionPhotoGallery({
   photos,
   loading = false,
+  subject = "del ingreso",
+  download = downloadReceptionPhoto,
 }: {
-  photos: ReceptionPhotoDTO[];
+  photos: Pick<ReceptionPhotoDTO, "id" | "url" | "orderIndex">[];
   loading?: boolean;
+  /** How the alt text names the record: "Foto 1 del ingreso". */
+  subject?: string;
+  /** Fetches a server photo with the bearer token. */
+  download?: (url: string) => Promise<Blob>;
 }) {
   if (loading && photos.length === 0) {
     return <div className="skeleton h-32 w-44 rounded-lg" aria-hidden="true" />;
@@ -102,7 +108,13 @@ export function ReceptionPhotoGallery({
   return (
     <div className="flex flex-wrap gap-3">
       {ordered.map((photo, index) => (
-        <ReceptionPhotoTile key={photo.id} photo={photo} index={index} />
+        <ReceptionPhotoTile
+          key={photo.id}
+          photo={photo}
+          index={index}
+          subject={subject}
+          download={download}
+        />
       ))}
     </div>
   );
@@ -119,7 +131,10 @@ type PhotoSource =
  * an object URL, revoked when the tile unmounts (the gallery closes or the photo
  * leaves the list) or its URL changes.
  */
-function useReceptionPhotoSource(url: string): PhotoSource {
+function useReceptionPhotoSource(
+  url: string,
+  download: (url: string) => Promise<Blob>,
+): PhotoSource {
   const isLocal = url.startsWith("data:") || url.startsWith("blob:");
   const [remote, setRemote] = useState<{ url: string; source: PhotoSource } | null>(null);
 
@@ -127,7 +142,7 @@ function useReceptionPhotoSource(url: string): PhotoSource {
     if (isLocal) return;
     let alive = true;
     let objectUrl: string | null = null;
-    downloadReceptionPhoto(url)
+    download(url)
       .then((blob) => {
         objectUrl = URL.createObjectURL(blob);
         if (alive) {
@@ -143,14 +158,24 @@ function useReceptionPhotoSource(url: string): PhotoSource {
       alive = false;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [url, isLocal]);
+  }, [url, isLocal, download]);
 
   if (isLocal) return { status: "ready", src: url };
   return remote?.url === url ? remote.source : { status: "loading" };
 }
 
-function ReceptionPhotoTile({ photo, index }: { photo: ReceptionPhotoDTO; index: number }) {
-  const source = useReceptionPhotoSource(photo.url);
+function ReceptionPhotoTile({
+  photo,
+  index,
+  subject,
+  download,
+}: {
+  photo: Pick<ReceptionPhotoDTO, "id" | "url" | "orderIndex">;
+  index: number;
+  subject: string;
+  download: (url: string) => Promise<Blob>;
+}) {
+  const source = useReceptionPhotoSource(photo.url, download);
   const [broken, setBroken] = useState(false);
   const tileClass = "h-32 w-44 rounded-lg border border-agro-border";
 
@@ -163,7 +188,7 @@ function ReceptionPhotoTile({ photo, index }: { photo: ReceptionPhotoDTO; index:
       <div
         className={`${tileClass} flex items-center justify-center border-dashed px-3 text-center text-xs text-ink-soft`}
         role="img"
-        aria-label={`Foto ${index + 1} del ingreso no disponible`}
+        aria-label={`Foto ${index + 1} ${subject} no disponible`}
       >
         No se pudo cargar la foto.
       </div>
@@ -174,7 +199,7 @@ function ReceptionPhotoTile({ photo, index }: { photo: ReceptionPhotoDTO; index:
     // eslint-disable-next-line @next/next/no-img-element
     <img
       src={source.src}
-      alt={`Foto ${index + 1} del ingreso`}
+      alt={`Foto ${index + 1} ${subject}`}
       onError={() => setBroken(true)}
       className={`${tileClass} object-cover transition-opacity hover:opacity-90`}
     />
