@@ -78,6 +78,67 @@ void main() {
     expect(batch.map((i) => i.id), ['report']);
   });
 
+  test('nextPendingBatch with operations returns only those operations of '
+      'the listed entities', () async {
+    await seed(
+        id: 'photo-del', entity: 'PHOTO', entityId: 'p0',
+        operation: 'DELETE', createdAt: DateTime(2026, 1, 1));
+    await seed(
+        id: 'photo-new', entity: 'PHOTO', entityId: 'p1',
+        createdAt: DateTime(2026, 1, 2));
+    await seed(
+        id: 'report', entity: 'DAILY_REPORT', entityId: 'r1',
+        createdAt: DateTime(2026, 1, 3));
+
+    final batch = await store.nextPendingBatch(
+      limit: 10,
+      entities: {'PHOTO', 'DAILY_REPORT'},
+      operations: {
+        'PHOTO': {SyncOperation.CREATE},
+      },
+    );
+
+    expect(batch.map((i) => i.id), ['photo-new', 'report']);
+  });
+
+  test('T55 verifier P1: rows with the same createdAt keep insertion order, '
+      'other entities are neither skipped nor reordered, and PHOTO/DELETE '
+      'is excluded', () async {
+    final at = DateTime(2026, 6, 15, 10);
+    final rows = [
+      ('a', 'DAILY_REPORT', 'CREATE'),
+      ('b', 'PHOTO', 'DELETE'),
+      ('c', 'RECEPTION', 'CREATE'),
+      ('d', 'PHOTO', 'CREATE'),
+      ('e', 'MACHINE_USAGE', 'CREATE'),
+      ('f', 'PHOTO', 'CREATE'),
+      ('g', 'MACHINE_ACTIVITY', 'UPDATE'),
+    ];
+    // Queue ids in reverse order, so the result cannot come from id order.
+    for (var i = 0; i < rows.length; i++) {
+      final (entityId, entity, operation) = rows[i];
+      await seed(
+          id: 'id-${rows.length - i}', entity: entity, entityId: entityId,
+          operation: operation, createdAt: at);
+    }
+
+    final batch = await store.nextPendingBatch(
+      limit: 10,
+      entities: {
+        'DAILY_REPORT',
+        'RECEPTION',
+        'PHOTO',
+        'MACHINE_USAGE',
+        'MACHINE_ACTIVITY',
+      },
+      operations: {
+        'PHOTO': {SyncOperation.CREATE},
+      },
+    );
+
+    expect(batch.map((i) => i.entityId), ['a', 'c', 'd', 'e', 'f', 'g']);
+  });
+
   test('markDone borra la fila', () async {
     await seed(id: 'a', entity: 'DAILY_REPORT', entityId: 'r1');
 

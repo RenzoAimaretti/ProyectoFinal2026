@@ -93,6 +93,13 @@ class SyncEngine {
   Future<void> _run() async {
     await _queue.recoverInterrupted();
     final handledEntities = _handlers.keys.toSet();
+    // Operation-scoped handlers (PHOTO sends only CREATE): their other rows
+    // are never read, so they stay PENDING without blocking the queue.
+    final handledOperations = {
+      for (final entry in _handlers.entries)
+        if (entry.value case final OperationScopedSyncHandler scoped)
+          entry.key: scoped.operations,
+    };
 
     while (true) {
       // Only rows some handler can send: rows of other entities (for example
@@ -100,6 +107,7 @@ class SyncEngine {
       final batch = await _queue.nextPendingBatch(
         limit: 10,
         entities: handledEntities,
+        operations: handledOperations.isEmpty ? null : handledOperations,
       );
       if (batch.isEmpty) return;
 

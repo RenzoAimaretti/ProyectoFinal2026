@@ -58,6 +58,12 @@ class MaxPhotosExceededException extends DomainException {
         );
 }
 
+/// R008 (S8.4, S8.5): a picked photo is not JPEG, PNG or WEBP, or is over
+/// 6 MB. [message] is the text the form shows.
+class InvalidPhotoFileException extends DomainException {
+  const InvalidPhotoFileException(super.message);
+}
+
 /// Hectáreas y horas deben ser mayores a cero (jornada obligatoria).
 class InvalidWorkDataException extends DomainException {
   const InvalidWorkDataException(super.message);

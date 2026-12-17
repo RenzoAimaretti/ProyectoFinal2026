@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile/domain/errors.dart';
 import 'package:mobile/domain/repositories/photo_picker.dart';
 import 'package:mobile/presentation/components/photos/photo_picker_grid.dart';
 
@@ -94,6 +95,25 @@ void main() {
     );
     expect(changes, isEmpty);
   });
+
+  for (final message in [
+    'Solo se pueden adjuntar fotos JPG, PNG o WEBP.',
+    'La foto supera los 6 MB. Elegí otra.',
+  ]) {
+    testWidgets('a rejected photo is not added and shows "$message"', (
+      tester,
+    ) async {
+      picker.error = InvalidPhotoFileException(message);
+      await pumpGrid(tester, photoPicker: picker);
+
+      await pickFrom(tester, 'Galería');
+
+      expect(tester.takeException(), isNull);
+      expect(find.text(message), findsOneWidget);
+      expect(changes, isEmpty);
+      expect(find.text('0/5'), findsOneWidget);
+    });
+  }
 
   testWidgets('without an injected picker the add tile is disabled', (
     tester,

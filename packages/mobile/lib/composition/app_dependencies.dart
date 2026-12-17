@@ -32,11 +32,14 @@ import '../data/repositories/http_auth_repository.dart';
 import '../data/repositories/http_daily_report_repository.dart';
 import '../data/repositories/http_machine_activity_repository.dart';
 import '../data/repositories/http_machine_usage_repository.dart';
+import '../data/repositories/http_photo_repository.dart';
 import '../data/repositories/http_reception_repository.dart';
 import '../data/repositories/http_weather_repository.dart';
+import '../data/repositories/io_picked_photo_files.dart';
 import '../data/repositories/machine_activity_sync_handler.dart';
 import '../data/repositories/machine_usage_sync_handler.dart';
 import '../data/repositories/path_provider_photo_storage_repository.dart';
+import '../data/repositories/photo_sync_handler.dart';
 import '../data/repositories/reception_sync_handler.dart';
 import '../data/repositories/sync_queue_writer.dart';
 import '../data/repositories/token_refresher.dart';
@@ -64,6 +67,7 @@ import '../domain/usecases/list_machine_history_usecase.dart';
 import '../domain/usecases/list_receptions_usecase.dart';
 import '../domain/usecases/login_usecase.dart';
 import '../domain/usecases/logout_usecase.dart';
+import '../domain/usecases/pick_photo_usecase.dart';
 import '../domain/usecases/refresh_field_catalog_usecase.dart';
 import '../domain/usecases/register_machine_activity_usecase.dart';
 import '../domain/usecases/register_machine_usage_usecase.dart';
@@ -106,7 +110,12 @@ class AppDependencies {
       DriftPhotoRepository(db),
       photoStorage,
     );
-    final photoPickerService = PhotoPickerService();
+    // Every pick is checked before a form adds it: JPG, PNG or WEBP, at most
+    // 6 MB (S8.4, S8.5).
+    final photoPickerService = PickPhotoUseCase(
+      PhotoPickerService(),
+      IoPickedPhotoFiles(),
+    );
 
     // Session (CUU00).
     loginViewModel = LoginViewModel(
@@ -345,11 +354,13 @@ class AppDependencies {
     final machineUsageRemote = HttpMachineUsageRepository();
     final receptionRemote = HttpReceptionRepository();
     final machineActivityRemote = HttpMachineActivityRepository();
+    final photoRemote = HttpPhotoRepository();
     _closeHttpClients.addAll([
       dailyReportRemote.close,
       machineUsageRemote.close,
       receptionRemote.close,
       machineActivityRemote.close,
+      photoRemote.close,
     ]);
     return SyncEngine(
       queue: DriftSyncQueueStore(db),
@@ -375,6 +386,13 @@ class AppDependencies {
         SyncEntity.machineActivity: MachineActivitySyncHandler(
           db: db,
           remoteRepository: machineActivityRemote,
+          sessionRepository: sessionRepository,
+          tokenRefresher: tokenRefresher,
+        ),
+        // Photos of receptions and daily reports, CREATE rows only (S8.1).
+        SyncEntity.photo: PhotoSyncHandler(
+          db: db,
+          remoteRepository: photoRemote,
           sessionRepository: sessionRepository,
           tokenRefresher: tokenRefresher,
         ),

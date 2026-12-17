@@ -46,6 +46,26 @@ void main() {
       expect(queue.rows, hasLength(1));
     });
 
+    test('an operation-scoped handler gets only its operations; the other '
+        'rows of the entity stay PENDING without blocking the queue', () async {
+      queue.seed(id: 'del', entity: 'PHOTO', entityId: 'p0',
+          operation: SyncOperation.DELETE, createdAt: DateTime(2026, 1, 1));
+      queue.seed(id: 'create', entity: 'PHOTO', entityId: 'p1',
+          createdAt: DateTime(2026, 1, 2));
+      queue.seed(id: 'report', entity: 'DAILY_REPORT', entityId: 'r1',
+          createdAt: DateTime(2026, 1, 3));
+      final photos = FakeScopedHandler({SyncOperation.CREATE});
+      final reports = FakeHandler((_) async {});
+
+      await buildEngine({'PHOTO': photos, 'DAILY_REPORT': reports})
+          .runCycle();
+
+      expect(photos.handled.map((i) => i.id), ['create']);
+      expect(reports.handled.map((i) => i.id), ['report']);
+      expect(queue.pendingIds, ['del']);
+      expect(queue.attemptsOf('del'), 0);
+    });
+
     test('DONE borra la fila (markDone)', () async {
       queue.seed(id: 'a', entity: 'DAILY_REPORT', entityId: 'r1');
       final handler = FakeHandler((_) async {});
@@ -322,6 +342,14 @@ class FakeHandler implements SyncEntityHandler {
   }
 }
 
+class FakeScopedHandler extends FakeHandler
+    implements OperationScopedSyncHandler {
+  FakeScopedHandler(this.operations) : super((_) async {});
+
+  @override
+  final Set<SyncOperation> operations;
+}
+
 class FakeDelayer implements SyncDelayPort {
   final List<Duration> delays = [];
 
@@ -391,10 +419,14 @@ class FakeSyncQueue implements SyncQueuePort {
   Future<List<SyncQueueItem>> nextPendingBatch({
     int limit = 10,
     Set<String>? entities,
+    Map<String, Set<SyncOperation>>? operations,
   }) async {
     final pending = _rows
         .where((r) => r.status == 'PENDING')
         .where((r) => entities == null || entities.contains(r.entity))
+        .where((r) =>
+            operations?[r.entity] == null ||
+            operations![r.entity]!.contains(r.operation))
         .toList()
       ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
     return pending
@@ -453,9 +485,11 @@ class _EmptyReadHookQueue extends FakeSyncQueue {
   Future<List<SyncQueueItem>> nextPendingBatch({
     int limit = 10,
     Set<String>? entities,
+    Map<String, Set<SyncOperation>>? operations,
   }) async {
     final batch =
-        await super.nextPendingBatch(limit: limit, entities: entities);
+        await super.nextPendingBatch(
+            limit: limit, entities: entities, operations: operations);
     final hook = onEmptyRead;
     if (batch.isEmpty && hook != null) {
       onEmptyRead = null;
@@ -475,6 +509,7 @@ class _ThrowOnceQueue extends FakeSyncQueue {
   Future<List<SyncQueueItem>> nextPendingBatch({
     int limit = 10,
     Set<String>? entities,
+    Map<String, Set<SyncOperation>>? operations,
   }) async {
     final hook = onRead;
     onRead = null;
@@ -483,6 +518,7 @@ class _ThrowOnceQueue extends FakeSyncQueue {
       throwNext = false;
       throw StateError('database unavailable');
     }
-    return super.nextPendingBatch(limit: limit, entities: entities);
+    return super.nextPendingBatch(
+            limit: limit, entities: entities, operations: operations);
   }
 }

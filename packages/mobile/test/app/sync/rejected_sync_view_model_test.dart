@@ -67,6 +67,17 @@ void main() {
     );
   });
 
+  test('S8.6: kindLabel names the photo of each record', () {
+    expect(
+      rejectedSyncKindLabel(RejectedSyncKind.receptionPhoto),
+      'Foto de recepción',
+    );
+    expect(
+      rejectedSyncKindLabel(RejectedSyncKind.dailyReportPhoto),
+      'Foto de parte diario',
+    );
+  });
+
   test('H59: watchRejectedRecordIds streams the ids of rejected records', () async {
     final next = sut.watchRejectedRecordIds().first;
 

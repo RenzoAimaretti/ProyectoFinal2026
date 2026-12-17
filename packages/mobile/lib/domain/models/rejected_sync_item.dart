@@ -5,6 +5,12 @@ enum RejectedSyncKind {
   reception,
   machineActivity,
 
+  /// A photo of a reception (S8.6).
+  receptionPhoto,
+
+  /// A photo of a daily report (S8.6).
+  dailyReportPhoto,
+
   /// A queue entity with no dedicated kind (it should not happen today).
   other,
 }

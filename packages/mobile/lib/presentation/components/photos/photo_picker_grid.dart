@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import '../../../core/theme/theme_context.dart';
+import '../../../domain/errors.dart';
 import '../../../domain/repositories/photo_picker.dart';
 
 const double _tileSize = 80;
@@ -102,6 +103,10 @@ class _PhotoPickerGridState extends State<PhotoPickerGrid> {
           : await picker.pickFromGallery();
     } on PhotoPickFailure catch (e) {
       if (mounted) _showError(_failureMessage(source, e));
+      return;
+    } on InvalidPhotoFileException catch (e) {
+      // Not JPG, PNG or WEBP, or over 6 MB (S8.4, S8.5): not added.
+      if (mounted) _showError(e.message);
       return;
     } catch (_) {
       // Any other plugin error must not escape as an uncaught exception.
