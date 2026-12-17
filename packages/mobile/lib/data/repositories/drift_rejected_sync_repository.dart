@@ -28,8 +28,48 @@ class DriftRejectedSyncRepository implements RejectedSyncRepository {
   @override
   Stream<int> watchRejectedCount() => _db.syncQueueDao.watchFailedCount();
 
+  /// Puts the row back in the queue. For a reception or a daily report, its
+  /// rejected photos go back too: they waited for it, and their queue rows
+  /// come after it, so the FIFO queue still sends the record first.
   @override
-  Future<void> retry(String queueId) => _db.syncQueueDao.retryFailed(queueId);
+  Future<void> retry(String queueId) {
+    return _db.transaction(() async {
+      final row =
+          await (_db.select(
+                _db.syncQueue,
+              )..where((t) => t.id.equals(queueId) & t.status.equals('FAILED')))
+              .getSingleOrNull();
+      if (row == null) return;
+      await _db.syncQueueDao.retryFailed(queueId);
+
+      final photoType = switch (row.entity) {
+        SyncEntity.reception => PhotoEntityType.RECEPTION,
+        SyncEntity.dailyReport => PhotoEntityType.DAILY_REPORT,
+        _ => null,
+      };
+      if (photoType == null) return;
+      final photoIds = await (_db.selectOnly(_db.photos)
+            ..addColumns([_db.photos.id])
+            ..where(
+              _db.photos.entityType.equals(photoType.name) &
+                  _db.photos.entityId.equals(row.entityId),
+            ))
+          .map((r) => r.read(_db.photos.id)!)
+          .get();
+      if (photoIds.isEmpty) return;
+      final failedPhotoRows = await (_db.select(_db.syncQueue)
+            ..where(
+              (t) =>
+                  t.entity.equals(SyncEntity.photo) &
+                  t.entityId.isIn(photoIds) &
+                  t.status.equals('FAILED'),
+            ))
+          .get();
+      for (final photoRow in failedPhotoRows) {
+        await _db.syncQueueDao.retryFailed(photoRow.id);
+      }
+    });
+  }
 
   @override
   Future<List<String>> discard(String queueId) {

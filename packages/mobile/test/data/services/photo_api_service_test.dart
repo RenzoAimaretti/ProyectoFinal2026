@@ -165,7 +165,8 @@ void main() {
     );
   });
 
-  test('a timeout -> SyncRetriableException', () async {
+  test('a timeout is tried once per cycle (SyncRetryNextCycleException)',
+      () async {
     final stuck = MockClient((_) => Completer<http.Response>().future);
     final client = ResilientHttpClient(
       inner: stuck,
@@ -176,7 +177,7 @@ void main() {
       HttpPhotoRepository(
         apiService: serviceFor(client),
       ).upload(reception, token: 'tok'),
-      throwsA(isA<SyncRetriableException>()),
+      throwsA(isA<SyncRetryNextCycleException>()),
     );
   });
 

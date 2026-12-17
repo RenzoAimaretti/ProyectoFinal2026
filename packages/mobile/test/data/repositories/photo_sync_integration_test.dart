@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -223,37 +224,183 @@ void main() {
     ]);
   });
 
-  test('T55 verifier P3 (pins current behavior): a rejected parent still '
-      'lets its photos go and fail; Reintentar on the parent alone does not '
-      'resend them', () async {
+  test('the photos of a rejected record are not uploaded; Reintentar on the '
+      'record sends it and then its photos', () async {
     await saveReceptionWithPhotos(1);
 
     await engineAnswering(
-      (r) => r.url.path.endsWith('/photos')
-          ? http.Response(jsonEncode({'message': 'Reception not found'}), 404)
-          : http.Response(jsonEncode({'message': 'bad'}), 400),
+      (_) => http.Response(jsonEncode({'message': 'bad'}), 400),
     ).runCycle();
+
+    expect(requests.map((r) => r.url.path), ['/receptions']);
+    expect(await queue(), [
+      (SyncEntity.reception, 'FAILED', 1),
+      (SyncEntity.photo, 'FAILED', 1),
+    ]);
+    final rows = await db.select(db.syncQueue).get();
+    final photoRow = rows.firstWhere((r) => r.entity == SyncEntity.photo);
+    expect(photoRow.lastError, 'Se envía cuando se reenvíe su recepción');
+
+    final parentRow = rows.firstWhere((r) => r.entity == SyncEntity.reception);
+    await DriftRejectedSyncRepository(db).retry(parentRow.id);
+    expect(await queue(), [
+      (SyncEntity.reception, 'PENDING', 0),
+      (SyncEntity.photo, 'PENDING', 0),
+    ]);
+    requests.clear();
+    await engineAnswering((_) => http.Response('{}', 201)).runCycle();
 
     expect(requests.map((r) => r.url.path), [
       '/receptions',
       '/receptions/rec-1/photos',
     ]);
+    expect(await queue(), isEmpty);
+  });
+
+  test('a photo that gets no answer is tried once and waits for the next '
+      'cycle', () async {
+    await saveReceptionWithPhotos(1);
+    await engineAnswering((r) {
+      if (r.url.path.endsWith('/photos')) {
+        throw TimeoutException('no answer');
+      }
+      return http.Response('{}', 201);
+    }).runCycle();
+
+    expect(
+      requests.where((r) => r.url.path.endsWith('/photos')),
+      hasLength(1),
+    );
+    expect(await queue(), [(SyncEntity.photo, 'PENDING', 1)]);
+  });
+
+  Future<String> rowId(String entity, String entityId) async =>
+      (await (db.select(db.syncQueue)..where(
+                (t) => t.entity.equals(entity) & t.entityId.equals(entityId),
+              ))
+              .getSingle())
+          .id;
+
+  test('a parent rejected again after Reintentar: its photos fail again '
+      'with the waiting message and never reach the server', () async {
+    await saveReceptionWithPhotos(2);
+    http.Response bad(http.Request _) =>
+        http.Response(jsonEncode({'message': 'bad'}), 400);
+    await engineAnswering(bad).runCycle();
+    await DriftRejectedSyncRepository(
+      db,
+    ).retry(await rowId(SyncEntity.reception, 'rec-1'));
+    requests.clear();
+    await engineAnswering(bad).runCycle();
+    expect(requests.map((r) => r.url.path), ['/receptions']);
+    final rows = await db.select(db.syncQueue).get();
+    expect(rows.map((r) => (r.entity, r.status, r.lastError)).toSet(), {
+      (SyncEntity.reception, 'FAILED', 'bad'),
+      (SyncEntity.photo, 'FAILED', 'Se envía cuando se reenvíe su recepción'),
+    });
+  });
+
+  test('Reintentar on a waiting photo alone while its parent is still '
+      'rejected sends nothing and the photo waits again', () async {
+    await saveReceptionWithPhotos(1);
+    await engineAnswering(
+      (_) => http.Response(jsonEncode({'message': 'bad'}), 400),
+    ).runCycle();
+    final photoRow = (await db.select(db.syncQueue).get())
+        .firstWhere((r) => r.entity == SyncEntity.photo);
+    await DriftRejectedSyncRepository(db).retry(photoRow.id);
+    requests.clear();
+    await engineAnswering((_) => http.Response('{}', 201)).runCycle();
+    // The reception is still rejected: neither it nor its photo is sent.
+    expect(requests, isEmpty);
     expect(await queue(), [
       (SyncEntity.reception, 'FAILED', 1),
       (SyncEntity.photo, 'FAILED', 1),
     ]);
-
-    final parentRow = (await db.select(db.syncQueue).get()).firstWhere(
-      (r) => r.entity == SyncEntity.reception,
-    );
-    await db.syncQueueDao.retryFailed(parentRow.id);
-    requests.clear();
-    await engineAnswering((_) => http.Response('{}', 201)).runCycle();
-
-    expect(requests.map((r) => r.url.path), ['/receptions']);
-    expect(await queue(), [(SyncEntity.photo, 'FAILED', 1)]);
   });
 
+  test('after Reintentar the record keeps its FIFO place: it and its '
+      'photos go before a record saved later', () async {
+    await saveReceptionWithPhotos(1);
+    await engineAnswering(
+      (_) => http.Response(jsonEncode({'message': 'bad'}), 400),
+    ).runCycle();
+    await Future<void>.delayed(const Duration(milliseconds: 1100));
+    await saveReceptionWithPhotos(1, id: 'rec-2');
+    await DriftRejectedSyncRepository(
+      db,
+    ).retry(await rowId(SyncEntity.reception, 'rec-1'));
+    requests.clear();
+    await engineAnswering((_) => http.Response('{}', 201)).runCycle();
+    expect(requests.map((r) => r.url.path), [
+      '/receptions',
+      '/receptions/rec-1/photos',
+      '/receptions',
+      '/receptions/rec-2/photos',
+    ]);
+    expect(await queue(), isEmpty);
+  });
+
+  test('a photo timeout stops the cycle: a record saved after it is not '
+      'sent in that cycle; the next cycle sends both', () async {
+    await saveReceptionWithPhotos(1);
+    await Future<void>.delayed(const Duration(milliseconds: 1100));
+    await saveReceptionWithPhotos(0, id: 'rec-2');
+    var timeouts = 0;
+    await engineAnswering((r) {
+      if (r.url.path.endsWith('/photos') && timeouts++ == 0) {
+        throw TimeoutException('no answer');
+      }
+      return http.Response('{}', 201);
+    }).runCycle();
+    expect(requests.map((r) => r.url.path), [
+      '/receptions',
+      '/receptions/rec-1/photos',
+    ]);
+    expect(await queue(), [
+      (SyncEntity.photo, 'PENDING', 1),
+      (SyncEntity.reception, 'PENDING', 0),
+    ]);
+    expect(await db.syncQueueDao.watchPendingCount().first, 2);
+  });
+
+  test('H56: triggers during a photo timeout cause exactly one more try, '
+      'not a loop', () async {
+    await saveReceptionWithPhotos(1);
+    late SyncEngine engine;
+    var photoTries = 0;
+    engine = engineAnswering((r) {
+      if (!r.url.path.endsWith('/photos')) return http.Response('{}', 201);
+      photoTries++;
+      if (photoTries == 1) {
+        // Two triggers while the first try waits.
+        unawaited(engine.runCycle());
+        unawaited(engine.runCycle());
+      }
+      throw TimeoutException('no answer');
+    });
+    await engine.runCycle();
+    expect(photoTries, 2);
+    expect(await queue(), [(SyncEntity.photo, 'PENDING', 2)]);
+  });
+
+  test('a photo rejected for its own reason comes back with the record '
+      'and is rejected again by the server', () async {
+    await saveReceptionWithPhotos(1);
+    await engineAnswering(
+      (r) => r.url.path.endsWith('/photos')
+          ? http.Response(jsonEncode({'message': 'Álbum completo'}), 409)
+          : http.Response('{}', 201),
+    ).runCycle();
+    expect(await queue(), [(SyncEntity.photo, 'FAILED', 1)]);
+    // The record went out, so only the photo row is retried.
+    final photoRow = (await db.select(db.syncQueue).get()).single;
+    await DriftRejectedSyncRepository(db).retry(photoRow.id);
+    requests.clear();
+    await engineAnswering((_) => http.Response('{}', 201)).runCycle();
+    expect(requests.map((r) => r.url.path), ['/receptions/rec-1/photos']);
+    expect(await queue(), isEmpty);
+  });
   test('T55 verifier P4: the photos of a reception of another user are '
       'never sent', () async {
     await saveReceptionWithPhotos(1, id: 'rec-x', owner: 'other');
@@ -265,6 +412,14 @@ void main() {
       (SyncEntity.reception, 'FAILED', 1),
       (SyncEntity.photo, 'FAILED', 1),
     ]);
+    // The owner check comes first: retrying the reception would not help.
+    final photoRow = (await db.select(
+      db.syncQueue,
+    ).get()).firstWhere((r) => r.entity == SyncEntity.photo);
+    expect(
+      photoRow.lastError,
+      'La foto pertenece a otro usuario: no se envía con esta sesión',
+    );
   });
 
   test('T55 verifier P5: discarding one rejected photo keeps its parent and '

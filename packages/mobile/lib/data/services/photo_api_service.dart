@@ -11,8 +11,9 @@ import 'resilient_http_client.dart';
 /// API service of the photos (R008, S8.1): `POST /receptions/{id}/photos` and
 /// `POST /daily-reports/{id}/photos`.
 ///
-/// Maps the HTTP outcome through [throwOnErrorStatus]; network errors and
-/// timeouts are [SyncRetriableException].
+/// Maps the HTTP outcome through [throwOnErrorStatus]; network errors are
+/// [SyncRetriableException], and a timeout is [SyncRetryNextCycleException],
+/// so a photo that gets no answer holds the queue for one try only.
 ///
 /// A photo body is large (up to about 8 MB of base64 for a 6 MB photo), and
 /// the idle timer of [ResilientHttpClient] starts when the request is sent, so
@@ -68,7 +69,8 @@ class PhotoApiService {
     } on DomainException {
       rethrow;
     } on TimeoutException {
-      throw const SyncRetriableException(
+      // One try per cycle: a photo try may wait minutes (S8, A2).
+      throw const SyncRetryNextCycleException(
         'El servidor no respondió a tiempo. Se reintentará.',
       );
     } catch (_) {

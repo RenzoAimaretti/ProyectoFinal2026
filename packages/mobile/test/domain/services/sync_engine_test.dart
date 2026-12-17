@@ -157,6 +157,26 @@ void main() {
       expect(queue.pendingIds, everyElement(startsWith('photo')));
     });
 
+    test('a retry-next-cycle error tries the row once, leaves it PENDING and '
+        'stops the cycle without backoff', () async {
+      queue.seed(id: 'a', entity: 'PHOTO', entityId: 'p1',
+          createdAt: DateTime(2026, 1, 1));
+      queue.seed(id: 'b', entity: 'PHOTO', entityId: 'p2',
+          createdAt: DateTime(2026, 1, 2));
+      final handler = FakeHandler(
+        (_) async => throw const SyncRetryNextCycleException('timeout'),
+      );
+
+      await buildEngine({'PHOTO': handler}).runCycle();
+
+      expect(handler.handled.map((i) => i.id), ['a']);
+      expect(delayer.delays, isEmpty);
+      expect(queue.failedIds, isEmpty);
+      expect(queue.pendingIds, ['a', 'b']);
+      expect(queue.attemptsOf('a'), 1);
+      expect(queue.lastErrorOf('a'), 'timeout');
+    });
+
     test('no session: the row stays PENDING, no backoff, and the cycle stops '
         '(H32)', () async {
       queue.seed(id: 'a', entity: 'DAILY_REPORT', entityId: 'r1',

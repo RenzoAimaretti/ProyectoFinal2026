@@ -129,6 +129,14 @@ class SyncRetriableException extends DomainException {
   const SyncRetriableException(super.message);
 }
 
+/// A retriable error that is not retried in the same cycle: the row stays
+/// `PENDING` after one try and the cycle stops, so the next trigger tries
+/// again. A photo upload that got no answer uses it: each try may wait
+/// minutes, and the rows behind it should not wait five of them.
+class SyncRetryNextCycleException extends SyncRetriableException {
+  const SyncRetryNextCycleException(super.message);
+}
+
 /// Error de sync permanente (4xx): poison message, la fila queda `FAILED` sin
 /// reintentar y sin bloquear la cola.
 class SyncPermanentException extends DomainException {

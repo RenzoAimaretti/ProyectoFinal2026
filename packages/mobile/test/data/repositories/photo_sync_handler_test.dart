@@ -137,7 +137,8 @@ void main() {
     },
   );
 
-  test('uploads a daily report photo of the session user', () async {
+  /// A daily report `rep-1` of `u1` with one WEBP photo; returns its id.
+  Future<String> seedDailyReportWithPhoto() async {
     await db
         .into(db.companies)
         .insert(
@@ -198,7 +199,11 @@ void main() {
       const [DailyReportItem(inputId: 'input-1', quantity: 1, unit: 'kg')],
       [await writeFile('c.webp', webp)],
     );
-    final photoId = (await photoIdsOf('rep-1')).single;
+    return (await photoIdsOf('rep-1')).single;
+  }
+
+  test('uploads a daily report photo of the session user', () async {
+    final photoId = await seedDailyReportWithPhoto();
     final remote = _FakeRemote();
 
     await handlerWith(remote).handle(itemFor(photoId));
@@ -207,6 +212,28 @@ void main() {
     expect(call.photo.entityType, PhotoEntityType.DAILY_REPORT);
     expect(call.photo.entityId, 'rep-1');
     expect(call.photo.format, PhotoFormat.webp);
+  });
+
+  test('a photo of a rejected daily report is not uploaded and waits for it',
+      () async {
+    final photoId = await seedDailyReportWithPhoto();
+    final parentRow = await (db.select(
+      db.syncQueue,
+    )..where((t) => t.entityId.equals('rep-1'))).getSingle();
+    await db.syncQueueDao.markFailed(parentRow.id, 'Rechazado');
+    final remote = _FakeRemote();
+
+    await expectLater(
+      handlerWith(remote).handle(itemFor(photoId)),
+      throwsA(
+        isA<SyncPermanentException>().having(
+          (e) => e.message,
+          'message',
+          'Se envía cuando se reenvíe su parte diario',
+        ),
+      ),
+    );
+    expect(remote.calls, isEmpty);
   });
 
   test('a retry sends the same photo id again', () async {

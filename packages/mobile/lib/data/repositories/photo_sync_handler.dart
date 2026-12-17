@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:drift/drift.dart';
+
 import '../../domain/errors.dart';
 import '../../domain/models/enums.dart';
 import '../../domain/repositories/photo_remote_repository.dart';
@@ -8,6 +10,7 @@ import '../../domain/validation/photo_file_rule.dart';
 import '../models/enum_converters.dart';
 import '../services/app_database.dart';
 import 'owned_row_sync_handler.dart';
+import 'sync_queue_writer.dart';
 
 /// A photo row with the operator of its parent record.
 typedef PhotoRows = ({
@@ -27,7 +30,9 @@ typedef PhotoRows = ({
 /// The file is read when the photo is pushed: a missing file, a file that is
 /// not JPEG, PNG or WEBP, or one over 6 MB can never be sent, so each is a
 /// [SyncPermanentException] with a message for the operator. Photos are queued
-/// right after their parent, so the FIFO queue sends the parent first.
+/// right after their parent, so the FIFO queue sends the parent first; when
+/// the server rejected the parent, its photos are not uploaded and wait,
+/// rejected, until Reintentar on the parent puts them back too.
 class PhotoSyncHandler extends OwnedRowSyncHandler<PhotoRows>
     implements OperationScopedSyncHandler {
   PhotoSyncHandler({
@@ -79,11 +84,40 @@ class PhotoSyncHandler extends OwnedRowSyncHandler<PhotoRows>
     }
   }
 
+  /// Whether the server rejected the photo's record: its queue row is
+  /// `FAILED`.
+  Future<bool> _parentRejected(PhotoEntityType type, String id) async {
+    final entity = switch (type) {
+      PhotoEntityType.RECEPTION => SyncEntity.reception,
+      PhotoEntityType.DAILY_REPORT => SyncEntity.dailyReport,
+    };
+    final rejected = await (_db.select(_db.syncQueue)
+          ..where(
+            (t) =>
+                t.entity.equals(entity) &
+                t.entityId.equals(id) &
+                t.status.equals('FAILED'),
+          )
+          ..limit(1))
+        .getSingleOrNull();
+    return rejected != null;
+  }
+
   @override
   String? ownerOf(PhotoRows row) => row.ownerId;
 
   @override
   Future<void> push(PhotoRows row, String token) async {
+    // Runs after the session and owner checks, so their messages come first.
+    if (await _parentRejected(row.parentType, row.photo.entityId)) {
+      // Uploading would only get a 404: the photo waits, rejected, and
+      // Reintentar on its record sends it again after the record.
+      throw SyncPermanentException(switch (row.parentType) {
+        PhotoEntityType.RECEPTION => 'Se envía cuando se reenvíe su recepción',
+        PhotoEntityType.DAILY_REPORT =>
+          'Se envía cuando se reenvíe su parte diario',
+      });
+    }
     final bytes = await _readFile(row.photo.localPath);
     final format = detectPhotoFormat(bytes);
     if (format == null) {

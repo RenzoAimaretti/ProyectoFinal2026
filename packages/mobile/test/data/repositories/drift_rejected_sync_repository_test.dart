@@ -343,6 +343,54 @@ void main() {
     expect(await sut.watchRejected().first, isEmpty);
   });
 
+  test('retry of a rejected record also puts back its rejected photos, and '
+      'only those', () async {
+    await addReception('reception-1', date: DateTime.utc(2026, 12, 4));
+    await addReception('reception-2', date: DateTime.utc(2026, 12, 4));
+    await addDailyReport('report-1', date: DateTime.utc(2026, 12, 2));
+    await addPhoto('photo-1', 'RECEPTION', 'reception-1');
+    await addPhoto('photo-2', 'RECEPTION', 'reception-1');
+    await addPhoto('photo-3', 'RECEPTION', 'reception-2');
+    await addPhoto('photo-4', 'DAILY_REPORT', 'report-1');
+    final parentId = await enqueue(
+      'RECEPTION',
+      'reception-1',
+      createdAt: DateTime.utc(2026, 12, 4),
+      failedWith: 'Rechazado',
+    );
+    final failed1 = await failPhoto('photo-1', 'Esperando');
+    final failed3 = await failPhoto('photo-3', 'Esperando');
+    final failed4 = await failPhoto('photo-4', 'Esperando');
+
+    await sut.retry(parentId);
+
+    expect((await queueRow(parentId))!.status, 'PENDING');
+    final photo1 = (await queueRow(failed1))!;
+    expect(photo1.status, 'PENDING');
+    expect(photo1.attempts, 0);
+    expect(photo1.lastError, isNull);
+    // photo-2 was still PENDING; other records' photos stay rejected.
+    expect((await queueRow(failed3))!.status, 'FAILED');
+    expect((await queueRow(failed4))!.status, 'FAILED');
+  });
+
+  test('retry of a rejected daily report also puts back its rejected photos',
+      () async {
+    await addDailyReport('report-1', date: DateTime.utc(2026, 12, 2));
+    await addPhoto('photo-1', 'DAILY_REPORT', 'report-1');
+    final parentId = await enqueue(
+      'DAILY_REPORT',
+      'report-1',
+      createdAt: DateTime.utc(2026, 12, 2),
+      failedWith: 'Rechazado',
+    );
+    final failed = await failPhoto('photo-1', 'Esperando');
+
+    await sut.retry(parentId);
+
+    expect((await queueRow(failed))!.status, 'PENDING');
+  });
+
   test('watchRejectedCount counts FAILED rows only', () async {
     await addMachineUsage('usage-1', workDate: DateTime.utc(2026, 12, 3));
     await enqueue(
