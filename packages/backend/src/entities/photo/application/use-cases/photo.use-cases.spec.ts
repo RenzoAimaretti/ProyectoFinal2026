@@ -22,6 +22,7 @@ const baseRecord: PhotoRecord = {
 
 function createRepository(): jest.Mocked<PhotoRepositoryPort> {
   return {
+    findById: jest.fn(),
     findByEntity: jest.fn(),
     findInEntity: jest.fn(),
     deleteFromEntity: jest.fn(),

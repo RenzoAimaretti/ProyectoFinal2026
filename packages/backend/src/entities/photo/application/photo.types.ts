@@ -19,7 +19,11 @@ export type AttachPhotoInput = {
   orderIndex?: number;
 };
 
+/**
+ * `id` is the client photo id (S8.2); without it the database names the photo.
+ */
 export type AttachPhotoData = {
+  id?: string;
   entityType: PhotoEntityType;
   entityId: string;
   localPath: string;
@@ -31,15 +35,18 @@ export type AttachPhotoData = {
  * itself as a base64 data URL instead of an already-stored path.
  */
 export type AttachPhotoFromDataUrlInput = {
+  id?: string;
   dataUrl: string;
   orderIndex?: number;
 };
 
 /**
  * The decoded payload handed to the storage capability after the data URL has
- * been validated: the exact bytes whose signature was checked.
+ * been validated: the exact bytes whose signature was checked. The owner kind
+ * lets the storage keep each kind of album apart.
  */
 export type StorePhotoInput = {
+  entityType: PhotoEntityType;
   extension: string;
   bytes: Uint8Array;
 };

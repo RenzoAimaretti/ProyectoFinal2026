@@ -43,10 +43,14 @@ export type ClientDashboardSourceLot = {
   history: LotHistory;
 };
 
+/**
+ * A daily report photo as the dashboard reads it: `url` is the authenticated
+ * file route (S8.7); the stored file key is never read.
+ */
 export type ClientDashboardSourcePhoto = {
   id: string;
   entityId: string;
-  localPath: string;
+  url: string;
   orderIndex: number;
 };
 

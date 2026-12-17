@@ -80,6 +80,24 @@ export class PrismaDailyReportRepository implements DailyReportRepositoryPort {
     return report ? toDailyReportRecord(report) : null;
   }
 
+  async findByIdForClient(
+    id: string,
+    clientId: string,
+  ): Promise<DailyReportRecord | null> {
+    const report = await this.prisma.dailyReport.findFirst({
+      // Same filter as the client dashboard: a field owner only reaches the
+      // approved reports of lots and farms that are not deleted (S8.7).
+      where: {
+        id,
+        status: 'APROBADO',
+        lot: { deleted: false, farm: { clientId, deleted: false } },
+      },
+      include: buildDailyReportInclude(),
+    });
+
+    return report ? toDailyReportRecord(report) : null;
+  }
+
   async findAllByCompany(companyId: string): Promise<DailyReportRecord[]> {
     const reports = await this.prisma.dailyReport.findMany({
       where: { companyId },

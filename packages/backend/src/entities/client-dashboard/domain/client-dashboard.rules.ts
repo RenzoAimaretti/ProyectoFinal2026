@@ -639,7 +639,7 @@ export function buildClientDashboard(
           .sort((a, b) => a.orderIndex - b.orderIndex)
           .map((photo) => ({
             id: photo.id,
-            url: photo.localPath,
+            url: photo.url,
             orderIndex: photo.orderIndex,
           })),
       };

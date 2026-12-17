@@ -106,8 +106,8 @@ function baseSource(): ClientDashboardSourceData {
         approvedAt: new Date(2026, 8, 9, 19, 0, 0),
         items: [],
         photos: [
-          { id: 'ph-2', entityId: 'rep-2', localPath: '/uploads/b.jpg', orderIndex: 1 },
-          { id: 'ph-1', entityId: 'rep-2', localPath: '/uploads/a.jpg', orderIndex: 0 },
+          { id: 'ph-2', entityId: 'rep-2', url: '/daily-reports/rep-2/photos/ph-2/file', orderIndex: 1 },
+          { id: 'ph-1', entityId: 'rep-2', url: '/daily-reports/rep-2/photos/ph-1/file', orderIndex: 0 },
         ],
       },
       {
@@ -379,9 +379,9 @@ describe('client-dashboard domain rules', () => {
         (a) => a.id === 'rep-2',
       );
       expect(harvestActivity?.yieldKgPerHa).toBe(4000);
-      expect(harvestActivity?.photos.map((p) => p.url)).toEqual([
-        '/uploads/a.jpg',
-        '/uploads/b.jpg',
+      expect(harvestActivity?.photos).toEqual([
+        { id: 'ph-1', url: '/daily-reports/rep-2/photos/ph-1/file', orderIndex: 0 },
+        { id: 'ph-2', url: '/daily-reports/rep-2/photos/ph-2/file', orderIndex: 1 },
       ]);
     });
 

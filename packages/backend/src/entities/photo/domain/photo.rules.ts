@@ -34,6 +34,26 @@ export function assertRequiredText(value: unknown, fieldName: string): string {
   return value.trim();
 }
 
+const PHOTO_ID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * S8.2: the phone may send the id of the photo so a retried upload is
+ * recognised. It is optional; when present it must be a UUID, the format the
+ * server generates for photos it names itself.
+ */
+export function assertOptionalPhotoId(value: unknown): string | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+
+  if (typeof value !== 'string' || !PHOTO_ID_PATTERN.test(value)) {
+    throw new InvalidInputError('id must be a UUID');
+  }
+
+  return value;
+}
+
 /**
  * `orderIndex` is the position of the photo inside its album. It matches the
  * schema default of 0 when the caller does not send one.

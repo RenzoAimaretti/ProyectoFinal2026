@@ -1,5 +1,8 @@
 import { AttachPhotoData, PhotoRecord } from '../../application/photo.types';
-import { PhotoLimitExceededError } from '../../domain/errors';
+import {
+  PhotoIdConflictError,
+  PhotoLimitExceededError,
+} from '../../domain/errors';
 import { PrismaPhotoAttachmentAdapter } from './prisma-photo-attachment.adapter';
 
 const persistedPhoto = {
@@ -37,6 +40,7 @@ describe('PrismaPhotoAttachmentAdapter', () => {
     photo: {
       count: jest.fn(),
       create: jest.fn(),
+      findUnique: jest.fn(),
     },
   };
   const prisma = {
@@ -46,6 +50,7 @@ describe('PrismaPhotoAttachmentAdapter', () => {
     photo: {
       count: jest.fn(),
       create: jest.fn(),
+      findUnique: jest.fn(),
     },
   };
 
@@ -58,6 +63,7 @@ describe('PrismaPhotoAttachmentAdapter', () => {
     );
     tx.photo.count.mockResolvedValue(0);
     tx.photo.create.mockResolvedValue(persistedPhoto);
+    tx.photo.findUnique.mockResolvedValue(null);
   });
 
   it('counts and inserts inside one serializable transaction', async () => {
@@ -151,6 +157,117 @@ describe('PrismaPhotoAttachmentAdapter', () => {
     await expect(adapter.attachWithLimit(data)).rejects.toBe(conflict);
 
     expect(prisma.$transaction).toHaveBeenCalledTimes(3);
+  });
+
+  describe('with a client photo id (S8.2)', () => {
+    const CLIENT_ID = '7d4c3f2e-1b0a-4c9d-8e7f-6a5b4c3d2e1f';
+    const withId: AttachPhotoData = { ...data, id: CLIENT_ID };
+    const stored = { ...persistedPhoto, id: CLIENT_ID };
+
+    it('never looks the id up when the photo carries none', async () => {
+      await adapter.attachWithLimit(data);
+
+      expect(tx.photo.findUnique).not.toHaveBeenCalled();
+    });
+
+    it('inserts the photo under the client id', async () => {
+      tx.photo.create.mockResolvedValue(stored);
+
+      await expect(adapter.attachWithLimit(withId)).resolves.toEqual({
+        ...expectedRecord,
+        id: CLIENT_ID,
+      });
+
+      expect(tx.photo.findUnique).toHaveBeenCalledWith({
+        where: { id: CLIENT_ID },
+      });
+      expect(tx.photo.create).toHaveBeenCalledWith({ data: withId });
+    });
+
+    it('returns the photo already stored for the same entity before the limit check', async () => {
+      tx.photo.findUnique.mockResolvedValue(stored);
+      tx.photo.count.mockResolvedValue(5);
+
+      await expect(adapter.attachWithLimit(withId)).resolves.toEqual({
+        ...expectedRecord,
+        id: CLIENT_ID,
+      });
+
+      expect(tx.photo.count).not.toHaveBeenCalled();
+      expect(tx.photo.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects an id stored for another entity', async () => {
+      tx.photo.findUnique.mockResolvedValue({
+        ...stored,
+        entityId: 'report-2',
+      });
+
+      await expect(adapter.attachWithLimit(withId)).rejects.toBeInstanceOf(
+        PhotoIdConflictError,
+      );
+      expect(tx.photo.create).not.toHaveBeenCalled();
+    });
+
+    it('resolves a unique violation on the id by reading the winner', async () => {
+      prisma.$transaction.mockImplementationOnce(() =>
+        Promise.reject(
+          Object.assign(new Error('Unique constraint failed'), {
+            code: 'P2002',
+          }),
+        ),
+      );
+      prisma.photo.findUnique.mockResolvedValue(stored);
+
+      await expect(adapter.attachWithLimit(withId)).resolves.toEqual({
+        ...expectedRecord,
+        id: CLIENT_ID,
+      });
+      expect(prisma.photo.findUnique).toHaveBeenCalledWith({
+        where: { id: CLIENT_ID },
+      });
+    });
+
+    it('a P2002 whose winner belongs to another album throws PhotoIdConflictError', async () => {
+      tx.photo.create.mockRejectedValueOnce(
+        Object.assign(new Error('Unique constraint failed'), {
+          code: 'P2002',
+        }),
+      );
+      prisma.photo.findUnique.mockResolvedValue({
+        ...stored,
+        entityId: 'report-2',
+      });
+
+      await expect(adapter.attachWithLimit(withId)).rejects.toBeInstanceOf(
+        PhotoIdConflictError,
+      );
+      expect(tx.photo.findUnique).toHaveBeenCalledWith({
+        where: { id: CLIENT_ID },
+      });
+      expect(prisma.photo.findUnique).toHaveBeenCalledWith({
+        where: { id: CLIENT_ID },
+      });
+      expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    });
+
+    it('rejects a unique violation whose winner belongs to another entity', async () => {
+      prisma.$transaction.mockImplementationOnce(() =>
+        Promise.reject(
+          Object.assign(new Error('Unique constraint failed'), {
+            code: 'P2002',
+          }),
+        ),
+      );
+      prisma.photo.findUnique.mockResolvedValue({
+        ...stored,
+        entityType: 'RECEPCION',
+      });
+
+      await expect(adapter.attachWithLimit(withId)).rejects.toBeInstanceOf(
+        PhotoIdConflictError,
+      );
+    });
   });
 
   it('does not retry a limit rejection', async () => {

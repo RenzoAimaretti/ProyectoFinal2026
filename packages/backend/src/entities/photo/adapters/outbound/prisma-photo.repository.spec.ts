@@ -24,6 +24,7 @@ describe('PrismaPhotoRepository', () => {
     photo: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
+      findUnique: jest.fn(),
       deleteMany: jest.fn(),
     },
   };
@@ -32,6 +33,23 @@ describe('PrismaPhotoRepository', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+  });
+
+  it('finds a photo by id whatever album holds it', async () => {
+    prisma.photo.findUnique.mockResolvedValue(persistedPhoto);
+
+    await expect(repository.findById('photo-1')).resolves.toEqual(
+      expectedRecord,
+    );
+    expect(prisma.photo.findUnique).toHaveBeenCalledWith({
+      where: { id: 'photo-1' },
+    });
+  });
+
+  it('finds nothing for an unknown id', async () => {
+    prisma.photo.findUnique.mockResolvedValue(null);
+
+    await expect(repository.findById('photo-9')).resolves.toBeNull();
   });
 
   it('lists one album ordered by its stored order index', async () => {

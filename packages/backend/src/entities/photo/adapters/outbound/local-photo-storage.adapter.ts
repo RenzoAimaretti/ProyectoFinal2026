@@ -1,17 +1,19 @@
 import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { PhotoStoragePort } from '../../application/photo.ports';
 import { StorePhotoInput } from '../../application/photo.types';
+import { PhotoEntityType } from '../../domain/photo-entity-type';
 
 /**
- * Directory, relative to the process working directory, where reception photos
- * are written. It is private: since H63 nothing under `uploads/` is served as a
- * static file, and the photos are read only through the authenticated
- * `GET /receptions/:id/photos/:photoId/file` route.
+ * Directory, relative to the process working directory, that holds every
+ * album folder. It is private: since H63 nothing under `uploads/` is served as
+ * a static file, and photos are read only through the authenticated
+ * `GET /receptions/:id/photos/:photoId/file` and
+ * `GET /daily-reports/:id/photos/:photoId/file` routes.
  */
-export const RECEPTION_UPLOADS_DIR = 'uploads/receptions';
+const PHOTO_UPLOADS_ROOT = 'uploads';
 
 /**
  * Prefix of the `localPath` that photos stored before H63 carry: their public
@@ -19,31 +21,52 @@ export const RECEPTION_UPLOADS_DIR = 'uploads/receptions';
  */
 const LEGACY_RECEPTION_URL_PREFIX = '/uploads/receptions/';
 
-/** `<uuid>.<ext>`: the only file names this storage writes. */
-const STORAGE_KEY_PATTERN = /^[a-f0-9-]{36}\.(?:png|jpg|webp)$/;
+/**
+ * Folder of each owner kind under `uploads/`. Reception keys carry no folder
+ * (they predate the other kinds and stay valid as stored); every other kind
+ * prefixes its key with its folder, so a daily report photo never lands in
+ * the reception folder (S8.3).
+ */
+const FOLDER_OF_ENTITY_TYPE: Readonly<Record<PhotoEntityType, string>> = {
+  RECEPCION: 'receptions',
+  PARTE_DIARIO: 'daily-reports',
+  ACTIVIDAD_MAQUINARIA: 'machinery-activities',
+};
+
+const RECEPTION_FOLDER = FOLDER_OF_ENTITY_TYPE.RECEPCION;
 
 /**
- * Stores image bytes on the local filesystem under
- * `uploads/receptions/<uuid>.<ext>` and returns the opaque key `<uuid>.<ext>`.
- * The directory is created on demand so a fresh checkout needs no manual
- * setup. Like the private cheque photo storage, a key is validated before any
- * path is built, so a reference can never escape the directory.
+ * `<uuid>.<ext>` for receptions and `<folder>/<uuid>.<ext>` for the other
+ * kinds: the only keys this storage writes.
+ */
+const STORAGE_KEY_PATTERN =
+  /^(?:(daily-reports|machinery-activities)\/)?([a-f0-9-]{36}\.(?:png|jpg|webp))$/;
+
+/**
+ * Stores image bytes on the local filesystem under `uploads/<folder>/<uuid>.<ext>`
+ * and returns an opaque key. The directory is created on demand so a fresh
+ * checkout needs no manual setup. Like the private cheque photo storage, a key
+ * is validated before any path is built, so a reference can never escape its
+ * folder.
  */
 @Injectable()
 export class LocalPhotoStorageAdapter implements PhotoStoragePort {
-  private readonly directory = join(process.cwd(), RECEPTION_UPLOADS_DIR);
+  private readonly root = join(process.cwd(), PHOTO_UPLOADS_ROOT);
 
   async store(input: StorePhotoInput): Promise<string> {
-    await mkdir(this.directory, { recursive: true });
+    const folder = FOLDER_OF_ENTITY_TYPE[input.entityType];
+    const directory = join(this.root, folder);
 
-    const key = `${randomUUID()}.${input.extension}`;
+    await mkdir(directory, { recursive: true });
 
-    await writeFile(join(this.directory, key), input.bytes, {
+    const fileName = `${randomUUID()}.${input.extension}`;
+
+    await writeFile(join(directory, fileName), input.bytes, {
       flag: 'wx',
       mode: 0o600,
     });
 
-    return key;
+    return folder === RECEPTION_FOLDER ? fileName : `${folder}/${fileName}`;
   }
 
   async read(reference: string): Promise<Uint8Array | null> {
@@ -64,11 +87,34 @@ export class LocalPhotoStorageAdapter implements PhotoStoragePort {
     }
   }
 
+  async remove(reference: string): Promise<void> {
+    const path = this.pathFor(reference);
+
+    if (!path) {
+      return;
+    }
+
+    try {
+      await unlink(path);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+        throw error;
+      }
+    }
+  }
+
   private pathFor(reference: string): string | null {
     const key = reference.startsWith(LEGACY_RECEPTION_URL_PREFIX)
       ? reference.slice(LEGACY_RECEPTION_URL_PREFIX.length)
       : reference;
+    const match = STORAGE_KEY_PATTERN.exec(key);
 
-    return STORAGE_KEY_PATTERN.test(key) ? join(this.directory, key) : null;
+    if (!match) {
+      return null;
+    }
+
+    const [, folder = RECEPTION_FOLDER, fileName] = match;
+
+    return join(this.root, folder, fileName);
   }
 }

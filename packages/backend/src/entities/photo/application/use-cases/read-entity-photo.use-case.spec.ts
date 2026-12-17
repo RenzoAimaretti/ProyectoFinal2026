@@ -22,6 +22,7 @@ describe('ReadEntityPhotoUseCase (H63)', () => {
 
   beforeEach(() => {
     repository = {
+      findById: jest.fn(),
       findByEntity: jest.fn(),
       findInEntity: jest.fn().mockResolvedValue(record),
       deleteFromEntity: jest.fn(),
@@ -29,6 +30,7 @@ describe('ReadEntityPhotoUseCase (H63)', () => {
     storage = {
       store: jest.fn(),
       read: jest.fn().mockResolvedValue(PNG_BYTES),
+      remove: jest.fn(),
     };
     useCase = new ReadEntityPhotoUseCase(repository, storage);
   });

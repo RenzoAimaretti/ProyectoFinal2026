@@ -3,7 +3,9 @@ import {
   ConflictException,
   NotFoundException,
 } from '@nestjs/common';
+import { AttachPhotoFromDataUrlUseCase } from '../../../photo/application/use-cases/attach-photo-from-data-url.use-case';
 import { ListEntityPhotosUseCase } from '../../../photo/application/use-cases/list-entity-photos.use-case';
+import { ReadEntityPhotoUseCase } from '../../../photo/application/use-cases/read-entity-photo.use-case';
 import {
   CreateDailyReportInput,
   CreateDailyReportItemInput,
@@ -11,6 +13,7 @@ import {
 } from '../../application/daily-report.types';
 import { ApproveDailyReportUseCase } from '../../application/use-cases/approve-daily-report.use-case';
 import { CreateDailyReportUseCase } from '../../application/use-cases/create-daily-report.use-case';
+import { FindDailyReportForClientUseCase } from '../../application/use-cases/find-daily-report-for-client.use-case';
 import { FindDailyReportUseCase } from '../../application/use-cases/find-daily-report.use-case';
 import { FindDailyReportsByCompanyUseCase } from '../../application/use-cases/find-daily-reports-by-company.use-case';
 import { RejectDailyReportUseCase } from '../../application/use-cases/reject-daily-report.use-case';
@@ -77,6 +80,8 @@ describe('DailyReportController', () => {
   let approveDailyReport: jest.Mocked<ApproveDailyReportUseCase>;
   let rejectDailyReport: jest.Mocked<RejectDailyReportUseCase>;
   let listEntityPhotos: jest.Mocked<ListEntityPhotosUseCase>;
+  let attachPhoto: jest.Mocked<AttachPhotoFromDataUrlUseCase>;
+  let readPhoto: jest.Mocked<ReadEntityPhotoUseCase>;
 
   beforeEach(() => {
     createDailyReport = { execute: jest.fn() } as unknown as jest.Mocked<CreateDailyReportUseCase>;
@@ -85,6 +90,8 @@ describe('DailyReportController', () => {
     approveDailyReport = { execute: jest.fn() } as unknown as jest.Mocked<ApproveDailyReportUseCase>;
     rejectDailyReport = { execute: jest.fn() } as unknown as jest.Mocked<RejectDailyReportUseCase>;
     listEntityPhotos = { execute: jest.fn() } as unknown as jest.Mocked<ListEntityPhotosUseCase>;
+    attachPhoto = { execute: jest.fn() } as unknown as jest.Mocked<AttachPhotoFromDataUrlUseCase>;
+    readPhoto = { execute: jest.fn() } as unknown as jest.Mocked<ReadEntityPhotoUseCase>;
 
     controller = new DailyReportController(
       createDailyReport,
@@ -93,6 +100,10 @@ describe('DailyReportController', () => {
       approveDailyReport,
       rejectDailyReport,
       listEntityPhotos,
+      attachPhoto,
+      readPhoto,
+      { execute: jest.fn() } as unknown as FindDailyReportForClientUseCase,
+      { findClientIdByUserId: jest.fn() },
     );
   });
 
@@ -454,7 +465,16 @@ describe('DailyReportController', () => {
 
       await expect(
         controller.findPhotos('report-1', { user: mockUser } as never),
-      ).resolves.toEqual(photos);
+      ).resolves.toEqual([
+        {
+          id: 'photo-1',
+          entityType: 'PARTE_DIARIO',
+          entityId: 'report-1',
+          url: '/daily-reports/report-1/photos/photo-1/file',
+          orderIndex: 0,
+          createdAt: new Date('2026-03-01T10:00:00.000Z'),
+        },
+      ]);
 
       expect(findDailyReport.execute).toHaveBeenCalledWith(
         'report-1',
