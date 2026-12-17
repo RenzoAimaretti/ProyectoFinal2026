@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/theme_context.dart';
 import '../../domain/models/rejected_sync_item.dart';
 import '../../presentation/components/empty_state.dart';
+import '../common/date_text.dart';
 import 'rejected_sync_view_model.dart';
 
 /// "Envíos con error": records the server rejected, with its reason and two
@@ -161,7 +162,7 @@ class _RejectedSyncCard extends StatelessWidget {
                 ),
                 if (date != null)
                   Text(
-                    _formatDate(date),
+                    formatDateText(date),
                     style: context.textStyles.caption.copyWith(
                       color: context.colorScheme.onSurfaceVariant,
                     ),
@@ -204,11 +205,5 @@ class _RejectedSyncCard extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  static String _formatDate(DateTime d) {
-    final dd = d.day.toString().padLeft(2, '0');
-    final mm = d.month.toString().padLeft(2, '0');
-    return '$dd/$mm/${d.year}';
   }
 }

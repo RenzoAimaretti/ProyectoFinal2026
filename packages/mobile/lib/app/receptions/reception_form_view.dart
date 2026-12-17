@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/theme_context.dart';
+import '../../core/utils/decimal_parser.dart';
 import '../../domain/models/catalogs.dart';
 import '../../domain/models/reception.dart';
 import '../../presentation/components/buttons/primary_button.dart';
 import '../../presentation/components/dialogs/unsaved_changes_guard.dart';
 import '../../presentation/components/inputs/custom_dropdown.dart';
+import '../../presentation/components/inputs/date_field.dart';
 import '../../presentation/components/inputs/input_items_editor.dart';
 import '../../presentation/components/photos/photo_picker_grid.dart';
+import '../common/date_text.dart';
 import '../common/user_message.dart';
 import 'reception_form_view_model.dart';
 
@@ -15,8 +18,9 @@ import 'reception_form_view_model.dart';
 ///
 /// Cliente (catálogo real de drift) + ítems de insumo (insumo + cantidad +
 /// unidad, reales) + galería de fotos (captura real, persistencia al guardar).
-/// Sin número de remito (R014). Al guardar valida el cliente; la regla
-/// `cantidad > 0` es la del `CreateReceptionUseCase` (H45), cuyo mensaje se
+/// Sin número de remito (R014). The date starts as today and is editable
+/// (H78); the no-future rule is the use case's. Al guardar valida el
+/// cliente; la regla `cantidad > 0` es la del `CreateReceptionUseCase` (H45), cuyo mensaje se
 /// muestra tal cual. Delega la persistencia al ViewModel y vuelve a la lista.
 class ReceptionFormView extends StatefulWidget {
   const ReceptionFormView({super.key, required this.viewModel});
@@ -31,10 +35,17 @@ class _ReceptionFormViewState extends State<ReceptionFormView> {
   String? _clientId;
   List<InputItemValue> _items = const [];
 
+  /// The date starts as today, editable, like every form (H15, H78).
+  final String _initialDate = formatDateText(DateTime.now());
+  late final _fechaController = TextEditingController(text: _initialDate)
+    ..addListener(_onDateChanged);
+
   /// Whether the operator entered anything that leaving would discard: a
-  /// client, an input line (even an empty one) or a picked photo.
+  /// client, a changed date, an input line (even an empty one) or a picked
+  /// photo.
   bool get _hasUnsavedData =>
       _clientId != null ||
+      _fechaController.text != _initialDate ||
       _items.isNotEmpty ||
       widget.viewModel.pickedPhotoPaths.isNotEmpty;
 
@@ -45,6 +56,15 @@ class _ReceptionFormViewState extends State<ReceptionFormView> {
     widget.viewModel.reset();
   }
 
+  /// Rebuilds the leave guard while the operator edits the date.
+  void _onDateChanged() => setState(() {});
+
+  @override
+  void dispose() {
+    _fechaController.dispose();
+    super.dispose();
+  }
+
   void _showMessage(String message) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -52,8 +72,18 @@ class _ReceptionFormViewState extends State<ReceptionFormView> {
   }
 
   Future<void> _save() async {
+    final decimalError =
+        decimalCommaError([for (final item in _items) item.quantityText]);
+    if (decimalError != null) {
+      _showMessage(decimalError);
+      return;
+    }
     if (_clientId == null) {
       _showMessage('Seleccioná el cliente que entrega los insumos');
+      return;
+    }
+    if (!isValidDate(_fechaController.text)) {
+      _showMessage(fechaInvalidaMensaje);
       return;
     }
 
@@ -70,7 +100,7 @@ class _ReceptionFormViewState extends State<ReceptionFormView> {
     try {
       await widget.viewModel.create(
         clientId: _clientId!,
-        date: DateTime.now(),
+        date: parseDateText(_fechaController.text)!,
         items: items,
       );
       if (mounted) Navigator.pop(context);
@@ -113,6 +143,8 @@ class _ReceptionFormViewState extends State<ReceptionFormView> {
                   ),
                   const SizedBox(height: 16),
                   _clientDropdown(),
+                  const SizedBox(height: 16),
+                  DateField(controller: _fechaController),
                   const SizedBox(height: 24),
                   Text(
                     'Insumos recibidos',

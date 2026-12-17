@@ -77,6 +77,10 @@ class _MachineUsageFormViewState extends State<MachineUsageFormView> {
   }
 
   String? _validar() {
+    final decimalError = decimalCommaError(
+      [_horasController.text, _hectareasController.text],
+    );
+    if (decimalError != null) return decimalError;
     if (_taskId == null) {
       return 'Seleccioná la tarea a la que corresponde el uso.';
     }

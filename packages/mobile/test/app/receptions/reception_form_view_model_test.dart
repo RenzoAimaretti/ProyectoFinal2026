@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/app/receptions/reception_form_view_model.dart';
+import 'package:mobile/data/services/system_clock.dart';
 import 'package:mobile/domain/models/enums.dart';
 import 'package:mobile/domain/models/reception.dart';
 import 'package:mobile/domain/usecases/add_photo_usecase.dart';
@@ -27,7 +28,7 @@ void main() {
     photoStorage = FakePhotoStorageRepository();
     photoPicker = FakePhotoPicker();
 
-    final createUseCase = CreateReceptionUseCase(receptionRepo);
+    final createUseCase = CreateReceptionUseCase(receptionRepo, const SystemClock());
     final addPhotoUseCase = AddPhotoUseCase(photoRepo, photoStorage);
 
     sut = ReceptionFormViewModel(

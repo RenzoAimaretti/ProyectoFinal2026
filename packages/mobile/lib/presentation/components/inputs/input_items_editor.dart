@@ -25,6 +25,7 @@ class InputItemValue {
     required this.inputId,
     required this.unit,
     required this.quantity,
+    this.quantityText = '',
   });
 
   /// Id del insumo seleccionado (`''` si la línea está vacía).
@@ -33,6 +34,9 @@ class InputItemValue {
 
   /// Cantidad ya parseada (`0` si está vacía o no es numérica).
   final double quantity;
+
+  /// Quantity as typed, so a form can say why it is not a number (H78).
+  final String quantityText;
 }
 
 // ── Datos dummy (reemplazables por catálogos reales de drift) ──────────
@@ -130,6 +134,7 @@ class _InputItemsEditorState extends State<InputItemsEditor> {
               inputId: l.inputId ?? '',
               unit: l.unit ?? '',
               quantity: parseDecimal(l.quantity) ?? 0,
+              quantityText: l.quantity,
             ),
           )
           .toList(),

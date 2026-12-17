@@ -199,7 +199,7 @@ class AppDependencies {
       ListReceptionsUseCase(receptionRepository),
     );
     receptionFormViewModel = ReceptionFormViewModel(
-      createUseCase: CreateReceptionUseCase(receptionRepository),
+      createUseCase: CreateReceptionUseCase(receptionRepository, clock),
       clientReader: clientReader,
       inputReader: inputReader,
       addPhotoUseCase: addPhotoUseCase,

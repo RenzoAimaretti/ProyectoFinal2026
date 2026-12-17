@@ -4,12 +4,14 @@ import 'package:mobile/app/common/user_message.dart';
 import 'package:mobile/app/machinery/machine_activity_form_view.dart';
 import 'package:mobile/app/machinery/machine_activity_form_view_model.dart';
 import 'package:mobile/core/theme/app_theme.dart';
+import 'package:mobile/core/utils/decimal_parser.dart';
 import 'package:mobile/data/services/system_clock.dart';
 import 'package:mobile/domain/models/catalogs.dart';
 import 'package:mobile/domain/models/enums.dart';
 import 'package:mobile/domain/models/machine_activity.dart';
 import 'package:mobile/domain/usecases/register_machine_activity_usecase.dart';
 import 'package:mobile/presentation/components/buttons/primary_button.dart';
+import 'package:mobile/presentation/components/inputs/custom_text_field.dart';
 import 'package:mobile/presentation/components/selectors/activity_type_selector.dart';
 
 import '../../domain/usecases/fakes.dart';
@@ -33,6 +35,11 @@ Widget _buildTestable(MachineActivityFormViewModel vm) {
     home: MachineActivityFormView(viewModel: vm),
   );
 }
+
+Finder _numberField(String label) => find.descendant(
+      of: find.widgetWithText(CustomTextField, label),
+      matching: find.byType(TextField),
+    );
 
 void main() {
   late _GatedMachineActivityRepository activityRepo;
@@ -566,6 +573,44 @@ void main() {
 
       expect(find.text('Tractor Pauny 280'), findsWidgets);
       expect(find.text('Tractor New Holland'), findsNothing);
+    });
+  });
+
+  group('H78 — decimal comma', () {
+    testWidgets('a number with a dot in the shown fields says to use the '
+        'comma', (tester) async {
+      await tester.pumpWidget(_buildTestable(viewModel));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Combustible'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(_numberField('Litros'), '12.5');
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byType(PrimaryButton));
+      await tester.tap(find.byType(PrimaryButton));
+      await tester.pumpAndSettle();
+
+      expect(find.text(decimalCommaMessage), findsOneWidget);
+      expect(await activityRepo.watchAll().first, isEmpty);
+    });
+
+    testWidgets('a dot left in a field of another type is not reported',
+        (tester) async {
+      await tester.pumpWidget(_buildTestable(viewModel));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Combustible'));
+      await tester.pumpAndSettle();
+      await tester.enterText(_numberField('Litros'), '12.5');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Mantenimiento'));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.byType(PrimaryButton));
+      await tester.tap(find.byType(PrimaryButton));
+      await tester.pumpAndSettle();
+
+      expect(find.text(decimalCommaMessage), findsNothing);
+      expect(find.text('Seleccioná la máquina.'), findsOneWidget);
     });
   });
 }

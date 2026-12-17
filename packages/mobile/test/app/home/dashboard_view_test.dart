@@ -175,7 +175,10 @@ void main() {
             ListReceptionsUseCase(receptionRepository),
           ),
           receptionFormViewModel: ReceptionFormViewModel(
-            createUseCase: CreateReceptionUseCase(receptionRepository),
+            createUseCase: CreateReceptionUseCase(
+              receptionRepository,
+              const SystemClock(),
+            ),
             clientReader: FakeClientReader(),
             inputReader: FakeInputReader(),
             addPhotoUseCase: addPhoto,

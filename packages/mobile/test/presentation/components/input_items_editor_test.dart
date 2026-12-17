@@ -54,10 +54,11 @@ void main() {
       expect(items.single.quantity, 12.5);
     });
 
-    testWidgets('a decimal point still parses', (tester) async {
+    testWidgets('H78: a decimal point is not a number, so it becomes 0',
+        (tester) async {
       final items = await typeQuantity(tester, '12.5');
 
-      expect(items.single.quantity, 12.5);
+      expect(items.single.quantity, 0);
     });
 
     testWidgets('non-numeric text still becomes 0', (tester) async {

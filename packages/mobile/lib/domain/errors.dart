@@ -63,6 +63,12 @@ class InvalidWorkDataException extends DomainException {
   const InvalidWorkDataException(super.message);
 }
 
+/// A reception describes goods already received: its date cannot be future
+/// (H78).
+class InvalidReceptionException extends DomainException {
+  const InvalidReceptionException(super.message);
+}
+
 /// La cantidad de un ítem de consumo/recepción debe ser mayor a cero.
 class InvalidItemQuantityException extends DomainException {
   const InvalidItemQuantityException(super.message);

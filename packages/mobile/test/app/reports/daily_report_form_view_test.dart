@@ -4,6 +4,7 @@ import 'package:mobile/app/common/user_message.dart';
 import 'package:mobile/app/reports/daily_report_form_view.dart';
 import 'package:mobile/app/reports/daily_report_form_view_model.dart';
 import 'package:mobile/core/theme/app_theme.dart';
+import 'package:mobile/core/utils/decimal_parser.dart';
 import 'package:mobile/data/services/system_clock.dart';
 import 'package:mobile/domain/models/catalogs.dart';
 import 'package:mobile/domain/models/daily_report.dart';
@@ -47,6 +48,11 @@ class _RecordingDailyReportRepository extends FakeDailyReportRepository {
     return super.create(report, items);
   }
 }
+
+Finder _numberField(String label) => find.descendant(
+      of: find.widgetWithText(CustomTextField, label),
+      matching: find.byType(TextField),
+    );
 
 void main() {
   late _RecordingDailyReportRepository reportRepo;
@@ -387,8 +393,7 @@ void main() {
       await tester.pumpWidget(_buildTestable(viewModel, task));
       await tester.pumpAndSettle();
 
-      // A dot typed by the operator is read as a decimal too.
-      await tester.enterText(find.byType(TextField).at(1), '12.5');
+      await tester.enterText(find.byType(TextField).at(1), '12,5');
       await tester.enterText(find.byType(TextField).at(2), '7,25');
       await tester.pump();
       await tester.tap(find.text('Siguiente'));
@@ -607,6 +612,56 @@ void main() {
       expect(reportRepo.reports, hasLength(1));
       expect(find.text('Parte Diario'), findsNothing);
       expect(find.text('Abrir'), findsOneWidget);
+    });
+  });
+
+  group('H78 — decimal comma', () {
+    testWidgets('hectares with a dot say to use the comma', (tester) async {
+      await tester.pumpWidget(_buildTestable(viewModel, task));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(_numberField('Hectáreas'), '12.5');
+      await tester.enterText(_numberField('Horas'), '3');
+      await tester.pump();
+      await tester.tap(find.text('Siguiente'));
+      await tester.pumpAndSettle();
+
+      expect(find.text(decimalCommaMessage), findsOneWidget);
+      expect(find.text('Agregar insumo'), findsNothing);
+    });
+
+    testWidgets('an input quantity with a dot says to use the comma',
+        (tester) async {
+      inputReader.seed(Input(
+        id: 'inp-1',
+        name: 'Glifosato',
+        unit: 'L',
+        active: true,
+        createdAt: DateTime(2026),
+        updatedAt: DateTime(2026),
+        version: 1,
+        deleted: false,
+      ));
+      await tester.pumpWidget(_buildTestable(viewModel, task));
+      await tester.pumpAndSettle();
+      await tester.enterText(_numberField('Hectáreas'), '12,5');
+      await tester.enterText(_numberField('Horas'), '3');
+      await tester.pump();
+      await tester.tap(find.text('Siguiente'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Agregar insumo'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Glifosato').last);
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField).last, '1.5');
+      await tester.pump();
+      await tester.tap(find.text('Siguiente'));
+      await tester.pumpAndSettle();
+
+      expect(find.text(decimalCommaMessage), findsOneWidget);
     });
   });
 }

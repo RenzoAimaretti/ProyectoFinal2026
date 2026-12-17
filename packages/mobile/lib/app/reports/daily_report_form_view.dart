@@ -152,14 +152,18 @@ class _DailyReportFormViewState extends State<DailyReportFormView> {
   String? _stepError() {
     switch (_currentStep) {
       case 0:
-        return _ruleMessage(
+        return decimalCommaError([_hectareas, _horas]) ??
+            _ruleMessage(
           () => DailyReportRules.checkWork(
             hectares: parseDecimal(_hectareas),
             hours: parseDecimal(_horas),
           ),
         );
       case 1:
-        return _ruleMessage(() => DailyReportRules.checkItems(_itemQuantities));
+        return decimalCommaError(
+              [for (final item in _items) item.quantityText],
+            ) ??
+            _ruleMessage(() => DailyReportRules.checkItems(_itemQuantities));
       default:
         return null;
     }

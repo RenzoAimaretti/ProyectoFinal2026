@@ -3,12 +3,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/app/common/user_message.dart';
 import 'package:mobile/app/machinery/machine_usage_form_view.dart';
 import 'package:mobile/app/machinery/machine_usage_form_view_model.dart';
+import 'package:mobile/core/utils/decimal_parser.dart';
 import 'package:mobile/data/services/system_clock.dart';
 import 'package:mobile/domain/models/catalogs.dart';
 import 'package:mobile/domain/models/enums.dart';
 import 'package:mobile/domain/models/machine_usage.dart';
 import 'package:mobile/domain/models/task.dart';
 import 'package:mobile/domain/usecases/register_machine_usage_usecase.dart';
+import 'package:mobile/presentation/components/buttons/primary_button.dart';
 import 'package:mobile/presentation/components/inputs/custom_text_field.dart';
 
 import '../../domain/usecases/fakes.dart';
@@ -24,6 +26,11 @@ class _GatedMachineUsageRepository extends FakeMachineUsageRepository {
     await super.create(usage);
   }
 }
+
+Finder _numberField(String label) => find.descendant(
+      of: find.widgetWithText(CustomTextField, label),
+      matching: find.byType(TextField),
+    );
 
 void main() {
   final now = DateTime(2026, 1, 1);
@@ -482,6 +489,25 @@ void main() {
       ]);
 
       expect(find.text('Seleccionar máquina...'), findsOneWidget);
+    });
+  });
+
+  group('H78 — decimal comma', () {
+    testWidgets('a number with a dot says to use the comma', (tester) async {
+      final setup = buildViewModel();
+      await tester.pumpWidget(MaterialApp(
+        home: MachineUsageFormView(viewModel: setup.viewModel),
+      ));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(_numberField('Horas de uso'), '12.5');
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byType(PrimaryButton));
+      await tester.tap(find.byType(PrimaryButton));
+      await tester.pumpAndSettle();
+
+      expect(find.text(decimalCommaMessage), findsOneWidget);
+      expect(await setup.repository.watchByMachine('machine-1').first, isEmpty);
     });
   });
 }
