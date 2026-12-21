@@ -8,11 +8,11 @@ import '../../domain/models/daily_report_summary.dart';
 import '../../domain/models/enums.dart';
 import '../../domain/repositories/daily_report_repository.dart';
 import '../models/daily_report_mapper.dart';
-import '../models/enum_converters.dart';
 import '../models/daily_report_summary_mapper.dart';
+import '../models/enum_converters.dart';
 import '../services/app_database.dart';
+import '../sync/sync_queue_writer.dart';
 import 'drift_photo_repository.dart';
-import 'sync_queue_writer.dart';
 
 /// Persistencia de partes diarios (CUU05) en drift.
 class DriftDailyReportRepository implements DailyReportRepository {

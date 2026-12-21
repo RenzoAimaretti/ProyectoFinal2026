@@ -5,7 +5,7 @@ import 'package:mobile/domain/errors.dart';
 import 'package:mobile/domain/models/enums.dart';
 import 'package:mobile/domain/models/sync_queue_item.dart';
 import 'package:mobile/domain/repositories/sync_queue_repository.dart';
-import 'package:mobile/domain/services/sync_delay_port.dart';
+import 'package:mobile/domain/services/sync_delayer.dart';
 import 'package:mobile/domain/services/sync_engine.dart';
 import 'package:mobile/domain/services/sync_entity_handler.dart';
 
@@ -370,7 +370,7 @@ class FakeScopedHandler extends FakeHandler
   final Set<SyncOperation> operations;
 }
 
-class FakeDelayer implements SyncDelayPort {
+class FakeDelayer implements SyncDelayer {
   final List<Duration> delays = [];
 
   @override
@@ -401,7 +401,7 @@ class QueueRow {
   String? lastError;
 }
 
-class FakeSyncQueue implements SyncQueuePort {
+class FakeSyncQueue implements SyncQueueRepository {
   final List<QueueRow> _rows = [];
   int recoverCount = 0;
 

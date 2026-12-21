@@ -38,13 +38,13 @@ class _MachineUsageFormViewState extends State<MachineUsageFormView> {
   final String _initialDate = formatDateText(DateTime.now());
   late final _fechaController = TextEditingController(text: _initialDate);
   final _horasController = TextEditingController();
-  final _hectareasController = TextEditingController();
+  final _hectaresController = TextEditingController();
   final _observacionesController = TextEditingController();
 
   late final List<TextEditingController> _textControllers = [
     _fechaController,
     _horasController,
-    _hectareasController,
+    _hectaresController,
     _observacionesController,
   ];
 
@@ -65,7 +65,7 @@ class _MachineUsageFormViewState extends State<MachineUsageFormView> {
   void dispose() {
     _fechaController.dispose();
     _horasController.dispose();
-    _hectareasController.dispose();
+    _hectaresController.dispose();
     _observacionesController.dispose();
     super.dispose();
   }
@@ -78,7 +78,7 @@ class _MachineUsageFormViewState extends State<MachineUsageFormView> {
 
   String? _validar() {
     final decimalError = decimalCommaError(
-      [_horasController.text, _hectareasController.text],
+      [_horasController.text, _hectaresController.text],
     );
     if (decimalError != null) return decimalError;
     if (_taskId == null) {
@@ -107,7 +107,7 @@ class _MachineUsageFormViewState extends State<MachineUsageFormView> {
           machineId: _machineId!,
           operatorId: widget.viewModel.operatorId,
           usageHours: parseDecimal(_horasController.text),
-          hectares: parseDecimal(_hectareasController.text),
+          hectares: parseDecimal(_hectaresController.text),
           workDate: parseDateText(_fechaController.text)!,
           observations: _orNull(_observacionesController.text),
         ),
@@ -179,7 +179,7 @@ class _MachineUsageFormViewState extends State<MachineUsageFormView> {
                       child: CustomTextField(
                         label: 'Hectáreas',
                         hint: '0,0',
-                        controller: _hectareasController,
+                        controller: _hectaresController,
                         keyboardType:
                             const TextInputType.numberWithOptions(decimal: true),
                         prefixIcon: Icons.landscape,

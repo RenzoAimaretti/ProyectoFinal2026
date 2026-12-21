@@ -1,13 +1,13 @@
 import 'package:drift/drift.dart';
 
 import '../../domain/models/weather_reading.dart';
-import '../../domain/repositories/weather_repository.dart';
+import '../../domain/repositories/weather_cache_repository.dart';
 import '../services/app_database.dart';
 import '../services/daos/weather_cache_dao.dart';
 
 /// Cache local de la última lectura meteorológica (spec A12) sobre la tabla
 /// `WeatherCache`. Siempre hay a lo sumo una fila (`id = 'current'`).
-class DriftWeatherCacheRepository implements WeatherReadingStore {
+class DriftWeatherCacheRepository implements WeatherCacheRepository {
   DriftWeatherCacheRepository(this._db);
 
   final AppDatabase _db;

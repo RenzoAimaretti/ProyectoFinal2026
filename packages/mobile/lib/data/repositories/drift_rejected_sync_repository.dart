@@ -7,7 +7,7 @@ import '../../domain/models/rejected_sync_item.dart';
 import '../../domain/repositories/rejected_sync_repository.dart';
 import '../models/enum_converters.dart';
 import '../services/app_database.dart';
-import 'sync_queue_writer.dart';
+import '../sync/sync_queue_writer.dart';
 
 /// Drift implementation of [RejectedSyncRepository] over the `SyncQueue`
 /// outbox and the tables of each queued record.

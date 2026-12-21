@@ -6,12 +6,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:mobile/app/home/weather_view_model.dart';
-import 'package:mobile/data/repositories/daily_report_sync_handler.dart';
 import 'package:mobile/data/repositories/drift_daily_report_repository.dart';
-import 'package:mobile/data/repositories/drift_sync_queue_store.dart';
-import 'package:mobile/data/repositories/sync_queue_writer.dart';
+import 'package:mobile/data/repositories/drift_sync_queue_repository.dart';
 import 'package:mobile/data/repositories/http_weather_repository.dart';
-import 'package:mobile/data/repositories/token_refresher.dart';
+import 'package:mobile/data/sync/daily_report_sync_handler.dart';
+import 'package:mobile/data/sync/sync_queue_writer.dart';
+import 'package:mobile/data/sync/token_refresher.dart';
 import 'package:mobile/data/services/app_database.dart'
     hide DailyReport, DailyReportItem;
 import 'package:mobile/data/services/auth_api_service.dart';
@@ -23,16 +23,16 @@ import 'package:mobile/domain/models/field_catalog.dart';
 import 'package:mobile/domain/models/session.dart';
 import 'package:mobile/domain/models/weather_reading.dart';
 import 'package:mobile/domain/repositories/daily_report_remote_repository.dart';
-import 'package:mobile/domain/repositories/field_catalog_source.dart';
-import 'package:mobile/domain/repositories/field_catalog_store.dart';
+import 'package:mobile/domain/repositories/field_catalog_remote_repository.dart';
+import 'package:mobile/domain/repositories/field_catalog_repository.dart';
 import 'package:mobile/domain/repositories/session_repository.dart';
-import 'package:mobile/domain/repositories/weather_repository.dart';
-import 'package:mobile/domain/services/sync_delay_port.dart';
+import 'package:mobile/domain/repositories/weather_cache_repository.dart';
+import 'package:mobile/domain/services/sync_delayer.dart';
 import 'package:mobile/domain/services/sync_engine.dart';
 import 'package:mobile/domain/usecases/get_weather_usecase.dart';
 import 'package:mobile/domain/usecases/refresh_field_catalog_usecase.dart';
 
-import 'drift_test_helper.dart';
+import '../repositories/drift_test_helper.dart';
 
 /// H31/H37/H61: one shared [TokenRefresher] against a server that rotates and
 /// revokes refresh tokens, like `refresh-tokens.use-case.ts`.
@@ -158,7 +158,7 @@ void main() {
         final unauthorized = <String>[];
         final catalogTokens = <String>[];
         final catalog = RefreshFieldCatalogUseCase(
-          source: _Source((token) async {
+          source: _CatalogRemote((token) async {
             catalogTokens.add(token);
             if (token == 'expired') {
               unauthorized.add('catalog');
@@ -166,13 +166,13 @@ void main() {
             }
             return _emptyCatalog;
           }),
-          store: _Store(),
+          store: _CatalogRepository(),
           sessionRepository: sessions,
           tokenRefresher: refresher,
         );
         final pushTokens = <String>[];
         final engine = SyncEngine(
-          queue: DriftSyncQueueStore(db),
+          queue: DriftSyncQueueRepository(db),
           handlers: {
             SyncEntity.dailyReport: DailyReportSyncHandler(
               db: db,
@@ -203,7 +203,7 @@ void main() {
             }),
             baseUrl: 'http://t',
           ),
-          cache: _WeatherStore(),
+          cache: _WeatherCache(),
           sessionRepository: sessions,
           tokenRefresher: refresher,
         );
@@ -398,7 +398,7 @@ void main() {
       _Sessions sessions,
       MockClient auth,
       List<String> weatherAuths,
-      _WeatherStore store,
+      _WeatherCache store,
     ) => HttpWeatherRepository(
       apiService: WeatherApiService(
         client: MockClient((request) async {
@@ -423,7 +423,7 @@ void main() {
         'no retry of the weather call', () async {
       final sessions = _Sessions()..s = session();
       final auths = <String>[];
-      final store = _WeatherStore();
+      final store = _WeatherCache();
       final repo = weatherRepo(
         sessions,
         MockClient((_) async => http.Response('<html>503</html>', 503)),
@@ -443,7 +443,7 @@ void main() {
     test('rejected refresh: the card keeps the cached reading and shows the '
         'refresher message', () async {
       final sessions = _Sessions()..s = session();
-      final store = _WeatherStore()
+      final store = _WeatherCache()
         ..stored = WeatherReading(
           temperatureC: 10,
           windSpeedKnots: 3,
@@ -549,15 +549,15 @@ class _Sessions implements SessionRepository {
   }
 }
 
-class _Source implements FieldCatalogSource {
-  _Source(this.respond);
+class _CatalogRemote implements FieldCatalogRemoteRepository {
+  _CatalogRemote(this.respond);
   final Future<FieldCatalog> Function(String token) respond;
 
   @override
   Future<FieldCatalog> fetch({required String token}) => respond(token);
 }
 
-class _Store implements FieldCatalogStore {
+class _CatalogRepository implements FieldCatalogRepository {
   @override
   Future<void> replaceWith(FieldCatalog catalog) async {}
 }
@@ -574,12 +574,12 @@ class _Remote implements DailyReportRemoteRepository {
   }) => respond(token);
 }
 
-class _Delayer implements SyncDelayPort {
+class _Delayer implements SyncDelayer {
   @override
   Future<void> delay(Duration d) async {}
 }
 
-class _WeatherStore implements WeatherReadingStore {
+class _WeatherCache implements WeatherCacheRepository {
   WeatherReading? stored;
   int saves = 0;
 

@@ -7,11 +7,13 @@ class AuthUser {
     required this.id,
     required this.email,
     required this.role,
-    required this.firmaId,
+    required this.companyId,
   });
 
   final String id;
   final String email;
   final String role;
-  final String firmaId;
+
+  /// The server sends it as `firmaId`.
+  final String companyId;
 }

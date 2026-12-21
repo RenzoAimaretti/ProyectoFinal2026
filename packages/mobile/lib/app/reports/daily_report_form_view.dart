@@ -71,7 +71,7 @@ class _DailyReportFormViewState extends State<DailyReportFormView> {
   late final String _initialDateText;
   String _dateText = '';
   String? _dateError;
-  String _hectareas = '';
+  String _hectares = '';
   String _horas = '';
 
   // ── Paso 2 ──────────────────────────────────────────────────────────────
@@ -130,7 +130,7 @@ class _DailyReportFormViewState extends State<DailyReportFormView> {
   /// Whether leaving now would lose something the operator entered (H13).
   bool get _hasUnsavedData =>
       _dateText != _initialDateText ||
-      _hectareas.trim().isNotEmpty ||
+      _hectares.trim().isNotEmpty ||
       _horas.trim().isNotEmpty ||
       _items.isNotEmpty ||
       widget.viewModel.pickedPhotoPaths.isNotEmpty;
@@ -150,10 +150,10 @@ class _DailyReportFormViewState extends State<DailyReportFormView> {
   String? _stepError() {
     switch (_currentStep) {
       case 0:
-        return decimalCommaError([_hectareas, _horas]) ??
+        return decimalCommaError([_hectares, _horas]) ??
             _ruleMessage(
           () => DailyReportRules.checkWork(
-            hectares: parseDecimal(_hectareas),
+            hectares: parseDecimal(_hectares),
             hours: parseDecimal(_horas),
           ),
         );
@@ -222,7 +222,7 @@ class _DailyReportFormViewState extends State<DailyReportFormView> {
         taskId: taskId,
         date: date,
         // An empty or non-numeric field is rejected by the rule (> 0).
-        hectares: parseDecimal(_hectareas) ?? 0,
+        hectares: parseDecimal(_hectares) ?? 0,
         hours: parseDecimal(_horas) ?? 0,
         items: items,
       );
@@ -449,7 +449,7 @@ class _DailyReportFormViewState extends State<DailyReportFormView> {
                     decimal: true,
                   ),
                   prefixIcon: Icons.landscape,
-                  onChanged: (v) => setState(() => _hectareas = v),
+                  onChanged: (v) => setState(() => _hectares = v),
                 ),
               ),
               const SizedBox(width: 12),
@@ -555,7 +555,7 @@ class _DailyReportFormViewState extends State<DailyReportFormView> {
                 const Divider(height: 20),
                 _SummaryRow(
                   label: 'Hectáreas',
-                  value: _hectareas.isEmpty ? '—' : '${_number(_hectareas)} ha',
+                  value: _hectares.isEmpty ? '—' : '${_number(_hectares)} ha',
                 ),
                 const Divider(height: 20),
                 _SummaryRow(

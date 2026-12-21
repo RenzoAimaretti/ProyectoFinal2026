@@ -8,7 +8,7 @@ import '../../domain/repositories/photo_repository.dart';
 import '../models/enum_converters.dart';
 import '../models/photo_mapper.dart';
 import '../services/app_database.dart';
-import 'sync_queue_writer.dart';
+import '../sync/sync_queue_writer.dart';
 
 /// Persistencia de fotos (transversal a CUU05/06) en drift.
 class DriftPhotoRepository implements PhotoRepository {

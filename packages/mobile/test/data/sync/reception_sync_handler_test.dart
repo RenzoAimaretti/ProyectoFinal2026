@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/data/repositories/drift_reception_repository.dart';
-import 'package:mobile/data/repositories/reception_sync_handler.dart';
+import 'package:mobile/data/sync/reception_sync_handler.dart';
 import 'package:mobile/data/services/app_database.dart'
     hide Reception, ReceptionItem;
 import 'package:mobile/domain/errors.dart';
@@ -12,7 +12,7 @@ import 'package:mobile/domain/repositories/access_token_refresher.dart';
 import 'package:mobile/domain/repositories/reception_remote_repository.dart';
 import 'package:mobile/domain/repositories/session_repository.dart';
 
-import 'drift_test_helper.dart';
+import '../repositories/drift_test_helper.dart';
 
 /// H20 — the RECEPTION handler resolves the reception and its items from drift
 /// and pushes them with the session token; on 401 it refreshes once.

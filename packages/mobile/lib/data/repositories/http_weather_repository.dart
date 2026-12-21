@@ -2,6 +2,7 @@ import '../../domain/errors.dart';
 import '../../domain/models/weather_reading.dart';
 import '../../domain/repositories/access_token_refresher.dart';
 import '../../domain/repositories/session_repository.dart';
+import '../../domain/repositories/weather_cache_repository.dart';
 import '../../domain/repositories/weather_repository.dart';
 import '../services/weather_api_service.dart';
 
@@ -9,14 +10,14 @@ import '../services/weather_api_service.dart';
 ///
 /// El puerto no expone el token en su firma, así que el adaptador lo lee de la
 /// sesión local; cada lectura exitosa se persiste en el cache local
-/// ([WeatherReadingStore]) para que la tarjeta pueda mostrarla sin señal.
+/// ([WeatherCacheRepository]) para que la tarjeta pueda mostrarla sin señal.
 ///
 /// Like the catalog and the sync handlers, a 401 refreshes the access token
 /// once and retries the call (H31).
 class HttpWeatherRepository implements WeatherRepository {
   HttpWeatherRepository({
     required WeatherApiService apiService,
-    required WeatherReadingStore cache,
+    required WeatherCacheRepository cache,
     required SessionRepository sessionRepository,
     required AccessTokenRefresher tokenRefresher,
   })  : _apiService = apiService,
@@ -25,7 +26,7 @@ class HttpWeatherRepository implements WeatherRepository {
         _tokenRefresher = tokenRefresher;
 
   final WeatherApiService _apiService;
-  final WeatherReadingStore _cache;
+  final WeatherCacheRepository _cache;
   final SessionRepository _sessionRepository;
   final AccessTokenRefresher _tokenRefresher;
 

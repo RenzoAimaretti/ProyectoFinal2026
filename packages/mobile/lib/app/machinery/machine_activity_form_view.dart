@@ -74,7 +74,7 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
   final _costoController = TextEditingController();
   final _descripcionController = TextEditingController();
   final _horasController = TextEditingController();
-  final _hectareasController = TextEditingController();
+  final _hectaresController = TextEditingController();
   final _observacionesController = TextEditingController();
 
   late final List<TextEditingController> _textControllers = [
@@ -84,7 +84,7 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
     _costoController,
     _descripcionController,
     _horasController,
-    _hectareasController,
+    _hectaresController,
     _observacionesController,
   ];
 
@@ -127,7 +127,7 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
     _costoController.dispose();
     _descripcionController.dispose();
     _horasController.dispose();
-    _hectareasController.dispose();
+    _hectaresController.dispose();
     _observacionesController.dispose();
     super.dispose();
   }
@@ -169,7 +169,7 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
         MachineActivityType.repair =>
           [_costoController.text],
         MachineActivityType.fieldUsage => [
-            _hectareasController.text,
+            _hectaresController.text,
             _horasController.text,
           ],
         _ => const [],
@@ -204,7 +204,7 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
       cost: parseDecimal(_costoController.text),
       spareParts: _orNull(_descripcionController.text),
       usageHours: parseDecimal(_horasController.text),
-      hectares: parseDecimal(_hectareasController.text),
+      hectares: parseDecimal(_hectaresController.text),
       companyId: widget.companyId,
       observations: _orNull(_observacionesController.text),
     );
@@ -235,7 +235,7 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
             prefixIcon: Icons.receipt_long,
           ),
           const SizedBox(height: 16),
-          _firmaInfo(),
+          _companyInfo(),
         ];
       case MachineActivityType.maintenance:
       case MachineActivityType.repair:
@@ -265,7 +265,7 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
                 child: CustomTextField(
                   label: 'Hectáreas',
                   hint: '0,0',
-                  controller: _hectareasController,
+                  controller: _hectaresController,
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
                   prefixIcon: Icons.landscape,
@@ -322,7 +322,7 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
   }
 
   /// Read-only firm that pays the fuel (R019): the dashboard's global firm.
-  Widget _firmaInfo() {
+  Widget _companyInfo() {
     final companyId = widget.companyId;
     if (companyId == null) {
       return Container(

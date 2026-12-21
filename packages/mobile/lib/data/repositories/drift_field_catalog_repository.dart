@@ -2,7 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../../domain/models/enums.dart';
 import '../../domain/models/field_catalog.dart';
-import '../../domain/repositories/field_catalog_store.dart';
+import '../../domain/repositories/field_catalog_repository.dart';
 import '../models/enum_converters.dart';
 import '../models/enum_wire_mapper.dart';
 import '../services/app_database.dart';
@@ -24,7 +24,7 @@ const _activeRecipeStatus = 'ACTIVE';
 ///
 /// All writes go into one Drift batch (H52): the statements are prepared once
 /// and run in the order they were added, instead of one round trip per row.
-class DriftFieldCatalogRepository implements FieldCatalogStore {
+class DriftFieldCatalogRepository implements FieldCatalogRepository {
   DriftFieldCatalogRepository(this._db);
 
   final AppDatabase _db;

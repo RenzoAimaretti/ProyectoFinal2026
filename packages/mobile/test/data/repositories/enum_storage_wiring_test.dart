@@ -4,7 +4,7 @@ import 'package:mobile/data/repositories/drift_daily_report_repository.dart';
 import 'package:mobile/data/repositories/drift_machine_activity_repository.dart';
 import 'package:mobile/data/repositories/drift_photo_repository.dart';
 import 'package:mobile/data/repositories/drift_reception_repository.dart';
-import 'package:mobile/data/repositories/sync_queue_writer.dart';
+import 'package:mobile/data/sync/sync_queue_writer.dart';
 import 'package:mobile/data/services/app_database.dart' show AppDatabase;
 import 'package:mobile/domain/models/daily_report.dart';
 import 'package:mobile/domain/models/enums.dart';

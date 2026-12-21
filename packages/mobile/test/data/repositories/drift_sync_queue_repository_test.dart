@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mobile/data/repositories/drift_sync_queue_store.dart';
+import 'package:mobile/data/repositories/drift_sync_queue_repository.dart';
 import 'package:mobile/data/services/app_database.dart';
 import 'package:mobile/domain/models/enums.dart';
 
@@ -8,11 +8,11 @@ import 'drift_test_helper.dart';
 /// 6.3 — adaptador drift del outbox: lifecycle, FIFO y recover.
 void main() {
   late AppDatabase db;
-  late DriftSyncQueueStore store;
+  late DriftSyncQueueRepository store;
 
   setUp(() {
     db = createTestDatabase();
-    store = DriftSyncQueueStore(db);
+    store = DriftSyncQueueRepository(db);
   });
 
   tearDown(() => db.close());

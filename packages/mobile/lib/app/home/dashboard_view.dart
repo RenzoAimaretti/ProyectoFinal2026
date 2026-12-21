@@ -7,7 +7,7 @@ import '../../domain/models/catalogs.dart';
 import '../../domain/models/session.dart';
 import '../../domain/models/task.dart';
 import '../../domain/models/weather_reading.dart';
-import '../../presentation/components/selectors/multi_firma_selector.dart';
+import '../../presentation/components/selectors/multi_company_selector.dart';
 import '../../presentation/components/status/sync_status_bar.dart';
 import '../common/decimal_format.dart';
 import '../common/owned_view_model.dart';
@@ -317,20 +317,20 @@ class _DashboardViewState extends State<DashboardView> {
           return const SizedBox.shrink();
         }
         _preselectSingleFirm(companies);
-        final razones = <FirmaRazonSocial>[
+        final companyOptions = <CompanyOption>[
           for (var i = 0; i < companies.length; i++)
-            _firmaFromCompany(companies[i], i),
+            _companyOption(companies[i], i),
         ];
         final selectedId = widget.session.companyId;
         return Padding(
           padding: const EdgeInsets.fromLTRB(_pageMargin, 12, _pageMargin, 4),
-          child: MultiFirmaSelector(
-            razonesSociales: razones,
+          child: MultiCompanySelector(
+            companies: companyOptions,
             selectedId: selectedId,
             prompt: selectedId == null && companies.length > 1
                 ? 'Elegí una firma para empezar'
                 : null,
-            onSelected: (firma) => widget.onFirmChanged(firma.id),
+            onSelected: (company) => widget.onFirmChanged(company.id),
           ),
         );
       },
@@ -626,8 +626,8 @@ String formatWeatherTimestamp(DateTime value) {
 /// Convierte una [Company] de dominio en una opción del selector global,
 /// derivando iniciales y un color estable a partir del índice (el tema cicla
 /// `AppPalette.firmColors`).
-FirmaRazonSocial _firmaFromCompany(Company company, int index) {
-  return FirmaRazonSocial(
+CompanyOption _companyOption(Company company, int index) {
+  return CompanyOption(
     id: company.id,
     name: company.name,
     initials: _initials(company.name),

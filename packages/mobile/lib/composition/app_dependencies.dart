@@ -13,9 +13,9 @@ import '../app/session/session_controller.dart';
 import '../app/session/session_flow.dart';
 import '../app/sync/rejected_sync_view_model.dart';
 import '../app/tasks/tasks_view_model.dart';
-import '../data/repositories/daily_report_sync_handler.dart';
 import '../data/repositories/drift_catalog_readers.dart';
 import '../data/repositories/drift_daily_report_repository.dart';
+import '../data/repositories/drift_demo_catalog_seeder.dart';
 import '../data/repositories/drift_field_catalog_repository.dart';
 import '../data/repositories/drift_local_data_repository.dart';
 import '../data/repositories/drift_machine_activity_repository.dart';
@@ -24,10 +24,9 @@ import '../data/repositories/drift_photo_repository.dart';
 import '../data/repositories/drift_reception_repository.dart';
 import '../data/repositories/drift_rejected_sync_repository.dart';
 import '../data/repositories/drift_session_repository.dart';
-import '../data/repositories/drift_sync_queue_store.dart';
+import '../data/repositories/drift_sync_queue_repository.dart';
 import '../data/repositories/drift_task_reader.dart';
 import '../data/repositories/drift_weather_cache_repository.dart';
-import '../data/repositories/flutter_sync_delayer.dart';
 import '../data/repositories/http_auth_repository.dart';
 import '../data/repositories/http_daily_report_repository.dart';
 import '../data/repositories/http_machine_activity_repository.dart';
@@ -36,13 +35,7 @@ import '../data/repositories/http_photo_repository.dart';
 import '../data/repositories/http_reception_repository.dart';
 import '../data/repositories/http_weather_repository.dart';
 import '../data/repositories/io_picked_photo_files.dart';
-import '../data/repositories/machine_activity_sync_handler.dart';
-import '../data/repositories/machine_usage_sync_handler.dart';
 import '../data/repositories/path_provider_photo_storage_repository.dart';
-import '../data/repositories/photo_sync_handler.dart';
-import '../data/repositories/reception_sync_handler.dart';
-import '../data/repositories/sync_queue_writer.dart';
-import '../data/repositories/token_refresher.dart';
 import '../data/services/app_database.dart';
 import '../data/services/auth_api_service.dart';
 import '../data/services/field_catalog_api_service.dart';
@@ -50,6 +43,14 @@ import '../data/services/photo_picker_service.dart';
 import '../data/services/secure_token_vault.dart';
 import '../data/services/system_clock.dart';
 import '../data/services/weather_api_service.dart';
+import '../data/sync/daily_report_sync_handler.dart';
+import '../data/sync/flutter_sync_delayer.dart';
+import '../data/sync/machine_activity_sync_handler.dart';
+import '../data/sync/machine_usage_sync_handler.dart';
+import '../data/sync/photo_sync_handler.dart';
+import '../data/sync/reception_sync_handler.dart';
+import '../data/sync/sync_queue_writer.dart';
+import '../data/sync/token_refresher.dart';
 import '../domain/models/catalogs.dart' as domain;
 import '../domain/repositories/session_repository.dart';
 import '../domain/repositories/token_vault.dart';
@@ -380,7 +381,7 @@ class AppDependencies {
       photoRemote.close,
     ]);
     return SyncEngine(
-      queue: DriftSyncQueueStore(db),
+      queue: DriftSyncQueueRepository(db),
       handlers: {
         SyncEntity.dailyReport: DailyReportSyncHandler(
           db: db,

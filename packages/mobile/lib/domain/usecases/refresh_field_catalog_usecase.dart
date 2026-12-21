@@ -1,8 +1,8 @@
 import '../errors.dart';
 import '../models/field_catalog.dart';
 import '../repositories/access_token_refresher.dart';
-import '../repositories/field_catalog_source.dart';
-import '../repositories/field_catalog_store.dart';
+import '../repositories/field_catalog_remote_repository.dart';
+import '../repositories/field_catalog_repository.dart';
 import '../repositories/session_repository.dart';
 
 /// Refresca el catálogo de campo local con la foto autoritativa del backend.
@@ -13,8 +13,8 @@ import '../repositories/session_repository.dart';
 /// best-effort para no bloquear la app; la caché queda intacta.
 class RefreshFieldCatalogUseCase {
   RefreshFieldCatalogUseCase({
-    required FieldCatalogSource source,
-    required FieldCatalogStore store,
+    required FieldCatalogRemoteRepository source,
+    required FieldCatalogRepository store,
     required SessionRepository sessionRepository,
     required AccessTokenRefresher tokenRefresher,
   })  : _source = source,
@@ -22,8 +22,8 @@ class RefreshFieldCatalogUseCase {
         _sessionRepository = sessionRepository,
         _tokenRefresher = tokenRefresher;
 
-  final FieldCatalogSource _source;
-  final FieldCatalogStore _store;
+  final FieldCatalogRemoteRepository _source;
+  final FieldCatalogRepository _store;
   final SessionRepository _sessionRepository;
   final AccessTokenRefresher _tokenRefresher;
 

@@ -7,12 +7,12 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:mobile/data/repositories/drift_reception_repository.dart';
 import 'package:mobile/data/repositories/drift_rejected_sync_repository.dart';
-import 'package:mobile/data/repositories/drift_sync_queue_store.dart';
+import 'package:mobile/data/repositories/drift_sync_queue_repository.dart';
 import 'package:mobile/data/repositories/http_photo_repository.dart';
 import 'package:mobile/data/repositories/http_reception_repository.dart';
-import 'package:mobile/data/repositories/photo_sync_handler.dart';
-import 'package:mobile/data/repositories/reception_sync_handler.dart';
-import 'package:mobile/data/repositories/sync_queue_writer.dart';
+import 'package:mobile/data/sync/photo_sync_handler.dart';
+import 'package:mobile/data/sync/reception_sync_handler.dart';
+import 'package:mobile/data/sync/sync_queue_writer.dart';
 import 'package:mobile/data/services/app_database.dart'
     hide Reception, ReceptionItem;
 import 'package:mobile/data/services/photo_api_service.dart';
@@ -23,7 +23,7 @@ import 'package:mobile/domain/models/rejected_sync_item.dart';
 import 'package:mobile/domain/models/session.dart';
 import 'package:mobile/domain/repositories/access_token_refresher.dart';
 import 'package:mobile/domain/repositories/session_repository.dart';
-import 'package:mobile/domain/services/sync_delay_port.dart';
+import 'package:mobile/domain/services/sync_delayer.dart';
 import 'package:mobile/domain/services/sync_engine.dart';
 import 'package:path/path.dart' as p;
 
@@ -96,7 +96,7 @@ void main() {
     });
     final sessions = _Sessions();
     return SyncEngine(
-      queue: DriftSyncQueueStore(db),
+      queue: DriftSyncQueueRepository(db),
       handlers: {
         SyncEntity.reception: ReceptionSyncHandler(
           db: db,
@@ -497,7 +497,7 @@ void main() {
   });
 }
 
-class _Delayer implements SyncDelayPort {
+class _Delayer implements SyncDelayer {
   @override
   Future<void> delay(Duration duration) async {}
 }

@@ -4,8 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:mobile/data/repositories/drift_machine_usage_repository.dart';
-import 'package:mobile/data/repositories/machine_usage_sync_handler.dart';
-import 'package:mobile/data/repositories/token_refresher.dart';
+import 'package:mobile/data/sync/machine_usage_sync_handler.dart';
+import 'package:mobile/data/sync/token_refresher.dart';
 import 'package:mobile/data/services/app_database.dart' hide MachineUsage;
 import 'package:mobile/data/services/auth_api_service.dart';
 import 'package:mobile/domain/errors.dart';
@@ -16,7 +16,7 @@ import 'package:mobile/domain/models/sync_queue_item.dart';
 import 'package:mobile/domain/repositories/machine_usage_remote_repository.dart';
 import 'package:mobile/domain/repositories/session_repository.dart';
 
-import 'drift_test_helper.dart';
+import '../repositories/drift_test_helper.dart';
 
 /// T12 — el handler resuelve el uso desde drift y lo empuja con el UUID local
 /// (idempotente en el backend) y refresca el token ante 401 una sola vez.

@@ -8,7 +8,7 @@ import '../models/sync_queue_item.dart';
 /// El motor de sincronización drena las filas `PENDING` en FIFO y las
 /// transiciona `PENDING → PROCESSING → DONE | FAILED`. Las filas `DONE` se
 /// borran; las `FAILED` se conservan con `attempts+1` y `lastError`.
-abstract class SyncQueuePort {
+abstract class SyncQueueRepository {
   /// Próximas filas `PENDING` en orden FIFO (`createdAt` ascendente).
   ///
   /// With [entities], only rows of those entities are returned, so rows no

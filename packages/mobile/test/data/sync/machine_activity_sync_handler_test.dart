@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/data/repositories/drift_machine_activity_repository.dart';
-import 'package:mobile/data/repositories/machine_activity_sync_handler.dart';
+import 'package:mobile/data/sync/machine_activity_sync_handler.dart';
 import 'package:mobile/data/services/app_database.dart' hide MachineActivity;
 import 'package:mobile/domain/errors.dart';
 import 'package:mobile/domain/models/enums.dart';
@@ -11,7 +11,7 @@ import 'package:mobile/domain/repositories/access_token_refresher.dart';
 import 'package:mobile/domain/repositories/machine_activity_remote_repository.dart';
 import 'package:mobile/domain/repositories/session_repository.dart';
 
-import 'drift_test_helper.dart';
+import '../repositories/drift_test_helper.dart';
 
 /// H20 — the MACHINE_ACTIVITY handler resolves the activity from drift and
 /// pushes it with the session token; on 401 it refreshes once.

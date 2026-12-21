@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/theme_context.dart';
 
 /// Razón social disponible en el selector de firmas.
-class FirmaRazonSocial {
-  const FirmaRazonSocial({
+class CompanyOption {
+  const CompanyOption({
     required this.id,
     required this.name,
     required this.initials,
@@ -21,19 +21,19 @@ class FirmaRazonSocial {
   final int colorIndex;
 
   /// Razones sociales predefinidas del grupo Eliggi.
-  static const List<FirmaRazonSocial> predefined = [
-    FirmaRazonSocial(
+  static const List<CompanyOption> predefined = [
+    CompanyOption(
       id: 'eliggi',
       name: 'Eliggi',
       initials: 'EL',
     ),
-    FirmaRazonSocial(
+    CompanyOption(
       id: 'eliggi_tufoni',
       name: 'Eliggi Tufoni',
       initials: 'ET',
       colorIndex: 1,
     ),
-    FirmaRazonSocial(
+    CompanyOption(
       id: 'eliggi_nestor',
       name: 'Eliggi Néstor',
       initials: 'EN',
@@ -47,10 +47,10 @@ class FirmaRazonSocial {
 /// Muestra chips horizontales con avatar de iniciales, nombre
 /// y borde de selección. Diseñado para el selector de firma
 /// del módulo de partes diarios y documentos.
-class MultiFirmaSelector extends StatelessWidget {
-  const MultiFirmaSelector({
+class MultiCompanySelector extends StatelessWidget {
+  const MultiCompanySelector({
     super.key,
-    required this.razonesSociales,
+    required this.companies,
     this.selectedId,
     this.onSelected,
     this.enabled = true,
@@ -58,13 +58,13 @@ class MultiFirmaSelector extends StatelessWidget {
   });
 
   /// Lista de razones sociales disponibles.
-  final List<FirmaRazonSocial> razonesSociales;
+  final List<CompanyOption> companies;
 
   /// ID de la razón social actualmente seleccionada.
   final String? selectedId;
 
   /// Callback al seleccionar una razón social.
-  final ValueChanged<FirmaRazonSocial>? onSelected;
+  final ValueChanged<CompanyOption>? onSelected;
 
   /// Si es false, el selector aparece deshabilitado.
   final bool enabled;
@@ -75,13 +75,13 @@ class MultiFirmaSelector extends StatelessWidget {
   final String? prompt;
 
   /// Constructor rápido con las razones sociales predefinidas.
-  factory MultiFirmaSelector.predefined({
+  factory MultiCompanySelector.predefined({
     String? selectedId,
-    ValueChanged<FirmaRazonSocial>? onSelected,
+    ValueChanged<CompanyOption>? onSelected,
     bool enabled = true,
   }) {
-    return MultiFirmaSelector(
-      razonesSociales: FirmaRazonSocial.predefined,
+    return MultiCompanySelector(
+      companies: CompanyOption.predefined,
       selectedId: selectedId,
       onSelected: onSelected,
       enabled: enabled,
@@ -126,13 +126,13 @@ class MultiFirmaSelector extends StatelessWidget {
         Wrap(
           spacing: 10,
           runSpacing: 8,
-          children: razonesSociales.map((razon) {
-            final isSelected = selectedId == razon.id;
-            return _FirmaChip(
-              razon: razon,
+          children: companies.map((company) {
+            final isSelected = selectedId == company.id;
+            return _CompanyChip(
+              company: company,
               isSelected: isSelected,
               onTap: enabled
-                  ? () => onSelected?.call(razon)
+                  ? () => onSelected?.call(company)
                   : null,
             );
           }).toList(),
@@ -142,20 +142,20 @@ class MultiFirmaSelector extends StatelessWidget {
   }
 }
 
-class _FirmaChip extends StatelessWidget {
-  const _FirmaChip({
-    required this.razon,
+class _CompanyChip extends StatelessWidget {
+  const _CompanyChip({
+    required this.company,
     required this.isSelected,
     this.onTap,
   });
 
-  final FirmaRazonSocial razon;
+  final CompanyOption company;
   final bool isSelected;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final color = context.palette.firmColor(razon.colorIndex);
+    final color = context.palette.firmColor(company.colorIndex);
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
@@ -190,7 +190,7 @@ class _FirmaChip extends StatelessWidget {
               ),
               alignment: Alignment.center,
               child: Text(
-                razon.initials,
+                company.initials,
                 style: context.textStyles.caption.copyWith(
                   fontWeight: FontWeight.w700,
                   color: context.colorScheme.onPrimary,
@@ -201,7 +201,7 @@ class _FirmaChip extends StatelessWidget {
 
             // Nombre
             Text(
-              razon.name,
+              company.name,
               style: context.textStyles.label.copyWith(
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
                 color: isSelected

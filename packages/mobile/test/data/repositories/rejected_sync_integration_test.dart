@@ -5,7 +5,7 @@ import 'package:mobile/data/repositories/drift_daily_report_repository.dart';
 import 'package:mobile/data/repositories/drift_local_data_repository.dart';
 import 'package:mobile/data/repositories/drift_photo_repository.dart';
 import 'package:mobile/data/repositories/drift_rejected_sync_repository.dart';
-import 'package:mobile/data/repositories/drift_sync_queue_store.dart';
+import 'package:mobile/data/repositories/drift_sync_queue_repository.dart';
 import 'package:mobile/data/services/app_database.dart'
     hide DailyReport, DailyReportItem, Photo;
 import 'package:mobile/data/services/catalog_seeder.dart';
@@ -15,7 +15,7 @@ import 'package:mobile/domain/models/enums.dart';
 import 'package:mobile/domain/models/photo.dart';
 import 'package:mobile/domain/models/sync_queue_item.dart';
 import 'package:mobile/domain/repositories/photo_storage_repository.dart';
-import 'package:mobile/domain/services/sync_delay_port.dart';
+import 'package:mobile/domain/services/sync_delayer.dart';
 import 'package:mobile/domain/services/sync_engine.dart';
 import 'package:mobile/domain/services/sync_entity_handler.dart';
 import 'package:mobile/domain/usecases/discard_rejected_sync_usecase.dart';
@@ -23,7 +23,7 @@ import 'package:mobile/domain/usecases/retry_rejected_sync_usecase.dart';
 
 import 'drift_test_helper.dart';
 
-class _NoDelay implements SyncDelayPort {
+class _NoDelay implements SyncDelayer {
   @override
   Future<void> delay(Duration duration) async {}
 }
@@ -169,7 +169,7 @@ void main() {
       (_) async => throw const SyncPermanentException('Lote inválido'),
     ]);
     final engine = SyncEngine(
-      queue: DriftSyncQueueStore(db),
+      queue: DriftSyncQueueRepository(db),
       handlers: {'DAILY_REPORT': handler},
       delayer: _NoDelay(),
     );
@@ -200,7 +200,7 @@ void main() {
         },
       ]);
       final engine = SyncEngine(
-        queue: DriftSyncQueueStore(db),
+        queue: DriftSyncQueueRepository(db),
         handlers: {'DAILY_REPORT': handler},
         delayer: _NoDelay(),
       );
@@ -228,7 +228,7 @@ void main() {
         (_) async => throw SyncSessionUnavailableException('sin sesión'),
       ]);
       final engine = SyncEngine(
-        queue: DriftSyncQueueStore(db),
+        queue: DriftSyncQueueRepository(db),
         handlers: {'DAILY_REPORT': handler},
         delayer: _NoDelay(),
       );

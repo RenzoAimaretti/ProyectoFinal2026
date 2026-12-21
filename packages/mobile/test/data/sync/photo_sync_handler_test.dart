@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/data/repositories/drift_daily_report_repository.dart';
 import 'package:mobile/data/repositories/drift_reception_repository.dart';
-import 'package:mobile/data/repositories/photo_sync_handler.dart';
+import 'package:mobile/data/sync/photo_sync_handler.dart';
 import 'package:mobile/data/services/app_database.dart'
     hide DailyReport, DailyReportItem, Reception, ReceptionItem;
 import 'package:mobile/domain/errors.dart';
@@ -18,7 +18,7 @@ import 'package:mobile/domain/repositories/session_repository.dart';
 import 'package:mobile/domain/validation/photo_file_rule.dart';
 import 'package:path/path.dart' as p;
 
-import 'drift_test_helper.dart';
+import '../repositories/drift_test_helper.dart';
 
 /// S8.1, S8.2 — the PHOTO handler uploads a stored photo of a reception or a
 /// daily report with its own id; session, owner check (the parent's operator)
