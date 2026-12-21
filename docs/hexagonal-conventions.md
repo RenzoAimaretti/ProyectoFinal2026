@@ -243,6 +243,8 @@ packages/mobile/lib/
       auth_api_service.dart
     repositories/
       http_auth_repository.dart
+    sync/
+      daily_report_sync_handler.dart
   app/
     auth/
       login_view_model.dart
@@ -254,10 +256,24 @@ Rules:
 - ViewModels depend on use cases or domain repositories, not HTTP services.
 - HTTP clients live in `data/services`.
 - Repository implementations live in `data/repositories`.
+- The outbox pieces (sync handlers, queue writer, token refresher, delayer) live in `data/sync`.
 - Repository contracts live in `domain/repositories`.
 - Use cases live in `domain/usecases`.
 - `main.dart` or a dedicated composition root wires concrete implementations.
 - Widgets do not instantiate repositories or services.
+- Each form screen builds its own ViewModel when it opens and disposes it when it closes (`OwnedViewModel`).
+
+Port names in Flutter do not use the backend's `Port` suffix:
+
+- `*Repository` stores or fetches data; `*RemoteRepository` is its server side (`FieldCatalogRepository`, `FieldCatalogRemoteRepository`).
+- `*Reader` is a read-only catalog lookup (`LotReader`).
+- Anything else is named after its role (`SyncDelayer`, `AccessTokenRefresher`).
+- Implementations add the technology as a prefix (`DriftSyncQueueRepository`, `HttpAuthRepository`).
+
+Other Flutter names:
+
+- Identifiers are in English. The razón social is `company` in code; "firma" appears only in UI text and in the server's `firmaId` JSON key.
+- Enum constants are lowerCamelCase. Never store or send `.name`: the text saved in SQLite comes from `data/models/enum_converters.dart` and the server text from `data/models/enum_wire_mapper.dart`.
 
 ## Testing Rules
 
