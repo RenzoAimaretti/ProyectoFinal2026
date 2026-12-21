@@ -103,7 +103,7 @@ class _TrackedReceptionForm extends ReceptionFormViewModel {
 }
 
 void main() {
-  late List<String> firmChanges;
+  late List<String> companyChanges;
 
   Future<void> pumpDashboard(
     WidgetTester tester, {
@@ -170,7 +170,7 @@ void main() {
                 ],
           ),
           online: online,
-          onFirmChanged: firmChanges.add,
+          onCompanyChanged: companyChanges.add,
           pendingSyncCount: Stream.value(pending),
           rejectedSyncCount: Stream.value(rejected),
           rejectedSyncViewModel: RejectedSyncViewModel(
@@ -263,7 +263,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  setUp(() => firmChanges = []);
+  setUp(() => companyChanges = []);
 
   testWidgets('renders the app bar, firms, weather and the Tareas tab', (
     tester,
@@ -319,13 +319,13 @@ void main() {
     expect(find.text('Clima y viento'), findsOneWidget);
   });
 
-  testWidgets('tapping a firm calls onFirmChanged with its id', (tester) async {
+  testWidgets('tapping a firm calls onCompanyChanged with its id', (tester) async {
     await pumpDashboard(tester);
 
     await tester.tap(find.text('Campos del Sur'));
     await tester.pump();
 
-    expect(firmChanges, ['c-2']);
+    expect(companyChanges, ['c-2']);
   });
 
   testWidgets('the FAB on Recepciones opens the reception form', (
@@ -476,7 +476,7 @@ void main() {
         companies: [_company('c-1', 'Agro Norte SA')],
       );
 
-      expect(firmChanges, ['c-1']);
+      expect(companyChanges, ['c-1']);
     });
 
     testWidgets('H12: with several firms none is preselected and it asks', (
@@ -484,7 +484,7 @@ void main() {
     ) async {
       await pumpDashboard(tester, session: _session(companyId: null));
 
-      expect(firmChanges, isEmpty);
+      expect(companyChanges, isEmpty);
       expect(find.text('Elegí una firma para empezar'), findsOneWidget);
     });
 

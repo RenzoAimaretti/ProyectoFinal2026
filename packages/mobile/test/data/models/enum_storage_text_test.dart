@@ -100,13 +100,4 @@ void main() {
       texts: ['CREATE', 'UPDATE', 'DELETE'],
     );
   });
-
-  test('SyncStatus stored text', () {
-    pinStorageText(
-      values: SyncStatus.values,
-      toText: syncStatusToText,
-      fromText: syncStatusFromText,
-      texts: ['PENDING', 'PROCESSING', 'DONE', 'FAILED'],
-    );
-  });
 }

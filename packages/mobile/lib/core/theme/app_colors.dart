@@ -60,6 +60,6 @@ abstract final class AppColors {
   static const Color dangerBg = Color(0xFFF6E9E3);
 
   // ── Firmas (avatares del selector de razón social) ────────────────────
-  static const Color firmWheat = Color(0xFFB9821A);
-  static const Color firmSlate = Color(0xFF545F6B);
+  static const Color companyWheat = Color(0xFFB9821A);
+  static const Color companySlate = Color(0xFF545F6B);
 }

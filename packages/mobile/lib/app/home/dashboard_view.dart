@@ -48,7 +48,7 @@ class DashboardView extends StatefulWidget {
     super.key,
     required this.session,
     required this.companies,
-    required this.onFirmChanged,
+    required this.onCompanyChanged,
     required this.pendingSyncCount,
     required this.rejectedSyncCount,
     required this.rejectedSyncViewModel,
@@ -72,7 +72,7 @@ class DashboardView extends StatefulWidget {
 
   /// Callback al seleccionar otra firma (persiste `Session.companyId` y
   /// refresca las listas).
-  final ValueChanged<String> onFirmChanged;
+  final ValueChanged<String> onCompanyChanged;
 
   /// Cantidad de operaciones pendientes de sincronización (`SyncQueue`).
   final Stream<int> pendingSyncCount;
@@ -142,7 +142,7 @@ class _DashboardViewState extends State<DashboardView> {
 
   /// Firm already preselected because it is the only one (H12), so it is
   /// asked for once even if the session takes a frame to reflect it.
-  String? _preselectedFirmId;
+  String? _preselectedCompanyId;
 
   @override
   void initState() {
@@ -152,13 +152,13 @@ class _DashboardViewState extends State<DashboardView> {
   }
 
   /// With exactly one firm there is nothing to choose: select it (H12).
-  void _preselectSingleFirm(List<Company> companies) {
+  void _preselectSingleCompany(List<Company> companies) {
     if (companies.length != 1 || widget.session.companyId != null) return;
     final id = companies.single.id;
-    if (_preselectedFirmId == id) return;
-    _preselectedFirmId = id;
+    if (_preselectedCompanyId == id) return;
+    _preselectedCompanyId = id;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) widget.onFirmChanged(id);
+      if (mounted) widget.onCompanyChanged(id);
     });
   }
 
@@ -308,7 +308,7 @@ class _DashboardViewState extends State<DashboardView> {
 
   /// Selector global de firma (post-login). Lista las razones sociales reales
   /// del catálogo y refleja la firma activa de la sesión.
-  Widget _buildFirmSelector() {
+  Widget _buildCompanySelector() {
     return StreamBuilder<List<Company>>(
       stream: widget.companies,
       builder: (context, snapshot) {
@@ -316,7 +316,7 @@ class _DashboardViewState extends State<DashboardView> {
         if (companies.isEmpty) {
           return const SizedBox.shrink();
         }
-        _preselectSingleFirm(companies);
+        _preselectSingleCompany(companies);
         final companyOptions = <CompanyOption>[
           for (var i = 0; i < companies.length; i++)
             _companyOption(companies[i], i),
@@ -330,7 +330,7 @@ class _DashboardViewState extends State<DashboardView> {
             prompt: selectedId == null && companies.length > 1
                 ? 'Elegí una firma para empezar'
                 : null,
-            onSelected: (company) => widget.onFirmChanged(company.id),
+            onSelected: (company) => widget.onCompanyChanged(company.id),
           ),
         );
       },
@@ -397,7 +397,7 @@ class _DashboardViewState extends State<DashboardView> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _buildFirmSelector(),
+                    _buildCompanySelector(),
                     // El clima es contexto de la pantalla principal; en
                     // Partes, Recepciones y Maquinaria solo quitaría espacio
                     // a la lista.
@@ -625,7 +625,7 @@ String formatWeatherTimestamp(DateTime value) {
 
 /// Convierte una [Company] de dominio en una opción del selector global,
 /// derivando iniciales y un color estable a partir del índice (el tema cicla
-/// `AppPalette.firmColors`).
+/// `AppPalette.companyColors`).
 CompanyOption _companyOption(Company company, int index) {
   return CompanyOption(
     id: company.id,

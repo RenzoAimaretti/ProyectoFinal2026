@@ -77,8 +77,8 @@ void main() {
     store = FakeFieldCatalogRepository();
     refresher = FakeAccessTokenRefresher(() async => 'new-tok');
     useCase = RefreshFieldCatalogUseCase(
-      source: source,
-      store: store,
+      remoteRepository: source,
+      repository: store,
       sessionRepository: sessions,
       tokenRefresher: refresher,
     );

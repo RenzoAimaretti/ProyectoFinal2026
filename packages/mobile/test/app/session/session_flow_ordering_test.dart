@@ -99,7 +99,6 @@ void main() {
       queuedSyncRows: rows.stream,
       connectivityChanges: net.stream,
       checkOnline: () async => online,
-      operatorTargets: [(u) => events.add('operator:$u')],
       logoutResets: [
         () => events.add('reset:weather'),
         () => events.add('reset:login'),
@@ -130,28 +129,28 @@ void main() {
   });
 
   test(
-    'P2 restore order: filter, operator, notify (restoring false), then sync and catalog',
+    'P2 restore order: filter, notify (restoring false), then sync and catalog',
     () async {
       var notifiedWhileRestoring = <bool>[];
       flow.addListener(() => notifiedWhileRestoring.add(flow.restoring));
       flow.start();
       restore.completer.complete(_s('u1', firm: 'f1'));
       await pumpEventQueue();
-      expect(events.take(2), ['filter:f1', 'operator:u1']);
-      expect(events.skip(2).toSet(), {'cycle', 'catalog'});
+      expect(events.first, 'filter:f1');
+      expect(events.skip(1).toSet(), {'cycle', 'catalog'});
       expect(notifiedWhileRestoring.last, isFalse);
     },
   );
 
-  test('P3 login order: filter, operator, then cycle and catalog', () async {
+  test('P3 login order: filter, then cycle and catalog', () async {
     flow.start();
     restore.completer.complete(null);
     await pumpEventQueue();
     events.clear();
     flow.loginSucceeded(_s('u2', firm: 'f2'));
     await pumpEventQueue();
-    expect(events.take(2), ['filter:f2', 'operator:u2']);
-    expect(events.skip(2).toSet(), {'cycle', 'catalog'});
+    expect(events.first, 'filter:f2');
+    expect(events.skip(1).toSet(), {'cycle', 'catalog'});
   });
 
   test(
@@ -263,7 +262,7 @@ void main() {
       f2.start();
       restore.completer.complete(await repo.current());
       await pumpEventQueue();
-      f2.changeFirm('f2');
+      f2.changeCompany('f2');
       await pumpEventQueue();
       expect(f2.session?.companyId, 'f2');
       expect((await repo.current())?.companyId, 'f2');

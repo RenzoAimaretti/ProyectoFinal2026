@@ -289,8 +289,8 @@ class AppDependencies {
     final fieldCatalogApiService = FieldCatalogApiService();
     _closeHttpClients.add(fieldCatalogApiService.close);
     final refreshFieldCatalogUseCase = RefreshFieldCatalogUseCase(
-      source: fieldCatalogApiService,
-      store: DriftFieldCatalogRepository(db),
+      remoteRepository: fieldCatalogApiService,
+      repository: DriftFieldCatalogRepository(db),
       sessionRepository: sessionRepository,
       tokenRefresher: tokenRefresher,
     );

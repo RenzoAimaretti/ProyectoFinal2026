@@ -13,17 +13,17 @@ import '../repositories/session_repository.dart';
 /// best-effort para no bloquear la app; la caché queda intacta.
 class RefreshFieldCatalogUseCase {
   RefreshFieldCatalogUseCase({
-    required FieldCatalogRemoteRepository source,
-    required FieldCatalogRepository store,
+    required FieldCatalogRemoteRepository remoteRepository,
+    required FieldCatalogRepository repository,
     required SessionRepository sessionRepository,
     required AccessTokenRefresher tokenRefresher,
-  })  : _source = source,
-        _store = store,
+  })  : _remoteRepository = remoteRepository,
+        _repository = repository,
         _sessionRepository = sessionRepository,
         _tokenRefresher = tokenRefresher;
 
-  final FieldCatalogRemoteRepository _source;
-  final FieldCatalogRepository _store;
+  final FieldCatalogRemoteRepository _remoteRepository;
+  final FieldCatalogRepository _repository;
   final SessionRepository _sessionRepository;
   final AccessTokenRefresher _tokenRefresher;
 
@@ -33,16 +33,16 @@ class RefreshFieldCatalogUseCase {
     if (token.isEmpty) return 0;
 
     final catalog = await _fetchRefreshingOnce(token);
-    await _store.replaceWith(catalog);
+    await _repository.replaceWith(catalog);
     return catalog.rowCount;
   }
 
   Future<FieldCatalog> _fetchRefreshingOnce(String token) async {
     try {
-      return await _source.fetch(token: token);
+      return await _remoteRepository.fetch(token: token);
     } on SyncUnauthorizedException {
       final renewed = await _tokenRefresher.refreshAccessToken();
-      return _source.fetch(token: renewed);
+      return _remoteRepository.fetch(token: renewed);
     }
   }
 }

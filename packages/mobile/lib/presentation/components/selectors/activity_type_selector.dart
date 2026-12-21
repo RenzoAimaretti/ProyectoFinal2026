@@ -42,7 +42,7 @@ const List<ActivityTypeOption> activityTypeOptions = [
 /// se acomoden bien en ancho móvil. Expone `selected` y `onChanged` para
 /// que el formulario CUU08 reaccione dinámicamente al tipo elegido.
 ///
-/// `FIELD_USAGE` ya no se ofrece: todo el uso en campo se registra como uso
+/// [MachineActivityType.fieldUsage] ya no se ofrece: todo el uso en campo se registra como uso
 /// ligado a una tarea (`MachineUsageFormView`). Las filas historicas siguen
 /// visibles en el historial.
 class ActivityTypeSelector extends StatelessWidget {

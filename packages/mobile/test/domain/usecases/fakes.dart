@@ -21,7 +21,6 @@ import 'package:mobile/domain/repositories/photo_repository.dart';
 import 'package:mobile/domain/repositories/photo_storage_repository.dart';
 import 'package:mobile/domain/repositories/client_reader.dart';
 import 'package:mobile/domain/repositories/company_reader.dart';
-import 'package:mobile/domain/repositories/farm_reader.dart';
 import 'package:mobile/domain/repositories/input_reader.dart';
 import 'package:mobile/domain/repositories/labor_type_reader.dart';
 import 'package:mobile/domain/repositories/labor_type_category_reader.dart';
@@ -582,21 +581,6 @@ class FakeClientReader implements ClientReader {
   @override
   Future<Client?> getById(String id) async {
     return _clients.where((c) => c.id == id).firstOrNull;
-  }
-}
-
-// ─── FarmReader ──────────────────────────────────────────────────────────────
-
-class FakeFarmReader implements FarmReader {
-  final List<Farm> _farms = [];
-
-  void seed(Farm farm) => _farms.add(farm);
-
-  @override
-  Stream<List<Farm>> watchByClient(String clientId) {
-    return Stream.value(
-      _farms.where((f) => f.clientId == clientId).toList(),
-    );
   }
 }
 

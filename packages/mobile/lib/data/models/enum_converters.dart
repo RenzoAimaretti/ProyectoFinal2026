@@ -120,20 +120,3 @@ SyncOperation syncOperationFromText(String value) => switch (value) {
       'DELETE' => SyncOperation.delete,
       _ => _unknownText(value),
     };
-
-// ─── SyncStatus ───────────────────────────────────────────────────────────────
-
-String syncStatusToText(SyncStatus value) => switch (value) {
-      SyncStatus.pending => 'PENDING',
-      SyncStatus.processing => 'PROCESSING',
-      SyncStatus.done => 'DONE',
-      SyncStatus.failed => 'FAILED',
-    };
-
-SyncStatus syncStatusFromText(String value) => switch (value) {
-      'PENDING' => SyncStatus.pending,
-      'PROCESSING' => SyncStatus.processing,
-      'DONE' => SyncStatus.done,
-      'FAILED' => SyncStatus.failed,
-      _ => _unknownText(value),
-    };

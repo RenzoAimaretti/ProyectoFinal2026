@@ -17,7 +17,7 @@ class CompanyOption {
   final String initials;
 
   /// Which of the theme's firm colors paints the avatar and the selected
-  /// border (`AppPalette.firmColors`, cycled by index).
+  /// border (`AppPalette.companyColors`, cycled by index).
   final int colorIndex;
 
   /// Razones sociales predefinidas del grupo Eliggi.
@@ -155,7 +155,7 @@ class _CompanyChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = context.palette.firmColor(company.colorIndex);
+    final color = context.palette.companyColor(company.colorIndex);
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(

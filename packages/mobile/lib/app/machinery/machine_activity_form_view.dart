@@ -62,7 +62,7 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
   String? _companyName;
 
   /// Shown when fuel is chosen and the dashboard has no firm selected.
-  static const _noFirmMessage =
+  static const _noCompanyMessage =
       'Elegí una firma en la pantalla principal para cargar combustible.';
 
   // Controllers por campo (persisten el texto al alternar entre tipos).
@@ -156,7 +156,7 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
     // Fuel is paid by the dashboard firm (R019): the form says where to
     // choose it, which the use case cannot.
     if (_type == MachineActivityType.fuel && widget.companyId == null) {
-      return _noFirmMessage;
+      return _noCompanyMessage;
     }
     return null;
   }
@@ -333,7 +333,7 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
           borderRadius: BorderRadius.circular(12),
         ),
         child: Text(
-          _noFirmMessage,
+          _noCompanyMessage,
           style: context.textStyles.label.copyWith(
             color: context.palette.warning.color,
           ),

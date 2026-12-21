@@ -158,7 +158,7 @@ void main() {
         final unauthorized = <String>[];
         final catalogTokens = <String>[];
         final catalog = RefreshFieldCatalogUseCase(
-          source: _CatalogRemote((token) async {
+          remoteRepository: _CatalogRemote((token) async {
             catalogTokens.add(token);
             if (token == 'expired') {
               unauthorized.add('catalog');
@@ -166,7 +166,7 @@ void main() {
             }
             return _emptyCatalog;
           }),
-          store: _CatalogRepository(),
+          repository: _CatalogRepository(),
           sessionRepository: sessions,
           tokenRefresher: refresher,
         );

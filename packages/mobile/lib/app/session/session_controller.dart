@@ -23,7 +23,7 @@ class SessionController extends ChangeNotifier {
 
   /// Attempts a firm change makes when a token refresh keeps rotating the
   /// stored session between its read and its save.
-  static const _maxFirmChangeAttempts = 3;
+  static const _maxCompanyChangeAttempts = 3;
 
   final SessionRepository _sessionRepository;
   final List<void Function(String? companyId)> _companyFilters;
@@ -55,7 +55,7 @@ class SessionController extends ChangeNotifier {
     if (shown == null || shown.companyId == companyId) return;
     final generation = _generation;
 
-    for (var attempt = 0; attempt < _maxFirmChangeAttempts; attempt++) {
+    for (var attempt = 0; attempt < _maxCompanyChangeAttempts; attempt++) {
       final stored = await _sessionRepository.current();
       if (generation != _generation) return;
       if (stored == null || stored.userId != shown.userId) return;

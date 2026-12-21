@@ -99,7 +99,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       online: _sessionFlow.online,
       session: session,
       companies: deps.companies,
-      onFirmChanged: _sessionFlow.changeFirm,
+      onCompanyChanged: _sessionFlow.changeCompany,
       pendingSyncCount: deps.pendingSyncCount,
       rejectedSyncCount: deps.rejectedSyncCount,
       rejectedSyncViewModel: deps.rejectedSyncViewModel,

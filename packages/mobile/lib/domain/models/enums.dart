@@ -49,13 +49,6 @@ enum SyncOperation {
   delete,
 }
 
-enum SyncStatus {
-  pending,
-  processing,
-  done,
-  failed,
-}
-
 /// Roles de usuario.
 ///
 /// El backend envía el rol como texto plano (sin catálogo cerrado garantizado
