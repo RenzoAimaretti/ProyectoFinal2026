@@ -70,4 +70,49 @@ void main() {
 
     expect(taps, 1);
   });
+
+  group('H85 — trailing badge', () {
+    Future<void> pumpSized(
+      WidgetTester tester, {
+      required double width,
+      required double textScale,
+    }) async {
+      tester.view.physicalSize = Size(width, 640);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = textScale;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pumpTile(tester);
+    }
+
+    testWidgets('goes below the text on a small screen with large text', (
+      tester,
+    ) async {
+      await pumpSized(tester, width: 360, textScale: 1.3);
+
+      expect(
+        tester.getTopLeft(find.text('badge')).dy,
+        greaterThanOrEqualTo(
+          tester.getBottomLeft(find.text('Siembra · Lote 1')).dy,
+        ),
+      );
+    });
+
+    for (final (width, scale) in [(360.0, 1.0), (800.0, 1.3)]) {
+      testWidgets('stays at the right at $width dp and $scale text', (
+        tester,
+      ) async {
+        await pumpSized(tester, width: width, textScale: scale);
+
+        expect(
+          tester.getTopLeft(find.text('badge')).dx,
+          greaterThan(tester.getTopLeft(find.text('Pendiente')).dx),
+        );
+        expect(
+          tester.getTopLeft(find.text('badge')).dy,
+          lessThan(tester.getBottomLeft(find.text('Siembra · Lote 1')).dy),
+        );
+      });
+    }
+  });
 }

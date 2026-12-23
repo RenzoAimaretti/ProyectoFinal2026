@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/app/home/dashboard_view.dart';
 import 'package:mobile/app/home/weather_view_model.dart';
@@ -16,6 +19,8 @@ import 'package:mobile/data/services/system_clock.dart';
 import 'package:mobile/domain/models/catalogs.dart';
 import 'package:mobile/domain/models/session.dart';
 import 'package:mobile/domain/models/weather_reading.dart';
+import 'package:mobile/domain/models/enums.dart';
+import 'package:mobile/domain/models/task.dart';
 import 'package:mobile/domain/repositories/weather_repository.dart';
 import 'package:mobile/domain/usecases/add_photo_usecase.dart';
 import 'package:mobile/domain/usecases/create_daily_report_usecase.dart';
@@ -32,6 +37,8 @@ import 'package:mobile/domain/usecases/register_machine_usage_usecase.dart';
 import 'package:mobile/domain/usecases/retry_rejected_sync_usecase.dart';
 import 'package:mobile/domain/usecases/watch_rejected_sync_usecase.dart';
 import 'package:mobile/domain/validation/recipe_requirement.dart';
+import 'package:mobile/presentation/components/cards/list_item_tile.dart';
+import 'package:mobile/presentation/components/empty_state.dart';
 
 import '../../domain/usecases/fakes.dart';
 
@@ -102,6 +109,17 @@ class _TrackedReceptionForm extends ReceptionFormViewModel {
   }
 }
 
+/// The test font is too wide to tell whether a text fits: this loads the real
+/// ones.
+Future<void> loadAppFonts() async {
+  for (final family in ['Inter', 'Fraunces']) {
+    final font = File('assets/fonts/$family-Variable.ttf').readAsBytesSync();
+    await (FontLoader(family)
+          ..addFont(Future.value(ByteData.sublistView(font))))
+        .load();
+  }
+}
+
 void main() {
   late List<String> companyChanges;
 
@@ -113,6 +131,7 @@ void main() {
     List<Company>? companies,
     Stream<bool>? online,
     Size size = const Size(800, 1280),
+    List<Task> tasks = const [],
     ReceptionFormViewModel Function({required String operatorId})?
     newReceptionForm,
     MachineUsageFormViewModel Function({
@@ -122,6 +141,7 @@ void main() {
     newUsageForm,
   }) async {
     final taskReader = FakeTaskReader();
+    tasks.forEach(taskReader.seed);
     final reportRepository = FakeDailyReportRepository();
     final receptionRepository = FakeReceptionRepository();
     final activityRepository = FakeMachineActivityRepository();
@@ -571,5 +591,100 @@ void main() {
         expect(find.text('No tenés tareas asignadas'), findsOneWidget);
       });
     }
+  });
+
+  testWidgets('H82: the "+" button has a name for screen readers', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await pumpDashboard(tester);
+
+    expect(find.byTooltip('Agregar'), findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets('H85: tab labels stay in one line on a small screen with large '
+      'text', (tester) async {
+    await loadAppFonts();
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await pumpDashboard(tester, size: const Size(360, 640));
+
+    Finder label(String text) => find.descendant(
+      of: find.byType(NavigationBar),
+      matching: find.text(text),
+    );
+    expect(
+      tester.getSize(label('Recepciones')).height,
+      tester.getSize(label('Tareas')).height,
+    );
+  });
+
+  group('H87 — the "+" button covers nothing', () {
+    Rect fab(WidgetTester tester) =>
+        tester.getRect(find.byType(FloatingActionButton));
+
+    for (final scale in [1.0, 1.3]) {
+      testWidgets('no empty-list text on a small screen at $scale text', (
+        tester,
+      ) async {
+        await loadAppFonts();
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await pumpDashboard(tester, size: const Size(360, 640));
+        await tester.pumpAndSettle();
+
+        for (final tab in ['Tareas', 'Partes', 'Recepciones', 'Maquinaria']) {
+          await tester.tap(
+            find.descendant(
+              of: find.byType(NavigationBar),
+              matching: find.text(tab),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          final texts = find.descendant(
+            of: find.byType(EmptyState),
+            matching: find.byType(Text),
+          );
+          expect(texts, findsWidgets, reason: tab);
+          for (var i = 0; i < texts.evaluate().length; i++) {
+            expect(
+              tester.getRect(texts.at(i)).overlaps(fab(tester)),
+              isFalse,
+              reason: '$tab: ${tester.widget<Text>(texts.at(i)).data}',
+            );
+          }
+        }
+      });
+    }
+
+    testWidgets('nor the last row once the list is scrolled to its end', (
+      tester,
+    ) async {
+      await pumpDashboard(
+        tester,
+        tasks: [
+          for (var i = 0; i < 20; i++)
+            Task(
+              id: 'task-$i',
+              lotId: 'lot-$i',
+              laborTypeId: 'labor-1',
+              status: TaskStatus.pending,
+              lotName: 'Lote $i',
+              laborTypeName: 'Siembra',
+            ),
+        ],
+      );
+      await tester.pumpAndSettle();
+
+      await tester.drag(find.byType(ListItemTile).first, const Offset(0, -5000));
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.getRect(find.byType(ListItemTile).last).overlaps(fab(tester)),
+        isFalse,
+      );
+    });
   });
 }

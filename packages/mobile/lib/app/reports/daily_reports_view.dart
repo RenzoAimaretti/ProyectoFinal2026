@@ -8,6 +8,7 @@ import '../../presentation/components/badges/sync_rejected_badge.dart';
 import '../../presentation/components/empty_state.dart';
 import 'daily_reports_view_model.dart';
 import '../../presentation/components/cards/list_item_tile.dart';
+import '../common/fab_clearance.dart';
 import '../common/date_text.dart';
 import '../common/decimal_format.dart';
 import '../sync/rejected_ids_builder.dart';
@@ -46,6 +47,7 @@ class DailyReportsView extends StatelessWidget {
             final reports = snapshot.data ?? const <DailyReportSummary>[];
             if (reports.isEmpty) {
               return const EmptyState(
+                bottomInset: fabClearance,
                 icon: Icons.assignment_outlined,
                 title: 'Aún no hay partes diarios',
                 subtitle: 'Tocá el botón + para cargar tu primer parte.',
@@ -55,7 +57,7 @@ class DailyReportsView extends StatelessWidget {
             return RejectedIdsBuilder(
               rejectedIds: rejectedIds,
               builder: (context, rejected) => ListView.separated(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, fabClearance),
                 itemCount: reports.length,
                 separatorBuilder: (_, __) => const SizedBox(height: 8),
                 itemBuilder: (context, index) => _DailyReportTile(

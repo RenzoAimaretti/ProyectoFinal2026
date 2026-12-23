@@ -8,6 +8,7 @@ import '../../presentation/components/badges/sync_rejected_badge.dart';
 import '../../presentation/components/empty_state.dart';
 import 'receptions_view_model.dart';
 import '../../presentation/components/cards/list_item_tile.dart';
+import '../common/fab_clearance.dart';
 import '../common/date_text.dart';
 import '../sync/rejected_ids_builder.dart';
 
@@ -37,6 +38,7 @@ class ReceptionsView extends StatelessWidget {
         final receptions = snapshot.data ?? const <ReceptionSummary>[];
         if (receptions.isEmpty) {
           return const EmptyState(
+            bottomInset: fabClearance,
             icon: Icons.inventory_2_outlined,
             title: 'Aún no hay recepciones',
             subtitle: 'Tocá el botón + para registrar una recepción.',
@@ -46,7 +48,7 @@ class ReceptionsView extends StatelessWidget {
         return RejectedIdsBuilder(
           rejectedIds: rejectedIds,
           builder: (context, rejected) => ListView.separated(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, fabClearance),
             itemCount: receptions.length,
             separatorBuilder: (_, __) => const SizedBox(height: 8),
             itemBuilder: (context, index) => _ReceptionTile(

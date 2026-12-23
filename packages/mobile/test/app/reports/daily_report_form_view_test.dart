@@ -664,4 +664,58 @@ void main() {
       expect(find.text(decimalCommaMessage), findsOneWidget);
     });
   });
+
+  group('H84 — small screen', () {
+    Future<void> pumpSmall(WidgetTester tester, {required bool keyboard}) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1;
+      if (keyboard) {
+        tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      }
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpWidget(_buildTestable(viewModel, task));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('the focused number field is fully visible with the keyboard '
+        'open', (tester) async {
+      await pumpSmall(tester, keyboard: false);
+      expect(find.text('Tarea'), findsOneWidget);
+
+      await tester.showKeyboard(_numberField('Hectáreas'));
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await tester.pumpAndSettle();
+
+      // The task summary steps aside, the step indicator stays.
+      expect(find.text('Tarea'), findsNothing);
+      final field = tester.getRect(_numberField('Hectáreas'));
+      final stepper = tester.getRect(find.byType(WizardStepper));
+      expect(field.top, greaterThanOrEqualTo(stepper.bottom));
+      expect(field.bottom, lessThanOrEqualTo(640 - 300));
+
+      // Hiding it must not drop the focus or what is typed.
+      tester.testTextInput.enterText('12,5');
+      await tester.pumpAndSettle();
+      expect(find.text('12,5'), findsOneWidget);
+
+      tester.view.viewInsets = FakeViewPadding.zero;
+      await tester.pumpAndSettle();
+      expect(find.text('Tarea'), findsOneWidget);
+      expect(find.text('12,5'), findsOneWidget);
+    });
+
+    testWidgets('on a normal screen the task summary stays with the keyboard '
+        'open', (tester) async {
+      tester.view.physicalSize = const Size(411, 914);
+      tester.view.devicePixelRatio = 1;
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(_buildTestable(viewModel, task));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Tarea'), findsOneWidget);
+    });
+  });
 }
