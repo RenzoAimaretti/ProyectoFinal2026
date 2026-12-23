@@ -15,7 +15,7 @@ void main() {
     id: 'task-1',
     lotId: 'lot-1',
     laborTypeId: 'labor-1',
-    status: TaskStatus.PENDING,
+    status: TaskStatus.pending,
     lotName: 'Lote N°1',
   );
 

@@ -37,7 +37,7 @@ void main() {
       expect(result.user.id, 'user-123');
       expect(result.user.email, 'admin@firma.com');
       expect(result.user.role, 'ADMIN');
-      expect(result.user.firmaId, 'company-123');
+      expect(result.user.companyId, 'company-123');
     });
 
     test('login fallido (HTTP 401) debe lanzar AuthException', () async {

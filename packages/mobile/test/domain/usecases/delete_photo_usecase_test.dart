@@ -21,7 +21,7 @@ void main() {
     // Precondición: foto con id.
     const photo = Photo(
       id: 'photo-1',
-      entityType: PhotoEntityType.DAILY_REPORT,
+      entityType: PhotoEntityType.dailyReport,
       entityId: 'dr-1',
       localPath: '/app-docs/photo.jpg',
     );
@@ -33,7 +33,7 @@ void main() {
 
   test('foto sin id → DomainException', () {
     const photo = Photo(
-      entityType: PhotoEntityType.RECEPTION,
+      entityType: PhotoEntityType.reception,
       entityId: 'rec-1',
       localPath: '/tmp/photo.jpg',
     );

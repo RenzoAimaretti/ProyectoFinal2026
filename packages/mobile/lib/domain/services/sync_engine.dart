@@ -3,7 +3,7 @@ import 'dart:async';
 import '../errors.dart';
 import '../models/sync_queue_item.dart';
 import '../repositories/sync_queue_repository.dart';
-import 'sync_delay_port.dart';
+import 'sync_delayer.dart';
 import 'sync_entity_handler.dart';
 
 /// Política de backoff exponencial (design §2.2).
@@ -50,18 +50,18 @@ class SyncBackoffPolicy {
 /// built in the composition root (`lib/composition/app_dependencies.dart`).
 class SyncEngine {
   SyncEngine({
-    required SyncQueuePort queue,
+    required SyncQueueRepository queue,
     required Map<String, SyncEntityHandler> handlers,
-    required SyncDelayPort delayer,
+    required SyncDelayer delayer,
     SyncBackoffPolicy backoff = const SyncBackoffPolicy(),
   })  : _queue = queue,
         _handlers = handlers,
         _delayer = delayer,
         _backoff = backoff;
 
-  final SyncQueuePort _queue;
+  final SyncQueueRepository _queue;
   final Map<String, SyncEntityHandler> _handlers;
-  final SyncDelayPort _delayer;
+  final SyncDelayer _delayer;
   final SyncBackoffPolicy _backoff;
 
   bool _running = false;

@@ -30,7 +30,7 @@ void main() {
     id: 'rec-1',
     clientId: 'client-1',
     date: DateTime.utc(2026, 6, 15, 10),
-    status: ReceptionStatus.PENDING_VALIDATION,
+    status: ReceptionStatus.pendingValidation,
   );
   const items = [
     ReceptionItem(inputId: 'input-1', quantity: 100, unit: 'L'),

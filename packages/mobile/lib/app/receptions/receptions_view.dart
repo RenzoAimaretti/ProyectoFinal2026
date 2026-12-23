@@ -105,19 +105,19 @@ class _ReceptionTile extends StatelessWidget {
 
   StatusBadge _statusBadge(ReceptionStatus status) {
     switch (status) {
-      case ReceptionStatus.VALIDATED:
+      case ReceptionStatus.validated:
         return StatusBadge(
           label: 'Validada',
           tone: (p) => p.approved,
           icon: Icons.check_circle,
         );
-      case ReceptionStatus.REJECTED:
+      case ReceptionStatus.rejected:
         return StatusBadge(
           label: 'Rechazada',
           tone: (p) => p.rejected,
           icon: Icons.cancel,
         );
-      case ReceptionStatus.PENDING_VALIDATION:
+      case ReceptionStatus.pendingValidation:
         return StatusBadge.fromType(StatusType.pending);
     }
   }

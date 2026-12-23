@@ -51,30 +51,6 @@ class Client {
   final bool deleted;
 }
 
-class Farm {
-  const Farm({
-    required this.id,
-    required this.clientId,
-    required this.name,
-    this.location,
-    required this.surface,
-    required this.createdAt,
-    required this.updatedAt,
-    required this.version,
-    required this.deleted,
-  });
-
-  final String id;
-  final String clientId;
-  final String name;
-  final String? location;
-  final double surface;
-  final DateTime createdAt;
-  final DateTime updatedAt;
-  final int version;
-  final bool deleted;
-}
-
 class Lot {
   const Lot({
     required this.id,
@@ -115,26 +91,6 @@ class LaborType {
   final String id;
   final String name;
   final String? description;
-  final DateTime createdAt;
-  final DateTime updatedAt;
-  final int version;
-  final bool deleted;
-}
-
-class InputCategory {
-  const InputCategory({
-    required this.id,
-    required this.name,
-    required this.active,
-    required this.createdAt,
-    required this.updatedAt,
-    required this.version,
-    required this.deleted,
-  });
-
-  final String id;
-  final String name;
-  final bool active;
   final DateTime createdAt;
   final DateTime updatedAt;
   final int version;

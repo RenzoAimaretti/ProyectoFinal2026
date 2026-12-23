@@ -29,7 +29,7 @@ class DailyReportSummaryRow {
 @DriftAccessor(tables: [DailyReports, DailyReportItems])
 class DailyReportsDao extends DatabaseAccessor<AppDatabase>
     with _$DailyReportsDaoMixin {
-  DailyReportsDao(AppDatabase db) : super(db);
+  DailyReportsDao(super.db);
 
 
   Stream<List<DailyReport>> watchByFilter({

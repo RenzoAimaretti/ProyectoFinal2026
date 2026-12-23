@@ -4,7 +4,7 @@ import 'package:http/http.dart' as http;
 import '../../core/config/api_config.dart';
 import '../../domain/errors.dart';
 import '../../domain/models/field_catalog.dart';
-import '../../domain/repositories/field_catalog_source.dart';
+import '../../domain/repositories/field_catalog_remote_repository.dart';
 import '../models/field_catalog_decoder.dart';
 import 'api_response_errors.dart';
 import 'resilient_http_client.dart';
@@ -14,7 +14,7 @@ import 'resilient_http_client.dart';
 /// La respuesta es una foto autoritativa que la caché local reconcilia, así que
 /// una respuesta sin alguna colección se rechaza en lugar de interpretarse como
 /// "vacía" (eso borraría datos locales).
-class FieldCatalogApiService implements FieldCatalogSource {
+class FieldCatalogApiService implements FieldCatalogRemoteRepository {
   FieldCatalogApiService({http.Client? client, String? baseUrl})
       : _ownsClient = client == null,
         _client = client ?? ResilientHttpClient(),

@@ -6,11 +6,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:mobile/app/auth/login_view_model.dart';
-import 'package:mobile/data/repositories/daily_report_sync_handler.dart';
 import 'package:mobile/data/repositories/drift_daily_report_repository.dart';
 import 'package:mobile/data/repositories/drift_session_repository.dart';
-import 'package:mobile/data/repositories/drift_sync_queue_store.dart';
-import 'package:mobile/data/repositories/token_refresher.dart';
+import 'package:mobile/data/repositories/drift_sync_queue_repository.dart';
+import 'package:mobile/data/sync/daily_report_sync_handler.dart';
+import 'package:mobile/data/sync/token_refresher.dart';
 import 'package:mobile/data/services/app_database.dart'
     hide DailyReport, DailyReportItem;
 import 'package:mobile/data/services/auth_api_service.dart';
@@ -20,7 +20,7 @@ import 'package:mobile/domain/models/enums.dart';
 import 'package:mobile/domain/models/session.dart';
 import 'package:mobile/domain/repositories/daily_report_remote_repository.dart';
 import 'package:mobile/domain/repositories/session_repository.dart';
-import 'package:mobile/domain/services/sync_delay_port.dart';
+import 'package:mobile/domain/services/sync_delayer.dart';
 import 'package:mobile/domain/services/sync_engine.dart';
 import 'package:mobile/domain/usecases/demo_login_usecase.dart';
 import 'package:mobile/domain/usecases/login_usecase.dart';
@@ -62,7 +62,7 @@ void main() {
         date: DateTime(2026, 6, day),
         hectares: 1,
         hours: 1,
-        status: DailyReportStatus.PENDING_APPROVAL,
+        status: DailyReportStatus.pendingApproval,
       );
 
   Session session() => Session(
@@ -89,7 +89,7 @@ void main() {
           AuthApiService(client: authClient, baseUrl: 'http://t'), sessions),
     );
     return SyncEngine(
-      queue: DriftSyncQueueStore(db),
+      queue: DriftSyncQueueRepository(db),
       handlers: {'DAILY_REPORT': handler},
       delayer: delayer,
     );
@@ -321,7 +321,7 @@ void main() {
   });
 }
 
-class _Delayer implements SyncDelayPort {
+class _Delayer implements SyncDelayer {
   final List<Duration> delays = [];
   @override
   Future<void> delay(Duration d) async => delays.add(d);

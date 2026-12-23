@@ -8,7 +8,7 @@ part 'input_categories_dao.g.dart';
 @DriftAccessor(tables: [InputCategories])
 class InputCategoriesDao extends DatabaseAccessor<AppDatabase>
     with _$InputCategoriesDaoMixin {
-  InputCategoriesDao(AppDatabase db) : super(db);
+  InputCategoriesDao(super.db);
 
   Stream<List<InputCategory>> watchAll() =>
       (select(inputCategories)

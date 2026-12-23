@@ -32,7 +32,6 @@ class SessionFlow extends ChangeNotifier {
     required Stream<int> queuedSyncRows,
     required Stream<bool> connectivityChanges,
     required Future<bool> Function() checkOnline,
-    List<void Function(String userId)> operatorTargets = const [],
     List<void Function()> logoutResets = const [],
   }) : _sessionController = sessionController,
        _restoreSessionUseCase = restoreSessionUseCase,
@@ -42,7 +41,6 @@ class SessionFlow extends ChangeNotifier {
        _queuedSyncRows = queuedSyncRows,
        _connectivityChanges = connectivityChanges,
        _checkOnline = checkOnline,
-       _operatorTargets = List.unmodifiable(operatorTargets),
        _logoutResets = List.unmodifiable(logoutResets) {
     _sessionController.addListener(_onSessionChanged);
   }
@@ -55,10 +53,6 @@ class SessionFlow extends ChangeNotifier {
   final Stream<int> _queuedSyncRows;
   final Stream<bool> _connectivityChanges;
   final Future<bool> Function() _checkOnline;
-
-  /// Callbacks told the operator of each new session. Forms no longer need
-  /// it: each form screen builds its own view model with the operator (H50).
-  final List<void Function(String userId)> _operatorTargets;
 
   /// State that must not reach the next user (weather card, login form); run
   /// after a successful logout, before the session is dropped.
@@ -122,8 +116,8 @@ class SessionFlow extends ChangeNotifier {
   /// Global firm change (after login): stores `Session.companyId` on the
   /// stored session (H64) and refreshes the lists filtered by firm (H42). Best
   /// effort, it never blocks the UI.
-  void changeFirm(String companyId) {
-    unawaited(_changeFirm(companyId));
+  void changeCompany(String companyId) {
+    unawaited(_changeCompany(companyId));
   }
 
   /// Logout (CUU00). With unconfirmed pending rows the use case throws
@@ -198,12 +192,9 @@ class SessionFlow extends ChangeNotifier {
 
   void _adopt(Session session) {
     _sessionController.adopt(session);
-    for (final setOperator in _operatorTargets) {
-      setOperator(session.userId);
-    }
   }
 
-  Future<void> _changeFirm(String companyId) async {
+  Future<void> _changeCompany(String companyId) async {
     try {
       await _sessionController.changeCompany(companyId);
     } catch (e, stack) {

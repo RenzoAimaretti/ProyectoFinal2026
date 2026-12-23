@@ -6,9 +6,9 @@ import '../../domain/repositories/sync_queue_repository.dart';
 import '../models/enum_converters.dart';
 import '../services/app_database.dart';
 
-/// Implementación drift del puerto [SyncQueuePort] (outbox, Sprint 2).
-class DriftSyncQueueStore implements SyncQueuePort {
-  DriftSyncQueueStore(this._db);
+/// Implementación drift del puerto [SyncQueueRepository] (outbox, Sprint 2).
+class DriftSyncQueueRepository implements SyncQueueRepository {
+  DriftSyncQueueRepository(this._db);
 
   final AppDatabase _db;
 
@@ -22,7 +22,7 @@ class DriftSyncQueueStore implements SyncQueuePort {
       limit: limit,
       entities: entities,
       operations: operations?.map(
-        (entity, ops) => MapEntry(entity, {for (final op in ops) op.name}),
+        (entity, ops) => MapEntry(entity, {for (final op in ops) syncOperationToText(op)}),
       ),
     );
     return rows.map(_toItem).toList();

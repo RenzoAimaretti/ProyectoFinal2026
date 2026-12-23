@@ -6,7 +6,7 @@ import '../../domain/models/machine_usage.dart' as domain;
 import '../../domain/repositories/machine_usage_repository.dart';
 import '../models/machine_usage_mapper.dart';
 import '../services/app_database.dart';
-import 'sync_queue_writer.dart';
+import '../sync/sync_queue_writer.dart';
 
 /// Persistencia de usos de maquinaria por tarea (CUU08, R021) en drift.
 ///

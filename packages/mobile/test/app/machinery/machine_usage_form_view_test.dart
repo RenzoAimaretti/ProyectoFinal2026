@@ -41,7 +41,7 @@ void main() {
         id: 'task-long-identifier',
         lotId: 'lot-1',
         laborTypeId: 'labor-1',
-        status: TaskStatus.IN_PROGRESS,
+        status: TaskStatus.inProgress,
       ));
     final lots = FakeLotReader()
       ..seed(Lot(
@@ -95,12 +95,12 @@ void main() {
         id: 'task-1',
         lotId: 'lot-1',
         laborTypeId: 'labor-1',
-        status: TaskStatus.IN_PROGRESS,
+        status: TaskStatus.inProgress,
       ));
     final machines = FakeMachineReader()
       ..seed(Machine(
         id: 'machine-1', companyId: 'company-1', name: 'Tractor',
-        status: MachineStatus.ACTIVE, createdAt: now, updatedAt: now,
+        status: MachineStatus.active, createdAt: now, updatedAt: now,
         version: 1, deleted: false,
       ));
     repository ??= FakeMachineUsageRepository();
@@ -431,7 +431,7 @@ void main() {
           id: 'task-1',
           lotId: 'lot-1',
           laborTypeId: 'labor-1',
-          status: TaskStatus.IN_PROGRESS,
+          status: TaskStatus.inProgress,
         ));
       final reader = FakeMachineReader();
       machines.forEach(reader.seed);
@@ -458,7 +458,7 @@ void main() {
       await pumpWith(tester, companyId: 'company-2', machines: [
         Machine(
           id: 'machine-1', companyId: 'company-1', name: 'Tractor',
-          status: MachineStatus.ACTIVE, createdAt: now, updatedAt: now,
+          status: MachineStatus.active, createdAt: now, updatedAt: now,
           version: 1, deleted: false,
         ),
       ]);
@@ -484,7 +484,7 @@ void main() {
       await pumpWith(tester, companyId: 'company-1', machines: [
         Machine(
           id: 'machine-1', companyId: 'company-1', name: 'Tractor',
-          status: MachineStatus.ACTIVE, createdAt: now, updatedAt: now,
+          status: MachineStatus.active, createdAt: now, updatedAt: now,
           version: 1, deleted: false,
         ),
       ]);

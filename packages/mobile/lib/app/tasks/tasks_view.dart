@@ -205,21 +205,21 @@ class _TaskTile extends StatelessWidget {
 /// Badge de estado para la fila de tarea.
 StatusBadge _statusBadge(TaskStatus status) {
   switch (status) {
-    case TaskStatus.PENDING:
+    case TaskStatus.pending:
       return StatusBadge.fromType(StatusType.pending);
-    case TaskStatus.IN_PROGRESS:
+    case TaskStatus.inProgress:
       return StatusBadge(
         label: 'En curso',
         tone: (p) => p.taskInProgress,
         icon: Icons.play_arrow,
       );
-    case TaskStatus.COMPLETED:
+    case TaskStatus.completed:
       return StatusBadge(
         label: 'Completada',
         tone: (p) => p.taskCompleted,
         icon: Icons.check_circle,
       );
-    case TaskStatus.CANCELLED:
+    case TaskStatus.cancelled:
       return StatusBadge(
         label: 'Cancelada',
         tone: (p) => p.taskCancelled,

@@ -8,7 +8,7 @@ part 'labor_types_dao.g.dart';
 @DriftAccessor(tables: [LaborTypes])
 class LaborTypesDao extends DatabaseAccessor<AppDatabase>
     with _$LaborTypesDaoMixin {
-  LaborTypesDao(AppDatabase db) : super(db);
+  LaborTypesDao(super.db);
 
   Stream<List<LaborType>> watchAll() {
     return (select(laborTypes)..orderBy([(t) => OrderingTerm.asc(t.name)]))

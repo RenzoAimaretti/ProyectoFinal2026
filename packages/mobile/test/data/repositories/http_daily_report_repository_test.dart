@@ -30,7 +30,7 @@ DailyReport _report({String? id = 'report-1'}) => DailyReport(
   date: DateTime(2026, 3, 15),
   hectares: 12.5,
   hours: 7.25,
-  status: DailyReportStatus.PENDING_APPROVAL,
+  status: DailyReportStatus.pendingApproval,
 );
 
 const _items = [

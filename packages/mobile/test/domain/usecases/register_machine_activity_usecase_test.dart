@@ -25,7 +25,7 @@ void main() {
     await sut.execute(
       MachineActivity(
         machineId: 'm-1',
-        type: MachineActivityType.FUEL,
+        type: MachineActivityType.fuel,
         date: today,
         liters: 50.0,
         companyId: 'company-1',
@@ -41,7 +41,7 @@ void main() {
     test('válido: litros > 0 + companyId', () async {
       await sut.execute(MachineActivity(
         machineId: 'm-1',
-        type: MachineActivityType.FUEL,
+        type: MachineActivityType.fuel,
         date: today,
         liters: 50.0,
         companyId: 'company-1',
@@ -54,7 +54,7 @@ void main() {
       expect(
         () => sut.execute(MachineActivity(
           machineId: 'm-1',
-          type: MachineActivityType.FUEL,
+          type: MachineActivityType.fuel,
           date: today,
           liters: 50.0,
           companyId: null,
@@ -67,7 +67,7 @@ void main() {
       expect(
         () => sut.execute(MachineActivity(
           machineId: 'm-1',
-          type: MachineActivityType.FUEL,
+          type: MachineActivityType.fuel,
           date: today,
           liters: 0,
           companyId: 'company-1',
@@ -81,7 +81,7 @@ void main() {
     test('válido: costo > 0 + descripción', () async {
       await sut.execute(MachineActivity(
         machineId: 'm-1',
-        type: MachineActivityType.MAINTENANCE,
+        type: MachineActivityType.maintenance,
         date: today,
         cost: 1500.0,
         spareParts: 'Cambio de filtros',
@@ -92,7 +92,7 @@ void main() {
       expect(
         () => sut.execute(MachineActivity(
           machineId: 'm-1',
-          type: MachineActivityType.MAINTENANCE,
+          type: MachineActivityType.maintenance,
           date: today,
           cost: 1500.0,
           spareParts: null,
@@ -105,7 +105,7 @@ void main() {
       expect(
         () => sut.execute(MachineActivity(
           machineId: 'm-1',
-          type: MachineActivityType.MAINTENANCE,
+          type: MachineActivityType.maintenance,
           date: today,
           cost: 0,
           spareParts: 'Algo',
@@ -119,7 +119,7 @@ void main() {
     test('válido: costo > 0 + descripción', () async {
       await sut.execute(MachineActivity(
         machineId: 'm-1',
-        type: MachineActivityType.REPAIR,
+        type: MachineActivityType.repair,
         date: today,
         cost: 5000.0,
         spareParts: 'Reparación del motor',
@@ -131,7 +131,7 @@ void main() {
     test('válido: horas > 0 + hectáreas > 0', () async {
       await sut.execute(MachineActivity(
         machineId: 'm-1',
-        type: MachineActivityType.FIELD_USAGE,
+        type: MachineActivityType.fieldUsage,
         date: today,
         usageHours: 8.0,
         hectares: 50.0,
@@ -142,7 +142,7 @@ void main() {
       expect(
         () => sut.execute(MachineActivity(
           machineId: 'm-1',
-          type: MachineActivityType.FIELD_USAGE,
+          type: MachineActivityType.fieldUsage,
           date: today,
           usageHours: 0,
           hectares: 50.0,
@@ -155,7 +155,7 @@ void main() {
       expect(
         () => sut.execute(MachineActivity(
           machineId: 'm-1',
-          type: MachineActivityType.FIELD_USAGE,
+          type: MachineActivityType.fieldUsage,
           date: today,
           usageHours: 8.0,
           hectares: 0,
@@ -171,7 +171,7 @@ void main() {
       expect(
         () => sut.execute(MachineActivity(
           machineId: 'm-1',
-          type: MachineActivityType.FUEL,
+          type: MachineActivityType.fuel,
           date: futureDate,
           liters: 50.0,
           companyId: 'company-1',
@@ -188,7 +188,7 @@ void main() {
       // The clock says 10:00; the activity is dated today at 18:00.
       await sut.execute(MachineActivity(
         machineId: 'm-1',
-        type: MachineActivityType.FUEL,
+        type: MachineActivityType.fuel,
         date: DateTime(2026, 6, 15, 18),
         liters: 50.0,
         companyId: 'company-1',
@@ -206,7 +206,7 @@ void main() {
       expect(
         () => clocked.execute(MachineActivity(
           machineId: 'm-1',
-          type: MachineActivityType.FUEL,
+          type: MachineActivityType.fuel,
           date: DateTime(2020, 1, 2),
           liters: 50.0,
           companyId: 'company-1',

@@ -23,8 +23,8 @@ void main() {
         laborTypes: [(id: 'labor-1', name: 'Pulverización')],
         machines: [],
         tasks: [
-          (id: 'task-1', lotId: 'lot-1', laborTypeId: 'labor-1', status: TaskStatus.IN_PROGRESS, operatorIds: ['op-1']),
-          (id: 'task-2', lotId: 'lot-1', laborTypeId: 'labor-1', status: TaskStatus.PENDING, operatorIds: []),
+          (id: 'task-1', lotId: 'lot-1', laborTypeId: 'labor-1', status: TaskStatus.inProgress, operatorIds: ['op-1']),
+          (id: 'task-2', lotId: 'lot-1', laborTypeId: 'labor-1', status: TaskStatus.pending, operatorIds: []),
         ],
       ),
     );
@@ -53,7 +53,7 @@ void main() {
 
     expect(task!.lotId, 'lot-1');
     expect(task.laborTypeId, 'labor-1');
-    expect(task.status, TaskStatus.IN_PROGRESS);
+    expect(task.status, TaskStatus.inProgress);
     expect(task.lotName, 'Lote N°4');
     expect(task.laborTypeName, 'Pulverización');
   });

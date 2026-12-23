@@ -25,7 +25,7 @@ class ReceptionSummaryRow {
 @DriftAccessor(tables: [Receptions])
 class ReceptionsDao extends DatabaseAccessor<AppDatabase>
     with _$ReceptionsDaoMixin {
-  ReceptionsDao(AppDatabase db) : super(db);
+  ReceptionsDao(super.db);
 
   Stream<List<Reception>> watchAll() {
     return (select(receptions)

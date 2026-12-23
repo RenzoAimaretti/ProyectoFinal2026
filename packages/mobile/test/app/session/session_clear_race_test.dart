@@ -9,9 +9,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:mobile/data/repositories/drift_session_repository.dart';
-import 'package:mobile/data/repositories/token_refresher.dart';
 import 'package:mobile/data/services/app_database.dart';
 import 'package:mobile/data/services/auth_api_service.dart';
+import 'package:mobile/data/sync/token_refresher.dart';
 import 'package:mobile/domain/errors.dart';
 import 'package:mobile/domain/models/session.dart';
 

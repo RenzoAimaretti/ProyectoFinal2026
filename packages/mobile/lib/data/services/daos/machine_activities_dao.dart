@@ -25,7 +25,7 @@ class MachineActivitySummaryRow {
 @DriftAccessor(tables: [MachineActivities])
 class MachineActivitiesDao extends DatabaseAccessor<AppDatabase>
     with _$MachineActivitiesDaoMixin {
-  MachineActivitiesDao(AppDatabase db) : super(db);
+  MachineActivitiesDao(super.db);
 
   Stream<List<MachineActivity>> watchByMachine(
     String machineId, {

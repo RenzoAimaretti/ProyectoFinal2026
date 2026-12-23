@@ -10,7 +10,7 @@ import 'package:mobile/domain/models/session.dart';
 import 'package:mobile/domain/models/weather_reading.dart';
 import 'package:mobile/domain/repositories/access_token_refresher.dart';
 import 'package:mobile/domain/repositories/session_repository.dart';
-import 'package:mobile/domain/repositories/weather_repository.dart';
+import 'package:mobile/domain/repositories/weather_cache_repository.dart';
 
 /// 10.8 — `HttpWeatherRepository`: token desde la sesión + persistencia local.
 class _FakeSessionRepository implements SessionRepository {
@@ -70,7 +70,7 @@ class _FakeRefresher implements AccessTokenRefresher {
   }
 }
 
-class _FakeStore implements WeatherReadingStore {
+class _FakeWeatherCache implements WeatherCacheRepository {
   WeatherReading? stored;
   int saves = 0;
 
@@ -99,12 +99,12 @@ String _body() => jsonEncode({
 
 void main() {
   late _FakeSessionRepository sessions;
-  late _FakeStore store;
+  late _FakeWeatherCache store;
   late _FakeRefresher refresher;
 
   setUp(() {
     sessions = _FakeSessionRepository();
-    store = _FakeStore();
+    store = _FakeWeatherCache();
     refresher = _FakeRefresher();
   });
 

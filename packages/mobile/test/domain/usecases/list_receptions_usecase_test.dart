@@ -14,7 +14,7 @@ void main() {
     sut = ListReceptionsUseCase(receptionRepo);
   });
 
-  Reception newReception({ReceptionStatus status = ReceptionStatus.PENDING_VALIDATION}) =>
+  Reception newReception({ReceptionStatus status = ReceptionStatus.pendingValidation}) =>
       Reception(
         clientId: 'client-1',
         date: DateTime(2026, 6, 15),
@@ -24,7 +24,7 @@ void main() {
   test('execute devuelve todas las recepciones (watchAll)', () async {
     await receptionRepo.create(newReception(), []);
     await receptionRepo.create(
-      newReception(status: ReceptionStatus.VALIDATED),
+      newReception(status: ReceptionStatus.validated),
       [],
     );
 

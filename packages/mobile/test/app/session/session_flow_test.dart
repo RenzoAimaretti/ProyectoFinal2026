@@ -99,7 +99,6 @@ void main() {
     queuedSyncRows: queuedRows.stream,
     connectivityChanges: connectivity.stream,
     checkOnline: () => checkOnline(),
-    operatorTargets: [(userId) => events.add('operator:$userId')],
     logoutResets: [
       () => events.add('reset weather'),
       () => events.add('reset login'),
@@ -144,7 +143,7 @@ void main() {
       expect(catalog.calls, 0);
     });
 
-    test('a stored session is shown, sets the operator, syncs and refreshes '
+    test('a stored session is shown, filters by its firm, syncs and refreshes '
         'the catalog', () async {
       var notifications = 0;
       flow.addListener(() => notifications++);
@@ -156,7 +155,7 @@ void main() {
       expect(flow.restoring, isFalse);
       expect(flow.session?.userId, 'op-1');
       expect(companyFilter, ['firm-1']);
-      expect(events, ['operator:op-1']);
+      expect(events, isEmpty);
       expect(engine.cycles, 1);
       expect(catalog.calls, 1);
       expect(notifications, greaterThanOrEqualTo(1));
@@ -257,13 +256,13 @@ void main() {
       catalog.calls = 0;
     });
 
-    test('a login shows the session, sets the operator, syncs and refreshes '
+    test('a login shows the session, filters by its firm, syncs and refreshes '
         'the catalog', () async {
       flow.loginSucceeded(_session(companyId: 'firm-2'));
       await settle();
 
       expect(flow.session?.companyId, 'firm-2');
-      expect(events.last, 'operator:op-1');
+      expect(companyFilter.last, 'firm-2');
       expect(engine.cycles, 1);
       expect(catalog.calls, 1);
     });
@@ -343,7 +342,7 @@ void main() {
       await sessions.save(stored);
       flow.loginSucceeded(stored);
 
-      flow.changeFirm('firm-2');
+      flow.changeCompany('firm-2');
       await settle();
 
       expect(flow.session?.companyId, 'firm-2');
@@ -358,7 +357,7 @@ void main() {
       );
       flow = build()..loginSucceeded(_session(companyId: 'firm-1'));
 
-      flow.changeFirm('firm-2');
+      flow.changeCompany('firm-2');
       await settle();
 
       expect(flow.session?.companyId, 'firm-1');

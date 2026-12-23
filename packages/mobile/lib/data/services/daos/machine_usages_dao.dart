@@ -9,7 +9,7 @@ part 'machine_usages_dao.g.dart';
 @DriftAccessor(tables: [MachineUsages])
 class MachineUsagesDao extends DatabaseAccessor<AppDatabase>
     with _$MachineUsagesDaoMixin {
-  MachineUsagesDao(AppDatabase db) : super(db);
+  MachineUsagesDao(super.db);
 
   Stream<List<MachineUsage>> watchByTask(String taskId) {
     return (select(machineUsages)

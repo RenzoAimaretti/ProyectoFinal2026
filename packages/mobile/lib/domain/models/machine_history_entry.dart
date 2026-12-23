@@ -15,7 +15,8 @@ class MachineHistoryEntry {
   final String machineName;
   final DateTime date;
 
-  /// Null only for task-linked usage; legacy FIELD_USAGE retains its label.
+  /// Null only for task-linked usage; legacy
+  /// [MachineActivityType.fieldUsage] retains its label.
   final MachineActivityType? type;
   bool get isTaskUsage => type == null;
 }

@@ -11,93 +11,93 @@ import '../../domain/models/enums.dart';
 // ─── DailyReportStatus ────────────────────────────────────────────────────────
 
 String dailyReportStatusToWire(DailyReportStatus e) => switch (e) {
-      DailyReportStatus.PENDING_APPROVAL => 'PENDIENTE_APROBACION',
-      DailyReportStatus.APPROVED => 'APROBADO',
-      DailyReportStatus.REJECTED => 'RECHAZADO',
+      DailyReportStatus.pendingApproval => 'PENDIENTE_APROBACION',
+      DailyReportStatus.approved => 'APROBADO',
+      DailyReportStatus.rejected => 'RECHAZADO',
     };
 
 DailyReportStatus? dailyReportStatusFromWire(String value) => switch (value) {
-      'PENDIENTE_APROBACION' => DailyReportStatus.PENDING_APPROVAL,
-      'APROBADO' => DailyReportStatus.APPROVED,
-      'RECHAZADO' => DailyReportStatus.REJECTED,
+      'PENDIENTE_APROBACION' => DailyReportStatus.pendingApproval,
+      'APROBADO' => DailyReportStatus.approved,
+      'RECHAZADO' => DailyReportStatus.rejected,
       _ => null,
     };
 
 // ─── ReceptionStatus ──────────────────────────────────────────────────────────
 
 String receptionStatusToWire(ReceptionStatus e) => switch (e) {
-      ReceptionStatus.PENDING_VALIDATION => 'PENDIENTE_VALIDACION',
-      ReceptionStatus.VALIDATED => 'VALIDADA',
-      ReceptionStatus.REJECTED => 'RECHAZADA',
+      ReceptionStatus.pendingValidation => 'PENDIENTE_VALIDACION',
+      ReceptionStatus.validated => 'VALIDADA',
+      ReceptionStatus.rejected => 'RECHAZADA',
     };
 
 ReceptionStatus? receptionStatusFromWire(String value) => switch (value) {
-      'PENDIENTE_VALIDACION' => ReceptionStatus.PENDING_VALIDATION,
-      'VALIDADA' => ReceptionStatus.VALIDATED,
-      'RECHAZADA' => ReceptionStatus.REJECTED,
+      'PENDIENTE_VALIDACION' => ReceptionStatus.pendingValidation,
+      'VALIDADA' => ReceptionStatus.validated,
+      'RECHAZADA' => ReceptionStatus.rejected,
       _ => null,
     };
 
 // ─── MachineActivityType ──────────────────────────────────────────────────────
 
 String machineActivityTypeToWire(MachineActivityType e) => switch (e) {
-      MachineActivityType.FUEL => 'COMBUSTIBLE',
-      MachineActivityType.MAINTENANCE => 'MANTENIMIENTO',
-      MachineActivityType.REPAIR => 'REPARACION',
-      MachineActivityType.FIELD_USAGE => 'USO_CAMPO',
+      MachineActivityType.fuel => 'COMBUSTIBLE',
+      MachineActivityType.maintenance => 'MANTENIMIENTO',
+      MachineActivityType.repair => 'REPARACION',
+      MachineActivityType.fieldUsage => 'USO_CAMPO',
     };
 
 MachineActivityType? machineActivityTypeFromWire(String value) =>
     switch (value) {
-      'COMBUSTIBLE' => MachineActivityType.FUEL,
-      'MANTENIMIENTO' => MachineActivityType.MAINTENANCE,
-      'REPARACION' => MachineActivityType.REPAIR,
-      'USO_CAMPO' => MachineActivityType.FIELD_USAGE,
+      'COMBUSTIBLE' => MachineActivityType.fuel,
+      'MANTENIMIENTO' => MachineActivityType.maintenance,
+      'REPARACION' => MachineActivityType.repair,
+      'USO_CAMPO' => MachineActivityType.fieldUsage,
       _ => null,
     };
 
 // ─── TaskStatus ───────────────────────────────────────────────────────────────
 
 String taskStatusToWire(TaskStatus e) => switch (e) {
-      TaskStatus.PENDING => 'PENDIENTE',
-      TaskStatus.IN_PROGRESS => 'EN_PROGRESO',
-      TaskStatus.COMPLETED => 'FINALIZADA',
-      TaskStatus.CANCELLED => 'CANCELADA',
+      TaskStatus.pending => 'PENDIENTE',
+      TaskStatus.inProgress => 'EN_PROGRESO',
+      TaskStatus.completed => 'FINALIZADA',
+      TaskStatus.cancelled => 'CANCELADA',
     };
 
 TaskStatus? taskStatusFromWire(String value) => switch (value) {
-      'PENDIENTE' => TaskStatus.PENDING,
-      'EN_PROGRESO' => TaskStatus.IN_PROGRESS,
-      'FINALIZADA' => TaskStatus.COMPLETED,
-      'CANCELADA' => TaskStatus.CANCELLED,
+      'PENDIENTE' => TaskStatus.pending,
+      'EN_PROGRESO' => TaskStatus.inProgress,
+      'FINALIZADA' => TaskStatus.completed,
+      'CANCELADA' => TaskStatus.cancelled,
       _ => null,
     };
 
 // ─── MachineStatus ────────────────────────────────────────────────────────────
 
 String machineStatusToWire(MachineStatus e) => switch (e) {
-      MachineStatus.ACTIVE => 'ACTIVA',
-      MachineStatus.MAINTENANCE => 'MANTENIMIENTO',
-      MachineStatus.OUT_OF_SERVICE => 'FUERA_SERVICIO',
+      MachineStatus.active => 'ACTIVA',
+      MachineStatus.maintenance => 'MANTENIMIENTO',
+      MachineStatus.outOfService => 'FUERA_SERVICIO',
     };
 
 MachineStatus? machineStatusFromWire(String value) => switch (value) {
-      'ACTIVA' => MachineStatus.ACTIVE,
-      'MANTENIMIENTO' => MachineStatus.MAINTENANCE,
-      'FUERA_SERVICIO' => MachineStatus.OUT_OF_SERVICE,
+      'ACTIVA' => MachineStatus.active,
+      'MANTENIMIENTO' => MachineStatus.maintenance,
+      'FUERA_SERVICIO' => MachineStatus.outOfService,
       _ => null,
     };
 
 // ─── PhotoEntityType ──────────────────────────────────────────────────────────
 
 String photoEntityTypeToWire(PhotoEntityType e) => switch (e) {
-      PhotoEntityType.DAILY_REPORT => 'PARTE_DIARIO',
-      PhotoEntityType.RECEPTION => 'RECEPCION',
+      PhotoEntityType.dailyReport => 'PARTE_DIARIO',
+      PhotoEntityType.reception => 'RECEPCION',
     };
 
 PhotoEntityType? photoEntityTypeFromWire(String value) => switch (value) {
-      'PARTE_DIARIO' => PhotoEntityType.DAILY_REPORT,
-      'RECEPCION' => PhotoEntityType.RECEPTION,
+      'PARTE_DIARIO' => PhotoEntityType.dailyReport,
+      'RECEPCION' => PhotoEntityType.reception,
       // `ACTIVIDAD_MAQUINARIA` existe en el backend pero el móvil no lo modela.
       _ => null,
     };

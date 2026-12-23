@@ -27,7 +27,7 @@ void main() {
 
   final activity = MachineActivity(
     machineId: 'm-1',
-    type: MachineActivityType.FUEL,
+    type: MachineActivityType.fuel,
     date: DateTime(2026, 6, 15),
     liters: 50.0,
     companyId: 'company-1',
@@ -48,14 +48,14 @@ void main() {
     ));
     machineReader.seed(Machine(
       id: 'm-1', companyId: 'company-1', name: 'Tractor',
-      status: MachineStatus.ACTIVE, createdAt: DateTime(2026),
+      status: MachineStatus.active, createdAt: DateTime(2026),
       updatedAt: DateTime(2026), version: 1, deleted: false,
     ));
     sut.setCompany('company-1');
     final rows = await sut.history.first;
     expect(rows, hasLength(2));
     expect(rows.first.isTaskUsage, isTrue);
-    expect(rows.last.type, MachineActivityType.FUEL);
+    expect(rows.last.type, MachineActivityType.fuel);
   });
 
   test('setCompany notifica listeners', () {

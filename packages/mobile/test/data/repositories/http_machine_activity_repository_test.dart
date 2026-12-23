@@ -25,7 +25,7 @@ final _fuel = MachineActivity(
   operatorId: 'operator-1',
   companyId: 'company-1',
   machineId: 'machine-1',
-  type: MachineActivityType.FUEL,
+  type: MachineActivityType.fuel,
   date: DateTime.utc(2026, 3, 15, 8),
   liters: 120.5,
   receipt: 'R-001',
@@ -66,7 +66,7 @@ void main() {
     await repository.push(
       MachineActivity(
         machineId: 'machine-2',
-        type: MachineActivityType.REPAIR,
+        type: MachineActivityType.repair,
         date: DateTime.utc(2026, 3, 16),
         cost: 5000,
         spareParts: 'filter',

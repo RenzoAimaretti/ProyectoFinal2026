@@ -1,9 +1,7 @@
 import 'package:drift/drift.dart';
 
-import '../../domain/repositories/demo_catalog_seeder.dart';
 import '../../domain/repositories/local_data_repository.dart';
 import '../services/app_database.dart';
-import '../services/catalog_seeder.dart';
 
 /// Datos de negocio locales en drift (todo salvo `Sessions`).
 class DriftLocalDataRepository implements LocalDataRepository {
@@ -55,14 +53,4 @@ class DriftLocalDataRepository implements LocalDataRepository {
       }
     });
   }
-}
-
-/// Catálogo ficticio del modo demo, sobre [CatalogSeeder].
-class DriftDemoCatalogSeeder implements DemoCatalogSeeder {
-  DriftDemoCatalogSeeder(this._db);
-
-  final AppDatabase _db;
-
-  @override
-  Future<void> seed() => CatalogSeeder.seedIfEmpty(_db);
 }

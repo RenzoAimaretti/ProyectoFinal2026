@@ -9,7 +9,7 @@ import '../validation/item_quantity_rule.dart';
 import '../validation/work_date_rule.dart';
 
 /// CUU06: crea una recepción (cabecera + ítems) con estado inicial
-/// [ReceptionStatus.PENDING_VALIDATION], a nombre del operario de la sesión
+/// [ReceptionStatus.pendingValidation], a nombre del operario de la sesión
 /// (el handler de sync no envía la recepción de otro usuario).
 class CreateReceptionUseCase {
   CreateReceptionUseCase(this._repository, this._clock);
@@ -38,7 +38,7 @@ class CreateReceptionUseCase {
       operatorId: operatorId,
       clientId: clientId,
       date: date,
-      status: ReceptionStatus.PENDING_VALIDATION,
+      status: ReceptionStatus.pendingValidation,
     );
 
     // [photoPaths] are files already copied to app storage (see

@@ -48,7 +48,7 @@ void main() {
     final body = await bodySentFor(MachineActivity(
       id: 'act-1',
       machineId: 'machine-1',
-      type: MachineActivityType.FUEL,
+      type: MachineActivityType.fuel,
       date: DateTime.utc(2026, 3, 8, 9),
       liters: 120,
       receipt: 'A-0001',
@@ -72,7 +72,7 @@ void main() {
     final body = await bodySentFor(MachineActivity(
       id: 'act-2',
       machineId: 'machine-1',
-      type: MachineActivityType.REPAIR,
+      type: MachineActivityType.repair,
       date: DateTime.utc(2026, 3, 9),
       cost: 15000,
       spareParts: 'Filtro de aceite',

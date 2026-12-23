@@ -35,7 +35,7 @@ void main() {
       id: id,
       lotId: lotId,
       laborTypeId: 'labor-1',
-      status: TaskStatus.PENDING,
+      status: TaskStatus.pending,
       lotName: lotName,
     ));
   }
@@ -74,7 +74,7 @@ void main() {
       expect(reportRepo.reports, hasLength(1));
 
       final report = reportRepo.reports.first;
-      expect(report.status, equals(DailyReportStatus.PENDING_APPROVAL));
+      expect(report.status, equals(DailyReportStatus.pendingApproval));
       // R007: hereda lote y labor de la tarea referenciada.
       expect(report.taskId, 'task-1');
       expect(report.lotId, 'lot-1');

@@ -19,13 +19,3 @@ abstract class WeatherRepository {
   /// (el catálogo descargado no trae coordenadas de lote).
   Future<String?> defaultLotId();
 }
-
-/// Persistencia local de la última lectura (lado cache del puerto).
-///
-/// Vive separado de [WeatherRepository] porque un adaptador puramente local no
-/// puede implementar los métodos remotos.
-abstract class WeatherReadingStore {
-  Future<WeatherReading?> read();
-
-  Future<void> save(WeatherReading reading);
-}

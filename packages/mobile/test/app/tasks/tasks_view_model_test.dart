@@ -23,7 +23,7 @@ void main() {
       id: 'task-1',
       lotId: 'lot-1',
       laborTypeId: 'labor-1',
-      status: TaskStatus.PENDING,
+      status: TaskStatus.pending,
     ));
 
     final result = await sut.watchAssignedTo('op-1').first;
@@ -36,13 +36,13 @@ void main() {
       id: 'task-1',
       lotId: 'lot-1',
       laborTypeId: 'labor-1',
-      status: TaskStatus.PENDING,
+      status: TaskStatus.pending,
     ));
     taskReader.seed(Task(
       id: 'task-2',
       lotId: 'lot-2',
       laborTypeId: 'labor-1',
-      status: TaskStatus.COMPLETED,
+      status: TaskStatus.completed,
     ));
 
     final result = await sut.watchAll().first;

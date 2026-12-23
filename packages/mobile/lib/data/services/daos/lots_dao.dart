@@ -7,7 +7,7 @@ part 'lots_dao.g.dart';
 
 @DriftAccessor(tables: [Lots])
 class LotsDao extends DatabaseAccessor<AppDatabase> with _$LotsDaoMixin {
-  LotsDao(AppDatabase db) : super(db);
+  LotsDao(super.db);
 
   Stream<List<Lot>> watchByFarm(String farmId) {
     return (select(lots)

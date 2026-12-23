@@ -178,7 +178,7 @@ class DailyReportFormViewModel extends ChangeNotifier {
 
     try {
       await _addPhotoUseCase.attachToNewEntity(
-        entityType: PhotoEntityType.DAILY_REPORT,
+        entityType: PhotoEntityType.dailyReport,
         sourcePaths: List.of(_pickedPhotoPaths),
         saveOwner: (photoPaths) => _createUseCase.execute(
           operatorId: operatorId,

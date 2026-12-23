@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../domain/models/enums.dart';
+import '../models/enum_converters.dart';
 import 'app_database.dart';
 
 /// Fixtures de desarrollo: siembra catálogos de ejemplo (companies, clients,
@@ -194,14 +195,14 @@ class CatalogSeeder {
         companyId: 'comp-eliggi',
         name: 'Tractor John Deere 6400',
         brand: const Value('John Deere'),
-        status: MachineStatus.ACTIVE.name,
+        status: machineStatusToText(MachineStatus.active),
       ),
       MachinesCompanion.insert(
         id: const Value('machine-pulverizadora'),
         companyId: 'comp-eliggi',
         name: 'Pulverizadora Metalfor',
         brand: const Value('Metalfor'),
-        status: MachineStatus.ACTIVE.name,
+        status: machineStatusToText(MachineStatus.active),
       ),
       // Every demo firm needs an active machine, or usage cannot be logged
       // while it is selected.
@@ -210,7 +211,7 @@ class CatalogSeeder {
         companyId: 'comp-eliggi-tufoni',
         name: 'Tractor Pauny 280',
         brand: const Value('Pauny'),
-        status: MachineStatus.ACTIVE.name,
+        status: machineStatusToText(MachineStatus.active),
       ),
     ]);
   }
@@ -297,26 +298,26 @@ class CatalogSeeder {
         id: const Value('task-el-sauce-1'),
         lotId: 'lot-el-sauce-1',
         laborTypeId: 'labor-pulverizacion',
-        status: TaskStatus.PENDING.name,
+        status: taskStatusToText(TaskStatus.pending),
       ),
       TasksCompanion.insert(
         id: const Value('task-el-sauce-2'),
         lotId: 'lot-el-sauce-2',
         laborTypeId: 'labor-siembra',
-        status: TaskStatus.IN_PROGRESS.name,
+        status: taskStatusToText(TaskStatus.inProgress),
       ),
       TasksCompanion.insert(
         id: const Value('task-agro-norte-1'),
         lotId: 'lot-agro-norte-1',
         laborTypeId: 'labor-cosecha',
-        status: TaskStatus.PENDING.name,
+        status: taskStatusToText(TaskStatus.pending),
       ),
       // Sin asignar (A4): el operario puede cargar sobre una tarea no propia.
       TasksCompanion.insert(
         id: const Value('task-agro-norte-2'),
         lotId: 'lot-agro-norte-2',
         laborTypeId: 'labor-siembra',
-        status: TaskStatus.PENDING.name,
+        status: taskStatusToText(TaskStatus.pending),
       ),
     ]);
 

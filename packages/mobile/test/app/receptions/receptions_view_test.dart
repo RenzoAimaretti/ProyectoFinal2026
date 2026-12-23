@@ -38,7 +38,7 @@ void main() {
         Reception(
           clientId: 'client-1',
           date: DateTime(2026, 6, 15),
-          status: ReceptionStatus.PENDING_VALIDATION,
+          status: ReceptionStatus.pendingValidation,
         ),
         [],
       );
@@ -66,7 +66,7 @@ void main() {
         Reception(
           clientId: 'client-1',
           date: DateTime(2026, 6, 15),
-          status: ReceptionStatus.PENDING_VALIDATION,
+          status: ReceptionStatus.pendingValidation,
         ),
         [],
       );
@@ -74,7 +74,7 @@ void main() {
         Reception(
           clientId: 'client-2',
           date: DateTime(2026, 6, 16),
-          status: ReceptionStatus.PENDING_VALIDATION,
+          status: ReceptionStatus.pendingValidation,
         ),
         [],
       );

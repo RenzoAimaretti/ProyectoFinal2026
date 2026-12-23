@@ -116,15 +116,15 @@ class _DailyReportTile extends StatelessWidget {
 
   StatusBadge _statusBadge(DailyReportStatus status) {
     switch (status) {
-      case DailyReportStatus.APPROVED:
+      case DailyReportStatus.approved:
         return StatusBadge.fromType(StatusType.approved);
-      case DailyReportStatus.REJECTED:
+      case DailyReportStatus.rejected:
         return StatusBadge(
           label: 'Rechazado',
           tone: (p) => p.rejected,
           icon: Icons.cancel,
         );
-      case DailyReportStatus.PENDING_APPROVAL:
+      case DailyReportStatus.pendingApproval:
         return StatusBadge.fromType(StatusType.pending);
     }
   }

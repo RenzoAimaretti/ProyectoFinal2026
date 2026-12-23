@@ -1,58 +1,52 @@
 /// Enums de dominio.
 ///
-/// Los valores están en mayúsculas y coinciden con las `TextColumn` de drift:
-/// `EnumName.name` produce exactamente el string persistido, por lo que el
-/// dominio no necesita serialización extra (los converters viven en `data/`).
+/// Los nombres de las constantes son identificadores Dart y no forman parte de
+/// ningún contrato: el texto persistido en SQLite vive en
+/// `data/models/enum_converters.dart` y el texto enviado al backend en
+/// `data/models/enum_wire_mapper.dart`. Nunca uses `.name` para persistir.
 library;
 
 enum DailyReportStatus {
-  PENDING_APPROVAL,
-  APPROVED,
-  REJECTED,
+  pendingApproval,
+  approved,
+  rejected,
 }
 
 enum TaskStatus {
-  PENDING,
-  IN_PROGRESS,
-  COMPLETED,
-  CANCELLED,
+  pending,
+  inProgress,
+  completed,
+  cancelled,
 }
 
 enum ReceptionStatus {
-  PENDING_VALIDATION,
-  VALIDATED,
-  REJECTED,
+  pendingValidation,
+  validated,
+  rejected,
 }
 
 enum MachineActivityType {
-  FUEL,
-  MAINTENANCE,
-  REPAIR,
-  FIELD_USAGE,
+  fuel,
+  maintenance,
+  repair,
+  fieldUsage,
 }
 
 enum MachineStatus {
-  ACTIVE,
-  MAINTENANCE,
-  OUT_OF_SERVICE,
+  active,
+  maintenance,
+  outOfService,
 }
 
 enum PhotoEntityType {
-  DAILY_REPORT,
-  RECEPTION,
+  dailyReport,
+  reception,
 }
 
 enum SyncOperation {
-  CREATE,
-  UPDATE,
-  DELETE,
-}
-
-enum SyncStatus {
-  PENDING,
-  PROCESSING,
-  DONE,
-  FAILED,
+  create,
+  update,
+  delete,
 }
 
 /// Roles de usuario.

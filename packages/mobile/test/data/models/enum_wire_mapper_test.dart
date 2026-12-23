@@ -6,10 +6,10 @@ import 'package:mobile/domain/models/enums.dart';
 void main() {
   group('DailyReportStatus', () {
     test('toWire mapea todo el enum', () {
-      expect(dailyReportStatusToWire(DailyReportStatus.PENDING_APPROVAL),
+      expect(dailyReportStatusToWire(DailyReportStatus.pendingApproval),
           'PENDIENTE_APROBACION');
-      expect(dailyReportStatusToWire(DailyReportStatus.APPROVED), 'APROBADO');
-      expect(dailyReportStatusToWire(DailyReportStatus.REJECTED), 'RECHAZADO');
+      expect(dailyReportStatusToWire(DailyReportStatus.approved), 'APROBADO');
+      expect(dailyReportStatusToWire(DailyReportStatus.rejected), 'RECHAZADO');
     });
 
     test('fromWire round-trip + desconocido → null', () {
@@ -34,31 +34,31 @@ void main() {
       for (final e in MachineActivityType.values) {
         expect(machineActivityTypeFromWire(machineActivityTypeToWire(e)), e);
       }
-      expect(machineActivityTypeToWire(MachineActivityType.FUEL), 'COMBUSTIBLE');
+      expect(machineActivityTypeToWire(MachineActivityType.fuel), 'COMBUSTIBLE');
       expect(
-          machineActivityTypeToWire(MachineActivityType.MAINTENANCE), 'MANTENIMIENTO');
-      expect(machineActivityTypeToWire(MachineActivityType.FIELD_USAGE), 'USO_CAMPO');
+          machineActivityTypeToWire(MachineActivityType.maintenance), 'MANTENIMIENTO');
+      expect(machineActivityTypeToWire(MachineActivityType.fieldUsage), 'USO_CAMPO');
     });
   });
 
   group('MachineStatus', () {
     test('round-trip incluye MANTENIMIENTO y descarta valores desconocidos', () {
-      expect(machineStatusToWire(MachineStatus.ACTIVE), 'ACTIVA');
-      expect(machineStatusToWire(MachineStatus.MAINTENANCE), 'MANTENIMIENTO');
-      expect(machineStatusToWire(MachineStatus.OUT_OF_SERVICE), 'FUERA_SERVICIO');
-      expect(machineStatusFromWire('ACTIVA'), MachineStatus.ACTIVE);
-      expect(machineStatusFromWire('MANTENIMIENTO'), MachineStatus.MAINTENANCE);
-      expect(machineStatusFromWire('FUERA_SERVICIO'), MachineStatus.OUT_OF_SERVICE);
+      expect(machineStatusToWire(MachineStatus.active), 'ACTIVA');
+      expect(machineStatusToWire(MachineStatus.maintenance), 'MANTENIMIENTO');
+      expect(machineStatusToWire(MachineStatus.outOfService), 'FUERA_SERVICIO');
+      expect(machineStatusFromWire('ACTIVA'), MachineStatus.active);
+      expect(machineStatusFromWire('MANTENIMIENTO'), MachineStatus.maintenance);
+      expect(machineStatusFromWire('FUERA_SERVICIO'), MachineStatus.outOfService);
       expect(machineStatusFromWire('DESCONOCIDO'), isNull);
     });
   });
 
   group('PhotoEntityType', () {
     test('round-trip + ACTIVIDAD_MAQUINARIA (no modelado) → null', () {
-      expect(photoEntityTypeToWire(PhotoEntityType.DAILY_REPORT), 'PARTE_DIARIO');
-      expect(photoEntityTypeToWire(PhotoEntityType.RECEPTION), 'RECEPCION');
-      expect(photoEntityTypeFromWire('PARTE_DIARIO'), PhotoEntityType.DAILY_REPORT);
-      expect(photoEntityTypeFromWire('RECEPCION'), PhotoEntityType.RECEPTION);
+      expect(photoEntityTypeToWire(PhotoEntityType.dailyReport), 'PARTE_DIARIO');
+      expect(photoEntityTypeToWire(PhotoEntityType.reception), 'RECEPCION');
+      expect(photoEntityTypeFromWire('PARTE_DIARIO'), PhotoEntityType.dailyReport);
+      expect(photoEntityTypeFromWire('RECEPCION'), PhotoEntityType.reception);
       // El backend tiene `ACTIVIDAD_MAQUINARIA` que el móvil no modela.
       expect(photoEntityTypeFromWire('ACTIVIDAD_MAQUINARIA'), isNull);
       expect(photoEntityTypeFromWire('basura'), isNull);

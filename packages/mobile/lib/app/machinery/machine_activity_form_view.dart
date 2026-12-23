@@ -12,21 +12,20 @@ import '../../presentation/components/dialogs/unsaved_changes_guard.dart';
 import '../../presentation/components/inputs/custom_dropdown.dart';
 import '../../presentation/components/inputs/custom_text_field.dart';
 import '../../presentation/components/inputs/date_field.dart';
-import '../../presentation/components/selectors/activity_type_selector.dart';
 import '../common/date_text.dart';
 import '../common/user_message.dart';
 import 'machine_activity_form_view_model.dart';
 
-/// Formulario de alta de actividad de maquinaria (CUU08).
+/// Fuel load form (CUU08): litres and receipt; the firm that pays it
+/// (mandatory, R019) is the one of the dashboard selector (H24).
 ///
-/// Formulario dinámico según el tipo de actividad seleccionado:
-/// - Combustible: litros + comprobante; la firma (obligatoria, R019) es la
-///   del selector global del dashboard (H24), como en el parte diario.
-/// - Mantenimiento / Reparación: costo + descripción del trabajo.
-/// - Uso en campo: horas de uso + hectáreas.
+/// Only fuel is registered here: the server rejects maintenance and repairs
+/// from an operator (H83), and field usage is registered on a task
+/// (`MachineUsageFormView`). The history still lists stored activities of
+/// every type.
 ///
-/// The form checks only what the use case cannot see (machine and type chosen,
-/// a readable date, the dashboard firm); the amounts, the description and the
+/// The form checks only what the use case cannot see (machine chosen, a
+/// readable date, the dashboard firm); the amounts and the
 /// no-future date are `RegisterMachineActivityUseCase` rules, whose message is
 /// shown as is (H45). Al guardar vuelve a la lista (que se refresca vía
 /// stream).
@@ -50,41 +49,30 @@ class MachineActivityFormView extends StatefulWidget {
 
 class _MachineActivityFormViewState extends State<MachineActivityFormView> {
   String? _machineId;
-  MachineActivityType? _type;
 
   /// Catalog stream, opened once per form instead of on each build (H52).
   late final Stream<List<Machine>> _machines =
       widget.viewModel.machinesFor(widget.companyId);
 
-  /// Name of the global firm, from one subscription kept for the form's life
-  /// (the firm row comes and goes with the activity type).
+  /// Name of the global firm, from one subscription kept for the form's life.
   StreamSubscription<List<Company>>? _companiesSubscription;
   String? _companyName;
 
-  /// Shown when fuel is chosen and the dashboard has no firm selected.
-  static const _noFirmMessage =
+  /// Shown when the dashboard has no firm selected.
+  static const _noCompanyMessage =
       'Elegí una firma en la pantalla principal para cargar combustible.';
 
-  // Controllers por campo (persisten el texto al alternar entre tipos).
   /// The date starts as today, editable, like every form (H15).
   final String _initialDate = formatDateText(DateTime.now());
   late final _fechaController = TextEditingController(text: _initialDate);
   final _litrosController = TextEditingController();
   final _comprobanteController = TextEditingController();
-  final _costoController = TextEditingController();
-  final _descripcionController = TextEditingController();
-  final _horasController = TextEditingController();
-  final _hectareasController = TextEditingController();
   final _observacionesController = TextEditingController();
 
   late final List<TextEditingController> _textControllers = [
     _fechaController,
     _litrosController,
     _comprobanteController,
-    _costoController,
-    _descripcionController,
-    _horasController,
-    _hectareasController,
     _observacionesController,
   ];
 
@@ -95,7 +83,6 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
   /// date prefilled with today only counts once it was changed.
   bool get _hasUnsavedData =>
       _machineId != null ||
-      _type != null ||
       _fechaController.text != _initialDate ||
       _textControllers
           .where((controller) => controller != _fechaController)
@@ -124,10 +111,6 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
     _fechaController.dispose();
     _litrosController.dispose();
     _comprobanteController.dispose();
-    _costoController.dispose();
-    _descripcionController.dispose();
-    _horasController.dispose();
-    _hectareasController.dispose();
     _observacionesController.dispose();
     super.dispose();
   }
@@ -138,42 +121,25 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
-  /// Checks the choices, the date text and the dashboard firm. The fields of
-  /// each type (R018–R021) are checked by the use case. Devuelve el mensaje de
-  /// error, o null si es válido.
+  /// Checks the machine, the date text and the dashboard firm; the litres
+  /// (R018) are checked by the use case. Devuelve el mensaje de error, o null
+  /// si es válido.
   String? _validar() {
-    final decimalError = decimalCommaError(_shownNumberTexts);
+    final decimalError = decimalCommaError([_litrosController.text]);
     if (decimalError != null) return decimalError;
     if (_machineId == null) {
       return 'Seleccioná la máquina.';
-    }
-    if (_type == null) {
-      return 'Seleccioná un tipo de actividad.';
     }
     if (!isValidDate(_fechaController.text)) {
       return fechaInvalidaMensaje;
     }
     // Fuel is paid by the dashboard firm (R019): the form says where to
     // choose it, which the use case cannot.
-    if (_type == MachineActivityType.FUEL && widget.companyId == null) {
-      return _noFirmMessage;
+    if (widget.companyId == null) {
+      return _noCompanyMessage;
     }
     return null;
   }
-
-  /// Numeric fields shown for the chosen type; text left in another type's
-  /// fields is not reported (H78).
-  List<String> get _shownNumberTexts => switch (_type) {
-        MachineActivityType.FUEL => [_litrosController.text],
-        MachineActivityType.MAINTENANCE ||
-        MachineActivityType.REPAIR =>
-          [_costoController.text],
-        MachineActivityType.FIELD_USAGE => [
-            _hectareasController.text,
-            _horasController.text,
-          ],
-        _ => const [],
-      };
 
   Future<void> _save() async {
     final error = _validar();
@@ -197,14 +163,10 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
   MachineActivity _buildActivity() {
     return MachineActivity(
       machineId: _machineId!,
-      type: _type!,
+      type: MachineActivityType.fuel,
       date: parseDateText(_fechaController.text)!,
       liters: parseDecimal(_litrosController.text),
       receipt: _orNull(_comprobanteController.text),
-      cost: parseDecimal(_costoController.text),
-      spareParts: _orNull(_descripcionController.text),
-      usageHours: parseDecimal(_horasController.text),
-      hectares: parseDecimal(_hectareasController.text),
       companyId: widget.companyId,
       observations: _orNull(_observacionesController.text),
     );
@@ -213,88 +175,6 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
   static String? _orNull(String value) {
     final trimmed = value.trim();
     return trimmed.isEmpty ? null : trimmed;
-  }
-
-  /// Construye la sección dinámica según el tipo seleccionado.
-  List<Widget> _dynamicFields() {
-    switch (_type) {
-      case MachineActivityType.FUEL:
-        return [
-          CustomTextField(
-            label: 'Litros',
-            hint: '0',
-            controller: _litrosController,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            prefixIcon: Icons.local_gas_station,
-          ),
-          const SizedBox(height: 16),
-          CustomTextField(
-            label: 'Comprobante',
-            hint: 'Nº de comprobante / ticket...',
-            controller: _comprobanteController,
-            prefixIcon: Icons.receipt_long,
-          ),
-          const SizedBox(height: 16),
-          _firmaInfo(),
-        ];
-      case MachineActivityType.MAINTENANCE:
-      case MachineActivityType.REPAIR:
-        return [
-          CustomTextField(
-            label: 'Costo',
-            hint: '0,00',
-            controller: _costoController,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            prefixIcon: Icons.attach_money,
-          ),
-          const SizedBox(height: 16),
-          CustomTextField(
-            label: 'Descripción del trabajo',
-            hint: 'Descripción del trabajo realizado...',
-            controller: _descripcionController,
-            maxLines: 3,
-            prefixIcon: Icons.settings_suggest,
-          ),
-        ];
-      case MachineActivityType.FIELD_USAGE:
-        return [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: CustomTextField(
-                  label: 'Hectáreas',
-                  hint: '0,0',
-                  controller: _hectareasController,
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
-                  prefixIcon: Icons.landscape,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: CustomTextField(
-                  label: 'Horas de uso',
-                  hint: '0',
-                  controller: _horasController,
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
-                  prefixIcon: Icons.timer_outlined,
-                ),
-              ),
-            ],
-          ),
-        ];
-      case null:
-        return [
-          Text(
-            'Seleccioná un tipo de actividad para ver los campos.',
-            style: context.textStyles.label.copyWith(
-              color: context.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ];
-    }
   }
 
   Widget _machineDropdown() {
@@ -322,7 +202,7 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
   }
 
   /// Read-only firm that pays the fuel (R019): the dashboard's global firm.
-  Widget _firmaInfo() {
+  Widget _companyInfo() {
     final companyId = widget.companyId;
     if (companyId == null) {
       return Container(
@@ -333,7 +213,7 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
           borderRadius: BorderRadius.circular(12),
         ),
         child: Text(
-          _noFirmMessage,
+          _noCompanyMessage,
           style: context.textStyles.label.copyWith(
             color: context.palette.warning.color,
           ),
@@ -393,7 +273,7 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
       builder: (context, _) {
         return Scaffold(
           backgroundColor: context.colorScheme.surface,
-          appBar: AppBar(title: const Text('Actividad de Maquinaria')),
+          appBar: AppBar(title: const Text('Carga de Combustible')),
           body: SingleChildScrollView(
             padding: const EdgeInsets.all(20),
             child: Column(
@@ -408,7 +288,7 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Registrá una actividad sobre la máquina seleccionada.',
+                  'Registrá una compra o ingreso de combustible para la máquina.',
                   style: context.textStyles.label.copyWith(
                     color: context.colorScheme.onSurfaceVariant,
                   ),
@@ -419,26 +299,37 @@ class _MachineActivityFormViewState extends State<MachineActivityFormView> {
                 DateField(controller: _fechaController),
                 const SizedBox(height: 24),
 
-                // ── Tipo de actividad + campos dinámicos ────────────────
-                ActivityTypeSelector(
-                  selected: _type,
-                  onChanged: (tipo) => setState(() => _type = tipo),
+                // ── Combustible ─────────────────────────────────────────
+                CustomTextField(
+                  label: 'Litros',
+                  hint: '0',
+                  controller: _litrosController,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  prefixIcon: Icons.local_gas_station,
                 ),
-                const SizedBox(height: 20),
-                ..._dynamicFields(),
+                const SizedBox(height: 16),
+                CustomTextField(
+                  label: 'Comprobante',
+                  hint: 'Nº de comprobante / ticket...',
+                  controller: _comprobanteController,
+                  prefixIcon: Icons.receipt_long,
+                ),
+                const SizedBox(height: 16),
+                _companyInfo(),
                 const SizedBox(height: 24),
 
                 // ── Observaciones ───────────────────────────────────────
                 CustomTextField(
                   label: 'Observaciones',
-                  hint: 'Detalles adicionales de la actividad...',
+                  hint: 'Detalles adicionales de la carga...',
                   controller: _observacionesController,
                   maxLines: 3,
                   prefixIcon: Icons.notes,
                 ),
                 const SizedBox(height: 32),
                 PrimaryButton(
-                  label: 'Guardar actividad',
+                  label: 'Guardar carga',
                   icon: Icons.save,
                   isFullWidth: true,
                   isLoading: widget.viewModel.isSaving,

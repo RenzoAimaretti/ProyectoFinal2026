@@ -215,7 +215,7 @@ void main() {
         'surfaceContainer': one(p.surfaceContainer),
         'surfaceContainerHigh': one(p.surfaceContainerHigh),
         'primaryStrong': one(p.primaryStrong),
-        'firmColors': p.firmColors.map(one).join(','),
+        'companyColors': p.companyColors.map(one).join(','),
       },
       <String, String>{
         'success': 'ff2f6b38/ffe8efe6',
@@ -237,7 +237,7 @@ void main() {
         'surfaceContainer': 'ffeceee8',
         'surfaceContainerHigh': 'ffe3e7e0',
         'primaryStrong': 'ff2f6b38',
-        'firmColors': 'ff3a7d44,ffc8754f,ff6b8f4e,ffb9821a,ff545f6b',
+        'companyColors': 'ff3a7d44,ffc8754f,ff6b8f4e,ffb9821a,ff545f6b',
       },
     );
   });

@@ -55,7 +55,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.surfaceContainer,
     required this.surfaceContainerHigh,
     required this.primaryStrong,
-    required this.firmColors,
+    required this.companyColors,
   });
 
   /// Today's light palette.
@@ -124,12 +124,12 @@ class AppPalette extends ThemeExtension<AppPalette> {
     surfaceContainer: AppColors.surfaceContainer,
     surfaceContainerHigh: AppColors.surfaceContainerHigh,
     primaryStrong: AppColors.primaryDark,
-    firmColors: [
+    companyColors: [
       AppColors.primary,
       AppColors.secondary,
       AppColors.primaryLight,
-      AppColors.firmWheat,
-      AppColors.firmSlate,
+      AppColors.companyWheat,
+      AppColors.companySlate,
     ],
   );
 
@@ -175,10 +175,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color primaryStrong;
 
   /// Avatar colors of the firm selector, cycled by index.
-  final List<Color> firmColors;
+  final List<Color> companyColors;
 
-  /// The firm avatar color for [index], cycling through [firmColors].
-  Color firmColor(int index) => firmColors[index % firmColors.length];
+  /// The firm avatar color for [index], cycling through [companyColors].
+  Color companyColor(int index) => companyColors[index % companyColors.length];
 
   @override
   AppPalette copyWith({
@@ -201,7 +201,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     Color? surfaceContainer,
     Color? surfaceContainerHigh,
     Color? primaryStrong,
-    List<Color>? firmColors,
+    List<Color>? companyColors,
   }) {
     return AppPalette(
       success: success ?? this.success,
@@ -223,7 +223,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
       surfaceContainer: surfaceContainer ?? this.surfaceContainer,
       surfaceContainerHigh: surfaceContainerHigh ?? this.surfaceContainerHigh,
       primaryStrong: primaryStrong ?? this.primaryStrong,
-      firmColors: firmColors ?? this.firmColors,
+      companyColors: companyColors ?? this.companyColors,
     );
   }
 
@@ -253,7 +253,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
       surfaceContainer: c(surfaceContainer, other.surfaceContainer),
       surfaceContainerHigh: c(surfaceContainerHigh, other.surfaceContainerHigh),
       primaryStrong: c(primaryStrong, other.primaryStrong),
-      firmColors: t < 0.5 ? firmColors : other.firmColors,
+      companyColors: t < 0.5 ? companyColors : other.companyColors,
     );
   }
 }

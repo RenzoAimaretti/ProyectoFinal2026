@@ -4,21 +4,21 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:mobile/data/repositories/daily_report_sync_handler.dart';
 import 'package:mobile/data/repositories/drift_daily_report_repository.dart';
 import 'package:mobile/data/repositories/drift_machine_activity_repository.dart';
 import 'package:mobile/data/repositories/drift_machine_usage_repository.dart';
 import 'package:mobile/data/repositories/drift_reception_repository.dart';
 import 'package:mobile/data/repositories/drift_session_repository.dart';
-import 'package:mobile/data/services/secure_token_vault.dart';
 import 'package:mobile/data/repositories/http_daily_report_repository.dart';
 import 'package:mobile/data/repositories/http_machine_activity_repository.dart';
 import 'package:mobile/data/repositories/http_machine_usage_repository.dart';
 import 'package:mobile/data/repositories/http_reception_repository.dart';
-import 'package:mobile/data/repositories/machine_activity_sync_handler.dart';
-import 'package:mobile/data/repositories/machine_usage_sync_handler.dart';
-import 'package:mobile/data/repositories/reception_sync_handler.dart';
-import 'package:mobile/data/repositories/token_refresher.dart';
+import 'package:mobile/data/services/secure_token_vault.dart';
+import 'package:mobile/data/sync/daily_report_sync_handler.dart';
+import 'package:mobile/data/sync/machine_activity_sync_handler.dart';
+import 'package:mobile/data/sync/machine_usage_sync_handler.dart';
+import 'package:mobile/data/sync/reception_sync_handler.dart';
+import 'package:mobile/data/sync/token_refresher.dart';
 import 'package:mobile/data/services/app_database.dart' show AppDatabase;
 import 'package:mobile/data/services/auth_api_service.dart';
 import 'package:mobile/data/services/daily_report_api_service.dart';
@@ -149,7 +149,7 @@ final _entities = <_Entity>[
         date: DateTime(2026, 3, 15),
         hectares: 12.5,
         hours: 3,
-        status: DailyReportStatus.PENDING_APPROVAL,
+        status: DailyReportStatus.pendingApproval,
       ),
       const [DailyReportItem(inputId: 'input-1', quantity: 2.5, unit: 'L')],
     ),
@@ -206,7 +206,7 @@ final _entities = <_Entity>[
         operatorId: op,
         clientId: 'client-1',
         date: DateTime.utc(2026, 6, 15, 10),
-        status: ReceptionStatus.PENDING_VALIDATION,
+        status: ReceptionStatus.pendingValidation,
       ),
       const [ReceptionItem(inputId: 'input-1', quantity: 100, unit: 'L')],
     ),
@@ -233,7 +233,7 @@ final _entities = <_Entity>[
           id: 'act-1',
           operatorId: op,
           machineId: 'machine-1',
-          type: MachineActivityType.FUEL,
+          type: MachineActivityType.fuel,
           date: DateTime.utc(2026, 3, 8, 9),
           liters: 120,
           receipt: 'A-0001',
@@ -312,7 +312,7 @@ void main() {
                   id: 'q-1',
                   entity: entity.name,
                   entityId: id,
-                  operation: SyncOperation.CREATE,
+                  operation: SyncOperation.create,
                   attempts: 0,
                 ),
               );
@@ -551,7 +551,7 @@ void main() {
               id: 'q',
               entity: entity.name,
               entityId: id,
-              operation: SyncOperation.CREATE,
+              operation: SyncOperation.create,
               attempts: 0,
             ),
           );

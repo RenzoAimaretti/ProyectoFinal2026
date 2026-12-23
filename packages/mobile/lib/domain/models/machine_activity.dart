@@ -38,7 +38,7 @@ class MachineActivity {
   final double? cost;
   final String? spareParts;
 
-  /// FIELD_USAGE (R021).
+  /// [MachineActivityType.fieldUsage] (R021).
   final double? usageHours;
   final double? hectares;
 

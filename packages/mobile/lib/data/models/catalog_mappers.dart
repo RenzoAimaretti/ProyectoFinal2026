@@ -34,20 +34,6 @@ extension ClientRowMapper on Client {
       );
 }
 
-extension FarmRowMapper on Farm {
-  domain.Farm toDomain() => domain.Farm(
-        id: id,
-        clientId: clientId,
-        name: name,
-        location: location,
-        surface: surface,
-        createdAt: createdAt,
-        updatedAt: updatedAt,
-        version: version,
-        deleted: deleted,
-      );
-}
-
 extension LotRowMapper on Lot {
   domain.Lot toDomain() => domain.Lot(
         id: id,
@@ -68,18 +54,6 @@ extension LaborTypeRowMapper on LaborType {
         id: id,
         name: name,
         description: description,
-        createdAt: createdAt,
-        updatedAt: updatedAt,
-        version: version,
-        deleted: deleted,
-      );
-}
-
-extension InputCategoryRowMapper on InputCategory {
-  domain.InputCategory toDomain() => domain.InputCategory(
-        id: id,
-        name: name,
-        active: active,
         createdAt: createdAt,
         updatedAt: updatedAt,
         version: version,

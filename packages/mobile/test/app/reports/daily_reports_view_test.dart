@@ -25,7 +25,7 @@ void main() {
         date: DateTime(2026, 6, 15),
         hectares: 1234.5,
         hours: 2,
-        status: DailyReportStatus.PENDING_APPROVAL,
+        status: DailyReportStatus.pendingApproval,
       ),
       const [],
     );
@@ -63,7 +63,7 @@ void main() {
       date: DateTime(2026, 6, 15),
       hectares: 10,
       hours: 2,
-      status: DailyReportStatus.PENDING_APPROVAL,
+      status: DailyReportStatus.pendingApproval,
     );
     final badId = await repository.create(report('Lote 1'), const []);
     await repository.create(report('Lote 2'), const []);

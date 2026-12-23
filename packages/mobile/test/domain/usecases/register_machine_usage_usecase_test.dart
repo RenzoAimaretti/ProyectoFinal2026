@@ -20,7 +20,7 @@ void main() {
         id: 'task-1',
         lotId: 'lot-1',
         laborTypeId: 'labor-1',
-        status: TaskStatus.IN_PROGRESS,
+        status: TaskStatus.inProgress,
       ));
     useCase = RegisterMachineUsageUseCase(
       repository,

@@ -21,7 +21,6 @@ import 'package:mobile/domain/repositories/photo_repository.dart';
 import 'package:mobile/domain/repositories/photo_storage_repository.dart';
 import 'package:mobile/domain/repositories/client_reader.dart';
 import 'package:mobile/domain/repositories/company_reader.dart';
-import 'package:mobile/domain/repositories/farm_reader.dart';
 import 'package:mobile/domain/repositories/input_reader.dart';
 import 'package:mobile/domain/repositories/labor_type_reader.dart';
 import 'package:mobile/domain/repositories/labor_type_category_reader.dart';
@@ -227,7 +226,7 @@ class FakeDailyReportRepository implements DailyReportRepository {
   ) async {
     final id = await create(report, items);
     _photoPaths[id] = List.of(photoPaths);
-    await _photos?._addAllFor(PhotoEntityType.DAILY_REPORT, id, photoPaths);
+    await _photos?._addAllFor(PhotoEntityType.dailyReport, id, photoPaths);
     return id;
   }
 
@@ -324,7 +323,7 @@ class FakeReceptionRepository implements ReceptionRepository {
   ) async {
     final id = await create(reception, items);
     _photoPaths[id] = List.of(photoPaths);
-    await _photos?._addAllFor(PhotoEntityType.RECEPTION, id, photoPaths);
+    await _photos?._addAllFor(PhotoEntityType.reception, id, photoPaths);
     return id;
   }
 
@@ -358,7 +357,7 @@ class FakeReceptionRepository implements ReceptionRepository {
   Stream<List<Reception>> watchPending() {
     return Stream.value(
       _receptions
-          .where((r) => r.status == ReceptionStatus.PENDING_VALIDATION)
+          .where((r) => r.status == ReceptionStatus.pendingValidation)
           .toList(),
     );
   }
@@ -582,21 +581,6 @@ class FakeClientReader implements ClientReader {
   @override
   Future<Client?> getById(String id) async {
     return _clients.where((c) => c.id == id).firstOrNull;
-  }
-}
-
-// ─── FarmReader ──────────────────────────────────────────────────────────────
-
-class FakeFarmReader implements FarmReader {
-  final List<Farm> _farms = [];
-
-  void seed(Farm farm) => _farms.add(farm);
-
-  @override
-  Stream<List<Farm>> watchByClient(String clientId) {
-    return Stream.value(
-      _farms.where((f) => f.clientId == clientId).toList(),
-    );
   }
 }
 

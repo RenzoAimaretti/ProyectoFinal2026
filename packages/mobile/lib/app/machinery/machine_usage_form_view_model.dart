@@ -89,7 +89,7 @@ class MachineUsageFormViewModel extends ChangeNotifier {
         : _machineReader.watchByCompany(companyId);
     return all.map(
       (machines) => machines
-          .where((machine) => machine.status == MachineStatus.ACTIVE)
+          .where((machine) => machine.status == MachineStatus.active)
           .toList(),
     );
   }

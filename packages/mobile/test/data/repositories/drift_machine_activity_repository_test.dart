@@ -24,7 +24,7 @@ void main() {
           id: Value('m-1'),
           companyId: 'company-1',
           name: 'Tractor JD 7815',
-          status: MachineStatus.ACTIVE.name,
+          status: 'ACTIVE',
         ));
   });
 
@@ -33,7 +33,7 @@ void main() {
   test('create + watchAll: la actividad se refleja en el stream', () async {
     final activity = MachineActivity(
       machineId: 'm-1',
-      type: MachineActivityType.FUEL,
+      type: MachineActivityType.fuel,
       date: DateTime(2026, 6, 15),
       liters: 50.0,
       companyId: 'company-1',
@@ -44,7 +44,7 @@ void main() {
     final result = await sut.watchAll().first;
     expect(result, hasLength(1));
     expect(result.first.machineId, 'm-1');
-    expect(result.first.type, MachineActivityType.FUEL);
+    expect(result.first.type, MachineActivityType.fuel);
     expect(result.first.liters, 50.0);
   });
 
@@ -52,7 +52,7 @@ void main() {
     await sut.create(MachineActivity(
       operatorId: 'operator-1',
       machineId: 'm-1',
-      type: MachineActivityType.FUEL,
+      type: MachineActivityType.fuel,
       date: DateTime(2026, 6, 15),
       liters: 50.0,
       companyId: 'company-1',
@@ -67,7 +67,7 @@ void main() {
   test('watchByMachine filtra por machineId', () async {
     await sut.create(MachineActivity(
       machineId: 'm-1',
-      type: MachineActivityType.FUEL,
+      type: MachineActivityType.fuel,
       date: DateTime(2026, 6, 15),
       liters: 50.0,
       companyId: 'company-1',
@@ -83,7 +83,7 @@ void main() {
   test('create encola en SyncQueue', () async {
     await sut.create(MachineActivity(
       machineId: 'm-1',
-      type: MachineActivityType.MAINTENANCE,
+      type: MachineActivityType.maintenance,
       date: DateTime(2026, 6, 15),
       cost: 1500.0,
       spareParts: 'Filtros',
@@ -97,7 +97,7 @@ void main() {
   test('watchSummaries resuelve machineName por join', () async {
     await sut.create(MachineActivity(
       machineId: 'm-1',
-      type: MachineActivityType.FUEL,
+      type: MachineActivityType.fuel,
       date: DateTime(2026, 6, 15),
       liters: 50.0,
       companyId: 'company-1',

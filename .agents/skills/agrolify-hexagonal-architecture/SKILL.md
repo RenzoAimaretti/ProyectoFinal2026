@@ -147,6 +147,7 @@ packages/mobile/lib/
     models/
     services/
     repositories/
+    sync/
   app/
 ```
 
@@ -155,6 +156,8 @@ Flutter rules:
 - Repository contracts live in `domain/repositories`.
 - HTTP repository implementations live in `data/repositories`.
 - HTTP clients live in `data/services`.
+- Sync handlers and the other outbox pieces live in `data/sync`.
+- Flutter ports do not use the `Port` suffix: see "Flutter Layout" in `docs/hexagonal-conventions.md` for port, company and enum naming.
 - ViewModels receive dependencies through constructors.
 - Widgets do not create repositories, services, or HTTP clients.
 

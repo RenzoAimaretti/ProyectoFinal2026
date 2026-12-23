@@ -4,14 +4,14 @@ import 'package:mobile/domain/models/enums.dart';
 import 'package:mobile/domain/models/field_catalog.dart';
 import 'package:mobile/domain/models/session.dart';
 import 'package:mobile/domain/repositories/access_token_refresher.dart';
-import 'package:mobile/domain/repositories/field_catalog_source.dart';
-import 'package:mobile/domain/repositories/field_catalog_store.dart';
+import 'package:mobile/domain/repositories/field_catalog_remote_repository.dart';
+import 'package:mobile/domain/repositories/field_catalog_repository.dart';
 import 'package:mobile/domain/usecases/refresh_field_catalog_usecase.dart';
 
 import 'fakes.dart';
 
-class FakeFieldCatalogSource implements FieldCatalogSource {
-  FakeFieldCatalogSource(this.respond);
+class FakeFieldCatalogRemoteRepository implements FieldCatalogRemoteRepository {
+  FakeFieldCatalogRemoteRepository(this.respond);
 
   Future<FieldCatalog> Function(String token) respond;
   final List<String> tokens = [];
@@ -23,7 +23,7 @@ class FakeFieldCatalogSource implements FieldCatalogSource {
   }
 }
 
-class FakeFieldCatalogStore implements FieldCatalogStore {
+class FakeFieldCatalogRepository implements FieldCatalogRepository {
   final List<FieldCatalog> saved = [];
 
   @override
@@ -66,19 +66,19 @@ Session _session({String token = 'tok'}) => Session(
 
 void main() {
   late FakeSessionRepository sessions;
-  late FakeFieldCatalogSource source;
-  late FakeFieldCatalogStore store;
+  late FakeFieldCatalogRemoteRepository source;
+  late FakeFieldCatalogRepository store;
   late FakeAccessTokenRefresher refresher;
   late RefreshFieldCatalogUseCase useCase;
 
   setUp(() {
     sessions = FakeSessionRepository();
-    source = FakeFieldCatalogSource((_) async => _catalog);
-    store = FakeFieldCatalogStore();
+    source = FakeFieldCatalogRemoteRepository((_) async => _catalog);
+    store = FakeFieldCatalogRepository();
     refresher = FakeAccessTokenRefresher(() async => 'new-tok');
     useCase = RefreshFieldCatalogUseCase(
-      source: source,
-      store: store,
+      remoteRepository: source,
+      repository: store,
       sessionRepository: sessions,
       tokenRefresher: refresher,
     );

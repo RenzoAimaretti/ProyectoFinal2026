@@ -7,7 +7,7 @@ import '../../domain/models/catalogs.dart';
 import '../../domain/models/session.dart';
 import '../../domain/models/task.dart';
 import '../../domain/models/weather_reading.dart';
-import '../../presentation/components/selectors/multi_firma_selector.dart';
+import '../../presentation/components/selectors/multi_company_selector.dart';
 import '../../presentation/components/status/sync_status_bar.dart';
 import '../common/decimal_format.dart';
 import '../common/owned_view_model.dart';
@@ -48,7 +48,7 @@ class DashboardView extends StatefulWidget {
     super.key,
     required this.session,
     required this.companies,
-    required this.onFirmChanged,
+    required this.onCompanyChanged,
     required this.pendingSyncCount,
     required this.rejectedSyncCount,
     required this.rejectedSyncViewModel,
@@ -72,7 +72,7 @@ class DashboardView extends StatefulWidget {
 
   /// Callback al seleccionar otra firma (persiste `Session.companyId` y
   /// refresca las listas).
-  final ValueChanged<String> onFirmChanged;
+  final ValueChanged<String> onCompanyChanged;
 
   /// Cantidad de operaciones pendientes de sincronización (`SyncQueue`).
   final Stream<int> pendingSyncCount;
@@ -142,7 +142,7 @@ class _DashboardViewState extends State<DashboardView> {
 
   /// Firm already preselected because it is the only one (H12), so it is
   /// asked for once even if the session takes a frame to reflect it.
-  String? _preselectedFirmId;
+  String? _preselectedCompanyId;
 
   @override
   void initState() {
@@ -152,13 +152,13 @@ class _DashboardViewState extends State<DashboardView> {
   }
 
   /// With exactly one firm there is nothing to choose: select it (H12).
-  void _preselectSingleFirm(List<Company> companies) {
+  void _preselectSingleCompany(List<Company> companies) {
     if (companies.length != 1 || widget.session.companyId != null) return;
     final id = companies.single.id;
-    if (_preselectedFirmId == id) return;
-    _preselectedFirmId = id;
+    if (_preselectedCompanyId == id) return;
+    _preselectedCompanyId = id;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) widget.onFirmChanged(id);
+      if (mounted) widget.onCompanyChanged(id);
     });
   }
 
@@ -251,8 +251,8 @@ class _DashboardViewState extends State<DashboardView> {
     _showComingSoon();
   }
 
-  /// Maquinaria: el uso en campo se registra sobre una tarea; el combustible se
-  /// registra como compra (ingreso) y los mantenimientos como gasto.
+  /// Maquinaria: el uso en campo se registra sobre una tarea y el combustible,
+  /// como compra (ingreso).
   Future<void> _openMachineryFlow() async {
     final destination = await showModalBottomSheet<String>(
       context: context,
@@ -268,8 +268,8 @@ class _DashboardViewState extends State<DashboardView> {
             ),
             ListTile(
               leading: const Icon(Icons.local_gas_station),
-              title: const Text('Combustible o mantenimiento'),
-              subtitle: const Text('Compra/ingreso de combustible y gastos'),
+              title: const Text('Combustible'),
+              subtitle: const Text('Compra o ingreso de combustible'),
               onTap: () => Navigator.pop(sheetContext, 'activity'),
             ),
           ],
@@ -298,7 +298,7 @@ class _DashboardViewState extends State<DashboardView> {
                 ),
                 builder: (_, viewModel) => MachineActivityFormView(
                   viewModel: viewModel,
-                  // Fuel and maintenance cost go to the global firm (H24).
+                  // The fuel cost goes to the global firm (H24).
                   companyId: companyId,
                 ),
               ),
@@ -308,7 +308,7 @@ class _DashboardViewState extends State<DashboardView> {
 
   /// Selector global de firma (post-login). Lista las razones sociales reales
   /// del catálogo y refleja la firma activa de la sesión.
-  Widget _buildFirmSelector() {
+  Widget _buildCompanySelector() {
     return StreamBuilder<List<Company>>(
       stream: widget.companies,
       builder: (context, snapshot) {
@@ -316,21 +316,21 @@ class _DashboardViewState extends State<DashboardView> {
         if (companies.isEmpty) {
           return const SizedBox.shrink();
         }
-        _preselectSingleFirm(companies);
-        final razones = <FirmaRazonSocial>[
+        _preselectSingleCompany(companies);
+        final companyOptions = <CompanyOption>[
           for (var i = 0; i < companies.length; i++)
-            _firmaFromCompany(companies[i], i),
+            _companyOption(companies[i], i),
         ];
         final selectedId = widget.session.companyId;
         return Padding(
           padding: const EdgeInsets.fromLTRB(_pageMargin, 12, _pageMargin, 4),
-          child: MultiFirmaSelector(
-            razonesSociales: razones,
+          child: MultiCompanySelector(
+            companies: companyOptions,
             selectedId: selectedId,
             prompt: selectedId == null && companies.length > 1
                 ? 'Elegí una firma para empezar'
                 : null,
-            onSelected: (firma) => widget.onFirmChanged(firma.id),
+            onSelected: (company) => widget.onCompanyChanged(company.id),
           ),
         );
       },
@@ -397,7 +397,7 @@ class _DashboardViewState extends State<DashboardView> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _buildFirmSelector(),
+                    _buildCompanySelector(),
                     // El clima es contexto de la pantalla principal; en
                     // Partes, Recepciones y Maquinaria solo quitaría espacio
                     // a la lista.
@@ -625,9 +625,9 @@ String formatWeatherTimestamp(DateTime value) {
 
 /// Convierte una [Company] de dominio en una opción del selector global,
 /// derivando iniciales y un color estable a partir del índice (el tema cicla
-/// `AppPalette.firmColors`).
-FirmaRazonSocial _firmaFromCompany(Company company, int index) {
-  return FirmaRazonSocial(
+/// `AppPalette.companyColors`).
+CompanyOption _companyOption(Company company, int index) {
+  return CompanyOption(
     id: company.id,
     name: company.name,
     initials: _initials(company.name),

@@ -74,12 +74,12 @@ class HttpAuthRepository implements AuthRepository {
       role: user.role,
       token: response.accessToken,
       refreshToken: response.refreshToken,
-      companyId: user.firmaId,
+      companyId: user.companyId,
       lastAccessedAt: DateTime.now(),
     );
   }
 
-  /// El backend no envía `fullName` (`AuthUser` solo trae id/email/role/firmaId),
+  /// El backend no envía `fullName` (`AuthUser` solo trae id/email/role/companyId),
   /// por lo que derivamos un nombre legible del prefijo del email (la parte
   /// anterior al '@' es el identificador habitual de los usuarios operarios).
   String _deriveFullName(AuthUser user) {

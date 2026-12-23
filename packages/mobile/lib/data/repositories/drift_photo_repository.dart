@@ -5,9 +5,10 @@ import 'package:uuid/uuid.dart';
 import '../../domain/models/enums.dart';
 import '../../domain/models/photo.dart' as domain;
 import '../../domain/repositories/photo_repository.dart';
+import '../models/enum_converters.dart';
 import '../models/photo_mapper.dart';
 import '../services/app_database.dart';
-import 'sync_queue_writer.dart';
+import '../sync/sync_queue_writer.dart';
 
 /// Persistencia de fotos (transversal a CUU05/06) en drift.
 class DriftPhotoRepository implements PhotoRepository {
@@ -26,13 +27,13 @@ class DriftPhotoRepository implements PhotoRepository {
     String entityId,
   ) {
     return _db.photosDao
-        .watchByEntity(entityType.name, entityId)
+        .watchByEntity(photoEntityTypeToText(entityType), entityId)
         .map((rows) => rows.map((r) => r.toDomain()).toList());
   }
 
   @override
   Future<int> countByEntity(PhotoEntityType entityType, String entityId) {
-    return _db.photosDao.countByEntity(entityType.name, entityId);
+    return _db.photosDao.countByEntity(photoEntityTypeToText(entityType), entityId);
   }
 
   @override
@@ -43,7 +44,7 @@ class DriftPhotoRepository implements PhotoRepository {
         db: _db,
         entity: SyncEntity.photo,
         entityId: id,
-        operation: SyncOperation.DELETE,
+        operation: SyncOperation.delete,
       );
     });
   }

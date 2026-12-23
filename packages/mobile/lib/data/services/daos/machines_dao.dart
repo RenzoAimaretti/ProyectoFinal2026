@@ -7,7 +7,7 @@ part 'machines_dao.g.dart';
 
 @DriftAccessor(tables: [Machines])
 class MachinesDao extends DatabaseAccessor<AppDatabase> with _$MachinesDaoMixin {
-  MachinesDao(AppDatabase db) : super(db);
+  MachinesDao(super.db);
 
   Stream<List<Machine>> watchAll() {
     return (select(machines)..orderBy([(t) => OrderingTerm.asc(t.name)]))

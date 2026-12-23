@@ -1,41 +1,36 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mobile/data/repositories/drift_reception_repository.dart';
-import 'package:mobile/data/repositories/reception_sync_handler.dart';
-import 'package:mobile/data/services/app_database.dart'
-    hide Reception, ReceptionItem;
+import 'package:mobile/data/repositories/drift_machine_activity_repository.dart';
+import 'package:mobile/data/sync/machine_activity_sync_handler.dart';
+import 'package:mobile/data/services/app_database.dart' hide MachineActivity;
 import 'package:mobile/domain/errors.dart';
 import 'package:mobile/domain/models/enums.dart';
-import 'package:mobile/domain/models/reception.dart';
+import 'package:mobile/domain/models/machine_activity.dart';
 import 'package:mobile/domain/models/session.dart';
 import 'package:mobile/domain/models/sync_queue_item.dart';
 import 'package:mobile/domain/repositories/access_token_refresher.dart';
-import 'package:mobile/domain/repositories/reception_remote_repository.dart';
+import 'package:mobile/domain/repositories/machine_activity_remote_repository.dart';
 import 'package:mobile/domain/repositories/session_repository.dart';
 
-import 'drift_test_helper.dart';
+import '../repositories/drift_test_helper.dart';
 
-/// H20 — the RECEPTION handler resolves the reception and its items from drift
-/// and pushes them with the session token; on 401 it refreshes once.
+/// H20 — the MACHINE_ACTIVITY handler resolves the activity from drift and
+/// pushes it with the session token; on 401 it refreshes once.
 void main() {
   late AppDatabase db;
-  late DriftReceptionRepository repository;
+  late DriftMachineActivityRepository repository;
 
   setUp(() async {
     db = createTestDatabase();
-    repository = DriftReceptionRepository(db);
-    await db.into(db.clients).insert(ClientsCompanion.insert(
-          id: Value('client-1'),
-          name: 'Cliente Test',
-        ));
-    await db.into(db.inputs).insert(InputsCompanion.insert(
-          id: Value('input-1'),
-          name: 'Glifosato',
-          unit: 'L',
-        ));
-    await db.into(db.inputs).insert(InputsCompanion.insert(
-          id: Value('input-2'),
-          name: 'Urea',
-          unit: 'kg',
+    repository = DriftMachineActivityRepository(db);
+    await db.customStatement(
+      "INSERT INTO companies (id, name, cuit, active, created_at, updated_at) "
+      "VALUES ('company-1', 'Eliggi', '30-1-1', 1, 0, 0)",
+    );
+    await db.into(db.machines).insert(MachinesCompanion.insert(
+          id: Value('machine-1'),
+          companyId: 'company-1',
+          name: 'Tractor JD 7815',
+          status: 'ACTIVE',
         ));
   });
 
@@ -43,41 +38,39 @@ void main() {
 
   SyncQueueItem itemFor(String id) => SyncQueueItem(
         id: 'q-1',
-        entity: 'RECEPTION',
+        entity: 'MACHINE_ACTIVITY',
         entityId: id,
-        operation: SyncOperation.CREATE,
+        operation: SyncOperation.create,
         attempts: 0,
       );
 
-  Future<void> seedReception(String id, {String? operatorId = 'u1'}) =>
-      repository.create(
-        Reception(
-          id: id,
-          operatorId: operatorId,
-          clientId: 'client-1',
-          date: DateTime.utc(2026, 6, 15, 10),
-          status: ReceptionStatus.PENDING_VALIDATION,
-        ),
-        const [
-          ReceptionItem(inputId: 'input-1', quantity: 100, unit: 'L'),
-          ReceptionItem(inputId: 'input-2', quantity: 25.5, unit: 'kg'),
-        ],
-      );
+  Future<void> seedFuel(String id, {String? operatorId = 'u1'}) =>
+      repository.create(MachineActivity(
+        id: id,
+        operatorId: operatorId,
+        machineId: 'machine-1',
+        type: MachineActivityType.fuel,
+        date: DateTime.utc(2026, 3, 8, 9),
+        liters: 120,
+        receipt: 'A-0001',
+        companyId: 'company-1',
+        observations: 'Carga en el campo',
+      ));
 
-  ReceptionSyncHandler handlerWith({
+  MachineActivitySyncHandler handlerWith({
     required _FakeRemote remote,
     required _FakeSessions sessions,
     _FakeRefresher? refresher,
   }) =>
-      ReceptionSyncHandler(
+      MachineActivitySyncHandler(
         db: db,
         remoteRepository: remote,
         sessionRepository: sessions,
         tokenRefresher: refresher ?? _FakeRefresher(),
       );
 
-  test('pushes the reception and its items with the session token', () async {
-    await seedReception('rec-1');
+  test('pushes the activity from drift with the session token', () async {
+    await seedFuel('act-1');
     final remote = _FakeRemote();
     final refresher = _FakeRefresher();
     final handler = handlerWith(
@@ -86,25 +79,24 @@ void main() {
       refresher: refresher,
     );
 
-    await handler.handle(itemFor('rec-1'));
+    await handler.handle(itemFor('act-1'));
 
     expect(remote.calls, hasLength(1));
     final call = remote.calls.single;
     expect(call.token, 'tok');
-    expect(call.reception.id, 'rec-1');
-    expect(call.reception.operatorId, 'u1');
-    expect(call.reception.clientId, 'client-1');
-    expect(call.reception.date.isAtSameMomentAs(DateTime.utc(2026, 6, 15, 10)),
+    expect(call.activity.id, 'act-1');
+    expect(call.activity.operatorId, 'u1');
+    expect(call.activity.machineId, 'machine-1');
+    expect(call.activity.type, MachineActivityType.fuel);
+    expect(call.activity.date.isAtSameMomentAs(DateTime.utc(2026, 3, 8, 9)),
         isTrue);
-    expect(call.items, hasLength(2));
-    expect(
-      call.items.map((i) => (i.inputId, i.quantity, i.unit)).toSet(),
-      {('input-1', 100.0, 'L'), ('input-2', 25.5, 'kg')},
-    );
+    expect(call.activity.liters, 120);
+    expect(call.activity.receipt, 'A-0001');
+    expect(call.activity.observations, 'Carga en el campo');
     expect(refresher.calls, 0);
   });
 
-  test('missing reception -> SyncPermanentException and nothing is pushed',
+  test('missing activity -> SyncPermanentException and nothing is pushed',
       () async {
     final remote = _FakeRemote();
     final handler = handlerWith(
@@ -117,7 +109,7 @@ void main() {
       throwsA(isA<SyncPermanentException>().having(
         (e) => e.message,
         'message',
-        'Recepción missing no encontrada',
+        'Actividad de maquinaria missing no encontrada',
       )),
     );
     expect(remote.calls, isEmpty);
@@ -125,12 +117,12 @@ void main() {
 
   test('no session -> SyncSessionUnavailableException and nothing is pushed',
       () async {
-    await seedReception('rec-2');
+    await seedFuel('act-2');
     final remote = _FakeRemote();
     final handler = handlerWith(remote: remote, sessions: _FakeSessions());
 
     await expectLater(
-      handler.handle(itemFor('rec-2')),
+      handler.handle(itemFor('act-2')),
       throwsA(isA<SyncSessionUnavailableException>().having(
         (e) => e.message,
         'message',
@@ -141,7 +133,7 @@ void main() {
   });
 
   test('empty token -> SyncSessionUnavailableException', () async {
-    await seedReception('rec-3');
+    await seedFuel('act-3');
     final remote = _FakeRemote();
     final handler = handlerWith(
       remote: remote,
@@ -149,7 +141,7 @@ void main() {
     );
 
     await expectLater(
-      handler.handle(itemFor('rec-3')),
+      handler.handle(itemFor('act-3')),
       throwsA(isA<SyncSessionUnavailableException>()),
     );
     expect(remote.calls, isEmpty);
@@ -158,7 +150,7 @@ void main() {
   test(
       'row of another user -> SyncPermanentException and nothing is pushed',
       () async {
-    await seedReception('rec-other', operatorId: 'u2');
+    await seedFuel('act-other', operatorId: 'u2');
     final remote = _FakeRemote();
     final handler = handlerWith(
       remote: remote,
@@ -166,11 +158,11 @@ void main() {
     );
 
     await expectLater(
-      handler.handle(itemFor('rec-other')),
+      handler.handle(itemFor('act-other')),
       throwsA(isA<SyncPermanentException>().having(
         (e) => e.message,
         'message',
-        'La recepción pertenece a otro usuario: no se envía con esta sesión',
+        'La actividad de maquinaria pertenece a otro usuario: no se envía con esta sesión',
       )),
     );
     expect(remote.calls, isEmpty);
@@ -178,7 +170,7 @@ void main() {
 
   test('row without operator -> SyncPermanentException and nothing is pushed',
       () async {
-    await seedReception('rec-orphan', operatorId: null);
+    await seedFuel('act-orphan', operatorId: null);
     final remote = _FakeRemote();
     final handler = handlerWith(
       remote: remote,
@@ -186,11 +178,11 @@ void main() {
     );
 
     await expectLater(
-      handler.handle(itemFor('rec-orphan')),
+      handler.handle(itemFor('act-orphan')),
       throwsA(isA<SyncPermanentException>().having(
         (e) => e.message,
         'message',
-        'La recepción pertenece a otro usuario: no se envía con esta sesión',
+        'La actividad de maquinaria pertenece a otro usuario: no se envía con esta sesión',
       )),
     );
     expect(remote.calls, isEmpty);
@@ -198,7 +190,7 @@ void main() {
 
   test('401 -> refreshes the token once and retries with the new one',
       () async {
-    await seedReception('rec-4');
+    await seedFuel('act-4');
     final remote = _FakeRemote()
       ..errors.add(const SyncUnauthorizedException('expired'));
     final refresher = _FakeRefresher();
@@ -208,14 +200,14 @@ void main() {
       refresher: refresher,
     );
 
-    await handler.handle(itemFor('rec-4'));
+    await handler.handle(itemFor('act-4'));
 
     expect(refresher.calls, 1);
     expect(remote.calls.map((c) => c.token), ['old-tok', 'new-tok']);
   });
 
   test('401 twice -> SyncPermanentException after a single refresh', () async {
-    await seedReception('rec-5');
+    await seedFuel('act-5');
     final remote = _FakeRemote()
       ..errors.addAll(const [
         SyncUnauthorizedException('expired'),
@@ -229,7 +221,7 @@ void main() {
     );
 
     await expectLater(
-      handler.handle(itemFor('rec-5')),
+      handler.handle(itemFor('act-5')),
       throwsA(isA<SyncPermanentException>().having(
         (e) => e.message,
         'message',
@@ -241,7 +233,7 @@ void main() {
   });
 
   test('retriable errors from the remote propagate unchanged', () async {
-    await seedReception('rec-6');
+    await seedFuel('act-6');
     final remote = _FakeRemote()
       ..errors.add(const SyncRetriableException('down'));
     final refresher = _FakeRefresher();
@@ -252,7 +244,7 @@ void main() {
     );
 
     await expectLater(
-      handler.handle(itemFor('rec-6')),
+      handler.handle(itemFor('act-6')),
       throwsA(isA<SyncRetriableException>()),
     );
     expect(refresher.calls, 0);
@@ -260,23 +252,18 @@ void main() {
 }
 
 class _Call {
-  _Call(this.reception, this.items, this.token);
-  final Reception reception;
-  final List<ReceptionItem> items;
+  _Call(this.activity, this.token);
+  final MachineActivity activity;
   final String token;
 }
 
-class _FakeRemote implements ReceptionRemoteRepository {
+class _FakeRemote implements MachineActivityRemoteRepository {
   final List<_Call> calls = [];
   final List<Exception> errors = [];
 
   @override
-  Future<void> push(
-    Reception reception,
-    List<ReceptionItem> items, {
-    required String token,
-  }) async {
-    calls.add(_Call(reception, items, token));
+  Future<void> push(MachineActivity activity, {required String token}) async {
+    calls.add(_Call(activity, token));
     if (errors.isNotEmpty) throw errors.removeAt(0);
   }
 }

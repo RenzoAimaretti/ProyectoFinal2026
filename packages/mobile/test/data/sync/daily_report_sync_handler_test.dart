@@ -3,9 +3,9 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:mobile/data/repositories/daily_report_sync_handler.dart';
 import 'package:mobile/data/repositories/drift_daily_report_repository.dart';
-import 'package:mobile/data/repositories/token_refresher.dart';
+import 'package:mobile/data/sync/daily_report_sync_handler.dart';
+import 'package:mobile/data/sync/token_refresher.dart';
 import 'package:mobile/data/services/app_database.dart' hide DailyReport, DailyReportItem;
 import 'package:mobile/data/services/auth_api_service.dart';
 import 'package:mobile/domain/errors.dart';
@@ -16,7 +16,7 @@ import 'package:mobile/domain/models/sync_queue_item.dart';
 import 'package:mobile/domain/repositories/daily_report_remote_repository.dart';
 import 'package:mobile/domain/repositories/session_repository.dart';
 
-import 'drift_test_helper.dart';
+import '../repositories/drift_test_helper.dart';
 
 /// 6.3 — el handler resuelve `{id, taskId, date, hectares, hours, items[]}`
 /// desde drift y refresca el token ante 401 con un solo retry.
@@ -78,14 +78,14 @@ void main() {
         date: DateTime(2026, 6, 15),
         hectares: 10.0,
         hours: 8.0,
-        status: DailyReportStatus.PENDING_APPROVAL,
+        status: DailyReportStatus.pendingApproval,
       );
 
   SyncQueueItem itemFor(String id) => SyncQueueItem(
         id: 'q-1',
         entity: 'DAILY_REPORT',
         entityId: id,
-        operation: SyncOperation.CREATE,
+        operation: SyncOperation.create,
         attempts: 0,
       );
 

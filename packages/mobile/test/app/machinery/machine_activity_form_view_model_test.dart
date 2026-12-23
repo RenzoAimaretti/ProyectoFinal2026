@@ -36,7 +36,7 @@ void main() {
 
     final activity = MachineActivity(
       machineId: 'm-1',
-      type: MachineActivityType.FUEL,
+      type: MachineActivityType.fuel,
       date: DateTime(2026, 6, 15),
       liters: 50.0,
       companyId: 'company-1',
@@ -54,7 +54,7 @@ void main() {
 
     await sut.register(MachineActivity(
       machineId: 'm-1',
-      type: MachineActivityType.FUEL,
+      type: MachineActivityType.fuel,
       date: DateTime(2026, 6, 15),
       liters: 50.0,
       companyId: 'company-1',
@@ -78,7 +78,7 @@ void main() {
     );
     await sut.register(MachineActivity(
       machineId: 'm-1',
-      type: MachineActivityType.FUEL,
+      type: MachineActivityType.fuel,
       date: DateTime(2026, 6, 15),
       liters: 50.0,
       companyId: 'company-1',
@@ -98,7 +98,7 @@ void main() {
         id: id,
         companyId: companyId,
         name: 'Machine $id',
-        status: MachineStatus.ACTIVE,
+        status: MachineStatus.active,
         createdAt: DateTime(2026, 1, 1),
         updatedAt: DateTime(2026, 1, 1),
         version: 1,
@@ -137,7 +137,7 @@ void main() {
       id: 'm-maint',
       companyId: 'c-1',
       name: 'Agrale 5020',
-      status: MachineStatus.MAINTENANCE,
+      status: MachineStatus.maintenance,
       createdAt: DateTime(2026, 1, 1),
       updatedAt: DateTime(2026, 1, 1),
       version: 1,

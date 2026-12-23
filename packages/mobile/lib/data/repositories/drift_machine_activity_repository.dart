@@ -8,7 +8,7 @@ import '../../domain/repositories/machine_activity_repository.dart';
 import '../models/machine_activity_mapper.dart';
 import '../models/machine_activity_summary_mapper.dart';
 import '../services/app_database.dart';
-import 'sync_queue_writer.dart';
+import '../sync/sync_queue_writer.dart';
 
 /// Persistencia de actividades de maquinaria (CUU08) en drift.
 class DriftMachineActivityRepository implements MachineActivityRepository {

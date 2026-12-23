@@ -35,7 +35,7 @@ void main() {
           id: 'task-1',
           lotId: 'lot-1',
           laborTypeId: 'labor-1',
-          status: TaskStatus.PENDING,
+          status: TaskStatus.pending,
           lotName: 'Lote N°4',
           laborTypeName: 'Pulverización',
         ),
@@ -55,7 +55,7 @@ void main() {
           id: '00000000-0000-4000-8000-000000000143',
           lotId: '00000000-0000-4000-8000-000000000140',
           laborTypeId: '00000000-0000-4000-8000-000000000120',
-          status: TaskStatus.IN_PROGRESS,
+          status: TaskStatus.inProgress,
           lotName: 'Lote N°4',
           laborTypeName: 'Pulverización',
         ),
@@ -79,7 +79,7 @@ void main() {
           id: 'abcdef1234567890',
           lotId: 'lot-1',
           laborTypeId: 'labor-1',
-          status: TaskStatus.PENDING,
+          status: TaskStatus.pending,
         ),
       );
 
@@ -106,7 +106,7 @@ void main() {
           id: 'task-1',
           lotId: 'lot-1',
           laborTypeId: 'labor-1',
-          status: TaskStatus.PENDING,
+          status: TaskStatus.pending,
         ),
       );
 
@@ -124,7 +124,7 @@ void main() {
           id: 'task-1',
           lotId: 'lot-1',
           laborTypeId: 'labor-1',
-          status: TaskStatus.PENDING,
+          status: TaskStatus.pending,
           laborTypeName: 'Siembra',
         ),
       );

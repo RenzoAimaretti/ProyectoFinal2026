@@ -69,7 +69,7 @@ void main() {
     id: 'task-1',
     lotId: 'l-1',
     laborTypeId: 'labor-1',
-    status: TaskStatus.PENDING,
+    status: TaskStatus.pending,
   );
 
   setUp(() {
@@ -317,7 +317,7 @@ void main() {
         id: 'task-2',
         lotId: 'l-sin-receta',
         laborTypeId: 'labor-1',
-        status: TaskStatus.PENDING,
+        status: TaskStatus.pending,
         lotName: 'Lote N°1',
       );
 
@@ -500,7 +500,7 @@ void main() {
       expect(report.date, DateTime(today.year, today.month, today.day));
       expect(report.hectares, 12.5);
       expect(report.hours, 8);
-      expect(report.status, DailyReportStatus.PENDING_APPROVAL);
+      expect(report.status, DailyReportStatus.pendingApproval);
       final items = reportRepo.lastItems!;
       expect(items, hasLength(1));
       expect(items.single.inputId, 'inp-1');

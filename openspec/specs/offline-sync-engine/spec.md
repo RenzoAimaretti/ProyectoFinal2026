@@ -12,7 +12,7 @@ Drenar la `SyncQueue` local hacia la API con un motor **genérico** (dispatcher 
 ### Área A — Motor de sync offline (móvil)
 
 #### Requirement: Drenado FIFO genérico por entidad
-El motor MUST drenar la outbox en orden FIFO: lee filas `PENDING` vía `SyncQueuePort`, las marca `PROCESSING` y despacha por `entity` a un registry de handlers. El engine NO conoce entidades concretas (dispatcher por string `SyncEntity`).
+El motor MUST drenar la outbox en orden FIFO: lee filas `PENDING` vía `SyncQueueRepository`, las marca `PROCESSING` y despacha por `entity` a un registry de handlers. El engine NO conoce entidades concretas (dispatcher por string `SyncEntity`).
 
 - **GIVEN** dos filas PENDING de entidades distintas
 - **WHEN** el motor corre un ciclo de sync

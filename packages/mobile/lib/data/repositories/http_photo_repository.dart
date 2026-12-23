@@ -28,8 +28,8 @@ class HttpPhotoRepository implements PhotoRemoteRepository {
     return _apiService.upload(
       token: token,
       parentPath: switch (photo.entityType) {
-        PhotoEntityType.RECEPTION => 'receptions',
-        PhotoEntityType.DAILY_REPORT => 'daily-reports',
+        PhotoEntityType.reception => 'receptions',
+        PhotoEntityType.dailyReport => 'daily-reports',
       },
       parentId: photo.entityId,
       payload: {

@@ -25,7 +25,7 @@ Reception _reception({String? id = 'reception-1'}) => Reception(
   operatorId: 'operator-1',
   clientId: 'client-1',
   date: DateTime.utc(2026, 3, 15, 13, 30),
-  status: ReceptionStatus.PENDING_VALIDATION,
+  status: ReceptionStatus.pendingValidation,
 );
 
 const _items = [
@@ -72,7 +72,7 @@ void main() {
         id: 'r',
         clientId: 'client-1',
         date: local,
-        status: ReceptionStatus.PENDING_VALIDATION,
+        status: ReceptionStatus.pendingValidation,
       ),
       const [],
       token: 't',

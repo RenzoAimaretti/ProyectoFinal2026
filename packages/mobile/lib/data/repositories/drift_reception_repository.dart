@@ -9,8 +9,8 @@ import '../../domain/repositories/reception_repository.dart';
 import '../models/reception_mapper.dart';
 import '../models/reception_summary_mapper.dart';
 import '../services/app_database.dart';
+import '../sync/sync_queue_writer.dart';
 import 'drift_photo_repository.dart';
-import 'sync_queue_writer.dart';
 
 /// Persistencia de recepciones de insumos (CUU06) en drift. Solo lectura en el
 /// móvil: la validación y el incremento de stock viven en el backend.
@@ -48,7 +48,7 @@ class DriftReceptionRepository implements ReceptionRepository {
       // Photos are queued after their reception (FIFO sync).
       await insertPhotoRows(
         db: _db,
-        entityType: PhotoEntityType.RECEPTION,
+        entityType: PhotoEntityType.reception,
         entityId: id,
         localPaths: photoPaths,
       );

@@ -2,6 +2,6 @@
 ///
 /// El adaptador de producción (`FlutterSyncDelayer`) delega en
 /// `Future.delayed`; los tests inyectan un fake instantáneo.
-abstract class SyncDelayPort {
+abstract class SyncDelayer {
   Future<void> delay(Duration duration);
 }
