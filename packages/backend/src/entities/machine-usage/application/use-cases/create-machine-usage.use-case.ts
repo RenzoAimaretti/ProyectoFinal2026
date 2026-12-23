@@ -1,4 +1,4 @@
-import { DuplicateUsageIdError, EntityNotFoundError, InvalidInputError, InvalidRelationError } from '../../domain/errors';
+import { DuplicateUsageIdError, EntityNotFoundError, InvalidRelationError } from '../../domain/errors';
 import {
   MachineReaderPort,
   MachineUsageRepositoryPort,
@@ -75,10 +75,8 @@ export class CreateMachineUsageUseCase {
       }
     }
 
-    if (machine.status !== 'ACTIVA') {
-      throw new InvalidInputError('La máquina está en mantenimiento o inactiva');
-    }
-
+    // The machine status is not checked: a usage is work already done, and it can
+    // reach the server after the machine broke down (sent later from the field).
     try {
       return await this.repository.create({
         ...(id ? { id } : {}),

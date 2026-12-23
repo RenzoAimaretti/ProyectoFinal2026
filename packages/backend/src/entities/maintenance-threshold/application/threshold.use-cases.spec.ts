@@ -13,10 +13,17 @@ const thresholds = {
   findAll: jest.fn(), find: jest.fn(), upsert: jest.fn(), delete: jest.fn(),
 };
 const machines = { findAllByCompanyId: jest.fn() };
-const usages = { totalsForCompany: jest.fn() };
+const usages = { totalsForCompany: jest.fn(), totalsSinceService: jest.fn() };
+const services = { lastServices: jest.fn() };
+const listAlerts = () =>
+  new ListMachineAlertsUseCase(machines as never, thresholds as never, usages as never, services as never);
 
 describe('maintenance thresholds and machine alerts', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    jest.clearAllMocks();
+    services.lastServices.mockResolvedValue([]);
+    usages.totalsSinceService.mockResolvedValue([]);
+  });
 
   it('rejects empty or invalid limits without writing', async () => {
     const useCase = new UpsertThresholdUseCase(thresholds as never);
@@ -58,7 +65,7 @@ describe('maintenance thresholds and machine alerts', () => {
       { machineId: 'both', usageHours: 5, hectares: 7 },
       { machineId: 'foreign', usageHours: 100, hectares: 100 },
     ]);
-    const rows = await new ListMachineAlertsUseCase(machines as never, thresholds as never, usages as never).execute('a');
+    const rows = await listAlerts().execute('a');
     expect(rows.map(row => [row.due, row.reasons])).toEqual([
       [false, []], [false, []], [true, ['HOURS']], [true, ['HECTARES']], [true, ['HOURS', 'HECTARES']],
     ]);
@@ -83,12 +90,70 @@ describe('maintenance thresholds and machine alerts', () => {
       { machineId: 'm2', usageHours: 0, hectares: 3 },
     ]);
 
-    const rows = await new ListMachineAlertsUseCase(machines as never, thresholds as never, usages as never).execute('a');
+    const rows = await listAlerts().execute('a');
 
     expect(rows.map(row => [row.id, row.due, row.reasons])).toEqual([
       ['m1', true, ['HOURS']],
       ['m2', true, ['HECTARES']],
     ]);
+  });
+
+  describe('counter since the last maintenance', () => {
+    const lastServiceAt = new Date('2026-09-03T17:00:00.000Z');
+
+    beforeEach(() => {
+      machines.findAllByCompanyId.mockResolvedValue([
+        { id: 'serviced', companyId: 'a', type: 'Tractor' },
+        { id: 'never', companyId: 'a', type: 'Tractor' },
+      ]);
+      thresholds.findAll.mockResolvedValue([
+        { companyId: 'a', machineType: 'Tractor', hoursLimit: 250, hectaresLimit: 500 },
+      ]);
+      usages.totalsForCompany.mockResolvedValue([
+        { machineId: 'serviced', usageHours: 1840, hectares: 2950 },
+        { machineId: 'never', usageHours: 260, hectares: 10 },
+      ]);
+      services.lastServices.mockResolvedValue([{ machineId: 'serviced', date: lastServiceAt }]);
+    });
+
+    it('clears the alert after a maintenance and keeps the lifetime totals', async () => {
+      usages.totalsSinceService.mockResolvedValue([
+        { machineId: 'serviced', usageHours: 12, hectares: 30 },
+      ]);
+
+      const [serviced, never] = await listAlerts().execute('a');
+
+      expect(serviced).toMatchObject({
+        usageHours: 1840, hectares: 2950,
+        hoursSinceService: 12, hectaresSinceService: 30, lastServiceAt,
+        due: false, reasons: [],
+      });
+      expect(never).toMatchObject({
+        usageHours: 260, hectares: 10,
+        hoursSinceService: 260, hectaresSinceService: 10, lastServiceAt: null,
+        due: true, reasons: ['HOURS'],
+      });
+      expect(services.lastServices).toHaveBeenCalledWith('a');
+      expect(usages.totalsSinceService).toHaveBeenCalledWith('a', [
+        { machineId: 'serviced', date: lastServiceAt },
+      ]);
+    });
+
+    it('starts from zero when the machine was not used since its maintenance', async () => {
+      const [serviced] = await listAlerts().execute('a');
+
+      expect(serviced).toMatchObject({ hoursSinceService: 0, hectaresSinceService: 0, due: false });
+    });
+
+    it('alerts again once the counter reaches the limit', async () => {
+      usages.totalsSinceService.mockResolvedValue([
+        { machineId: 'serviced', usageHours: 250, hectares: 0 },
+      ]);
+
+      const [serviced] = await listAlerts().execute('a');
+
+      expect(serviced).toMatchObject({ due: true, reasons: ['HOURS'] });
+    });
   });
 
   it('accepts optional free-text machine types and permits clearing them', async () => {
