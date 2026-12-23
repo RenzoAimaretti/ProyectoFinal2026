@@ -18,7 +18,7 @@ export class FindDailyReportForClientUseCase {
 
     if (!report) {
       throw new EntityNotFoundError(
-        `Daily report with id ${reportId} not found`,
+        `No se encontró el parte diario ${reportId}`,
       );
     }
 

@@ -19,7 +19,7 @@ export function isPhotoEntityType(value: unknown): value is PhotoEntityType {
 export function assertPhotoEntityType(value: unknown): PhotoEntityType {
   if (!isPhotoEntityType(value)) {
     throw new InvalidInputError(
-      `entityType must be one of: ${PHOTO_ENTITY_TYPES.join(', ')}`,
+      `El campo entityType debe ser uno de estos valores: ${PHOTO_ENTITY_TYPES.join(', ')}`,
     );
   }
 
@@ -28,7 +28,7 @@ export function assertPhotoEntityType(value: unknown): PhotoEntityType {
 
 export function assertRequiredText(value: unknown, fieldName: string): string {
   if (typeof value !== 'string' || value.trim().length === 0) {
-    throw new InvalidInputError(`${fieldName} is required`);
+    throw new InvalidInputError(`El campo ${fieldName} es obligatorio`);
   }
 
   return value.trim();
@@ -48,7 +48,7 @@ export function assertOptionalPhotoId(value: unknown): string | undefined {
   }
 
   if (typeof value !== 'string' || !PHOTO_ID_PATTERN.test(value)) {
-    throw new InvalidInputError('id must be a UUID');
+    throw new InvalidInputError('El campo id debe ser un UUID válido');
   }
 
   return value;
@@ -64,7 +64,7 @@ export function assertOrderIndex(value: unknown): number {
   }
 
   if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) {
-    throw new InvalidInputError('orderIndex must be a non-negative integer');
+    throw new InvalidInputError('El campo orderIndex debe ser un entero mayor o igual que 0');
   }
 
   return value;
@@ -165,32 +165,32 @@ function decodeBase64(base64: string): Uint8Array {
  */
 export function parsePhotoDataUrl(value: unknown): ParsedPhotoDataUrl {
   if (typeof value !== 'string' || value.length === 0) {
-    throw new InvalidInputError('dataUrl is required');
+    throw new InvalidInputError('El campo dataUrl es obligatorio');
   }
 
   const match = BASE64_DATA_URL_PATTERN.exec(value);
 
   if (!match) {
     throw new InvalidInputError(
-      'dataUrl must be a base64 image of type png, jpeg, jpg or webp',
+      'La foto debe ser una imagen png, jpeg, jpg o webp en base64',
     );
   }
 
   const [, mimeType, base64] = match;
 
   if (base64.length % 4 !== 0) {
-    throw new InvalidInputError('dataUrl must contain valid base64 image data');
+    throw new InvalidInputError('La foto no contiene una imagen en base64 válida');
   }
 
   const byteLength = base64ByteLength(base64);
 
   if (byteLength === 0) {
-    throw new InvalidInputError('dataUrl must contain image data');
+    throw new InvalidInputError('La foto está vacía');
   }
 
   if (byteLength > MAX_PHOTO_BYTES) {
     throw new InvalidInputError(
-      `dataUrl must not exceed ${MAX_PHOTO_BYTES} bytes`,
+      `La foto no puede superar los ${MAX_PHOTO_BYTES} bytes`,
     );
   }
 
@@ -198,7 +198,7 @@ export function parsePhotoDataUrl(value: unknown): ParsedPhotoDataUrl {
 
   if (!matchesImageSignature(SIGNATURE_OF_PHOTO_MIME_TYPE[mimeType], bytes)) {
     throw new InvalidInputError(
-      'dataUrl content does not match its image type',
+      'El contenido de la foto no coincide con su tipo de imagen',
     );
   }
 

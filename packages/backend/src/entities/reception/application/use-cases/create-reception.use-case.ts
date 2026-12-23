@@ -40,7 +40,7 @@ export class CreateReceptionUseCase {
 
     const clientRecord = await this.clientReader.findById(client);
     if (!clientRecord || clientRecord.tenantId !== tenantId) {
-      throw new InvalidRelationError(`Client with id ${client} not found`);
+      throw new InvalidRelationError(`No se encontró el cliente ${client}`);
     }
 
     const catalogue = await this.inputReader.findExistingForTenant(

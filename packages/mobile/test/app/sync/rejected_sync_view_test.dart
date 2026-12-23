@@ -17,7 +17,7 @@ void main() {
     queueId: 'q-usage',
     kind: RejectedSyncKind.machineUsage,
     date: DateTime(2026, 12, 3),
-    message: 'Machine esta en mantenimiento o inactiva',
+    message: 'La máquina está en mantenimiento o inactiva',
   );
   const activity = RejectedSyncItem(
     queueId: 'q-activity',
@@ -58,7 +58,7 @@ void main() {
       expect(find.text('Uso de maquinaria'), findsOneWidget);
       expect(find.text('03/12/2026'), findsOneWidget);
       expect(
-        find.text('Machine esta en mantenimiento o inactiva'),
+        find.text('La máquina está en mantenimiento o inactiva'),
         findsOneWidget,
       );
       expect(find.text('Actividad de maquinaria'), findsOneWidget);
@@ -240,7 +240,7 @@ void main() {
         recordId: 'usage-1',
         detail: 'Agrale 4100 · Siembra · Lote 4',
         date: DateTime(2026, 12, 3),
-        message: 'Machine esta en mantenimiento o inactiva',
+        message: 'La máquina está en mantenimiento o inactiva',
       ),
       RejectedSyncItem(
         queueId: 'q-2',
@@ -248,7 +248,7 @@ void main() {
         recordId: 'usage-2',
         detail: 'John Deere 6110 · Cosecha · Lote 7',
         date: DateTime(2026, 12, 3),
-        message: 'Machine esta en mantenimiento o inactiva',
+        message: 'La máquina está en mantenimiento o inactiva',
       ),
     ]);
     await tester.pumpAndSettle();

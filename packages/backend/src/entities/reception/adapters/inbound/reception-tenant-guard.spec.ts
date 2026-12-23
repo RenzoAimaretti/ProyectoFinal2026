@@ -99,7 +99,7 @@ describe('POST /receptions tenant guard (H58)', () => {
       const attempt = t.controller.create(user(role), body as never);
       await expect(attempt).rejects.toBeInstanceOf(BadRequestException);
       await expect(attempt).rejects.toThrow(
-        'Client with id client-1 not found',
+        'No se encontró el cliente client-1',
       );
       expect(t.repository.create).not.toHaveBeenCalled();
       expect(t.validate.execute).not.toHaveBeenCalled();

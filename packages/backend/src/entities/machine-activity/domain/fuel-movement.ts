@@ -10,13 +10,13 @@ export function resolveFuelMovement(
 ): FuelMovement | null {
   if (type !== 'COMBUSTIBLE') {
     if (movement !== undefined && movement !== null) {
-      throw new InvalidInputError('fuelMovement is only valid for COMBUSTIBLE');
+      throw new InvalidInputError('El movimiento de combustible solo corresponde a una carga de combustible');
     }
     return null;
   }
   if (movement === undefined || movement === null) return 'INCOME';
   if (movement !== 'INCOME' && movement !== 'CONSUMPTION') {
-    throw new InvalidInputError('fuelMovement must be INCOME or CONSUMPTION');
+    throw new InvalidInputError('El movimiento de combustible debe ser INCOME o CONSUMPTION');
   }
   return movement;
 }

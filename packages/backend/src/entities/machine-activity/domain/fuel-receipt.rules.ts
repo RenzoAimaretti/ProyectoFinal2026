@@ -13,15 +13,15 @@ export type FuelReceipt = { mimeType: string; bytes: Buffer };
 
 export function parseFuelReceipt(value: unknown): FuelReceipt {
   if (typeof value !== 'string' || value.length > Math.ceil(MAX_BYTES / 3) * 4 + 100) {
-    throw new InvalidInputError('receipt must be a PDF or image up to 6 MB');
+    throw new InvalidInputError('El comprobante debe ser un PDF o una imagen de hasta 6 MB');
   }
   const match = /^data:([a-z]+\/[a-z+]+);base64,([A-Za-z0-9+/]+={0,2})$/.exec(value);
   if (!match || !Object.hasOwn(SIGNATURES, match[1])) {
-    throw new InvalidInputError('receipt must be a PDF or image data URL');
+    throw new InvalidInputError('El comprobante debe ser un PDF o una imagen en formato data URL');
   }
   const bytes = Buffer.from(match[2], 'base64');
   if (!bytes.length || bytes.length > MAX_BYTES || bytes.toString('base64') !== match[2] || !SIGNATURES[match[1]](bytes)) {
-    throw new InvalidInputError('receipt content does not match its type or exceeds 6 MB');
+    throw new InvalidInputError('El contenido del comprobante no coincide con su tipo o supera los 6 MB');
   }
   return { mimeType: match[1], bytes };
 }

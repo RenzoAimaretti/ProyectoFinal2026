@@ -125,4 +125,25 @@ void main() {
 
     expect(find.text('Cámara'), findsNothing);
   });
+
+  testWidgets('H82: the add and remove buttons have a name for screen readers', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    picker.galleryResult = '/tmp/a.jpg';
+    await pumpGrid(tester, photoPicker: picker);
+
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Agregar foto')),
+      isSemantics(isButton: true, isEnabled: true, hasTapAction: true),
+    );
+
+    await pickFrom(tester, 'Galería');
+
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Quitar foto')),
+      isSemantics(isButton: true, hasTapAction: true),
+    );
+    semantics.dispose();
+  });
 }

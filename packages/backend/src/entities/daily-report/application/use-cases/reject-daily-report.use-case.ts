@@ -26,7 +26,7 @@ export class RejectDailyReportUseCase {
 
     const report = await this.repository.findByIdForCompany(id, company);
     if (!report) {
-      throw new EntityNotFoundError(`Daily report with id ${id} not found`);
+      throw new EntityNotFoundError(`No se encontró el parte diario ${id}`);
     }
 
     assertPendingApproval(report.status);

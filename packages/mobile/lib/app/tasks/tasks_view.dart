@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../common/fab_clearance.dart';
 import '../../core/theme/theme_context.dart';
 import '../../domain/models/enums.dart';
 import '../../domain/models/task.dart';
@@ -66,6 +67,7 @@ class _TasksViewState extends State<TasksView> {
         final tasks = snapshot.data ?? const <Task>[];
         if (tasks.isEmpty) {
           return const EmptyState(
+            bottomInset: fabClearance,
             icon: Icons.assignment_outlined,
             title: 'No tenés tareas asignadas',
             subtitle: 'Tocá el botón + para cargar un parte sobre cualquier '
@@ -73,7 +75,7 @@ class _TasksViewState extends State<TasksView> {
           );
         }
         return ListView.separated(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, fabClearance),
           itemCount: tasks.length,
           separatorBuilder: (_, __) => const SizedBox(height: 8),
           itemBuilder: (context, index) {

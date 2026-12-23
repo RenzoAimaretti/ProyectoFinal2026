@@ -34,14 +34,14 @@ export class ReadEntityPhotoUseCase {
     const photo = await this.repository.findInEntity(id, type, ownerId);
 
     if (!photo) {
-      throw new EntityNotFoundError('Photo not found');
+      throw new EntityNotFoundError('No se encontró la foto');
     }
 
     const mimeType = photoMimeTypeForPath(photo.localPath);
     const bytes = mimeType ? await this.storage.read(photo.localPath) : null;
 
     if (!mimeType || !bytes || !matchesImageSignature(mimeType, bytes)) {
-      throw new EntityNotFoundError('Photo file not found');
+      throw new EntityNotFoundError('No se encontró el archivo de la foto');
     }
 
     return { mimeType, bytes };

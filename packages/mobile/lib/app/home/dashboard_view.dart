@@ -118,6 +118,9 @@ class DashboardView extends StatefulWidget {
 /// Pestaña principal (Tareas): la única que muestra la tarjeta de clima.
 const _homeTabIndex = 0;
 
+/// Below this width the four tab labels do not fit with large text (H85).
+const double _narrowScreenWidth = 400;
+
 /// Horizontal page margin, shared with the lists (their 16 px padding).
 const _pageMargin = 16.0;
 
@@ -435,35 +438,42 @@ class _DashboardViewState extends State<DashboardView> {
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: _onFabPressed,
+        tooltip: 'Agregar',
         child: const Icon(Icons.add),
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _selectedIndex,
-        onDestinationSelected: (index) {
-          setState(() => _selectedIndex = index);
-        },
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.assignment_outlined),
-            selectedIcon: Icon(Icons.assignment),
-            label: 'Tareas',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.receipt_long_outlined),
-            selectedIcon: Icon(Icons.receipt_long),
-            label: 'Partes',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.inventory_2_outlined),
-            selectedIcon: Icon(Icons.inventory_2),
-            label: 'Recepciones',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.agriculture_outlined),
-            selectedIcon: Icon(Icons.agriculture),
-            label: 'Maquinaria',
-          ),
-        ],
+      // "Recepciones" has to fit a quarter of the width in one line: on a
+      // narrow screen its label grows less than the system text size (H85).
+      bottomNavigationBar: MediaQuery.withClampedTextScaling(
+        maxScaleFactor:
+            MediaQuery.sizeOf(context).width < _narrowScreenWidth ? 1.1 : 1.3,
+        child: NavigationBar(
+          selectedIndex: _selectedIndex,
+          onDestinationSelected: (index) {
+            setState(() => _selectedIndex = index);
+          },
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.assignment_outlined),
+              selectedIcon: Icon(Icons.assignment),
+              label: 'Tareas',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.receipt_long_outlined),
+              selectedIcon: Icon(Icons.receipt_long),
+              label: 'Partes',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.inventory_2_outlined),
+              selectedIcon: Icon(Icons.inventory_2),
+              label: 'Recepciones',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.agriculture_outlined),
+              selectedIcon: Icon(Icons.agriculture),
+              label: 'Maquinaria',
+            ),
+          ],
+        ),
       ),
     );
   }

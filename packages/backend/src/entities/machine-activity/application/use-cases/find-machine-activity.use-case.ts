@@ -17,7 +17,7 @@ export class FindMachineActivityUseCase {
 
     if (!activity) {
       throw new EntityNotFoundError(
-        `Machine activity with id ${activityId} not found`,
+        `No se encontró la actividad de maquinaria ${activityId}`,
       );
     }
 

@@ -201,7 +201,7 @@ describe('DailyReportController', () => {
 
     it('translates EntityNotFoundError to 404 NotFoundException', async () => {
       createDailyReport.execute.mockRejectedValue(
-        new EntityNotFoundError('Task with id task-1 not found'),
+        new EntityNotFoundError('No se encontró la tarea task-1'),
       );
 
       await expect(
@@ -209,12 +209,12 @@ describe('DailyReportController', () => {
       ).rejects.toThrow(NotFoundException);
       await expect(
         controller.create({ user: mockUser } as never, validBody),
-      ).rejects.toThrow('Task with id task-1 not found');
+      ).rejects.toThrow('No se encontró la tarea task-1');
     });
 
     it('translates InvalidInputError to 400 BadRequestException', async () => {
       createDailyReport.execute.mockRejectedValue(
-        new InvalidInputError('items must contain at least one input'),
+        new InvalidInputError('Se debe cargar al menos un insumo'),
       );
 
       await expect(
@@ -225,7 +225,7 @@ describe('DailyReportController', () => {
     it('translates InvalidRelationError to 400 BadRequestException', async () => {
       createDailyReport.execute.mockRejectedValue(
         new InvalidRelationError(
-          'The referenced task must belong to the same tenant as the company',
+          'La tarea no pertenece a la firma',
         ),
       );
 
@@ -413,7 +413,7 @@ describe('DailyReportController', () => {
 
     it('passes an undefined reason when the body is empty so the use case rejects it', async () => {
       rejectDailyReport.execute.mockRejectedValue(
-        new InvalidInputError('rejectionReason is required'),
+        new InvalidInputError('El motivo de rechazo es obligatorio'),
       );
 
       await expect(

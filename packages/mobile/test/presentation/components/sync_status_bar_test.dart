@@ -43,6 +43,7 @@ void main() {
 
     expect(find.text('Sin conexión'), findsOneWidget);
     expect(find.text('Todo sincronizado'), findsOneWidget);
+    expect(find.textContaining('con error'), findsNothing);
   });
 
   testWidgets('H17: follows connectivity changes', (tester) async {
@@ -70,5 +71,23 @@ void main() {
     await tester.tap(find.text('2 con error'));
 
     expect(rejectedTaps, 1);
+  });
+
+  testWidgets('H86: "Todo sincronizado" is not shown next to a rejected record', (
+    tester,
+  ) async {
+    await pumpBar(tester, rejected: 1);
+
+    expect(find.text('1 con error'), findsOneWidget);
+    expect(find.text('Todo sincronizado'), findsNothing);
+  });
+
+  testWidgets('H86: pending and rejected records are both shown', (
+    tester,
+  ) async {
+    await pumpBar(tester, pending: 2, rejected: 1);
+
+    expect(find.text('2 pendientes'), findsOneWidget);
+    expect(find.text('1 con error'), findsOneWidget);
   });
 }

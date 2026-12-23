@@ -5,7 +5,7 @@ export function assertRequiredString(
   fieldName: string,
 ): string {
   if (typeof value !== 'string' || value.trim().length === 0) {
-    throw new InvalidInputError(`${fieldName} is required`);
+    throw new InvalidInputError(`El campo ${fieldName} es obligatorio`);
   }
 
   return value.trim();
@@ -40,7 +40,7 @@ export function assertRequiredDate(value: unknown, fieldName: string): Date {
   const date = toDate(value);
 
   if (!date || Number.isNaN(date.getTime())) {
-    throw new InvalidInputError(`${fieldName} must be a valid date`);
+    throw new InvalidInputError(`El campo ${fieldName} debe ser una fecha válida`);
   }
 
   return date;
@@ -55,7 +55,7 @@ export function assertOptionalNumber(
   }
 
   if (typeof value !== 'number' || !Number.isFinite(value)) {
-    throw new InvalidInputError(`${fieldName} must be a number`);
+    throw new InvalidInputError(`El campo ${fieldName} debe ser un número`);
   }
 
   return value;
@@ -70,7 +70,7 @@ export function assertOptionalString(
   }
 
   if (typeof value !== 'string') {
-    throw new InvalidInputError(`${fieldName} must be a string`);
+    throw new InvalidInputError(`El campo ${fieldName} debe ser un texto`);
   }
 
   const trimmed = value.trim();

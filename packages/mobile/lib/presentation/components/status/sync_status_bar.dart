@@ -38,15 +38,26 @@ class SyncStatusBar extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 6,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          if (onlineStream != null) _ConnectivityChip(online: onlineStream),
-          _PendingState(pendingCount: pendingCount),
-          SyncRejectedBadge(rejectedCount: rejectedCount, onTap: onRejectedTap),
-        ],
+      child: StreamBuilder<int>(
+        stream: rejectedCount,
+        builder: (context, snapshot) {
+          final rejected = snapshot.data;
+          return Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (onlineStream != null) _ConnectivityChip(online: onlineStream),
+              _PendingState(
+                pendingCount: pendingCount,
+                // A rejected record did not reach the server (H86).
+                nothingRejected: rejected == 0,
+              ),
+              if (rejected != null && rejected > 0)
+                SyncRejectedBadge(count: rejected, onTap: onRejectedTap),
+            ],
+          );
+        },
       ),
     );
   }
@@ -81,11 +92,16 @@ class _ConnectivityChip extends StatelessWidget {
   }
 }
 
-/// The pending badge, or a quiet "Todo sincronizado" when nothing is left.
+/// The pending badge, or a quiet "Todo sincronizado" when nothing is left and
+/// the server rejected nothing.
 class _PendingState extends StatelessWidget {
-  const _PendingState({required this.pendingCount});
+  const _PendingState({
+    required this.pendingCount,
+    required this.nothingRejected,
+  });
 
   final Stream<int> pendingCount;
+  final bool nothingRejected;
 
   @override
   Widget build(BuildContext context) {
@@ -97,6 +113,7 @@ class _PendingState extends StatelessWidget {
         if (count > 0) {
           return PendingCountPill(count: count);
         }
+        if (!nothingRejected) return const SizedBox.shrink();
         return _Pill(
           color: context.palette.syncSynced.color,
           background: context.palette.syncSynced.container,

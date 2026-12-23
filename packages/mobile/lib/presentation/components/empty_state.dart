@@ -15,6 +15,7 @@ class EmptyState extends StatelessWidget {
     this.subtitle,
     this.actionLabel,
     this.onAction,
+    this.bottomInset = 0,
   });
 
   /// Ícono grande que se muestra atenuado.
@@ -27,6 +28,13 @@ class EmptyState extends StatelessWidget {
   final String? actionLabel;
   final VoidCallback? onAction;
 
+  /// Room left free at the bottom, for a screen with a floating button (H87).
+  final double bottomInset;
+
+  /// Free height the icon needs to fit with large text; with less it is
+  /// dropped so the text comes first.
+  static const double _minHeightForIcon = 250;
+
   @override
   Widget build(BuildContext context) {
     // Centered when there is room; scrolls instead of overflowing on short
@@ -38,28 +46,39 @@ class EmptyState extends StatelessWidget {
             minWidth: constraints.hasBoundedWidth ? constraints.maxWidth : 0,
             minHeight: constraints.hasBoundedHeight ? constraints.maxHeight : 0,
           ),
-          child: Center(child: _content(context)),
+          child: Padding(
+            padding: EdgeInsets.only(bottom: bottomInset),
+            child: Center(
+              child: _content(
+                context,
+                showIcon:
+                    constraints.maxHeight - bottomInset >= _minHeightForIcon,
+              ),
+            ),
+          ),
         ),
       ),
     );
   }
 
-  Widget _content(BuildContext context) {
+  Widget _content(BuildContext context, {required bool showIcon}) {
     return Padding(
       padding: const EdgeInsets.all(24),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: 96,
-            height: 96,
-            decoration: BoxDecoration(
-              color: context.palette.surfaceContainer,
-              shape: BoxShape.circle,
+          if (showIcon) ...[
+            Container(
+              width: 96,
+              height: 96,
+              decoration: BoxDecoration(
+                color: context.palette.surfaceContainer,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, size: 48, color: context.colorScheme.outline),
             ),
-            child: Icon(icon, size: 48, color: context.colorScheme.outline),
-          ),
-          const SizedBox(height: 16),
+            const SizedBox(height: 16),
+          ],
           Text(
             title,
             textAlign: TextAlign.center,

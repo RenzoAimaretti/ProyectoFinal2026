@@ -225,19 +225,23 @@ class _PhotoTile extends StatelessWidget {
           Positioned(
             top: 4,
             right: 4,
-            child: GestureDetector(
-              onTap: onRemove,
-              child: Container(
-                width: 22,
-                height: 22,
-                decoration: BoxDecoration(
-                  color: context.colorScheme.error,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  Icons.close,
-                  size: 14,
-                  color: context.colorScheme.onError,
+            child: Semantics(
+              button: true,
+              label: 'Quitar foto',
+              child: GestureDetector(
+                onTap: onRemove,
+                child: Container(
+                  width: 22,
+                  height: 22,
+                  decoration: BoxDecoration(
+                    color: context.colorScheme.error,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.close,
+                    size: 14,
+                    color: context.colorScheme.onError,
+                  ),
                 ),
               ),
             ),
@@ -257,29 +261,34 @@ class _AddTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        width: _tileSize,
-        height: _tileSize,
-        decoration: BoxDecoration(
-          color: enabled
-              ? context.palette.surfaceContainer
-              : context.palette.surfaceContainerHigh,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: 'Agregar foto',
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          width: _tileSize,
+          height: _tileSize,
+          decoration: BoxDecoration(
             color: enabled
-                ? context.colorScheme.outlineVariant
+                ? context.palette.surfaceContainer
+                : context.palette.surfaceContainerHigh,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: enabled
+                  ? context.colorScheme.outlineVariant
+                  : context.colorScheme.outline,
+            ),
+          ),
+          child: Icon(
+            Icons.add_a_photo_outlined,
+            size: 28,
+            color: enabled
+                ? context.colorScheme.primary
                 : context.colorScheme.outline,
           ),
-        ),
-        child: Icon(
-          Icons.add_a_photo_outlined,
-          size: 28,
-          color: enabled
-              ? context.colorScheme.primary
-              : context.colorScheme.outline,
         ),
       ),
     );

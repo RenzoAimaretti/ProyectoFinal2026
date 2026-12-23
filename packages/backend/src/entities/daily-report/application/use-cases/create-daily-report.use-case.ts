@@ -55,17 +55,17 @@ export class CreateDailyReportUseCase {
 
     const companyRecord = await this.companyReader.findById(company);
     if (!companyRecord) {
-      throw new InvalidRelationError(`Company with id ${company} not found`);
+      throw new InvalidRelationError(`No se encontró la firma ${company}`);
     }
 
     const task = await this.taskReader.findByIdWithScope(taskId);
     if (!task) {
-      throw new EntityNotFoundError(`Task with id ${taskId} not found`);
+      throw new EntityNotFoundError(`No se encontró la tarea ${taskId}`);
     }
 
     if (task.tenantId !== companyRecord.tenantId) {
       throw new InvalidRelationError(
-        'The referenced task must belong to the same tenant as the company',
+        'La tarea no pertenece a la firma',
       );
     }
 
@@ -83,7 +83,7 @@ export class CreateDailyReportUseCase {
 
       if (missingInputIds.length > 0) {
         throw new EntityNotFoundError(
-          `Daily report inputs do not belong to the company tenant: ${missingInputIds.join(', ')}`,
+          `Hay insumos que no pertenecen a la firma: ${missingInputIds.join(', ')}`,
         );
       }
     }

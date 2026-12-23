@@ -5,6 +5,7 @@ import '../../domain/models/enums.dart';
 import '../../domain/models/machine_history_entry.dart';
 import '../../presentation/components/badges/sync_rejected_badge.dart';
 import '../../presentation/components/empty_state.dart';
+import '../common/fab_clearance.dart';
 import '../common/date_text.dart';
 import '../sync/rejected_ids_builder.dart';
 import 'machine_activities_view_model.dart';
@@ -44,6 +45,7 @@ class MachineActivitiesView extends StatelessWidget {
             final activities = snapshot.data ?? const <MachineHistoryEntry>[];
             if (activities.isEmpty) {
               return const EmptyState(
+                bottomInset: fabClearance,
                 icon: Icons.agriculture_outlined,
                 title: 'Aún no hay actividades de maquinaria',
                 subtitle: 'Tocá el botón + para registrar una actividad.',
@@ -53,7 +55,7 @@ class MachineActivitiesView extends StatelessWidget {
             return RejectedIdsBuilder(
               rejectedIds: rejectedIds,
               builder: (context, rejected) => ListView.separated(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, fabClearance),
                 itemCount: activities.length,
                 separatorBuilder: (_, __) => const SizedBox(height: 8),
                 itemBuilder: (context, index) {

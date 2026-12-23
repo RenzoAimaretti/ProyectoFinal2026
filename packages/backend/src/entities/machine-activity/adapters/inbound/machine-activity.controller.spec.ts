@@ -145,7 +145,9 @@ describe('MachineActivityController', () => {
     await expect(controller.create(operator as never, {
       machineId: 'machine-1', type: 'MANTENIMIENTO',
       date: '2026-03-09T00:00:00.000Z', cost: 50,
-    })).rejects.toThrow(ForbiddenException);
+    })).rejects.toThrow(
+      new ForbiddenException('Un operario solo puede cargar combustible'),
+    );
     expect(registerMachineActivity.execute).toHaveBeenCalledTimes(1);
   });
 

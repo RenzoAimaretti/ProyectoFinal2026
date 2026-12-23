@@ -14,7 +14,7 @@ export class AttachFuelReceiptUseCase {
     const company = assertRequiredString(companyId, 'companyId');
     const activity = await this.repository.findByIdForCompany(activityId, company);
     if (!activity || activity.type !== 'COMBUSTIBLE') {
-      throw new EntityNotFoundError('Fuel activity not found');
+      throw new EntityNotFoundError('No se encontró la carga de combustible');
     }
     if (activity.hasReceipt) throw new ReceiptAlreadyAttachedError();
     const receipt = parseFuelReceipt(dataUrl);

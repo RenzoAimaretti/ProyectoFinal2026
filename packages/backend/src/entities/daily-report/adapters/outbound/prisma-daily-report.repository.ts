@@ -123,13 +123,13 @@ export class PrismaDailyReportRepository implements DailyReportRepositoryPort {
 
       if (!report) {
         throw new EntityNotFoundError(
-          `Daily report with id ${data.id} not found`,
+          `No se encontró el parte diario ${data.id}`,
         );
       }
 
       if (report.status !== DAILY_REPORT_INITIAL_STATUS) {
         throw new InvalidStateTransitionError(
-          `A daily report in status ${report.status} cannot be rejected`,
+          `Un parte diario en estado ${report.status} no se puede rechazar`,
         );
       }
 
@@ -147,7 +147,7 @@ export class PrismaDailyReportRepository implements DailyReportRepositoryPort {
 
       if (count === 0) {
         throw new InvalidStateTransitionError(
-          `Daily report with id ${data.id} was already decided`,
+          `El parte diario ${data.id} ya fue aprobado o rechazado`,
         );
       }
 

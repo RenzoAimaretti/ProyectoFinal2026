@@ -58,6 +58,10 @@ class DailyReportFormView extends StatefulWidget {
 }
 
 class _DailyReportFormViewState extends State<DailyReportFormView> {
+  /// Body height the task summary, the step indicator and one field need with
+  /// large text; a small screen has less once the keyboard opens (H84).
+  static const double _minHeightForTaskHeader = 400;
+
   static const List<String> _stepLabels = [
     'Jornada',
     'Insumos',
@@ -250,30 +254,37 @@ class _DailyReportFormViewState extends State<DailyReportFormView> {
           isSaving: widget.viewModel.isSaving,
           child: Scaffold(
             appBar: AppBar(title: const Text('Parte Diario')),
-            body: Column(
-              children: [
-                _buildTaskHeader(),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-                  child: WizardStepper(
-                    currentStep: _currentStep,
-                    steps: _stepLabels,
+            body: LayoutBuilder(
+              builder: (context, constraints) => Column(
+                children: [
+                  // With the keyboard open on a small screen the summary steps
+                  // aside, so the focused field stays visible (H84).
+                  Visibility(
+                    visible: constraints.maxHeight >= _minHeightForTaskHeader,
+                    child: _buildTaskHeader(),
                   ),
-                ),
-                const SizedBox(height: 16),
-                Expanded(
-                  child: recipeBlock != null
-                      ? _buildRecipeBlock(recipeBlock)
-                      : IndexedStack(
-                          index: _currentStep,
-                          children: [
-                            _buildStep1(),
-                            _buildStep2(),
-                            _buildStep3(),
-                          ],
-                        ),
-                ),
-              ],
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                    child: WizardStepper(
+                      currentStep: _currentStep,
+                      steps: _stepLabels,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Expanded(
+                    child: recipeBlock != null
+                        ? _buildRecipeBlock(recipeBlock)
+                        : IndexedStack(
+                            index: _currentStep,
+                            children: [
+                              _buildStep1(),
+                              _buildStep2(),
+                              _buildStep3(),
+                            ],
+                          ),
+                  ),
+                ],
+              ),
             ),
             bottomNavigationBar: SafeArea(
               minimum: const EdgeInsets.fromLTRB(20, 8, 20, 16),

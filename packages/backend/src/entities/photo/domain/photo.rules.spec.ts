@@ -153,7 +153,7 @@ describe('Photo domain rules', () => {
       (_label, mimeType, bytes) => {
         expect(() => parsePhotoDataUrl(dataUrl(mimeType, bytes))).toThrow(
           new InvalidInputError(
-            'dataUrl content does not match its image type',
+            'El contenido de la foto no coincide con su tipo de imagen',
           ),
         );
       },

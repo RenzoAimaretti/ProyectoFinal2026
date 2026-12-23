@@ -37,7 +37,7 @@ export class RegisterMachineActivityUseCase {
     const machineId = assertRequiredString(data.machineId, 'machineId');
     const type = assertMachineActivityType(data.type);
     if (type === 'USO_CAMPO') {
-      throw new InvalidInputError('Field usage must be recorded against a task');
+      throw new InvalidInputError('El uso en campo se carga desde una tarea');
     }
     const fuelMovement = resolveFuelMovement(type, data.fuelMovement);
     const date = assertRequiredDate(data.date, 'date');
@@ -63,7 +63,7 @@ export class RegisterMachineActivityUseCase {
     );
     if (!machine) {
       throw new InvalidRelationError(
-        `Machine with id ${machineId} not found for company ${company}`,
+        `No se encontró la máquina ${machineId} en la firma`,
       );
     }
 

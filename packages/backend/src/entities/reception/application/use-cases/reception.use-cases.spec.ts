@@ -248,7 +248,7 @@ describe('Reception use cases', () => {
       const attempt = useCase.execute('client-1', validInput, 'tenant-1');
 
       await expect(attempt).rejects.toBeInstanceOf(InvalidRelationError);
-      await expect(attempt).rejects.toThrow('Client with id client-1 not found');
+      await expect(attempt).rejects.toThrow('No se encontró el cliente client-1');
       expect(inputReader.findExistingForTenant).not.toHaveBeenCalled();
       expect(repository.create).not.toHaveBeenCalled();
     });

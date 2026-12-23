@@ -26,15 +26,15 @@ export class MachineUsageService {
   }
 
   async findOne(id: string, companyId: string) {
-    return this.handle(() => this.findOneUseCase.execute(id, companyId), 'finding machine usage');
+    return this.handle(() => this.findOneUseCase.execute(id, companyId), 'buscar el uso de maquinaria');
   }
 
   async create(companyId: string, data: CreateMachineUsageInput, actor?: { id: string; role: string }) {
-    return this.handle(() => this.createUseCase.execute(companyId, data, actor), 'creating machine usage');
+    return this.handle(() => this.createUseCase.execute(companyId, data, actor), 'crear el uso de maquinaria');
   }
 
   async update(id: string, companyId: string, data: UpdateMachineUsageInput) {
-    return this.handle(() => this.updateUseCase.execute(id, companyId, data), 'updating machine usage');
+    return this.handle(() => this.updateUseCase.execute(id, companyId, data), 'actualizar el uso de maquinaria');
   }
 
   private async handle<T>(operation: () => Promise<T>, action: string) {
@@ -59,6 +59,6 @@ export class MachineUsageService {
     }
 
     console.error(`Error ${action}:`, error);
-    return new InternalServerErrorException(`Error ${action}`);
+    return new InternalServerErrorException(`Error al ${action}`);
   }
 }

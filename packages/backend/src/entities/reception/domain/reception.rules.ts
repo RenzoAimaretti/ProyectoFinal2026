@@ -10,7 +10,7 @@ import {
  */
 export function assertPositiveNumber(value: unknown, fieldName: string): number {
   if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
-    throw new InvalidInputError(`${fieldName} must be a number greater than 0`);
+    throw new InvalidInputError(`El campo ${fieldName} debe ser un número mayor que 0`);
   }
 
   return value;
@@ -28,7 +28,7 @@ export function assertDistinctItemInputs(
   for (const item of items) {
     if (seen.has(item.inputId)) {
       throw new InvalidInputError(
-        `Reception items must not repeat the input ${item.inputId}`,
+        `El insumo ${item.inputId} está repetido en la recepción`,
       );
     }
 
@@ -53,13 +53,13 @@ export function assertValidationCoversItems(
   for (const item of validatedItems) {
     if (!declared.has(item.inputId)) {
       throw new InvalidInputError(
-        `Input ${item.inputId} is not part of the reception`,
+        `El insumo ${item.inputId} no forma parte de la recepción`,
       );
     }
 
     if (validated.has(item.inputId)) {
       throw new InvalidInputError(
-        `Reception item ${item.inputId} was validated more than once`,
+        `El insumo ${item.inputId} de la recepción fue validado más de una vez`,
       );
     }
 
@@ -69,7 +69,7 @@ export function assertValidationCoversItems(
   for (const inputId of declared) {
     if (!validated.has(inputId)) {
       throw new InvalidInputError(
-        `Reception item ${inputId} was not validated`,
+        `Falta validar el insumo ${inputId} de la recepción`,
       );
     }
   }
@@ -97,7 +97,7 @@ export function assertPendingValidation(reception: {
 }): void {
   if (reception.status !== RECEPTION_INITIAL_STATUS) {
     throw new InvalidStateTransitionError(
-      `A reception in status ${reception.status} cannot be decided again`,
+      `Una recepción en estado ${reception.status} no se puede volver a decidir`,
     );
   }
 }
@@ -107,7 +107,7 @@ export function assertPendingValidation(reception: {
  */
 export function assertRejectionReason(value: unknown): string {
   if (typeof value !== 'string' || value.trim().length === 0) {
-    throw new InvalidInputError('rejectionReason is required');
+    throw new InvalidInputError('El motivo de rechazo es obligatorio');
   }
 
   return value.trim();

@@ -109,7 +109,7 @@ void main() {
       () async {
     final mock = MockClient((_) async => http.Response(
           jsonEncode(
-              {'message': 'Only fuel activities may be registered by OPERARIO'}),
+              {'message': 'Un operario solo puede cargar combustible'}),
           403,
         ));
 
@@ -118,7 +118,7 @@ void main() {
       throwsA(isA<SyncPermanentException>().having(
         (e) => e.message,
         'message',
-        'Only fuel activities may be registered by OPERARIO',
+        'Un operario solo puede cargar combustible',
       )),
     );
   });

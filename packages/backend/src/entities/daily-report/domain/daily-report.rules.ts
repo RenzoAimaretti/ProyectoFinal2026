@@ -11,7 +11,7 @@ import type { LaborKind } from '../../labor-type/domain/labor-kind';
  */
 export function assertPositiveNumber(value: unknown, fieldName: string): number {
   if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
-    throw new InvalidInputError(`${fieldName} must be a number greater than 0`);
+    throw new InvalidInputError(`El campo ${fieldName} debe ser un número mayor que 0`);
   }
 
   return value;
@@ -29,7 +29,7 @@ export function assertDistinctItemInputs(
   for (const item of items) {
     if (seen.has(item.inputId)) {
       throw new InvalidInputError(
-        `Daily report items must not repeat the input ${item.inputId}`,
+        `El insumo ${item.inputId} está repetido en el parte diario`,
       );
     }
 
@@ -44,7 +44,7 @@ export function assertDistinctItemInputs(
 export function assertPendingApproval(status: DailyReportStatus): void {
   if (status !== DAILY_REPORT_INITIAL_STATUS) {
     throw new InvalidStateTransitionError(
-      `A daily report in status ${status} cannot be approved`,
+      `Un parte diario en estado ${status} no se puede aprobar`,
     );
   }
 }
@@ -55,7 +55,7 @@ export function assertPendingApproval(status: DailyReportStatus): void {
  */
 export function assertRejectionReason(value: unknown): string {
   if (typeof value !== 'string' || value.trim().length === 0) {
-    throw new InvalidInputError('rejectionReason is required');
+    throw new InvalidInputError('El motivo de rechazo es obligatorio');
   }
 
   return value.trim();
@@ -74,7 +74,7 @@ export function assertHarvestedKgForLaborKind(
     laborKind !== 'COSECHA'
   ) {
     throw new InvalidInputError(
-      'harvestedKg is only allowed for COSECHA labor types',
+      'Los kilos cosechados solo se cargan en labores de cosecha',
     );
   }
 }
@@ -88,6 +88,6 @@ export function assertItemsPresentOrHarvest(
   laborKind?: LaborKind,
 ): void {
   if (itemsLength === 0 && laborKind !== 'COSECHA') {
-    throw new InvalidInputError('items must contain at least one input');
+    throw new InvalidInputError('Se debe cargar al menos un insumo');
   }
 }

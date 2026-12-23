@@ -12,7 +12,7 @@ export class ReadFuelReceiptUseCase {
     const activityId = assertRequiredString(id, 'id');
     const company = assertRequiredString(companyId, 'companyId');
     const receipt = await this.repository.findReceiptForCompany(activityId, company);
-    if (!receipt) throw new EntityNotFoundError('Fuel receipt not found');
+    if (!receipt) throw new EntityNotFoundError('No se encontró el comprobante de combustible');
     return { mimeType: receipt.mimeType, bytes: await this.storage.read(receipt.key) };
   }
 }
