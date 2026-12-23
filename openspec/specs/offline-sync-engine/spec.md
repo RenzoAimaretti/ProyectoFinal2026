@@ -167,7 +167,7 @@ Al cerrar sesión, el móvil MUST borrar los datos de negocio locales (catálogo
 #### Requirement: Rechazos del servidor visibles y resolubles
 Un registro que el servidor rechaza (fila `FAILED`) MUST quedar visible y resoluble: junto al badge de pendientes, un indicador rojo "N con error" (sin rechazos no se muestra nada). Al tocarlo se abre "Envíos con error", que lista cada registro rechazado con su tipo ("Parte diario", "Uso de maquinaria", "Recepción", "Actividad de maquinaria"), su fecha cuando la tiene y el motivo del servidor (`lastError`). Cada registro ofrece dos acciones; el registro no se edita.
 
-- **GIVEN** un uso de maquinaria rechazado con "Machine esta en mantenimiento o inactiva"
+- **GIVEN** un uso de maquinaria rechazado con "La máquina está en mantenimiento o inactiva"
 - **WHEN** el operario abre "Envíos con error"
 - **THEN** ve "Uso de maquinaria", la fecha del uso y ese motivo.
 - **WHEN** toca "Reintentar"

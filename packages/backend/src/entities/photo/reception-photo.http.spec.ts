@@ -149,7 +149,7 @@ describe('Reception photos (HTTP, H63)', () => {
       .expect(400);
 
     expect((response.body as { message: string }).message).toBe(
-      'dataUrl content does not match its image type',
+      'El contenido de la foto no coincide con su tipo de imagen',
     );
     expect(storage.store).not.toHaveBeenCalled();
     expect(attachment.attachWithLimit).not.toHaveBeenCalled();

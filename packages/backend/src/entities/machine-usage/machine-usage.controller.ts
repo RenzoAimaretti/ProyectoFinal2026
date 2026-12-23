@@ -36,7 +36,7 @@ export class MachineUsageController {
   @Post()
   create(@Req() req: RequestWithUser, @Body() data: CreateMachineUsageInput) {
     if (req.user.role === 'OPERARIO' && req.user.id !== data?.operatorId) {
-      throw new ForbiddenException('Operator may only register their own usage');
+      throw new ForbiddenException('Un operario solo puede cargar sus propios usos de maquinaria');
     }
     return this.service.create(req.user.firmaId, data, req.user);
   }

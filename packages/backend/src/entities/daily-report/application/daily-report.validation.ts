@@ -10,7 +10,7 @@ export function assertRequiredString(
   fieldName: string,
 ): string {
   if (typeof value !== 'string' || value.trim().length === 0) {
-    throw new InvalidInputError(`${fieldName} is required`);
+    throw new InvalidInputError(`El campo ${fieldName} es obligatorio`);
   }
 
   return value.trim();
@@ -20,7 +20,7 @@ export function assertRequiredDate(value: unknown, fieldName: string): Date {
   const date = toDate(value);
 
   if (!date || Number.isNaN(date.getTime())) {
-    throw new InvalidInputError(`${fieldName} must be a valid date`);
+    throw new InvalidInputError(`El campo ${fieldName} debe ser una fecha válida`);
   }
 
   return date;
@@ -43,7 +43,7 @@ export function normalizeOptionalText(
   }
 
   if (typeof value !== 'string') {
-    throw new InvalidInputError(`${fieldName} must be a string`);
+    throw new InvalidInputError(`El campo ${fieldName} debe ser un texto`);
   }
 
   const trimmed = value.trim();
@@ -52,7 +52,7 @@ export function normalizeOptionalText(
   }
 
   if (trimmed.length > 80) {
-    throw new InvalidInputError(`${fieldName} must be at most 80 characters`);
+    throw new InvalidInputError(`El campo ${fieldName} no puede superar los 80 caracteres`);
   }
 
   return trimmed;
@@ -75,11 +75,11 @@ export function normalizeDailyReportItems(
   options?: { allowEmpty?: boolean },
 ): CreateDailyReportItemData[] {
   if (!Array.isArray(items)) {
-    throw new InvalidInputError('items must be an array of daily report items');
+    throw new InvalidInputError('El campo items debe ser una lista de insumos del parte');
   }
 
   if (!options?.allowEmpty && items.length === 0) {
-    throw new InvalidInputError('items must contain at least one input');
+    throw new InvalidInputError('Se debe cargar al menos un insumo');
   }
 
   const normalized = items.map((item, index) => {

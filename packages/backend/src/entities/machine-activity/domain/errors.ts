@@ -14,7 +14,7 @@ export class InvalidRelationError extends Error {
 
 export class ReceiptAlreadyAttachedError extends Error {
   constructor() {
-    super('A receipt is already attached to this activity');
+    super('La actividad ya tiene un comprobante adjunto');
     this.name = 'ReceiptAlreadyAttachedError';
   }
 }

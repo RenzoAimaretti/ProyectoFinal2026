@@ -14,7 +14,7 @@ export class UpdateMachineUsageUseCase {
     const existing = await this.repository.findByIdForCompany(id, companyId);
 
     if (!existing) {
-      throw new EntityNotFoundError(`Machine usage with id ${id} not found`);
+      throw new EntityNotFoundError(`No se encontró el uso de maquinaria ${id}`);
     }
 
     const payload = (input ?? {}) as UpdateMachineUsageInput;

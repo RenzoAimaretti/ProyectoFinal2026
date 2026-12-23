@@ -30,7 +30,7 @@ export class RemovePhotoUseCase {
 
     if (!removed) {
       throw new EntityNotFoundError(
-        `Photo with id ${photoId} not found for ${type} ${ownerId}`,
+        `No se encontró la foto ${photoId} de ${type} ${ownerId}`,
       );
     }
   }

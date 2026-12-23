@@ -82,7 +82,7 @@ export class MachineActivityController {
     @Body() body: RegisterMachineActivityInput,
   ) {
     if (req.user.role === 'OPERARIO' && body.type !== 'COMBUSTIBLE') {
-      throw new ForbiddenException('Only fuel activities may be registered by OPERARIO');
+      throw new ForbiddenException('Un operario solo puede cargar combustible');
     }
     try {
       return await this.registerMachineActivity.execute(req.user.firmaId, body);

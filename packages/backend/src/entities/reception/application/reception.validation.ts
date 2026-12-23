@@ -13,7 +13,7 @@ export function assertRequiredString(
   fieldName: string,
 ): string {
   if (typeof value !== 'string' || value.trim().length === 0) {
-    throw new InvalidInputError(`${fieldName} is required`);
+    throw new InvalidInputError(`El campo ${fieldName} es obligatorio`);
   }
 
   return value.trim();
@@ -53,7 +53,7 @@ export function assertRequiredDate(value: unknown, fieldName: string): Date {
         : null;
 
   if (!date || Number.isNaN(date.getTime())) {
-    throw new InvalidInputError(`${fieldName} must be a valid date`);
+    throw new InvalidInputError(`El campo ${fieldName} debe ser una fecha válida`);
   }
 
   return date;
@@ -72,11 +72,11 @@ export function normalizeReceptionItems(
   items: unknown,
 ): DeclaredReceptionItem[] {
   if (!Array.isArray(items)) {
-    throw new InvalidInputError('items must be an array of reception items');
+    throw new InvalidInputError('El campo items debe ser una lista de insumos de la recepción');
   }
 
   if (items.length === 0) {
-    throw new InvalidInputError('items must contain at least one input');
+    throw new InvalidInputError('Se debe cargar al menos un insumo');
   }
 
   const normalized = items.map((item, index) => {
@@ -111,13 +111,13 @@ export function normalizeValidatedItems(
 ): ReceptionItemValidation[] {
   if (!Array.isArray(items)) {
     throw new InvalidInputError(
-      'items must be an array of validated reception items',
+      'El campo items debe ser una lista de insumos validados',
     );
   }
 
   if (items.length === 0) {
     throw new InvalidInputError(
-      'items must contain at least one validated reception item',
+      'Se debe validar al menos un insumo de la recepción',
     );
   }
 
@@ -153,7 +153,7 @@ export function resolveCatalogueUnits(
 
   if (missingInputIds.length > 0) {
     throw new InvalidRelationError(
-      `Reception inputs do not belong to the client tenant: ${missingInputIds.join(', ')}`,
+      `Hay insumos que no pertenecen a la firma del cliente: ${missingInputIds.join(', ')}`,
     );
   }
 

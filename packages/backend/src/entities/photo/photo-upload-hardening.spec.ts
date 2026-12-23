@@ -75,11 +75,11 @@ describe('cheque photo parser keeps its pre-H63 behaviour', () => {
 describe('reception photo data URL (H63)', () => {
   it('accepts exactly 6 MB and rejects 6 MB + 1', () => {
     expect(parsePhotoDataUrl(url('image/png', pad(PNG, MAX_PHOTO_BYTES))).byteLength).toBe(MAX_PHOTO_BYTES);
-    expect(() => parsePhotoDataUrl(url('image/png', pad(PNG, MAX_PHOTO_BYTES + 1)))).toThrow(/must not exceed/);
+    expect(() => parsePhotoDataUrl(url('image/png', pad(PNG, MAX_PHOTO_BYTES + 1)))).toThrow(/no puede superar/);
   });
   it('accepts image/jpg with JPEG bytes as jpg and rejects it with PNG bytes', () => {
     expect(parsePhotoDataUrl(url('image/jpg', Buffer.from('ffd8ffe000', 'hex'))).extension).toBe('jpg');
-    expect(() => parsePhotoDataUrl(url('image/jpg', PNG))).toThrow('dataUrl content does not match its image type');
+    expect(() => parsePhotoDataUrl(url('image/jpg', PNG))).toThrow('El contenido de la foto no coincide con su tipo de imagen');
   });
   it('accepts a JPEG with data after the end marker', () => {
     expect(() => parsePhotoDataUrl(url('image/jpeg', Buffer.from('ffd8ffe0ffd9000000', 'hex')))).not.toThrow();
@@ -92,7 +92,7 @@ describe('reception photo data URL (H63)', () => {
     ['png as webp', 'image/webp', PNG],
     ['zero bytes as jpeg', 'image/jpeg', Buffer.alloc(16)],
   ])('rejects %s', (_l, mime, bytes) => {
-    expect(() => parsePhotoDataUrl(url(mime, bytes))).toThrow('dataUrl content does not match its image type');
+    expect(() => parsePhotoDataUrl(url(mime, bytes))).toThrow('El contenido de la foto no coincide con su tipo de imagen');
   });
   it('returns exactly the decoded bytes it checked', () => {
     const bytes = Buffer.concat([PNG, Buffer.from([0, 255, 128, 7])]);

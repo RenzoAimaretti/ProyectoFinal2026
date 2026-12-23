@@ -20,7 +20,7 @@ export class EntityNotFoundError extends Error {
  */
 export class PhotoIdConflictError extends Error {
   constructor(readonly photoId: string) {
-    super(`Photo ${photoId} already belongs to another entity`);
+    super(`La foto ${photoId} ya pertenece a otro registro`);
     this.name = 'PhotoIdConflictError';
   }
 }
@@ -36,7 +36,7 @@ export class PhotoLimitExceededError extends Error {
     readonly limit: number,
   ) {
     super(
-      `${entityType} ${entityId} already holds the maximum of ${limit} photos`,
+      `Ya se cargó el máximo de ${limit} fotos (${entityType} ${entityId})`,
     );
     this.name = 'PhotoLimitExceededError';
   }

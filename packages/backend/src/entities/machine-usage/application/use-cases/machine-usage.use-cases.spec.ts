@@ -210,6 +210,42 @@ describe('Machine usage use cases', () => {
       expect(repository.create).not.toHaveBeenCalled();
     });
 
+    // The mobile app shows these texts to the operator as they are.
+    describe('rejection texts in Spanish', () => {
+      const input = { machineId: 'machine-1', taskId: 'task-1', operatorId: 'user-1', usageHours: 2 };
+
+      beforeEach(() => {
+        machineReader.findByIdForCompany.mockResolvedValue({ id: 'machine-1', status: 'ACTIVA' });
+        taskReader.findByIdWithOperatorsForCompany.mockResolvedValue({ id: 'task-1', operators: [{ id: 'user-1' }] });
+        userReader.findByIdForCompany.mockResolvedValue({ id: 'user-1' });
+      });
+
+      it('names an operator that is not assigned to the task', async () => {
+        taskReader.findByIdWithOperatorsForCompany.mockResolvedValue({ id: 'task-1', operators: [] });
+
+        await expect(useCase.execute('company-1', input)).rejects.toThrow('El operario no está asignado a la tarea');
+      });
+
+      it('names a machine of another company', async () => {
+        machineReader.findByIdForCompany.mockResolvedValue(null);
+        machineReader.findById.mockResolvedValue({ id: 'machine-1', status: 'ACTIVA' });
+
+        await expect(useCase.execute('company-1', input)).rejects.toThrow('La máquina no pertenece a la firma');
+      });
+
+      it('names a machine that cannot be used', async () => {
+        machineReader.findByIdForCompany.mockResolvedValue({ id: 'machine-1', status: 'EN_MANTENIMIENTO' });
+
+        await expect(useCase.execute('company-1', input)).rejects.toThrow('La máquina está en mantenimiento o inactiva');
+      });
+
+      it('names the field with a wrong value', async () => {
+        await expect(useCase.execute('company-1', { ...input, hectares: -1 })).rejects.toThrow(
+          'El campo hectares debe ser un número mayor que 0',
+        );
+      });
+    });
+
     it('records the captured work date and notes on creation', async () => {
       const { repository, machineReader, taskReader, userReader } = createPorts();
       machineReader.findByIdForCompany.mockResolvedValue({ id: 'machine-1', status: 'ACTIVA' });
@@ -307,7 +343,7 @@ describe('Machine usage use cases', () => {
       const { repository, useCase } = setup();
       repository.findByIdForCompany.mockResolvedValue(existing);
       await expect(useCase.execute('company-1', input, { id: 'user-1', role: 'OPERARIO' })).resolves.toEqual(existing);
-      await expect(useCase.execute('company-1', { ...input, usageHours: 3 })).rejects.toThrow('Usage ID already exists with different data');
+      await expect(useCase.execute('company-1', { ...input, usageHours: 3 })).rejects.toThrow('Ya existe un uso de maquinaria con el mismo id y otros datos');
       expect(repository.create).not.toHaveBeenCalled();
     });
 
@@ -316,8 +352,8 @@ describe('Machine usage use cases', () => {
       const { repository, useCase } = setup();
       repository.findByIdForCompany.mockResolvedValue(captured);
       await expect(useCase.execute('company-1', { ...input, workDate: '2026-03-08', observations: 'Turno noche' })).resolves.toEqual(captured);
-      await expect(useCase.execute('company-1', { ...input, workDate: '2026-03-09', observations: 'Turno noche' })).rejects.toThrow('Usage ID already exists with different data');
-      await expect(useCase.execute('company-1', { ...input, workDate: '2026-03-08', observations: 'Otro turno' })).rejects.toThrow('Usage ID already exists with different data');
+      await expect(useCase.execute('company-1', { ...input, workDate: '2026-03-09', observations: 'Turno noche' })).rejects.toThrow('Ya existe un uso de maquinaria con el mismo id y otros datos');
+      await expect(useCase.execute('company-1', { ...input, workDate: '2026-03-08', observations: 'Otro turno' })).rejects.toThrow('Ya existe un uso de maquinaria con el mismo id y otros datos');
       expect(repository.create).not.toHaveBeenCalled();
     });
 

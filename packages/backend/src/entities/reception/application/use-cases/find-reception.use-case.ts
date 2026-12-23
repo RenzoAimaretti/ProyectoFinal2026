@@ -17,7 +17,7 @@ export class FindReceptionUseCase {
 
     if (!reception) {
       throw new EntityNotFoundError(
-        `Reception with id ${receptionId} not found`,
+        `No se encontró la recepción ${receptionId}`,
       );
     }
 

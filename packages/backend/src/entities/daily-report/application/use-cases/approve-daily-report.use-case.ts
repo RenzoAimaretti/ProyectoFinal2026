@@ -38,7 +38,7 @@ export class ApproveDailyReportUseCase {
 
     const report = await this.repository.findByIdForCompany(id, company);
     if (!report) {
-      throw new EntityNotFoundError(`Daily report with id ${id} not found`);
+      throw new EntityNotFoundError(`No se encontró el parte diario ${id}`);
     }
 
     assertPendingApproval(report.status);
@@ -46,7 +46,7 @@ export class ApproveDailyReportUseCase {
     const clientId = await this.clientReader.findClientIdByLotId(report.lotId);
     if (!clientId) {
       throw new InvalidRelationError(
-        `Lot with id ${report.lotId} is not linked to a client`,
+        `El lote ${report.lotId} no está vinculado a un cliente`,
       );
     }
 

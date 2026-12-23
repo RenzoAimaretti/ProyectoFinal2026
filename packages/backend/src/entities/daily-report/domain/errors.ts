@@ -43,7 +43,7 @@ export class InsufficientStockError extends Error {
     readonly available: number,
   ) {
     super(
-      `Stock of input ${inputId} for client ${clientId} is ${available} and cannot cover ${required}`,
+      `El stock del insumo ${inputId} del cliente ${clientId} es ${available} y no alcanza para cubrir ${required}`,
     );
     this.name = 'InsufficientStockError';
   }

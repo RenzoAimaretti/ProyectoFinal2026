@@ -165,7 +165,7 @@ void main() {
         'MACHINE_USAGE',
         'usage-1',
         createdAt: DateTime.utc(2026, 12, 3, 10),
-        failedWith: 'Machine esta en mantenimiento o inactiva',
+        failedWith: 'La máquina está en mantenimiento o inactiva',
       );
       final receptionQueueId = await enqueue(
         'RECEPTION',
@@ -208,7 +208,7 @@ void main() {
       ]);
       expect(items.map((i) => i.message), [
         'Lote inválido',
-        'Machine esta en mantenimiento o inactiva',
+        'La máquina está en mantenimiento o inactiva',
         'Cliente ajeno',
         'Sin máquina',
       ]);

@@ -34,7 +34,7 @@ export class ValidateReceptionUseCase {
 
     const reception = await this.repository.findByIdForClient(id, client);
     if (!reception) {
-      throw new EntityNotFoundError(`Reception with id ${id} not found`);
+      throw new EntityNotFoundError(`No se encontró la recepción ${id}`);
     }
 
     assertPendingValidation(reception);

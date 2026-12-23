@@ -3,14 +3,14 @@ import { InvalidInputError } from '../domain/errors';
 export function assertOptionalClientId(value: unknown): string | undefined {
   if (value === undefined) return undefined;
   if (typeof value !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)) {
-    throw new InvalidInputError('id must be a UUID');
+    throw new InvalidInputError('El campo id debe ser un UUID válido');
   }
   return value.toLowerCase();
 }
 
 export function assertRequiredString(value: unknown, fieldName: string) {
   if (typeof value !== 'string' || value.length === 0) {
-    throw new InvalidInputError(`${fieldName} is required`);
+    throw new InvalidInputError(`El campo ${fieldName} es obligatorio`);
   }
 
   return value;
@@ -19,7 +19,7 @@ export function assertRequiredString(value: unknown, fieldName: string) {
 export function assertOptionalPositiveNumber(value: unknown, fieldName: string): number | undefined {
   if (value === undefined) return undefined;
   if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
-    throw new InvalidInputError(`${fieldName} must be a number greater than 0`);
+    throw new InvalidInputError(`El campo ${fieldName} debe ser un número mayor que 0`);
   }
   return value;
 }
@@ -30,12 +30,12 @@ const MAX_OBSERVATIONS_LENGTH = 1000;
 export function assertOptionalWorkDate(value: unknown): Date | undefined {
   if (value === undefined) return undefined;
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}(T[\d:.]+Z?)?$/.test(value)) {
-    throw new InvalidInputError('workDate must be an ISO date');
+    throw new InvalidInputError('La fecha de trabajo no es válida');
   }
 
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) {
-    throw new InvalidInputError('workDate must be an ISO date');
+    throw new InvalidInputError('La fecha de trabajo no es válida');
   }
 
   return parsed;
@@ -45,13 +45,13 @@ export function assertOptionalWorkDate(value: unknown): Date | undefined {
 export function assertOptionalNotes(value: unknown): string | null | undefined {
   if (value === undefined) return undefined;
   if (typeof value !== 'string') {
-    throw new InvalidInputError('observations must be text');
+    throw new InvalidInputError('Las observaciones deben ser un texto');
   }
 
   const trimmed = value.trim();
   if (trimmed.length === 0) return null;
   if (trimmed.length > MAX_OBSERVATIONS_LENGTH) {
-    throw new InvalidInputError(`observations must be at most ${MAX_OBSERVATIONS_LENGTH} characters`);
+    throw new InvalidInputError(`Las observaciones no pueden superar los ${MAX_OBSERVATIONS_LENGTH} caracteres`);
   }
 
   return trimmed;

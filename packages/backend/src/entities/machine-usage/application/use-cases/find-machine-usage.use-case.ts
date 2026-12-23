@@ -8,7 +8,7 @@ export class FindMachineUsageUseCase {
     const machineUsage = await this.repository.findByIdForCompany(id, companyId);
 
     if (!machineUsage) {
-      throw new EntityNotFoundError(`Machine usage with id ${id} not found`);
+      throw new EntityNotFoundError(`No se encontró el uso de maquinaria ${id}`);
     }
 
     return machineUsage;

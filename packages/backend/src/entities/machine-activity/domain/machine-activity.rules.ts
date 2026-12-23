@@ -32,7 +32,7 @@ export function assertMachineActivityType(
 ): MachineActivityType {
   if (!isMachineActivityType(value)) {
     throw new InvalidInputError(
-      `type must be one of: ${MACHINE_ACTIVITY_TYPES.join(', ')}`,
+      `El campo type debe ser uno de estos valores: ${MACHINE_ACTIVITY_TYPES.join(', ')}`,
     );
   }
 
@@ -41,7 +41,7 @@ export function assertMachineActivityType(
 
 export function assertPositiveNumber(value: unknown, fieldName: string): number {
   if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
-    throw new InvalidInputError(`${fieldName} must be a number greater than 0`);
+    throw new InvalidInputError(`El campo ${fieldName} debe ser un número mayor que 0`);
   }
 
   return value;
@@ -52,7 +52,7 @@ export function assertRequiredText(
   fieldName: string,
 ): string {
   if (value === null || value.trim().length === 0) {
-    throw new InvalidInputError(`${fieldName} is required`);
+    throw new InvalidInputError(`El campo ${fieldName} es obligatorio`);
   }
 
   return value;
@@ -64,7 +64,7 @@ export function assertRequiredText(
  */
 export function assertNotFutureDate(date: Date, now: Date): void {
   if (date.getTime() > now.getTime()) {
-    throw new InvalidInputError('date must not be in the future');
+    throw new InvalidInputError('La fecha no puede ser futura');
   }
 }
 

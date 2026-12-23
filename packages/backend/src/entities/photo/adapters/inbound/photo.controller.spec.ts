@@ -305,7 +305,7 @@ describe('PhotoController', () => {
         id: 'reception-1',
       } as never);
       readPhoto.execute.mockRejectedValue(
-        new EntityNotFoundError('Photo not found'),
+        new EntityNotFoundError('No se encontró la foto'),
       );
 
       await expect(

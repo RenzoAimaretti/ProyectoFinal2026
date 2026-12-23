@@ -47,12 +47,12 @@ export class PrismaReceptionValidationAdapter
       });
 
       if (!reception) {
-        throw new EntityNotFoundError(`Reception with id ${data.id} not found`);
+        throw new EntityNotFoundError(`No se encontró la recepción ${data.id}`);
       }
 
       if (reception.status !== RECEPTION_INITIAL_STATUS) {
         throw new InvalidStateTransitionError(
-          `A reception in status ${reception.status} cannot be validated`,
+          `Una recepción en estado ${reception.status} no se puede validar`,
         );
       }
 
@@ -74,7 +74,7 @@ export class PrismaReceptionValidationAdapter
 
         if (itemCount === 0) {
           throw new EntityNotFoundError(
-            `Reception item with id ${item.id} not found`,
+            `No se encontró el insumo ${item.id} de la recepción`,
           );
         }
 
@@ -117,7 +117,7 @@ export class PrismaReceptionValidationAdapter
 
       if (count === 0) {
         throw new InvalidStateTransitionError(
-          `Reception with id ${reception.id} was already decided`,
+          `La recepción ${reception.id} ya fue validada o rechazada`,
         );
       }
 
@@ -138,12 +138,12 @@ export class PrismaReceptionValidationAdapter
       });
 
       if (!reception) {
-        throw new EntityNotFoundError(`Reception with id ${data.id} not found`);
+        throw new EntityNotFoundError(`No se encontró la recepción ${data.id}`);
       }
 
       if (reception.status !== RECEPTION_INITIAL_STATUS) {
         throw new InvalidStateTransitionError(
-          `A reception in status ${reception.status} cannot be rejected`,
+          `Una recepción en estado ${reception.status} no se puede rechazar`,
         );
       }
 
@@ -161,7 +161,7 @@ export class PrismaReceptionValidationAdapter
 
       if (count === 0) {
         throw new InvalidStateTransitionError(
-          `Reception with id ${reception.id} was already decided`,
+          `La recepción ${reception.id} ya fue validada o rechazada`,
         );
       }
 

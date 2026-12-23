@@ -14,7 +14,7 @@ export class EntityNotFoundError extends Error {
 
 export class DuplicateUsageIdError extends Error {
   constructor() {
-    super('Usage ID already exists with different data');
+    super('Ya existe un uso de maquinaria con el mismo id y otros datos');
     this.name = 'DuplicateUsageIdError';
   }
 }

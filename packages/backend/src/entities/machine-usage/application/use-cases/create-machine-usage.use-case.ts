@@ -22,7 +22,7 @@ export class CreateMachineUsageUseCase {
     const taskId = assertRequiredString(input?.taskId, 'taskId');
     const operatorId = assertRequiredString(input?.operatorId, 'operatorId');
     if (actor?.role === 'OPERARIO' && actor.id !== operatorId) {
-      throw new InvalidRelationError('Operator may only register their own usage');
+      throw new InvalidRelationError('Un operario solo puede cargar sus propios usos de maquinaria');
     }
     const usageHours = assertOptionalPositiveNumber(input?.usageHours, 'usageHours');
     const hectares = assertOptionalPositiveNumber(input?.hectares, 'hectares');
@@ -32,32 +32,32 @@ export class CreateMachineUsageUseCase {
     const machine = await this.machineReader.findByIdForCompany(machineId, companyId);
     if (!machine) {
       if (await this.machineReader.findById(machineId)) {
-        throw new InvalidRelationError('Machine does not belong to the current company');
+        throw new InvalidRelationError('La máquina no pertenece a la firma');
       }
 
-      throw new EntityNotFoundError('Machine, task, or operator not found');
+      throw new EntityNotFoundError('No se encontró la máquina, la tarea o el operario');
     }
 
     const task = await this.taskReader.findByIdWithOperatorsForCompany(taskId, companyId);
     if (!task) {
       if (await this.taskReader.findByIdWithOperators(taskId)) {
-        throw new InvalidRelationError('Task does not belong to the current company');
+        throw new InvalidRelationError('La tarea no pertenece a la firma');
       }
 
-      throw new EntityNotFoundError('Machine, task, or operator not found');
+      throw new EntityNotFoundError('No se encontró la máquina, la tarea o el operario');
     }
 
     const operator = await this.userReader.findByIdForCompany(operatorId, companyId);
     if (!operator) {
       if (await this.userReader.findById(operatorId)) {
-        throw new InvalidRelationError('Operator does not belong to the current company');
+        throw new InvalidRelationError('El operario no pertenece a la firma');
       }
 
-      throw new EntityNotFoundError('Machine, task, or operator not found');
+      throw new EntityNotFoundError('No se encontró la máquina, la tarea o el operario');
     }
 
     if (!task.operators.some((taskOperator) => taskOperator.id === operator.id)) {
-      throw new InvalidRelationError('Operator is not assigned to the task');
+      throw new InvalidRelationError('El operario no está asignado a la tarea');
     }
 
     const matchesRetry = (existing: MachineUsageRecord | null): existing is MachineUsageRecord =>
@@ -76,7 +76,7 @@ export class CreateMachineUsageUseCase {
     }
 
     if (machine.status !== 'ACTIVA') {
-      throw new InvalidInputError('Machine esta en mantenimiento o inactiva');
+      throw new InvalidInputError('La máquina está en mantenimiento o inactiva');
     }
 
     try {

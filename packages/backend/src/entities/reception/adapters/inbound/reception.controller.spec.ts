@@ -392,14 +392,14 @@ describe('ReceptionController', () => {
       );
 
       await expect(attempt).rejects.toThrow(BadRequestException);
-      await expect(attempt).rejects.toThrow('Client with id client-9 not found');
+      await expect(attempt).rejects.toThrow('No se encontró el cliente client-9');
       expect(inputReader.findExistingForTenant).not.toHaveBeenCalled();
       expect(repository.create).not.toHaveBeenCalled();
     });
 
     it('translates InvalidRelationError to 400', async () => {
       createReception.execute.mockRejectedValue(
-        new InvalidRelationError('Client with id client-9 not found'),
+        new InvalidRelationError('No se encontró el cliente client-9'),
       );
 
       await expect(
@@ -495,7 +495,7 @@ describe('ReceptionController', () => {
     it('passes an undefined reason when the body is empty so the use case rejects it', async () => {
       findOneByTenant.execute.mockResolvedValue(mockReception);
       rejectReception.execute.mockRejectedValue(
-        new InvalidInputError('rejectionReason is required'),
+        new InvalidInputError('El motivo de rechazo es obligatorio'),
       );
 
       await expect(

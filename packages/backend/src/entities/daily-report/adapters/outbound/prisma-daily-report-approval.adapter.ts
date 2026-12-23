@@ -47,13 +47,13 @@ export class PrismaDailyReportApprovalAdapter
 
       if (!report) {
         throw new EntityNotFoundError(
-          `Daily report with id ${data.id} not found`,
+          `No se encontró el parte diario ${data.id}`,
         );
       }
 
       if (report.status !== DAILY_REPORT_INITIAL_STATUS) {
         throw new InvalidStateTransitionError(
-          `A daily report in status ${report.status} cannot be approved`,
+          `Un parte diario en estado ${report.status} no se puede aprobar`,
         );
       }
 
@@ -111,7 +111,7 @@ export class PrismaDailyReportApprovalAdapter
 
       if (count === 0) {
         throw new InvalidStateTransitionError(
-          `Daily report with id ${report.id} was already decided`,
+          `El parte diario ${report.id} ya fue aprobado o rechazado`,
         );
       }
 
