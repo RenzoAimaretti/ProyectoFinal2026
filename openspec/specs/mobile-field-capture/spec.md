@@ -86,10 +86,10 @@ El `Stock` MUST modelarse como **global por cliente** (`@@unique(clientId, input
 ### Área 4 — Maquinaria (CUU08) — R018, R019, R020, R021
 
 #### Requirement: Registro de actividades de maquinaria
-El móvil MUST permitir registrar actividades sobre máquina en `MachineActivity` (tabla única con campos nullable según tipo), en modo offline: **combustible** (litros obligatorios + comprobante opcional, R018), **mantenimiento/reparación** (costos + repuestos, R020) y **uso en campo** (horas + hectáreas, R021).
+El móvil MUST permitir registrar cargas de **combustible** (litros obligatorios + comprobante opcional, R018) en `MachineActivity`, en modo offline. El **uso en campo** (horas + hectáreas, R021) se registra sobre una tarea, en `MachineUsage`. El móvil MUST NOT ofrecer **mantenimiento/reparación** (R020): el servidor solo acepta combustible del rol OPERARIO en `POST /machine-activities`. El historial sigue mostrando las actividades ya guardadas de cualquier tipo.
 
 - **GIVEN** un operario autenticado y una máquina registrada
-- **WHEN** registra una actividad de cualquiera de los tipos soportados
+- **WHEN** registra una carga de combustible
 - **THEN** la actividad se persiste localmente y actualiza el historial de la máquina.
 
 #### Requirement: Costo discriminado por firma (R019)

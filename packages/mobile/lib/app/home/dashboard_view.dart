@@ -251,8 +251,8 @@ class _DashboardViewState extends State<DashboardView> {
     _showComingSoon();
   }
 
-  /// Maquinaria: el uso en campo se registra sobre una tarea; el combustible se
-  /// registra como compra (ingreso) y los mantenimientos como gasto.
+  /// Maquinaria: el uso en campo se registra sobre una tarea y el combustible,
+  /// como compra (ingreso).
   Future<void> _openMachineryFlow() async {
     final destination = await showModalBottomSheet<String>(
       context: context,
@@ -268,8 +268,8 @@ class _DashboardViewState extends State<DashboardView> {
             ),
             ListTile(
               leading: const Icon(Icons.local_gas_station),
-              title: const Text('Combustible o mantenimiento'),
-              subtitle: const Text('Compra/ingreso de combustible y gastos'),
+              title: const Text('Combustible'),
+              subtitle: const Text('Compra o ingreso de combustible'),
               onTap: () => Navigator.pop(sheetContext, 'activity'),
             ),
           ],
@@ -298,7 +298,7 @@ class _DashboardViewState extends State<DashboardView> {
                 ),
                 builder: (_, viewModel) => MachineActivityFormView(
                   viewModel: viewModel,
-                  // Fuel and maintenance cost go to the global firm (H24).
+                  // The fuel cost goes to the global firm (H24).
                   companyId: companyId,
                 ),
               ),

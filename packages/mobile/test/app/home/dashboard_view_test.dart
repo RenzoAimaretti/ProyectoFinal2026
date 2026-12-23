@@ -441,7 +441,7 @@ void main() {
     });
   });
 
-  testWidgets('the FAB on Maquinaria offers usage or fuel/maintenance', (
+  testWidgets('the FAB on Maquinaria offers usage or fuel (H83)', (
     tester,
   ) async {
     await pumpDashboard(tester);
@@ -451,7 +451,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Uso por tarea'), findsOneWidget);
-    expect(find.text('Combustible o mantenimiento'), findsOneWidget);
+    expect(find.text('Combustible'), findsOneWidget);
   });
 
   testWidgets('the red badge opens the rejected records screen', (

@@ -12,7 +12,6 @@ import 'package:mobile/domain/models/machine_activity.dart';
 import 'package:mobile/domain/usecases/register_machine_activity_usecase.dart';
 import 'package:mobile/presentation/components/buttons/primary_button.dart';
 import 'package:mobile/presentation/components/inputs/custom_text_field.dart';
-import 'package:mobile/presentation/components/selectors/activity_type_selector.dart';
 
 import '../../domain/usecases/fakes.dart';
 import '../ux_fakes.dart';
@@ -36,7 +35,7 @@ Widget _buildTestable(MachineActivityFormViewModel vm) {
   );
 }
 
-Finder _numberField(String label) => find.descendant(
+Finder _field(String label) => find.descendant(
       of: find.widgetWithText(CustomTextField, label),
       matching: find.byType(TextField),
     );
@@ -66,11 +65,10 @@ void main() {
       await tester.pumpWidget(_buildTestable(viewModel));
       await tester.pumpAndSettle();
 
-      expect(find.text('Actividad de Maquinaria'), findsOneWidget);
+      expect(find.text('Carga de Combustible'), findsOneWidget);
       expect(find.text('Máquina'), findsAtLeastNWidgets(1));
-      expect(find.byType(ActivityTypeSelector), findsOneWidget);
       expect(find.byType(PrimaryButton), findsOneWidget);
-      expect(find.text('Guardar actividad'), findsOneWidget);
+      expect(find.text('Guardar carga'), findsOneWidget);
     });
 
     testWidgets('sin máquina seleccionada muestra error al guardar',
@@ -85,86 +83,32 @@ void main() {
       expect(find.text('Seleccioná la máquina.'), findsOneWidget);
     });
 
-    testWidgets('muestra campos dinámicos de tipo seleccionado',
+    testWidgets('H83: opens on the fuel fields, without a type to choose',
         (tester) async {
-      machineReader.seed(Machine(
-        id: 'm-1',
-        companyId: 'c-1',
-        name: 'Tractor New Holland',
-        status: MachineStatus.active,
-        createdAt: DateTime(2026, 1, 1),
-        updatedAt: DateTime(2026, 1, 1),
-        version: 1,
-        deleted: false,
-      ));
-
       await tester.pumpWidget(_buildTestable(viewModel));
       await tester.pumpAndSettle();
 
-      // Inicialmente muestra texto de selección de tipo.
-      expect(
-        find.text('Seleccioná un tipo de actividad para ver los campos.'),
-        findsOneWidget,
-      );
-
-      // Tocar el botón de tipo "Combustible".
-      await tester.tap(find.text('Combustible'));
-      await tester.pumpAndSettle();
-
-      // Debe mostrar los campos de combustible. La firma (R019) es la global;
-      // sin firma en el dashboard, el form dice dónde elegirla (H24).
       expect(find.text('Litros'), findsOneWidget);
+      expect(find.text('Comprobante'), findsOneWidget);
+      // La firma (R019) es la global; sin firma en el dashboard, el form dice
+      // dónde elegirla (H24).
       expect(
         find.textContaining('Elegí una firma en la pantalla principal'),
         findsOneWidget,
       );
     });
 
-    testWidgets('ya no ofrece uso en campo: ese uso se carga sobre una tarea',
-        (tester) async {
+    testWidgets('H83: does not offer the types the server rejects from an '
+        'operator', (tester) async {
       await tester.pumpWidget(_buildTestable(viewModel));
       await tester.pumpAndSettle();
 
+      expect(find.text('Tipo de actividad'), findsNothing);
+      expect(find.text('Mantenimiento'), findsNothing);
+      expect(find.text('Reparación'), findsNothing);
+      expect(find.text('Costo'), findsNothing);
       // El uso en campo vive en MachineUsageFormView (ligado a tarea).
       expect(find.text('Uso en campo'), findsNothing);
-      expect(find.text('Combustible'), findsOneWidget);
-      expect(find.text('Mantenimiento'), findsOneWidget);
-      expect(find.text('Reparación'), findsOneWidget);
-    });
-
-    testWidgets('H43: a cost typed with a decimal comma is saved as a decimal',
-        (tester) async {
-      machineReader.seed(Machine(
-        id: 'm-1',
-        companyId: 'c-1',
-        name: 'Tractor New Holland',
-        status: MachineStatus.active,
-        createdAt: DateTime(2026, 1, 1),
-        updatedAt: DateTime(2026, 1, 1),
-        version: 1,
-        deleted: false,
-      ));
-      await tester.pumpWidget(_buildTestable(viewModel));
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.text('Seleccionar máquina...'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Tractor New Holland').last);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Mantenimiento'));
-      await tester.pumpAndSettle();
-      // Fields in order: Fecha, Costo, Descripción, Observaciones.
-      await tester.enterText(find.byType(TextField).at(0), '01/03/2026');
-      await tester.enterText(find.byType(TextField).at(1), '1500,5');
-      await tester.enterText(find.byType(TextField).at(2), 'Cambio de filtro');
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.byType(PrimaryButton));
-      await tester.tap(find.byType(PrimaryButton));
-      await tester.pumpAndSettle();
-
-      final saved = await activityRepo.watchAll().first;
-      expect(saved, hasLength(1));
-      expect(saved.single.cost, 1500.5);
     });
   });
 
@@ -221,22 +165,20 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(AlertDialog), findsNothing);
-      expect(find.text('Actividad de Maquinaria'), findsNothing);
+      expect(find.text('Carga de Combustible'), findsNothing);
     });
 
-    testWidgets('a typed cost makes back ask before discarding',
+    testWidgets('typed litres make back ask before discarding',
         (tester) async {
       await openForm(tester);
 
-      await tester.tap(find.text('Mantenimiento'));
-      await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).at(1), '1500.5');
       await tester.pumpAndSettle();
       await tester.pageBack();
       await tester.pumpAndSettle();
 
       expect(find.text('¿Descartar los datos cargados?'), findsOneWidget);
-      expect(find.text('Actividad de Maquinaria'), findsOneWidget);
+      expect(find.text('Carga de Combustible'), findsOneWidget);
 
       await tester.tap(find.text('Seguir editando'));
       await tester.pumpAndSettle();
@@ -247,8 +189,7 @@ void main() {
         (tester) async {
       await openForm(tester);
 
-      // Without a type: Fecha, Observaciones.
-      await tester.enterText(find.byType(TextField).at(1), 'Ruido en motor');
+      await tester.enterText(_field('Observaciones'), 'Ruido en motor');
       await tester.pumpAndSettle();
       await tester.pageBack();
       await tester.pumpAndSettle();
@@ -309,8 +250,6 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Tractor New Holland').last);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Combustible'));
-      await tester.pumpAndSettle();
       // Fields in order: Fecha, Litros, Comprobante, Observaciones.
       await tester.enterText(find.byType(TextField).at(0), '01/03/2026');
       await tester.enterText(find.byType(TextField).at(1), '120,5');
@@ -337,7 +276,7 @@ void main() {
       expect(activity.usageHours, isNull);
       expect(activity.hectares, isNull);
 
-      expect(find.text('Actividad de Maquinaria'), findsNothing);
+      expect(find.text('Carga de Combustible'), findsNothing);
       expect(find.text('Abrir'), findsOneWidget);
     });
   });
@@ -362,8 +301,10 @@ void main() {
               body: TextButton(
                 onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) =>
-                        MachineActivityFormView(viewModel: viewModel),
+                    builder: (_) => MachineActivityFormView(
+                      viewModel: viewModel,
+                      companyId: 'c-1',
+                    ),
                   ),
                 ),
                 child: const Text('Abrir'),
@@ -379,12 +320,10 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Tractor New Holland').last);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Mantenimiento'));
-      await tester.pumpAndSettle();
-      // Fields in order: Fecha, Costo, Descripción del trabajo, Observaciones.
+      // Fields in order: Fecha, Litros, Comprobante, Observaciones.
       await tester.enterText(find.byType(TextField).at(0), '01/03/2026');
-      await tester.enterText(find.byType(TextField).at(1), '1500');
-      await tester.enterText(find.byType(TextField).at(2), 'Cambio de aceite');
+      await tester.enterText(find.byType(TextField).at(1), '120');
+      await tester.enterText(find.byType(TextField).at(2), 'R-001');
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.byType(PrimaryButton));
     }
@@ -399,7 +338,7 @@ void main() {
 
       expect(find.text(genericErrorMessage), findsOneWidget);
       expect(find.textContaining(rawStoragePath), findsNothing);
-      expect(find.text('Actividad de Maquinaria'), findsOneWidget);
+      expect(find.text('Carga de Combustible'), findsOneWidget);
     });
 
     testWidgets('back is blocked while saving and the save completes',
@@ -413,13 +352,13 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
 
       expect(find.byType(AlertDialog), findsNothing);
-      expect(find.text('Actividad de Maquinaria'), findsOneWidget);
+      expect(find.text('Carga de Combustible'), findsOneWidget);
 
       activityRepo.gate.release();
       await tester.pumpAndSettle();
 
       expect(await activityRepo.watchAll().first, hasLength(1));
-      expect(find.text('Actividad de Maquinaria'), findsNothing);
+      expect(find.text('Carga de Combustible'), findsNothing);
       expect(find.text('Abrir'), findsOneWidget);
     });
   });
@@ -472,8 +411,6 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Tractor New Holland').last);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Combustible'));
-      await tester.pumpAndSettle();
       // Fields in order: Fecha, Litros, Comprobante, Observaciones.
       await tester.enterText(find.byType(TextField).at(0), '01/03/2026');
       await tester.enterText(find.byType(TextField).at(1), '40');
@@ -491,29 +428,6 @@ void main() {
       await fillFuel(tester);
 
       expect(find.text('Seleccionar firma...'), findsNothing);
-      final activity = (await activityRepo.watchAll().first).single;
-      expect(activity.companyId, 'c-1');
-    });
-
-    testWidgets('H24: maintenance also stores the global firm', (
-      tester,
-    ) async {
-      await pumpForm(tester, companyId: 'c-1');
-
-      await tester.tap(find.byType(DropdownButtonFormField<String>).first);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Tractor New Holland').last);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Mantenimiento'));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField).at(0), '01/03/2026');
-      await tester.enterText(find.byType(TextField).at(1), '1500');
-      await tester.enterText(find.byType(TextField).at(2), 'Cambio de aceite');
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.byType(PrimaryButton));
-      await tester.tap(find.byType(PrimaryButton));
-      await tester.pumpAndSettle();
-
       final activity = (await activityRepo.watchAll().first).single;
       expect(activity.companyId, 'c-1');
     });
@@ -539,11 +453,7 @@ void main() {
     ) async {
       await pumpForm(tester, companyId: 'c-1');
 
-      await tester.tap(find.text('Combustible'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Mantenimiento'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Combustible'));
+      await tester.enterText(find.byType(TextField).at(1), '1');
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).at(1), '12');
       await tester.pumpAndSettle();
@@ -581,10 +491,8 @@ void main() {
         'comma', (tester) async {
       await tester.pumpWidget(_buildTestable(viewModel));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Combustible'));
-      await tester.pumpAndSettle();
 
-      await tester.enterText(_numberField('Litros'), '12.5');
+      await tester.enterText(_field('Litros'), '12.5');
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.byType(PrimaryButton));
       await tester.tap(find.byType(PrimaryButton));
@@ -592,25 +500,6 @@ void main() {
 
       expect(find.text(decimalCommaMessage), findsOneWidget);
       expect(await activityRepo.watchAll().first, isEmpty);
-    });
-
-    testWidgets('a dot left in a field of another type is not reported',
-        (tester) async {
-      await tester.pumpWidget(_buildTestable(viewModel));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Combustible'));
-      await tester.pumpAndSettle();
-      await tester.enterText(_numberField('Litros'), '12.5');
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Mantenimiento'));
-      await tester.pumpAndSettle();
-
-      await tester.ensureVisible(find.byType(PrimaryButton));
-      await tester.tap(find.byType(PrimaryButton));
-      await tester.pumpAndSettle();
-
-      expect(find.text(decimalCommaMessage), findsNothing);
-      expect(find.text('Seleccioná la máquina.'), findsOneWidget);
     });
   });
 }
