@@ -9,6 +9,7 @@ import 'package:mobile/domain/models/session.dart';
 import 'package:mobile/domain/services/sync_engine.dart';
 import 'package:mobile/domain/usecases/logout_usecase.dart';
 import 'package:mobile/domain/usecases/refresh_field_catalog_usecase.dart';
+import 'package:mobile/domain/usecases/refresh_machine_service_counters_usecase.dart';
 import 'package:mobile/domain/usecases/restore_session_usecase.dart';
 
 import '../../domain/usecases/fakes.dart';
@@ -65,6 +66,11 @@ Session _s(String user, {String token = 'tok', String? firm}) => Session(
   lastAccessedAt: DateTime(2026, 1, 1),
 );
 
+class _Counters implements RefreshMachineServiceCountersUseCase {
+  @override
+  Future<void> execute() async {}
+}
+
 void main() {
   late List<String> events;
   late SessionController controller;
@@ -72,6 +78,7 @@ void main() {
   late _Logout logout;
   late _Engine engine;
   late _Catalog catalog;
+  final counters = _Counters();
   late StreamController<int> rows;
   late StreamController<bool> net;
   late bool online;
@@ -96,6 +103,7 @@ void main() {
       logoutUseCase: logout,
       syncEngine: engine,
       refreshFieldCatalogUseCase: catalog,
+      refreshMachineServiceCountersUseCase: counters,
       queuedSyncRows: rows.stream,
       connectivityChanges: net.stream,
       checkOnline: () async => online,
@@ -255,6 +263,7 @@ void main() {
         logoutUseCase: logout,
         syncEngine: engine,
         refreshFieldCatalogUseCase: catalog,
+        refreshMachineServiceCountersUseCase: counters,
         queuedSyncRows: rows.stream,
         connectivityChanges: net.stream,
         checkOnline: () async => online,

@@ -19,6 +19,7 @@ import '../data/repositories/drift_demo_catalog_seeder.dart';
 import '../data/repositories/drift_field_catalog_repository.dart';
 import '../data/repositories/drift_local_data_repository.dart';
 import '../data/repositories/drift_machine_activity_repository.dart';
+import '../data/repositories/drift_machine_service_counter_repository.dart';
 import '../data/repositories/drift_machine_usage_repository.dart';
 import '../data/repositories/drift_photo_repository.dart';
 import '../data/repositories/drift_reception_repository.dart';
@@ -26,6 +27,7 @@ import '../data/repositories/drift_rejected_sync_repository.dart';
 import '../data/repositories/drift_session_repository.dart';
 import '../data/repositories/drift_sync_queue_repository.dart';
 import '../data/repositories/drift_task_reader.dart';
+import '../data/repositories/drift_unsent_record_reader.dart';
 import '../data/repositories/drift_weather_cache_repository.dart';
 import '../data/repositories/http_auth_repository.dart';
 import '../data/repositories/http_daily_report_repository.dart';
@@ -39,6 +41,7 @@ import '../data/repositories/path_provider_photo_storage_repository.dart';
 import '../data/services/app_database.dart';
 import '../data/services/auth_api_service.dart';
 import '../data/services/field_catalog_api_service.dart';
+import '../data/services/machine_service_counter_api_service.dart';
 import '../data/services/photo_picker_service.dart';
 import '../data/services/secure_token_vault.dart';
 import '../data/services/system_clock.dart';
@@ -70,11 +73,14 @@ import '../domain/usecases/login_usecase.dart';
 import '../domain/usecases/logout_usecase.dart';
 import '../domain/usecases/pick_photo_usecase.dart';
 import '../domain/usecases/refresh_field_catalog_usecase.dart';
+import '../domain/usecases/refresh_machine_service_counters_usecase.dart';
 import '../domain/usecases/register_machine_activity_usecase.dart';
 import '../domain/usecases/register_machine_usage_usecase.dart';
 import '../domain/usecases/resolve_weather_location_usecase.dart';
 import '../domain/usecases/restore_session_usecase.dart';
 import '../domain/usecases/retry_rejected_sync_usecase.dart';
+import '../domain/usecases/watch_maintenance_notices_usecase.dart';
+import '../domain/usecases/watch_recent_machine_history_usecase.dart';
 import '../domain/usecases/watch_rejected_sync_usecase.dart';
 import '../domain/validation/recipe_requirement.dart';
 
@@ -231,12 +237,23 @@ class AppDependencies {
       machineActivityRepository,
     );
     final machineUsageRepository = DriftMachineUsageRepository(db);
+    final unsentRecordReader = DriftUnsentRecordReader(db);
+    final serviceCounterRepository = DriftMachineServiceCounterRepository(db);
     machineActivitiesViewModel = MachineActivitiesViewModel(
       listMachineActivitiesUseCase,
-      ListMachineHistoryUseCase(
-        listMachineActivitiesUseCase,
+      WatchRecentMachineHistoryUseCase(
+        ListMachineHistoryUseCase(
+          listMachineActivitiesUseCase,
+          machineUsageRepository,
+          machineReader,
+        ),
+        unsentRecordReader,
+        clock,
+      ),
+      WatchMaintenanceNoticesUseCase(
+        serviceCounterRepository,
         machineUsageRepository,
-        machineReader,
+        unsentRecordReader,
       ),
     );
     final registerMachineActivityUseCase = RegisterMachineActivityUseCase(
@@ -295,6 +312,19 @@ class AppDependencies {
       tokenRefresher: tokenRefresher,
     );
 
+    // Service counters behind the maintenance notices (R021).
+    final serviceCounterApiService = MachineServiceCounterApiService(
+      clock: clock,
+    );
+    _closeHttpClients.add(serviceCounterApiService.close);
+    final refreshMachineServiceCountersUseCase =
+        RefreshMachineServiceCountersUseCase(
+          remoteRepository: serviceCounterApiService,
+          repository: serviceCounterRepository,
+          sessionRepository: sessionRepository,
+          tokenRefresher: tokenRefresher,
+        );
+
     // Connectivity is only a trigger heuristic: any network counts as online.
     final connectivity = Connectivity();
     bool anyNetwork(List<ConnectivityResult> results) =>
@@ -311,6 +341,8 @@ class AppDependencies {
       ),
       syncEngine: _buildSyncEngine(sessionRepository, tokenRefresher),
       refreshFieldCatalogUseCase: refreshFieldCatalogUseCase,
+      refreshMachineServiceCountersUseCase:
+          refreshMachineServiceCountersUseCase,
       queuedSyncRows: db.syncQueueDao.watchQueuedCount(),
       connectivityChanges: connectivity.onConnectivityChanged.map(anyNetwork),
       checkOnline: () async =>

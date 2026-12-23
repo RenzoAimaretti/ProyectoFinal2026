@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/app/home/dashboard_view.dart';
 import 'package:mobile/app/home/weather_view_model.dart';
-import 'package:mobile/app/machinery/machine_activities_view_model.dart';
 import 'package:mobile/app/machinery/machine_activity_form_view_model.dart';
 import 'package:mobile/app/machinery/machine_usage_form_view_model.dart';
 import 'package:mobile/app/receptions/reception_form_view_model.dart';
@@ -29,8 +28,6 @@ import 'package:mobile/domain/usecases/discard_rejected_sync_usecase.dart';
 import 'package:mobile/domain/usecases/get_weather_usecase.dart';
 import 'package:mobile/domain/usecases/list_assigned_tasks_usecase.dart';
 import 'package:mobile/domain/usecases/list_daily_reports_usecase.dart';
-import 'package:mobile/domain/usecases/list_machine_activities_usecase.dart';
-import 'package:mobile/domain/usecases/list_machine_history_usecase.dart';
 import 'package:mobile/domain/usecases/list_receptions_usecase.dart';
 import 'package:mobile/domain/usecases/register_machine_activity_usecase.dart';
 import 'package:mobile/domain/usecases/register_machine_usage_usecase.dart';
@@ -41,6 +38,7 @@ import 'package:mobile/presentation/components/cards/list_item_tile.dart';
 import 'package:mobile/presentation/components/empty_state.dart';
 
 import '../../domain/usecases/fakes.dart';
+import '../machinery/machine_activities_fixture.dart';
 
 /// H57 — `DashboardView` with the real view models over hand-written fakes.
 class _NoWeatherRepository implements WeatherRepository {
@@ -154,11 +152,11 @@ void main() {
       FakePhotoRepository(),
       FakePhotoStorageRepository(),
     );
-    final listActivities = ListMachineActivitiesUseCase(activityRepository);
 
-    final activitiesViewModel = MachineActivitiesViewModel(
-      listActivities,
-      ListMachineHistoryUseCase(listActivities, usageRepository, machineReader),
+    final activitiesViewModel = buildMachineActivitiesViewModel(
+      activities: activityRepository,
+      usages: usageRepository,
+      machines: machineReader,
     );
     final dailyReportsViewModel = DailyReportsViewModel(
       ListDailyReportsUseCase(reportRepository),
@@ -332,7 +330,7 @@ void main() {
     expect(find.text('Aún no hay partes diarios'), findsNothing);
 
     await openTab(tester, 'Maquinaria');
-    expect(find.text('Aún no hay actividades de maquinaria'), findsOneWidget);
+    expect(find.text('Sin actividades de maquinaria en los últimos 30 días'), findsOneWidget);
 
     await openTab(tester, 'Tareas');
     expect(find.text('No tenés tareas asignadas'), findsOneWidget);

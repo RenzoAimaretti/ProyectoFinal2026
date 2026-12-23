@@ -100,11 +100,14 @@ El móvil MUST asignar el gasto de combustible a una firma/razón social (`compa
 - **THEN** el costo queda discriminado por firma.
 
 #### Requirement: Acumulación de horas/hectáreas y alerta (R021)
-El móvil SHOULD acumular horas y hectáreas por máquina y alertar cuando se alcance el umbral de mantenimiento preventivo.
+El móvil MUST avisar, en la pestaña Maquinaria, qué máquinas de la firma activa alcanzaron el límite de horas o hectáreas de su tipo, o llegaron al 90 % de él. El uso se cuenta desde el último mantenimiento: lo calcula el servidor (`GET /machines/alerts`) y el móvil le suma los usos que todavía no envió. El aviso no abre un detalle: el total histórico y los mantenimientos hechos se consultan en la web.
 
-- **GIVEN** una máquina con horas/hectáreas acumuladas
-- **WHEN** una actividad registrada alcanza el umbral
-- **THEN** el sistema alerta sobre el mantenimiento preventivo correspondiente.
+- **GIVEN** una máquina cuyo tipo tiene un límite configurado
+- **WHEN** el uso desde su último mantenimiento, más los usos sin enviar de este teléfono, llega al 90 % del límite
+- **THEN** la pestaña Maquinaria muestra el aviso "Próximo", o "Alcanzado" desde el 100 %, también sin conexión y con la fecha de la última descarga.
+
+#### Requirement: Registros recientes de maquinaria
+La lista de la pestaña Maquinaria MUST mostrar los registros de los últimos 30 días hechos en el teléfono. Un registro más viejo que falta enviar o que el servidor rechazó MUST seguir visible. El móvil MUST NOT borrar los registros que deja de mostrar.
 
 ## Estados
 
@@ -117,5 +120,4 @@ El móvil SHOULD acumular horas y hectáreas por máquina y alertar cuando se al
 ## Pendientes
 
 - R016 no definido en la spec de insumos (salta R015 → R017).
-- Umbrales de horas/hectáreas por tipo de máquina (R021).
 - Origen del costo por parte para rentabilidad (tarifario por firma, R032): Sprint 4.

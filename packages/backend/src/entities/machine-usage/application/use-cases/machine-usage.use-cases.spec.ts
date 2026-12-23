@@ -233,10 +233,12 @@ describe('Machine usage use cases', () => {
         await expect(useCase.execute('company-1', input)).rejects.toThrow('La máquina no pertenece a la firma');
       });
 
-      it('names a machine that cannot be used', async () => {
-        machineReader.findByIdForCompany.mockResolvedValue({ id: 'machine-1', status: 'EN_MANTENIMIENTO' });
+      it.each(['MANTENIMIENTO', 'FUERA_SERVICIO'])('stores the work already done with a machine that is now %s', async (status) => {
+        machineReader.findByIdForCompany.mockResolvedValue({ id: 'machine-1', status });
+        repository.create.mockResolvedValue({ id: 'usage-1' });
 
-        await expect(useCase.execute('company-1', input)).rejects.toThrow('La máquina está en mantenimiento o inactiva');
+        await expect(useCase.execute('company-1', input)).resolves.toEqual({ id: 'usage-1' });
+        expect(repository.create).toHaveBeenCalledWith(expect.objectContaining({ machineId: 'machine-1' }));
       });
 
       it('names the field with a wrong value', async () => {

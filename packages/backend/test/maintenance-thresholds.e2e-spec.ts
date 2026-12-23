@@ -4,7 +4,7 @@ import request from 'supertest';
 import { JwtAuthGuard } from '../src/auth/guards/jwt-auth.guard';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { MaintenanceThresholdModule } from '../src/entities/maintenance-threshold/maintenance-threshold.module';
-import { ALERT_MACHINE_READER, ALERT_USAGE_READER, THRESHOLD_REPOSITORY } from '../src/entities/maintenance-threshold/application/threshold.ports';
+import { ALERT_MACHINE_READER, ALERT_SERVICE_READER, ALERT_USAGE_READER, THRESHOLD_REPOSITORY } from '../src/entities/maintenance-threshold/application/threshold.ports';
 
 describe('maintenance thresholds (HTTP)', () => {
   let app: INestApplication;
@@ -25,7 +25,8 @@ describe('maintenance thresholds (HTTP)', () => {
       .overrideProvider(PrismaService).useValue({})
       .overrideProvider(THRESHOLD_REPOSITORY).useValue(repository)
       .overrideProvider(ALERT_MACHINE_READER).useValue({ findAllByCompanyId: async (company: string) => [{ id: `${company}-machine`, companyId: company, type: 'Tractor', name: 'Tractor' }] })
-      .overrideProvider(ALERT_USAGE_READER).useValue({ totalsForCompany: async (company: string) => [{ machineId: `${company}-machine`, usageHours: 5, hectares: 7 }] })
+      .overrideProvider(ALERT_USAGE_READER).useValue({ totalsForCompany: async (company: string) => [{ machineId: `${company}-machine`, usageHours: 5, hectares: 7 }], totalsSinceService: async () => [] })
+      .overrideProvider(ALERT_SERVICE_READER).useValue({ lastServices: async () => [] })
       .overrideGuard(JwtAuthGuard).useValue({ canActivate: (ctx: { switchToHttp: () => { getRequest: () => { headers: Record<string, string>; user?: unknown } } }) => {
         const req = ctx.switchToHttp().getRequest();
         if (req.headers.authorization !== 'Bearer synthetic') throw new UnauthorizedException();

@@ -56,6 +56,7 @@ part 'app_database.g.dart';
     Tasks,
     TaskOperators,
     WeatherCache,
+    MachineServiceCounters,
   ],
   daos: [
     CompaniesDao,
@@ -85,7 +86,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   /// The oldest schema an upgrade starts from (H49). No real device ever ran
   /// a build older than version 7, and the steps that led to it were never
@@ -124,11 +125,14 @@ class AppDatabase extends _$AppDatabase {
             // `unique_stocks_client_input` index.
             await m.deleteTable('stocks');
           }
+          if (from < 9) {
+            await m.createTable(machineServiceCounters);
+          }
           // Steps for later versions go here, one `if (from < N)` each.
           // `createTable` does not create the table's `@TableIndex` indexes:
           // add an `m.createIndex` for each. After bumping `schemaVersion`,
           // run `dart run drift_dev make-migrations`: it saves the new
-          // snapshot next to `drift_schemas/app_database/drift_schema_v8.json`
+          // snapshot next to `drift_schemas/app_database/drift_schema_v9.json`
           // and generates upgrade tests under `test/drift/` that compare each
           // upgraded database with a fresh install.
         },

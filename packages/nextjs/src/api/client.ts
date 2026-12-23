@@ -1064,8 +1064,8 @@ export type MachineActivityType = "COMBUSTIBLE" | "MANTENIMIENTO" | "REPARACION"
 
 export const MACHINE_ACTIVITY_TYPE_LABELS: Record<MachineActivityType, string> = {
   COMBUSTIBLE: "Combustible",
-  MANTENIMIENTO: "Mantenimiento",
-  REPARACION: "Reparación",
+  MANTENIMIENTO: "Mantenimiento preventivo",
+  REPARACION: "Mantenimiento correctivo",
   USO_CAMPO: "Uso en campo",
 };
 
@@ -1130,8 +1130,13 @@ export function listMachineUsages(): Promise<MachineUsageDTO[]> {
 }
 
 export type MachineAlertDTO = MachineDTO & {
+  /** Lifetime totals. */
   usageHours: number;
   hectares: number;
+  /** Usage since the last maintenance, the one compared with the limits. */
+  hoursSinceService: number;
+  hectaresSinceService: number;
+  lastServiceAt: string | null;
   hoursLimit: number | null;
   hectaresLimit: number | null;
   due: boolean;
@@ -1344,7 +1349,7 @@ export type CreateMachineBody = {
   companyId?: string;
 };
 
-export function updateMachine(id: string, body: { type: string | null }): Promise<MachineDTO> {
+export function updateMachine(id: string, body: { type?: string | null; status?: MachineStatus }): Promise<MachineDTO> {
   return apiPut<MachineDTO>(`/machines/${encodeURIComponent(id)}`, body);
 }
 

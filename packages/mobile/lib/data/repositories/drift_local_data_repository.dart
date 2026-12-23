@@ -27,6 +27,7 @@ class DriftLocalDataRepository implements LocalDataRepository {
       _db.syncQueue,
       _db.photos,
       _db.weatherCache,
+      _db.machineServiceCounters,
       _db.dailyReportItems,
       _db.dailyReports,
       _db.receptionItems,

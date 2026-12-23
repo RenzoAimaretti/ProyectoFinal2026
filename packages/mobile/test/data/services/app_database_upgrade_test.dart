@@ -39,7 +39,7 @@ void main() {
   // ran an older build, so an older database is rebuilt instead of migrated.
   for (var from = 1; from < 7; from++) {
     test(
-      'a version $from database is rebuilt as a fresh version 8 (H49)',
+      'a version $from database is rebuilt as a fresh version 9 (H49)',
       () async {
         final db = _openLegacyDatabase(from);
         addTearDown(db.close);
@@ -50,7 +50,7 @@ void main() {
         final version = await db
             .customSelect('PRAGMA user_version')
             .getSingle();
-        expect(version.data['user_version'], 8);
+        expect(version.data['user_version'], 9);
         final reports = await db
             .customSelect('SELECT id FROM daily_reports')
             .get();
@@ -132,7 +132,7 @@ void main() {
     addTearDown(db.close);
 
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.data['user_version'], 8);
+    expect(version.data['user_version'], 9);
     final stocks = await db
         .customSelect(
           "SELECT name FROM sqlite_master WHERE name LIKE '%stocks%'",

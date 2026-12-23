@@ -45,7 +45,7 @@ Ocurre una actividad de maquinaria (carga de combustible, mantenimiento, reparac
 
 ### A1: Alerta de mantenimiento preventivo
 
-1. Luego de registrar la actividad, el sistema detecta que la máquina alcanzó un umbral de mantenimiento preventivo según sus horas de uso o hectáreas acumuladas.
+1. Luego de registrar la actividad, el sistema detecta que la máquina alcanzó un umbral de mantenimiento preventivo según sus horas de uso o hectáreas desde el último mantenimiento.
 2. El sistema notifica al usuario que corresponde revisar o planificar el mantenimiento preventivo. Fin del caso de uso.
 
 ## Postcondiciones
@@ -56,7 +56,8 @@ Ocurre una actividad de maquinaria (carga de combustible, mantenimiento, reparac
 ## Reglas de negocio
 
 - El gasto de combustible se asigna por firma o razón social (R019).
-- Las horas de uso y hectáreas acumuladas alimentan alertas de mantenimiento preventivo (R021).
+- Las horas de uso y hectáreas desde el último mantenimiento alimentan las alertas de mantenimiento preventivo (R021). Registrar un mantenimiento preventivo reinicia ese contador; uno correctivo no. El total histórico se conserva.
+- Un mantenimiento correctivo (reparación) arregla una rotura: no depende del uso ni genera alertas. Al registrarlo se puede indicar si la máquina queda activa, en mantenimiento o fuera de servicio (R020).
 
 ## Escenarios de prueba
 
@@ -66,10 +67,10 @@ Ocurre una actividad de maquinaria (carga de combustible, mantenimiento, reparac
 - WHEN registra la compra o ingreso de litros con comprobante y firma/razón social asociada
 - THEN el sistema registra el combustible y discrimina el costo por firma/razón social
 
-### Escenario: Registrar mantenimiento o reparación
+### Escenario: Registrar mantenimiento preventivo o correctivo
 
 - GIVEN un administrativo autenticado y una máquina registrada
-- WHEN registra un mantenimiento preventivo o reparación con sus costos y repuestos
+- WHEN registra un mantenimiento preventivo o correctivo con sus costos y repuestos
 - THEN el sistema actualiza el historial de costos y repuestos de la máquina
 
 ### Escenario: Alertar mantenimiento preventivo por uso acumulado
@@ -81,4 +82,4 @@ Ocurre una actividad de maquinaria (carga de combustible, mantenimiento, reparac
 ## Pendientes
 
 - [ ] Confirmar la correspondencia entre la referencia RF-MAQ-01/02/03 del PDF y los requerimientos R018-R021.
-- [ ] Definir umbrales de horas/hectáreas por tipo de máquina para las alertas de mantenimiento preventivo.
+- [x] Umbrales de horas/hectáreas por tipo de máquina: los configura el administrador en Maquinaria, en la web.

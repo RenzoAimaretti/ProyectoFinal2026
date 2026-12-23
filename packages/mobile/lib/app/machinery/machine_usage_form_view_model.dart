@@ -80,8 +80,8 @@ class MachineUsageFormViewModel extends ChangeNotifier {
 
   /// Máquinas de la firma activa; sin firma seleccionada, todas.
   ///
-  /// Only active machines are offered (H29): the server rejects a usage on a
-  /// machine in maintenance or out of service.
+  /// Only active machines are offered (H29). The server still takes a usage
+  /// already recorded here when the machine stops before it is sent.
   Stream<List<Machine>> get machines {
     final companyId = _companyId;
     final all = companyId == null || companyId.isEmpty
