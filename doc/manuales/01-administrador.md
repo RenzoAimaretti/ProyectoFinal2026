@@ -492,9 +492,22 @@ La tarjeta **Combustible** muestra los litros ingresados y consumidos por máqui
 
 ![Historial y alertas de mantenimiento](img/administrador/maquinaria-historial.png)
 
-Cuando una máquina se acerca o supera el límite, aparece en **Alertas de mantenimiento** como **Próximo** o **Alcanzado**.
+Cuando una máquina se acerca o supera el límite, aparece en **Alertas de mantenimiento** como **Próximo** o **Alcanzado**. El límite se compara con el uso desde el último mantenimiento, no con el total de la máquina.
 
-### 12.5. Cómo ver el consolidado por firma
+### 12.5. Cómo registrar un mantenimiento preventivo o correctivo
+
+1. Haga clic en **Registrar mantenimiento**, arriba en la pantalla o en el detalle de una máquina.
+2. Elija la **Máquina** y el **Tipo de mantenimiento**: **Mantenimiento preventivo** o **Mantenimiento correctivo** (el arreglo de una rotura). En un correctivo, indique también **Cómo queda la máquina**.
+3. Indique la **Fecha**, el **Costo ($)** y los **Repuestos o trabajo realizado** (obligatorios). Las **Observaciones** son opcionales.
+4. Haga clic en **Registrar**.
+
+El sistema confirma con *"Mantenimiento preventivo registrado."* o *"Mantenimiento correctivo registrado."* El registro queda en la pestaña **Historial**.
+
+> **Importante.** Un **Mantenimiento preventivo** pone en cero el contador de horas y hectáreas de la máquina y apaga su alerta. Un **Mantenimiento correctivo** no lo modifica. El total histórico se conserva en los dos casos.
+
+**Para cambiar el estado de una máquina:** abra su detalle, haga clic en **Cambiar estado**, elija **Activa**, **En mantenimiento** o **Fuera de servicio** y haga clic en **Guardar estado**. En la app móvil, solo las máquinas activas se pueden elegir para cargar un uso.
+
+### 12.6. Cómo ver el consolidado por firma
 
 Abra la pestaña **Consolidación** para ver el combustible, las horas, las hectáreas y el costo de mantenimiento agrupados por firma.
 
