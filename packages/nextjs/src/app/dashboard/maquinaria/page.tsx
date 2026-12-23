@@ -15,17 +15,31 @@ import {
   type Tone,
 } from "@/components/ui/primitives";
 import { Alert, useToast } from "@/components/ui/feedback";
-import { SelectField, TextField } from "@/components/ui/form";
+import { SelectField, TextareaField, TextField } from "@/components/ui/form";
 import { MachineTypeSelect } from "./MachineTypeSelect";
 import { DataTable, type DataTableColumn } from "@/components/ui/table";
 import { Pager, usePagination } from "@/components/ui/pagination";
 import { MachineIcon, PlusIcon } from "@/components/ui/icons";
 import { navItems } from "@/components/ui/nav";
-import { canManageFleet, formatCalendarDay, machineTypeOptions, summarizeUsage } from "./metrics";
+import {
+  alertLimits,
+  argentineToday,
+  canManageFleet,
+  canRegisterMaintenance,
+  formatCalendarDay,
+  lastServiceDate,
+  latestDate,
+  machineTypeOptions,
+  machineStatusChange,
+  maintenanceRequest,
+  summarizeUsage,
+  type MaintenanceForm,
+} from "./metrics";
 import {
   ApiError,
   apiGet,
   createMachine,
+  createMachineActivity,
   deleteMaintenanceThreshold,
   getConsolidatedMachineReport,
   getStoredUser,
@@ -64,6 +78,9 @@ const STATUS_TONE: Record<MachineStatus, Tone> = {
   FUERA_SERVICIO: "earth",
 };
 
+const STATUS_OPTIONS = (Object.keys(MACHINE_STATUS_LABELS) as MachineStatus[])
+  .map(value => ({ value, label: MACHINE_STATUS_LABELS[value] }));
+
 const dateFmt = new Intl.DateTimeFormat("es-AR", {
   day: "2-digit",
   month: "2-digit",
@@ -84,6 +101,12 @@ function fmtLiters(value: number): string {
   return `${fmtNumber(value)} L`;
 }
 
+/** Usage against its limit, such as `262 h de 250 h`. */
+function counterText(used: number | undefined, limit: number | null | undefined, unit: string): string {
+  if (used === undefined) return "—";
+  return `${fmtNumber(used)} ${unit}${limit != null ? ` de ${fmtNumber(limit)} ${unit}` : ""}`;
+}
+
 function describeError(err: unknown): string {
   if (err instanceof ApiError) {
     if (err.status === 401) return "Tu sesión expiró. Volvé a iniciar sesión.";
@@ -102,33 +125,15 @@ type MachineSummary = {
   lastServiceAt: string | null;
 };
 
-function latestDate(dates: string[]): string | null {
-  if (dates.length === 0) return null;
-  return dates.reduce((a, b) => (+new Date(a) >= +new Date(b) ? a : b));
-}
-
 type HistoryRow =
   | { kind: "usage"; record: MachineUsageDTO; machineId: string; date: string }
   | { kind: "activity"; record: MachineActivityDTO; machineId: string; date: string };
-
-// A limit within 10% of its value is actionable even before it is reached.
-function alertLimits(alert: MachineAlertDTO) {
-  return ([
-    { label: "Horas", used: alert.usageHours, limit: alert.hoursLimit, unit: "h" },
-    { label: "Hectáreas", used: alert.hectares, limit: alert.hectaresLimit, unit: "ha" },
-  ]).flatMap(({ label, used, limit, unit }) =>
-    limit !== null && limit > 0 && used >= limit * 0.9 ? [{ label, used, limit, unit }] : []);
-}
 
 function summarize(machine: MachineDTO, activities: MachineActivityDTO[], usages: MachineUsageDTO[]): MachineSummary {
   const own = activities.filter((a) => a.machineId === machine.id);
   const { usageHours, hectares } = summarizeUsage(machine.id, usages);
   const lastActivityAt = latestDate(own.map((a) => a.date));
-  const lastServiceAt = latestDate(
-    own
-      .filter((a) => a.type === "MANTENIMIENTO" || a.type === "REPARACION")
-      .map((a) => a.date),
-  );
+  const lastServiceAt = lastServiceDate(machine.id, activities);
 
   return {
     machine,
@@ -179,6 +184,7 @@ export default function MaquinariaPage() {
   const [savingThreshold, setSavingThreshold] = useState(false);
   const [typeEditing, setTypeEditing] = useState<string | null>(null);
   const [typeValue, setTypeValue] = useState("");
+  const [statusEditing, setStatusEditing] = useState<MachineStatus | null>(null);
   const [thresholdFormKey, setThresholdFormKey] = useState(0);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -187,6 +193,13 @@ export default function MaquinariaPage() {
   const [form, setForm] = useState({ name: "", brand: "", type: "", entryDate: today() });
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  const [maintenanceOpen, setMaintenanceOpen] = useState(false);
+  const [maintenanceForm, setMaintenanceForm] = useState<MaintenanceForm>(() => emptyMaintenance());
+  const [maintenanceError, setMaintenanceError] = useState<string | null>(null);
+  const [savingMaintenance, setSavingMaintenance] = useState(false);
+  const maintenanceVisible = canRegisterMaintenance(role);
+  const maintenanceMachine = machines.find(machine => machine.id === maintenanceForm.machineId);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -254,7 +267,8 @@ export default function MaquinariaPage() {
   const currentPage = Math.min(page, pageCount);
   const visibleRows = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
   const selectedSummary = summaries.find(({ machine }) => machine.id === selectedMachineId);
-  const selectedAlert = alerts.find(alert => alert.id === selectedMachineId && alert.due);
+  const selectedCounter = alerts.find(alert => alert.id === selectedMachineId);
+  const selectedLimits = selectedCounter ? alertLimits(selectedCounter) : [];
   const columns: DataTableColumn<MachineSummary>[] = [
     { key: "name", header: "Nombre", render: ({ machine }) => <span className="font-semibold text-ink">{machine.name}</span> },
     { key: "type", header: "Tipo", render: ({ machine }) => machine.type || "Sin tipo" },
@@ -366,6 +380,48 @@ export default function MaquinariaPage() {
       }
   };
 
+  const openMaintenance = (machineId?: string) => {
+    setSelectedMachineId(null);
+    setTypeEditing(null);
+    setStatusEditing(null);
+    setMaintenanceForm(emptyMaintenance(machineId));
+    setMaintenanceError(null);
+    setMaintenanceOpen(true);
+  };
+
+  const submitMaintenance = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (savingMaintenance || !canRegisterMaintenance(getStoredUser()?.role)) return;
+    const request = maintenanceRequest(maintenanceForm, today());
+    if (!request.body) {
+      setMaintenanceError(request.error);
+      return;
+    }
+    setSavingMaintenance(true);
+    setMaintenanceError(null);
+    try {
+      await createMachineActivity(request.body);
+      success(`${MACHINE_ACTIVITY_TYPE_LABELS[request.body.type]} registrado.`, "Maquinaria");
+      setMaintenanceOpen(false);
+      const status = maintenanceMachine && machineStatusChange(maintenanceForm, maintenanceMachine.status);
+      if (status) {
+        // The record is already stored: a failure here must not invite to send it again.
+        try {
+          await updateMachine(request.body.machineId, { status });
+        } catch (err) {
+          toastError(`${describeError(err)} El mantenimiento quedó registrado: cambiá el estado desde el detalle de la máquina.`, "No se pudo cambiar el estado");
+        }
+      }
+      await load();
+    } catch (err) {
+      const message = describeError(err);
+      setMaintenanceError(message);
+      toastError(message, "No se pudo registrar");
+    } finally {
+      setSavingMaintenance(false);
+    }
+  };
+
   const saveThreshold = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!canManageFleet(getStoredUser()?.role)) return;
@@ -410,6 +466,16 @@ export default function MaquinariaPage() {
     } catch (err) { toastError(describeError(err), "No se pudo actualizar el tipo"); }
   };
 
+  const saveStatus = async (machineId: string) => {
+    if (!statusEditing || !canRegisterMaintenance(getStoredUser()?.role)) return;
+    try {
+      await updateMachine(machineId, { status: statusEditing });
+      setStatusEditing(null);
+      success("Estado actualizado.", "Maquinaria");
+      await load();
+    } catch (err) { toastError(describeError(err), "No se pudo actualizar el estado"); }
+  };
+
   const taskLabel = (taskId: string) => {
     const task = tasks.find(t => t.id === taskId);
     return task ? `${task.laborTypeName || "Tarea"} · ${task.lotName || task.lotId} (${taskId.slice(0, 8)})` : `Tarea ${taskId}`;
@@ -448,6 +514,8 @@ export default function MaquinariaPage() {
         row.record.usageHours != null ? `${fmtNumber(row.record.usageHours)} h` : null,
         row.record.hectares != null ? `${fmtNumber(row.record.hectares)} ha` : null,
         row.record.liters != null ? fmtLiters(row.record.liters) : null,
+        row.record.spareParts,
+        row.record.cost != null ? `Costo: $ ${fmtNumber(row.record.cost)}` : null,
       ].filter(Boolean).join(" · ") || "—"}</span>
       {row.record.observations && <span className="block text-xs text-ink-soft">{row.record.observations}</span>}
     </> },
@@ -484,6 +552,9 @@ export default function MaquinariaPage() {
             )}
             <p className="op-label mt-1">Máquinas</p>
           </div>
+          {maintenanceVisible && <Button variant="secondary" disabled={machines.length === 0} onClick={() => openMaintenance()}>
+            Registrar mantenimiento
+          </Button>}
           <button type="button" onClick={openModal} className="op-btn op-btn--primary">
             <PlusIcon className="h-4 w-4" />
             Registrar máquina
@@ -605,7 +676,7 @@ export default function MaquinariaPage() {
       {active === "historial" && (
         <div className="space-y-5">
           <Card className="overflow-hidden">
-            <CardHeader title="Alertas de mantenimiento" subtitle="Límites alcanzados o a menos del 10 % de su valor." />
+            <CardHeader title="Alertas de mantenimiento" subtitle="Uso desde el último mantenimiento: límites alcanzados o a menos del 10 % de su valor." />
             <div className="p-5">
               {alertError ? <Alert tone="error" title="No se pudieron cargar las alertas">
                 <div className="flex flex-wrap items-center gap-3"><span>{alertError}</span><Button variant="secondary" onClick={() => void load()}>Reintentar</Button></div>
@@ -677,7 +748,7 @@ export default function MaquinariaPage() {
           </Alert> : loading ? <p className="mt-3 text-sm text-ink-soft" role="status">Cargando consolidado…</p> : report && (
             report.rows.length === 0 ? <p className="mt-3 text-sm text-ink-soft">No hay registros para el período.</p> :
               <div className="mt-4 overflow-x-auto"><table className="w-full text-left text-sm">
-                <thead><tr className="border-b border-agro-border"><th className="p-2">Firma</th><th className="p-2">Comprado</th><th className="p-2">Consumido</th><th className="p-2">Saldo</th><th className="p-2">Horas</th><th className="p-2">Hectáreas</th><th className="p-2">Mantenimiento</th><th className="p-2">Reparación</th></tr></thead>
+                <thead><tr className="border-b border-agro-border"><th className="p-2">Firma</th><th className="p-2">Comprado</th><th className="p-2">Consumido</th><th className="p-2">Saldo</th><th className="p-2">Horas</th><th className="p-2">Hectáreas</th><th className="p-2">Mantenimiento preventivo</th><th className="p-2">Mantenimiento correctivo</th></tr></thead>
                 <tbody>{report.rows.map(row => <tr key={row.companyId} className="border-b border-agro-border"><th className="p-2">{row.companyName}</th>{metricCells(row)}</tr>)}</tbody>
                 <tfoot><tr className="font-semibold"><th className="p-2">Total</th>{metricCells(report.totals)}</tr></tfoot>
               </table></div>
@@ -687,7 +758,7 @@ export default function MaquinariaPage() {
 
       <Drawer
         open={!!selectedSummary}
-        onClose={() => { setSelectedMachineId(null); setTypeEditing(null); }}
+        onClose={() => { setSelectedMachineId(null); setTypeEditing(null); setStatusEditing(null); }}
         title={selectedSummary?.machine.name ?? "Detalle de máquina"}
         subtitle={selectedSummary ? `${selectedSummary.machine.brand ?? "Sin marca"} · ${selectedSummary.machine.type || "Sin tipo"}` : undefined}
       >
@@ -702,21 +773,36 @@ export default function MaquinariaPage() {
             </div>
             <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-agro-border bg-agro-border">
               {[
-                { k: "Horas de uso", v: selectedSummary.usageHours > 0 ? `${fmtNumber(selectedSummary.usageHours)} h` : "Sin registros" },
-                { k: "Hectáreas de uso", v: selectedSummary.hectares > 0 ? `${fmtNumber(selectedSummary.hectares)} ha` : "Sin registros" },
-                { k: "Último service", v: fmtDate(selectedSummary.lastServiceAt) },
+                { k: "Total de horas", v: selectedSummary.usageHours > 0 ? `${fmtNumber(selectedSummary.usageHours)} h` : "Sin registros" },
+                { k: "Total de hectáreas", v: selectedSummary.hectares > 0 ? `${fmtNumber(selectedSummary.hectares)} ha` : "Sin registros" },
+                { k: "Horas desde el último service", v: counterText(selectedCounter?.hoursSinceService, selectedCounter?.hoursLimit, "h") },
+                { k: "Hectáreas desde el último service", v: counterText(selectedCounter?.hectaresSinceService, selectedCounter?.hectaresLimit, "ha") },
+                { k: "Último service", v: selectedSummary.lastServiceAt ? fmtDate(selectedSummary.lastServiceAt) : "Sin mantenimientos preventivos" },
               ].map(detail => (
-                <div key={detail.k} className="bg-card p-4">
+                <div key={detail.k} className="bg-card p-4 last:odd:col-span-2">
                   <p className="op-label">{detail.k}</p>
                   <p className="op-num text-sm font-semibold text-ink">{detail.v}</p>
                 </div>
               ))}
             </div>
-            {selectedAlert && (
+            {selectedLimits.length > 0 && (
               <Alert tone="warning" title="Alerta de mantenimiento">
-                {selectedAlert.reasons.map(reason => reason === "HOURS" ? "Horas" : "Hectáreas").join(" y ")} ·
-                {` ${fmtNumber(selectedAlert.usageHours)} h / ${selectedAlert.hoursLimit === null ? "sin límite" : `${fmtNumber(selectedAlert.hoursLimit)} h`} · ${fmtNumber(selectedAlert.hectares)} ha / ${selectedAlert.hectaresLimit === null ? "sin límite" : `${fmtNumber(selectedAlert.hectaresLimit)} ha`}`}
+                {selectedLimits.map(({ label, used, limit, unit }) =>
+                  `${label}: ${fmtNumber(used)} de ${fmtNumber(limit)} ${unit} (${used >= limit ? "alcanzado" : "próximo"})`).join(" · ")}
               </Alert>
+            )}
+            {maintenanceVisible && <Button variant="secondary" onClick={() => openMaintenance(selectedSummary.machine.id)}>Registrar mantenimiento</Button>}
+            {maintenanceVisible && (
+              <div className="border-t border-agro-border pt-4">
+                <p className="op-label mb-2">Estado de la máquina</p>
+                {statusEditing ? (
+                  <div className="flex flex-wrap items-end gap-2">
+                    <SelectField label="Estado" value={statusEditing} options={STATUS_OPTIONS} onChange={e => setStatusEditing(e.target.value as MachineStatus)} />
+                    <Button onClick={() => void saveStatus(selectedSummary.machine.id)}>Guardar estado</Button>
+                    <Button variant="secondary" onClick={() => setStatusEditing(null)}>Cancelar</Button>
+                  </div>
+                ) : <Button variant="secondary" onClick={() => setStatusEditing(selectedSummary.machine.status)}>Cambiar estado</Button>}
+              </div>
             )}
             {(["ADMIN", "SUPERVISOR"].includes(role ?? "")) && (
               <div className="border-t border-agro-border pt-4">
@@ -733,6 +819,86 @@ export default function MaquinariaPage() {
           </div>
         )}
       </Drawer>
+
+      <Modal
+        open={maintenanceOpen}
+        onClose={() => (savingMaintenance ? undefined : setMaintenanceOpen(false))}
+        title="Registrar mantenimiento"
+        subtitle="El preventivo reinicia el contador de horas y hectáreas de la máquina. El correctivo, que arregla una rotura, no lo modifica."
+      >
+        <form className="space-y-4" onSubmit={submitMaintenance} noValidate>
+          <SelectField
+            label="Máquina"
+            required
+            value={maintenanceForm.machineId}
+            options={[{ value: "", label: "Elegí una máquina" }, ...machines.map(machine => ({ value: machine.id, label: machine.name }))]}
+            onChange={e => setMaintenanceForm(f => ({ ...f, machineId: e.target.value, machineStatus: "" }))}
+            disabled={savingMaintenance}
+          />
+          <SelectField
+            label="Tipo de mantenimiento"
+            required
+            value={maintenanceForm.type}
+            options={(["MANTENIMIENTO", "REPARACION"] as const).map(value => ({ value, label: MACHINE_ACTIVITY_TYPE_LABELS[value] }))}
+            onChange={e => setMaintenanceForm(f => ({ ...f, type: e.target.value as MaintenanceForm["type"] }))}
+            disabled={savingMaintenance}
+          />
+          <TextField
+            label="Fecha"
+            type="date"
+            required
+            max={today()}
+            value={maintenanceForm.date}
+            onChange={e => setMaintenanceForm(f => ({ ...f, date: e.target.value }))}
+            disabled={savingMaintenance}
+          />
+          <TextField
+            label="Costo ($)"
+            type="number"
+            min="0"
+            step="any"
+            required
+            value={maintenanceForm.cost}
+            onChange={e => setMaintenanceForm(f => ({ ...f, cost: e.target.value }))}
+            disabled={savingMaintenance}
+          />
+          <TextField
+            label="Repuestos o trabajo realizado"
+            required
+            value={maintenanceForm.spareParts}
+            onChange={e => setMaintenanceForm(f => ({ ...f, spareParts: e.target.value }))}
+            placeholder="Ej: Filtros y aceite"
+            disabled={savingMaintenance}
+          />
+          <TextareaField
+            label="Observaciones"
+            value={maintenanceForm.observations}
+            onChange={e => setMaintenanceForm(f => ({ ...f, observations: e.target.value }))}
+            disabled={savingMaintenance}
+          />
+
+          {maintenanceForm.type === "REPARACION" && maintenanceMachine && (
+            <SelectField
+              label="Cómo queda la máquina"
+              value={maintenanceForm.machineStatus || maintenanceMachine.status}
+              options={STATUS_OPTIONS}
+              onChange={e => setMaintenanceForm(f => ({ ...f, machineStatus: e.target.value as MachineStatus }))}
+              disabled={savingMaintenance}
+            />
+          )}
+
+          {maintenanceError && <Alert tone="error">{maintenanceError}</Alert>}
+
+          <div className="flex justify-end gap-2 pt-1">
+            <Button variant="secondary" onClick={() => setMaintenanceOpen(false)} disabled={savingMaintenance}>
+              Cancelar
+            </Button>
+            <Button type="submit" disabled={savingMaintenance}>
+              {savingMaintenance ? "Registrando…" : "Registrar"}
+            </Button>
+          </div>
+        </form>
+      </Modal>
 
       <Modal
         open={modalOpen}
@@ -815,5 +981,9 @@ function metricCells(row: NonNullable<ConsolidatedMachineReportDTO>["totals"]) {
 }
 
 function today(): string {
-  return new Date().toISOString().slice(0, 10);
+  return argentineToday();
+}
+
+function emptyMaintenance(machineId = ""): MaintenanceForm {
+  return { machineId, type: "MANTENIMIENTO", date: today(), cost: "", spareParts: "", observations: "", machineStatus: "" };
 }
