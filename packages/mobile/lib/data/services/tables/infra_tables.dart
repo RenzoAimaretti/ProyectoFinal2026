@@ -36,6 +36,25 @@ class WeatherCache extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// Usage since the last maintenance of each machine with a limit (R021), as
+/// last downloaded. Without foreign keys: it is refreshed apart from the
+/// catalog, so a machine may be here before it is there.
+@DataClassName('MachineServiceCounterRow')
+class MachineServiceCounters extends Table {
+  TextColumn get machineId => text()();
+  TextColumn get companyId => text()();
+  TextColumn get machineName => text()();
+  RealColumn get hours => real()();
+  RealColumn get hectares => real()();
+  RealColumn get hoursLimit => real().nullable()();
+  RealColumn get hectaresLimit => real().nullable()();
+  DateTimeColumn get lastServiceDay => dateTime().nullable()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {machineId};
+}
+
 /// Cola outbox de sincronización (sin FK). Row class `SyncQueueEntry` para no
 /// chocar con la clase `SyncQueue extends Table`.
 @TableIndex(name: 'idx_sync_queue_status_created', columns: {#status, #createdAt})

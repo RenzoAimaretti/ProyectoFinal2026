@@ -77,7 +77,7 @@ void main() {
   test('the schema keeps a nullable operator on receptions and activities '
       '(added in version 7)',
       () async {
-    expect(db.schemaVersion, 8);
+    expect(db.schemaVersion, 9);
 
     for (final table in ['receptions', 'machine_activities']) {
       final columns =

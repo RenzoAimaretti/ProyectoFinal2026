@@ -4,25 +4,22 @@ import 'package:mobile/domain/models/enums.dart';
 import 'package:mobile/domain/models/machine_activity.dart';
 import 'package:mobile/domain/models/catalogs.dart';
 import 'package:mobile/domain/models/machine_usage.dart';
-import 'package:mobile/domain/usecases/list_machine_history_usecase.dart';
-import 'package:mobile/domain/usecases/list_machine_activities_usecase.dart';
 
 import '../../domain/usecases/fakes.dart';
+import 'machine_activities_fixture.dart';
 
 void main() {
   late FakeMachineActivityRepository activityRepo;
   late FakeMachineUsageRepository usageRepo;
   late FakeMachineReader machineReader;
-  late ListMachineActivitiesUseCase listUseCase;
   late MachineActivitiesViewModel sut;
 
   setUp(() {
     activityRepo = FakeMachineActivityRepository();
     usageRepo = FakeMachineUsageRepository();
     machineReader = FakeMachineReader();
-    listUseCase = ListMachineActivitiesUseCase(activityRepo);
-    sut = MachineActivitiesViewModel(listUseCase,
-      ListMachineHistoryUseCase(listUseCase, usageRepo, machineReader));
+    sut = buildMachineActivitiesViewModel(
+      activities: activityRepo, usages: usageRepo, machines: machineReader);
   });
 
   final activity = MachineActivity(

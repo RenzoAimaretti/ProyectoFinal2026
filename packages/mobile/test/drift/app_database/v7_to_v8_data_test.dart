@@ -63,7 +63,7 @@ void main() {
   });
 
   test('a version 7 database with a row in every table keeps every non-stocks '
-      'row on upgrade to version 8', () async {
+      'row on upgrade to the current version', () async {
     final schema = await verifier.schemaAt(7);
     final raw = schema.rawDatabase;
     _Select select = raw.select;
@@ -76,13 +76,14 @@ void main() {
     final db = AppDatabase.forTesting(schema.newConnection());
     addTearDown(db.close);
 
-    expect(await _pragma(db, 'user_version'), 8);
+    expect(await _pragma(db, 'user_version'), 9);
     expect(await _pragma(db, 'foreign_keys'), 1);
     expect(
       select("SELECT name FROM sqlite_master WHERE name LIKE '%stock%'"),
       isEmpty,
     );
-    expect(_dump(select), before);
+    // Version 9 only adds the empty table of the service counters.
+    expect(_dump(select), {...before, 'machine_service_counters': isEmpty});
     expect(select('PRAGMA foreign_key_check'), isEmpty);
     await db.validateDatabaseSchema();
   });
@@ -94,13 +95,29 @@ void main() {
     final db = AppDatabase.forTesting(schema.newConnection());
     addTearDown(db.close);
 
-    expect(await _pragma(db, 'user_version'), 8);
+    expect(await _pragma(db, 'user_version'), 9);
+    await db.validateDatabaseSchema();
+  });
+
+  test('a version 8 database keeps every row on upgrade to version 9', () async {
+    final schema = await verifier.schemaAt(8);
+    final raw = schema.rawDatabase;
+    _Select select = raw.select;
+    _seedEveryTable(select, raw.execute);
+    raw.execute('PRAGMA foreign_keys = ON');
+    final before = _dump(select);
+
+    final db = AppDatabase.forTesting(schema.newConnection());
+    addTearDown(db.close);
+
+    expect(await _pragma(db, 'user_version'), 9);
+    expect(_dump(select), {...before, 'machine_service_counters': isEmpty});
     await db.validateDatabaseSchema();
   });
 
   for (var from = 1; from < 7; from++) {
     test('a version 7 shaped database stamped version $from, with rows and '
-        'foreign keys on, is rebuilt as version 8', () async {
+        'foreign keys on, is rebuilt as the current version', () async {
       final schema = await verifier.schemaAt(7);
       final raw = schema.rawDatabase;
       _Select select = raw.select;
@@ -111,7 +128,7 @@ void main() {
       final db = AppDatabase.forTesting(schema.newConnection());
       addTearDown(db.close);
 
-      expect(await _pragma(db, 'user_version'), 8);
+      expect(await _pragma(db, 'user_version'), 9);
       expect(await _pragma(db, 'foreign_keys'), 1);
       expect(
         select("SELECT name FROM sqlite_master WHERE name LIKE '%stock%'"),

@@ -8,6 +8,7 @@ import 'package:mobile/domain/models/session.dart';
 import 'package:mobile/domain/services/sync_engine.dart';
 import 'package:mobile/domain/usecases/logout_usecase.dart';
 import 'package:mobile/domain/usecases/refresh_field_catalog_usecase.dart';
+import 'package:mobile/domain/usecases/refresh_machine_service_counters_usecase.dart';
 import 'package:mobile/domain/usecases/restore_session_usecase.dart';
 
 import '../../domain/usecases/fakes.dart';
@@ -60,6 +61,27 @@ class _FakeCatalogRefresh implements RefreshFieldCatalogUseCase {
   }
 }
 
+class _FakeCountersRefresh implements RefreshMachineServiceCountersUseCase {
+  int calls = 0;
+  int running = 0;
+  int maxRunning = 0;
+  Object? error;
+
+  /// When set, each refresh waits for it.
+  Completer<void>? gate;
+
+  @override
+  Future<void> execute() async {
+    calls++;
+    running++;
+    if (running > maxRunning) maxRunning = running;
+    await gate?.future;
+    running--;
+    final failure = error;
+    if (failure != null) throw failure;
+  }
+}
+
 class _ThrowingSessionRepository extends FakeSessionRepository {
   @override
   Future<Session?> current() async => throw Exception('vault unreadable');
@@ -83,6 +105,7 @@ void main() {
   late _FakeLogout logout;
   late _FakeSyncEngine engine;
   late _FakeCatalogRefresh catalog;
+  late _FakeCountersRefresh counters;
   late StreamController<int> queuedRows;
   late StreamController<bool> connectivity;
   late Future<bool> Function() checkOnline;
@@ -96,6 +119,7 @@ void main() {
     logoutUseCase: logout,
     syncEngine: engine,
     refreshFieldCatalogUseCase: catalog,
+    refreshMachineServiceCountersUseCase: counters,
     queuedSyncRows: queuedRows.stream,
     connectivityChanges: connectivity.stream,
     checkOnline: () => checkOnline(),
@@ -120,6 +144,7 @@ void main() {
     logout = _FakeLogout();
     engine = _FakeSyncEngine();
     catalog = _FakeCatalogRefresh();
+    counters = _FakeCountersRefresh();
     queuedRows = StreamController<int>.broadcast();
     connectivity = StreamController<bool>.broadcast();
     checkOnline = () async => true;
@@ -130,6 +155,65 @@ void main() {
     if (!restore.completer.isCompleted) restore.completer.complete(null);
     await queuedRows.close();
     await connectivity.close();
+  });
+
+  group('service counters (R021)', () {
+    Future<void> signIn() async {
+      flow.start();
+      restore.completer.complete(_session());
+      await settle();
+    }
+
+    test('are downloaded after each sync cycle', () async {
+      await signIn();
+      expect(engine.cycles, 1);
+      expect(counters.calls, 1);
+
+      await flow.runSync();
+      await settle();
+      expect(engine.cycles, 2);
+      expect(counters.calls, 2);
+    });
+
+    test('a cycle that fails still downloads them', () async {
+      engine.error = Exception('disk');
+      await signIn();
+      expect(counters.calls, 1);
+    });
+
+    test('are not downloaded offline or in the demo session', () async {
+      checkOnline = () async => false;
+      await signIn();
+      expect(counters.calls, 0);
+
+      checkOnline = () async => true;
+      flow.loginSucceeded(_session(token: ''));
+      await settle();
+      expect(counters.calls, 0);
+    });
+
+    test('never overlap: calls during a download add one more run', () async {
+      counters.gate = Completer<void>();
+      await signIn();
+      await flow.runSync();
+      await flow.runSync();
+      expect(counters.calls, 1);
+
+      counters.gate!.complete();
+      await settle();
+
+      expect(counters.calls, 2);
+      expect(counters.maxRunning, 1);
+    });
+
+    test('a failed download does not break the flow or the next one', () async {
+      counters.error = Exception('offline');
+      await signIn();
+      counters.error = null;
+      await flow.runSync();
+      await settle();
+      expect(counters.calls, 2);
+    });
   });
 
   group('start-up restore', () {

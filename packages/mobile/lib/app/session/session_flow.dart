@@ -7,6 +7,7 @@ import '../../domain/services/outbox_sync_trigger.dart';
 import '../../domain/services/sync_engine.dart';
 import '../../domain/usecases/logout_usecase.dart';
 import '../../domain/usecases/refresh_field_catalog_usecase.dart';
+import '../../domain/usecases/refresh_machine_service_counters_usecase.dart';
 import '../../domain/usecases/restore_session_usecase.dart';
 import 'session_controller.dart';
 
@@ -29,6 +30,8 @@ class SessionFlow extends ChangeNotifier {
     required LogoutUseCase logoutUseCase,
     required SyncEngine syncEngine,
     required RefreshFieldCatalogUseCase refreshFieldCatalogUseCase,
+    required RefreshMachineServiceCountersUseCase
+    refreshMachineServiceCountersUseCase,
     required Stream<int> queuedSyncRows,
     required Stream<bool> connectivityChanges,
     required Future<bool> Function() checkOnline,
@@ -38,6 +41,8 @@ class SessionFlow extends ChangeNotifier {
        _logoutUseCase = logoutUseCase,
        _syncEngine = syncEngine,
        _refreshFieldCatalogUseCase = refreshFieldCatalogUseCase,
+       _refreshMachineServiceCountersUseCase =
+           refreshMachineServiceCountersUseCase,
        _queuedSyncRows = queuedSyncRows,
        _connectivityChanges = connectivityChanges,
        _checkOnline = checkOnline,
@@ -50,6 +55,8 @@ class SessionFlow extends ChangeNotifier {
   final LogoutUseCase _logoutUseCase;
   final SyncEngine _syncEngine;
   final RefreshFieldCatalogUseCase _refreshFieldCatalogUseCase;
+  final RefreshMachineServiceCountersUseCase
+  _refreshMachineServiceCountersUseCase;
   final Stream<int> _queuedSyncRows;
   final Stream<bool> _connectivityChanges;
   final Future<bool> Function() _checkOnline;
@@ -61,6 +68,8 @@ class SessionFlow extends ChangeNotifier {
   StreamSubscription<int>? _outboxSubscription;
   StreamSubscription<bool>? _connectivitySubscription;
   bool _disposed = false;
+  bool _refreshingCounters = false;
+  bool _refreshCountersAgain = false;
 
   /// True until the start-up restore finishes, so the app shows a loading
   /// screen instead of flashing the login.
@@ -150,6 +159,31 @@ class SessionFlow extends ChangeNotifier {
       await _syncEngine.runCycle();
     } catch (e, stack) {
       debugPrint('Sync cycle failed: $e\n$stack');
+    }
+    // After the cycle, so the counters include the usage it just sent.
+    unawaited(_refreshMachineServiceCounters());
+  }
+
+  /// Best-effort download behind the maintenance notices (R021). A call that
+  /// arrives while one is running makes it run once more, so an older answer
+  /// never ends up on top of a newer one.
+  Future<void> _refreshMachineServiceCounters() async {
+    if (_refreshingCounters) {
+      _refreshCountersAgain = true;
+      return;
+    }
+    _refreshingCounters = true;
+    try {
+      do {
+        _refreshCountersAgain = false;
+        try {
+          await _refreshMachineServiceCountersUseCase.execute();
+        } catch (e) {
+          debugPrint('Service counters refresh failed: $e');
+        }
+      } while (_refreshCountersAgain && !_disposed);
+    } finally {
+      _refreshingCounters = false;
     }
   }
 

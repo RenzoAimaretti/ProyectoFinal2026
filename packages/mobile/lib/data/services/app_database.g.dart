@@ -12022,6 +12022,601 @@ class WeatherCacheCompanion extends UpdateCompanion<WeatherCacheRow> {
   }
 }
 
+class $MachineServiceCountersTable extends MachineServiceCounters
+    with TableInfo<$MachineServiceCountersTable, MachineServiceCounterRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MachineServiceCountersTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _machineIdMeta = const VerificationMeta(
+    'machineId',
+  );
+  @override
+  late final GeneratedColumn<String> machineId = GeneratedColumn<String>(
+    'machine_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _companyIdMeta = const VerificationMeta(
+    'companyId',
+  );
+  @override
+  late final GeneratedColumn<String> companyId = GeneratedColumn<String>(
+    'company_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _machineNameMeta = const VerificationMeta(
+    'machineName',
+  );
+  @override
+  late final GeneratedColumn<String> machineName = GeneratedColumn<String>(
+    'machine_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _hoursMeta = const VerificationMeta('hours');
+  @override
+  late final GeneratedColumn<double> hours = GeneratedColumn<double>(
+    'hours',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _hectaresMeta = const VerificationMeta(
+    'hectares',
+  );
+  @override
+  late final GeneratedColumn<double> hectares = GeneratedColumn<double>(
+    'hectares',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _hoursLimitMeta = const VerificationMeta(
+    'hoursLimit',
+  );
+  @override
+  late final GeneratedColumn<double> hoursLimit = GeneratedColumn<double>(
+    'hours_limit',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _hectaresLimitMeta = const VerificationMeta(
+    'hectaresLimit',
+  );
+  @override
+  late final GeneratedColumn<double> hectaresLimit = GeneratedColumn<double>(
+    'hectares_limit',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lastServiceDayMeta = const VerificationMeta(
+    'lastServiceDay',
+  );
+  @override
+  late final GeneratedColumn<DateTime> lastServiceDay =
+      GeneratedColumn<DateTime>(
+        'last_service_day',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    machineId,
+    companyId,
+    machineName,
+    hours,
+    hectares,
+    hoursLimit,
+    hectaresLimit,
+    lastServiceDay,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'machine_service_counters';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MachineServiceCounterRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('machine_id')) {
+      context.handle(
+        _machineIdMeta,
+        machineId.isAcceptableOrUnknown(data['machine_id']!, _machineIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_machineIdMeta);
+    }
+    if (data.containsKey('company_id')) {
+      context.handle(
+        _companyIdMeta,
+        companyId.isAcceptableOrUnknown(data['company_id']!, _companyIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_companyIdMeta);
+    }
+    if (data.containsKey('machine_name')) {
+      context.handle(
+        _machineNameMeta,
+        machineName.isAcceptableOrUnknown(
+          data['machine_name']!,
+          _machineNameMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_machineNameMeta);
+    }
+    if (data.containsKey('hours')) {
+      context.handle(
+        _hoursMeta,
+        hours.isAcceptableOrUnknown(data['hours']!, _hoursMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_hoursMeta);
+    }
+    if (data.containsKey('hectares')) {
+      context.handle(
+        _hectaresMeta,
+        hectares.isAcceptableOrUnknown(data['hectares']!, _hectaresMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_hectaresMeta);
+    }
+    if (data.containsKey('hours_limit')) {
+      context.handle(
+        _hoursLimitMeta,
+        hoursLimit.isAcceptableOrUnknown(data['hours_limit']!, _hoursLimitMeta),
+      );
+    }
+    if (data.containsKey('hectares_limit')) {
+      context.handle(
+        _hectaresLimitMeta,
+        hectaresLimit.isAcceptableOrUnknown(
+          data['hectares_limit']!,
+          _hectaresLimitMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_service_day')) {
+      context.handle(
+        _lastServiceDayMeta,
+        lastServiceDay.isAcceptableOrUnknown(
+          data['last_service_day']!,
+          _lastServiceDayMeta,
+        ),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {machineId};
+  @override
+  MachineServiceCounterRow map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MachineServiceCounterRow(
+      machineId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}machine_id'],
+      )!,
+      companyId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}company_id'],
+      )!,
+      machineName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}machine_name'],
+      )!,
+      hours: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}hours'],
+      )!,
+      hectares: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}hectares'],
+      )!,
+      hoursLimit: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}hours_limit'],
+      ),
+      hectaresLimit: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}hectares_limit'],
+      ),
+      lastServiceDay: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}last_service_day'],
+      ),
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $MachineServiceCountersTable createAlias(String alias) {
+    return $MachineServiceCountersTable(attachedDatabase, alias);
+  }
+}
+
+class MachineServiceCounterRow extends DataClass
+    implements Insertable<MachineServiceCounterRow> {
+  final String machineId;
+  final String companyId;
+  final String machineName;
+  final double hours;
+  final double hectares;
+  final double? hoursLimit;
+  final double? hectaresLimit;
+  final DateTime? lastServiceDay;
+  final DateTime updatedAt;
+  const MachineServiceCounterRow({
+    required this.machineId,
+    required this.companyId,
+    required this.machineName,
+    required this.hours,
+    required this.hectares,
+    this.hoursLimit,
+    this.hectaresLimit,
+    this.lastServiceDay,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['machine_id'] = Variable<String>(machineId);
+    map['company_id'] = Variable<String>(companyId);
+    map['machine_name'] = Variable<String>(machineName);
+    map['hours'] = Variable<double>(hours);
+    map['hectares'] = Variable<double>(hectares);
+    if (!nullToAbsent || hoursLimit != null) {
+      map['hours_limit'] = Variable<double>(hoursLimit);
+    }
+    if (!nullToAbsent || hectaresLimit != null) {
+      map['hectares_limit'] = Variable<double>(hectaresLimit);
+    }
+    if (!nullToAbsent || lastServiceDay != null) {
+      map['last_service_day'] = Variable<DateTime>(lastServiceDay);
+    }
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  MachineServiceCountersCompanion toCompanion(bool nullToAbsent) {
+    return MachineServiceCountersCompanion(
+      machineId: Value(machineId),
+      companyId: Value(companyId),
+      machineName: Value(machineName),
+      hours: Value(hours),
+      hectares: Value(hectares),
+      hoursLimit: hoursLimit == null && nullToAbsent
+          ? const Value.absent()
+          : Value(hoursLimit),
+      hectaresLimit: hectaresLimit == null && nullToAbsent
+          ? const Value.absent()
+          : Value(hectaresLimit),
+      lastServiceDay: lastServiceDay == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastServiceDay),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory MachineServiceCounterRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MachineServiceCounterRow(
+      machineId: serializer.fromJson<String>(json['machineId']),
+      companyId: serializer.fromJson<String>(json['companyId']),
+      machineName: serializer.fromJson<String>(json['machineName']),
+      hours: serializer.fromJson<double>(json['hours']),
+      hectares: serializer.fromJson<double>(json['hectares']),
+      hoursLimit: serializer.fromJson<double?>(json['hoursLimit']),
+      hectaresLimit: serializer.fromJson<double?>(json['hectaresLimit']),
+      lastServiceDay: serializer.fromJson<DateTime?>(json['lastServiceDay']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'machineId': serializer.toJson<String>(machineId),
+      'companyId': serializer.toJson<String>(companyId),
+      'machineName': serializer.toJson<String>(machineName),
+      'hours': serializer.toJson<double>(hours),
+      'hectares': serializer.toJson<double>(hectares),
+      'hoursLimit': serializer.toJson<double?>(hoursLimit),
+      'hectaresLimit': serializer.toJson<double?>(hectaresLimit),
+      'lastServiceDay': serializer.toJson<DateTime?>(lastServiceDay),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  MachineServiceCounterRow copyWith({
+    String? machineId,
+    String? companyId,
+    String? machineName,
+    double? hours,
+    double? hectares,
+    Value<double?> hoursLimit = const Value.absent(),
+    Value<double?> hectaresLimit = const Value.absent(),
+    Value<DateTime?> lastServiceDay = const Value.absent(),
+    DateTime? updatedAt,
+  }) => MachineServiceCounterRow(
+    machineId: machineId ?? this.machineId,
+    companyId: companyId ?? this.companyId,
+    machineName: machineName ?? this.machineName,
+    hours: hours ?? this.hours,
+    hectares: hectares ?? this.hectares,
+    hoursLimit: hoursLimit.present ? hoursLimit.value : this.hoursLimit,
+    hectaresLimit: hectaresLimit.present
+        ? hectaresLimit.value
+        : this.hectaresLimit,
+    lastServiceDay: lastServiceDay.present
+        ? lastServiceDay.value
+        : this.lastServiceDay,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  MachineServiceCounterRow copyWithCompanion(
+    MachineServiceCountersCompanion data,
+  ) {
+    return MachineServiceCounterRow(
+      machineId: data.machineId.present ? data.machineId.value : this.machineId,
+      companyId: data.companyId.present ? data.companyId.value : this.companyId,
+      machineName: data.machineName.present
+          ? data.machineName.value
+          : this.machineName,
+      hours: data.hours.present ? data.hours.value : this.hours,
+      hectares: data.hectares.present ? data.hectares.value : this.hectares,
+      hoursLimit: data.hoursLimit.present
+          ? data.hoursLimit.value
+          : this.hoursLimit,
+      hectaresLimit: data.hectaresLimit.present
+          ? data.hectaresLimit.value
+          : this.hectaresLimit,
+      lastServiceDay: data.lastServiceDay.present
+          ? data.lastServiceDay.value
+          : this.lastServiceDay,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MachineServiceCounterRow(')
+          ..write('machineId: $machineId, ')
+          ..write('companyId: $companyId, ')
+          ..write('machineName: $machineName, ')
+          ..write('hours: $hours, ')
+          ..write('hectares: $hectares, ')
+          ..write('hoursLimit: $hoursLimit, ')
+          ..write('hectaresLimit: $hectaresLimit, ')
+          ..write('lastServiceDay: $lastServiceDay, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    machineId,
+    companyId,
+    machineName,
+    hours,
+    hectares,
+    hoursLimit,
+    hectaresLimit,
+    lastServiceDay,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MachineServiceCounterRow &&
+          other.machineId == this.machineId &&
+          other.companyId == this.companyId &&
+          other.machineName == this.machineName &&
+          other.hours == this.hours &&
+          other.hectares == this.hectares &&
+          other.hoursLimit == this.hoursLimit &&
+          other.hectaresLimit == this.hectaresLimit &&
+          other.lastServiceDay == this.lastServiceDay &&
+          other.updatedAt == this.updatedAt);
+}
+
+class MachineServiceCountersCompanion
+    extends UpdateCompanion<MachineServiceCounterRow> {
+  final Value<String> machineId;
+  final Value<String> companyId;
+  final Value<String> machineName;
+  final Value<double> hours;
+  final Value<double> hectares;
+  final Value<double?> hoursLimit;
+  final Value<double?> hectaresLimit;
+  final Value<DateTime?> lastServiceDay;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const MachineServiceCountersCompanion({
+    this.machineId = const Value.absent(),
+    this.companyId = const Value.absent(),
+    this.machineName = const Value.absent(),
+    this.hours = const Value.absent(),
+    this.hectares = const Value.absent(),
+    this.hoursLimit = const Value.absent(),
+    this.hectaresLimit = const Value.absent(),
+    this.lastServiceDay = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MachineServiceCountersCompanion.insert({
+    required String machineId,
+    required String companyId,
+    required String machineName,
+    required double hours,
+    required double hectares,
+    this.hoursLimit = const Value.absent(),
+    this.hectaresLimit = const Value.absent(),
+    this.lastServiceDay = const Value.absent(),
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : machineId = Value(machineId),
+       companyId = Value(companyId),
+       machineName = Value(machineName),
+       hours = Value(hours),
+       hectares = Value(hectares),
+       updatedAt = Value(updatedAt);
+  static Insertable<MachineServiceCounterRow> custom({
+    Expression<String>? machineId,
+    Expression<String>? companyId,
+    Expression<String>? machineName,
+    Expression<double>? hours,
+    Expression<double>? hectares,
+    Expression<double>? hoursLimit,
+    Expression<double>? hectaresLimit,
+    Expression<DateTime>? lastServiceDay,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (machineId != null) 'machine_id': machineId,
+      if (companyId != null) 'company_id': companyId,
+      if (machineName != null) 'machine_name': machineName,
+      if (hours != null) 'hours': hours,
+      if (hectares != null) 'hectares': hectares,
+      if (hoursLimit != null) 'hours_limit': hoursLimit,
+      if (hectaresLimit != null) 'hectares_limit': hectaresLimit,
+      if (lastServiceDay != null) 'last_service_day': lastServiceDay,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MachineServiceCountersCompanion copyWith({
+    Value<String>? machineId,
+    Value<String>? companyId,
+    Value<String>? machineName,
+    Value<double>? hours,
+    Value<double>? hectares,
+    Value<double?>? hoursLimit,
+    Value<double?>? hectaresLimit,
+    Value<DateTime?>? lastServiceDay,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return MachineServiceCountersCompanion(
+      machineId: machineId ?? this.machineId,
+      companyId: companyId ?? this.companyId,
+      machineName: machineName ?? this.machineName,
+      hours: hours ?? this.hours,
+      hectares: hectares ?? this.hectares,
+      hoursLimit: hoursLimit ?? this.hoursLimit,
+      hectaresLimit: hectaresLimit ?? this.hectaresLimit,
+      lastServiceDay: lastServiceDay ?? this.lastServiceDay,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (machineId.present) {
+      map['machine_id'] = Variable<String>(machineId.value);
+    }
+    if (companyId.present) {
+      map['company_id'] = Variable<String>(companyId.value);
+    }
+    if (machineName.present) {
+      map['machine_name'] = Variable<String>(machineName.value);
+    }
+    if (hours.present) {
+      map['hours'] = Variable<double>(hours.value);
+    }
+    if (hectares.present) {
+      map['hectares'] = Variable<double>(hectares.value);
+    }
+    if (hoursLimit.present) {
+      map['hours_limit'] = Variable<double>(hoursLimit.value);
+    }
+    if (hectaresLimit.present) {
+      map['hectares_limit'] = Variable<double>(hectaresLimit.value);
+    }
+    if (lastServiceDay.present) {
+      map['last_service_day'] = Variable<DateTime>(lastServiceDay.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MachineServiceCountersCompanion(')
+          ..write('machineId: $machineId, ')
+          ..write('companyId: $companyId, ')
+          ..write('machineName: $machineName, ')
+          ..write('hours: $hours, ')
+          ..write('hectares: $hectares, ')
+          ..write('hoursLimit: $hoursLimit, ')
+          ..write('hectaresLimit: $hectaresLimit, ')
+          ..write('lastServiceDay: $lastServiceDay, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -12054,6 +12649,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $SyncQueueTable syncQueue = $SyncQueueTable(this);
   late final $TaskOperatorsTable taskOperators = $TaskOperatorsTable(this);
   late final $WeatherCacheTable weatherCache = $WeatherCacheTable(this);
+  late final $MachineServiceCountersTable machineServiceCounters =
+      $MachineServiceCountersTable(this);
   late final Index idxFarmsClientId = Index(
     'idx_farms_client_id',
     'CREATE INDEX idx_farms_client_id ON farms (client_id)',
@@ -12191,6 +12788,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     syncQueue,
     taskOperators,
     weatherCache,
+    machineServiceCounters,
     idxFarmsClientId,
     idxLotsFarmId,
     idxLaborTypeCategoriesCategoryId,
@@ -23401,6 +23999,309 @@ typedef $$WeatherCacheTableProcessedTableManager =
       WeatherCacheRow,
       PrefetchHooks Function()
     >;
+typedef $$MachineServiceCountersTableCreateCompanionBuilder =
+    MachineServiceCountersCompanion Function({
+      required String machineId,
+      required String companyId,
+      required String machineName,
+      required double hours,
+      required double hectares,
+      Value<double?> hoursLimit,
+      Value<double?> hectaresLimit,
+      Value<DateTime?> lastServiceDay,
+      required DateTime updatedAt,
+      Value<int> rowid,
+    });
+typedef $$MachineServiceCountersTableUpdateCompanionBuilder =
+    MachineServiceCountersCompanion Function({
+      Value<String> machineId,
+      Value<String> companyId,
+      Value<String> machineName,
+      Value<double> hours,
+      Value<double> hectares,
+      Value<double?> hoursLimit,
+      Value<double?> hectaresLimit,
+      Value<DateTime?> lastServiceDay,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$MachineServiceCountersTableFilterComposer
+    extends Composer<_$AppDatabase, $MachineServiceCountersTable> {
+  $$MachineServiceCountersTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get machineId => $composableBuilder(
+    column: $table.machineId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get companyId => $composableBuilder(
+    column: $table.companyId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get machineName => $composableBuilder(
+    column: $table.machineName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get hours => $composableBuilder(
+    column: $table.hours,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get hectares => $composableBuilder(
+    column: $table.hectares,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get hoursLimit => $composableBuilder(
+    column: $table.hoursLimit,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get hectaresLimit => $composableBuilder(
+    column: $table.hectaresLimit,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get lastServiceDay => $composableBuilder(
+    column: $table.lastServiceDay,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$MachineServiceCountersTableOrderingComposer
+    extends Composer<_$AppDatabase, $MachineServiceCountersTable> {
+  $$MachineServiceCountersTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get machineId => $composableBuilder(
+    column: $table.machineId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get companyId => $composableBuilder(
+    column: $table.companyId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get machineName => $composableBuilder(
+    column: $table.machineName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get hours => $composableBuilder(
+    column: $table.hours,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get hectares => $composableBuilder(
+    column: $table.hectares,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get hoursLimit => $composableBuilder(
+    column: $table.hoursLimit,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get hectaresLimit => $composableBuilder(
+    column: $table.hectaresLimit,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get lastServiceDay => $composableBuilder(
+    column: $table.lastServiceDay,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$MachineServiceCountersTableAnnotationComposer
+    extends Composer<_$AppDatabase, $MachineServiceCountersTable> {
+  $$MachineServiceCountersTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get machineId =>
+      $composableBuilder(column: $table.machineId, builder: (column) => column);
+
+  GeneratedColumn<String> get companyId =>
+      $composableBuilder(column: $table.companyId, builder: (column) => column);
+
+  GeneratedColumn<String> get machineName => $composableBuilder(
+    column: $table.machineName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get hours =>
+      $composableBuilder(column: $table.hours, builder: (column) => column);
+
+  GeneratedColumn<double> get hectares =>
+      $composableBuilder(column: $table.hectares, builder: (column) => column);
+
+  GeneratedColumn<double> get hoursLimit => $composableBuilder(
+    column: $table.hoursLimit,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get hectaresLimit => $composableBuilder(
+    column: $table.hectaresLimit,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get lastServiceDay => $composableBuilder(
+    column: $table.lastServiceDay,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$MachineServiceCountersTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $MachineServiceCountersTable,
+          MachineServiceCounterRow,
+          $$MachineServiceCountersTableFilterComposer,
+          $$MachineServiceCountersTableOrderingComposer,
+          $$MachineServiceCountersTableAnnotationComposer,
+          $$MachineServiceCountersTableCreateCompanionBuilder,
+          $$MachineServiceCountersTableUpdateCompanionBuilder,
+          (
+            MachineServiceCounterRow,
+            BaseReferences<
+              _$AppDatabase,
+              $MachineServiceCountersTable,
+              MachineServiceCounterRow
+            >,
+          ),
+          MachineServiceCounterRow,
+          PrefetchHooks Function()
+        > {
+  $$MachineServiceCountersTableTableManager(
+    _$AppDatabase db,
+    $MachineServiceCountersTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MachineServiceCountersTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$MachineServiceCountersTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$MachineServiceCountersTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> machineId = const Value.absent(),
+                Value<String> companyId = const Value.absent(),
+                Value<String> machineName = const Value.absent(),
+                Value<double> hours = const Value.absent(),
+                Value<double> hectares = const Value.absent(),
+                Value<double?> hoursLimit = const Value.absent(),
+                Value<double?> hectaresLimit = const Value.absent(),
+                Value<DateTime?> lastServiceDay = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MachineServiceCountersCompanion(
+                machineId: machineId,
+                companyId: companyId,
+                machineName: machineName,
+                hours: hours,
+                hectares: hectares,
+                hoursLimit: hoursLimit,
+                hectaresLimit: hectaresLimit,
+                lastServiceDay: lastServiceDay,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String machineId,
+                required String companyId,
+                required String machineName,
+                required double hours,
+                required double hectares,
+                Value<double?> hoursLimit = const Value.absent(),
+                Value<double?> hectaresLimit = const Value.absent(),
+                Value<DateTime?> lastServiceDay = const Value.absent(),
+                required DateTime updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => MachineServiceCountersCompanion.insert(
+                machineId: machineId,
+                companyId: companyId,
+                machineName: machineName,
+                hours: hours,
+                hectares: hectares,
+                hoursLimit: hoursLimit,
+                hectaresLimit: hectaresLimit,
+                lastServiceDay: lastServiceDay,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$MachineServiceCountersTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $MachineServiceCountersTable,
+      MachineServiceCounterRow,
+      $$MachineServiceCountersTableFilterComposer,
+      $$MachineServiceCountersTableOrderingComposer,
+      $$MachineServiceCountersTableAnnotationComposer,
+      $$MachineServiceCountersTableCreateCompanionBuilder,
+      $$MachineServiceCountersTableUpdateCompanionBuilder,
+      (
+        MachineServiceCounterRow,
+        BaseReferences<
+          _$AppDatabase,
+          $MachineServiceCountersTable,
+          MachineServiceCounterRow
+        >,
+      ),
+      MachineServiceCounterRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -23450,4 +24351,9 @@ class $AppDatabaseManager {
       $$TaskOperatorsTableTableManager(_db, _db.taskOperators);
   $$WeatherCacheTableTableManager get weatherCache =>
       $$WeatherCacheTableTableManager(_db, _db.weatherCache);
+  $$MachineServiceCountersTableTableManager get machineServiceCounters =>
+      $$MachineServiceCountersTableTableManager(
+        _db,
+        _db.machineServiceCounters,
+      );
 }

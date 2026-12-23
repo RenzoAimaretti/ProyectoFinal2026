@@ -6,6 +6,7 @@ import 'package:mobile/domain/models/daily_report_summary.dart';
 import 'package:mobile/domain/models/enums.dart';
 import 'package:mobile/domain/models/machine_activity.dart';
 import 'package:mobile/domain/models/machine_activity_summary.dart';
+import 'package:mobile/domain/models/machine_service_counter.dart';
 import 'package:mobile/domain/models/machine_usage.dart';
 import 'package:mobile/domain/models/photo.dart';
 import 'package:mobile/domain/models/reception.dart';
@@ -16,6 +17,8 @@ import 'package:mobile/domain/models/task.dart';
 import 'package:mobile/domain/repositories/auth_repository.dart';
 import 'package:mobile/domain/repositories/daily_report_repository.dart';
 import 'package:mobile/domain/repositories/machine_activity_repository.dart';
+import 'package:mobile/domain/repositories/machine_service_counter_repository.dart';
+import 'package:mobile/domain/repositories/unsent_record_reader.dart';
 import 'package:mobile/domain/repositories/machine_usage_repository.dart';
 import 'package:mobile/domain/repositories/photo_repository.dart';
 import 'package:mobile/domain/repositories/photo_storage_repository.dart';
@@ -704,4 +707,31 @@ class FakeMachineUsageRepository implements MachineUsageRepository {
       Stream.value(List.unmodifiable(_usages));
 
   List<MachineUsage> get usages => List.unmodifiable(_usages);
+}
+
+/// Counters kept in memory; set [rows] to choose what is stored.
+class FakeMachineServiceCounterRepository
+    implements MachineServiceCounterRepository {
+  List<MachineServiceCounter> rows = [];
+
+  @override
+  Stream<List<MachineServiceCounter>> watchAll() => Stream.value(rows);
+
+  @override
+  Future<void> replaceWith(List<MachineServiceCounter> counters) async {
+    rows = counters;
+  }
+}
+
+/// Queue ids chosen by the test.
+class FakeUnsentRecordReader implements UnsentRecordReader {
+  Set<String> waiting = {};
+  Set<String> rejected = {};
+
+  @override
+  Stream<Set<String>> watchWaitingIds() => Stream.value(waiting);
+
+  @override
+  Stream<Set<String>> watchUnsentIds() =>
+      Stream.value({...waiting, ...rejected});
 }

@@ -49,6 +49,22 @@ class SyncQueueDao extends DatabaseAccessor<AppDatabase>
 
   static const _unsent = {'PENDING', 'PROCESSING'};
 
+  /// Ids of the records waiting to be sent, `PENDING` or `PROCESSING`.
+  Stream<Set<String>> watchWaitingIds() => _watchEntityIds(_unsent);
+
+  /// Ids of the records waiting to be sent or rejected by the server.
+  Stream<Set<String>> watchUnsentIds() =>
+      _watchEntityIds({..._unsent, 'FAILED'});
+
+  Stream<Set<String>> _watchEntityIds(Set<String> statuses) {
+    return (selectOnly(syncQueue)
+          ..addColumns([syncQueue.entityId])
+          ..where(syncQueue.status.isIn(statuses)))
+        .map((row) => row.read(syncQueue.entityId)!)
+        .watch()
+        .map((ids) => ids.toSet());
+  }
+
   Selectable<int> _countWithStatus(Set<String> statuses) {
     final countExp = syncQueue.id.count();
     return (selectOnly(syncQueue)

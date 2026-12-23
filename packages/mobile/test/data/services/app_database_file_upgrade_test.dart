@@ -58,7 +58,7 @@ void main() {
   });
 
   for (final withSession in [true, false]) {
-    test('v6 file reopened at v8 is rebuilt (session: $withSession)',
+    test('v6 file reopened at v9 is rebuilt (session: $withSession)',
         () async {
       final file = await buildV6File(dir, withSession: withSession);
       final db = AppDatabase.forTesting(NativeDatabase(file));
@@ -66,7 +66,7 @@ void main() {
 
       final version =
           await db.customSelect('PRAGMA user_version').getSingle();
-      expect(version.data.values.single, 8);
+      expect(version.data.values.single, 9);
       await db.validateDatabaseSchema();
 
       for (final table in [
